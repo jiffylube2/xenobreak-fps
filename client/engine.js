@@ -823,7 +823,7 @@ export class GameRenderer {
       }
     }
 
-    // 5. Projectiles (Acid Orbs & Frag Grenades)
+    // 5. Projectiles (Acid Orbs & Frag Grenades) + Glowing 3D MAX AMMO Pickups!
     gl.depthMask(false);
     const acidVerts = [];
     const grenVerts = [];
@@ -836,6 +836,22 @@ export class GameRenderer {
     }
     this._drawSpriteQuads(this.textures.acidOrb, mvp, camPos, camDir, acidVerts, { fog: 0.25 });
     this._drawSpriteQuads(this.textures.grenade, mvp, camPos, camDir, grenVerts, { fog: 0.25 });
+
+    if (state.pickups && state.pickups.length > 0) {
+      const ammoVerts = [];
+      for (const pk of state.pickups) {
+        const bob = Math.sin(this.time * 4.5 + pk.phase) * 0.22;
+        const pulse = 1.45 + Math.sin(this.time * 6 + pk.phase) * 0.14;
+        // Blink rapidly in final 5 seconds before despawn (classic CoD Zombies!)
+        const blink = pk.life < 5.0 && Math.floor(this.time * 10) % 2 === 0 ? 0.35 : 1.0;
+        this._pushBillboard(ammoVerts, pk.x, pk.y + 0.35 + bob, pk.z, pulse, pulse, flatRight, worldUp, [1, 1, 1, blink]);
+        const sp = this._projectToScreen(pk.x, pk.y + 1.9 + bob, pk.z, mvp);
+        if (sp && sp.dist < 36) {
+          screenTags.push({ ...sp, hp: 1, maxHp: 1, label: '✦ MAX AMMO', isPickup: true });
+        }
+      }
+      this._drawSpriteQuads(this.textures.maxAmmo, mvp, camPos, camDir, ammoVerts, { fog: 0.18 });
+    }
 
     // 6. Orbital Strike Sky Beams
     if (this.orbitalBeams.length > 0) {
@@ -919,8 +935,17 @@ export class GameRenderer {
     ctx.fillStyle = horVig;
     ctx.fillRect(0, 0, w, h);
 
-    // A. Floating World-Space Health Bars & Teammate Nametags
+    // A. Floating World-Space Health Bars, Teammate Nametags & MAX AMMO Labels
     for (const tag of screenTags) {
+      if (tag.isPickup) {
+        ctx.font = '900 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#090b10';
+        ctx.fillText(tag.label, tag.sx + 1, tag.sy + 1);
+        ctx.fillStyle = '#ffd54f';
+        ctx.fillText(tag.label, tag.sx, tag.sy);
+        continue;
+      }
       const bw = tag.isBoss ? 124 : 52;
       const bh = tag.isBoss ? 7 : 4;
       const pct = Math.max(0, Math.min(1, tag.hp / tag.maxHp));
@@ -934,6 +959,16 @@ export class GameRenderer {
         ctx.fillStyle = tag.isTeammate ? '#80deea' : '#ffab00';
         ctx.fillText(tag.label, tag.sx, tag.sy - bh - 5);
       }
+    }
+
+    // Golden screen-edge flash on MAX AMMO! pickup
+    if (state.maxAmmoFlash > 0) {
+      const a = Math.min(0.45, state.maxAmmoFlash * 0.55);
+      const mg = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.25, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+      mg.addColorStop(0, 'rgba(255, 213, 79, 0)');
+      mg.addColorStop(1, `rgba(255, 193, 7, ${a})`);
+      ctx.fillStyle = mg;
+      ctx.fillRect(0, 0, w, h);
     }
 
     // B. Animated First-Person Gritty Tactical Weapon Viewmodel + Muzzle Flash + Brass Shells
@@ -1356,10 +1391,27 @@ export class GameRenderer {
 
     // Armory Kiosk gold marker
     const ak = MAP_CONFIG.armoryKiosk;
-    ctx.fillStyle = '#ffe600';
+    ctx.fillStyle = '#ffb300';
     ctx.beginPath();
-    ctx.arc(toMapX(ak.x), toMapY(ak.z), 4.2, 0, Math.PI * 2);
+    ctx.arc(toMapX(ak.x), toMapY(ak.z), 4.0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Glowing MAX AMMO drops on radar
+    if (state.pickups) {
+      for (const pk of state.pickups) {
+        const mx = toMapX(pk.x);
+        const my = toMapY(pk.z);
+        const pr = 4.2 + Math.sin(this.time * 8) * 1.1;
+        ctx.fillStyle = '#ffe082';
+        ctx.beginPath();
+        ctx.moveTo(mx, my - pr);
+        ctx.lineTo(mx + pr, my);
+        ctx.lineTo(mx, my + pr);
+        ctx.lineTo(mx - pr, my);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
 
     // Aliens on radar (always visible nearby or everywhere during UAV!)
     for (const a of state.aliens) {

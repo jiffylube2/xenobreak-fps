@@ -351,13 +351,54 @@ export class SoundEngine {
     this.unlock();
     if (!this.ctx) return;
     if (stage === 'start') {
-      this._noise(0.055, 'bandpass', 2200, 950, 0.28, 0, 2.8);
-      this._tone('square', 320, 145, 0.06, 0.14, 0.02);
+      // Magazine release button click + hollow mag slide-out
+      this._noise(0.055, 'bandpass', 2400, 950, 0.34, 0, 2.8);
+      this._tone('square', 340, 140, 0.065, 0.16, 0.02);
+      this._noise(0.07, 'bandpass', 1400, 620, 0.22, 0.07, 2.0);
+    } else if (stage === 'mid') {
+      // Fresh loaded magazine slapped firmly into magwell
+      this._tone('sine', 165, 58, 0.09, 0.42, 0, 0.002);
+      this._noise(0.06, 'bandpass', 2100, 980, 0.36, 0.01, 2.4);
     } else if (stage === 'end') {
-      this._tone('triangle', 145, 62, 0.09, 0.34, 0);
-      this._noise(0.07, 'bandpass', 2800, 1400, 0.32, 0.07, 2.6);
-      this._noise(0.055, 'bandpass', 3400, 1800, 0.26, 0.14, 3.0);
+      // Crisp heavy steel charging-handle bolt rack (CHAK-CLACK!)
+      this._tone('triangle', 150, 68, 0.08, 0.36, 0);
+      this._noise(0.065, 'bandpass', 2900, 1500, 0.38, 0.04, 2.8);
+      this._noise(0.06, 'bandpass', 3600, 1950, 0.34, 0.12, 3.2);
+      this._tone('square', 520, 740, 0.04, 0.11, 0.13);
     }
+  }
+
+  playDryFire() {
+    this.unlock();
+    if (!this.ctx) return;
+    // Stark empty-chamber hammer metallic click
+    this._noise(0.025, 'bandpass', 3800, 2400, 0.34, 0, 4.0);
+    this._tone('square', 920, 420, 0.025, 0.16, 0, 0.001);
+  }
+
+  playMaxAmmoDrop() {
+    this.unlock();
+    if (!this.ctx) return;
+    // Eerie hovering golden power-up spawn shimmer + distant metallic resonance
+    this._tone('sine', 330, 660, 0.38, 0.2, 0, 0.02);
+    this._tone('triangle', 495, 990, 0.42, 0.18, 0.08, 0.02);
+    this._tone('sine', 1320, 1320, 0.48, 0.14, 0.18, 0.02);
+  }
+
+  playMaxAmmoPickup() {
+    this.unlock();
+    if (!this.ctx) return;
+    // Iconic dramatic CoD Zombies-style MAX AMMO! booming horror-tactical fanfare + ammo rack cascade
+    this._tone('sine', 96, 26, 0.62, 0.85, 0, 0.004);
+    this._tone('sawtooth', 146.8, 146.8, 0.42, 0.24, 0.02, 0.01, true);
+    this._tone('triangle', 293.66, 293.66, 0.38, 0.3, 0.05, 0.01);
+    this._tone('triangle', 440, 440, 0.45, 0.32, 0.14, 0.01);
+    this._tone('triangle', 587.33, 587.33, 0.72, 0.38, 0.24, 0.01);
+    this._tone('sine', 880, 880, 0.78, 0.26, 0.32, 0.01);
+    // Heavy steel ammo crate latch + rapid bullet-belt chamber rack!
+    this._noise(0.08, 'bandpass', 2200, 950, 0.4, 0.04, 2.2);
+    this._noise(0.06, 'bandpass', 3100, 1600, 0.36, 0.16, 2.8);
+    this._noise(0.07, 'bandpass', 3600, 1900, 0.38, 0.25, 3.0);
   }
 
   playExplosion() {

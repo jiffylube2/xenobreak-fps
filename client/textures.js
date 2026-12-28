@@ -49,6 +49,7 @@ export function createArenaTextures() {
     particle: createSoftParticleTexture(),
     acidOrb: createAcidOrbTexture(),
     grenade: createGrenadeTexture(),
+    maxAmmo: createMaxAmmoCrateHD(),
     // 512x512 HD multi-frame terrifying grotesque horror aliens!
     alien_skitter: [0, 1, 2].map((f) => createSkitterHorrorHD(f)),
     alien_mauler: [0, 1, 2].map((f) => createMaulerHorrorHD(f)),
@@ -1024,3 +1025,68 @@ function createTacticalMarineHD(frame) {
 
   return canvas;
 }
+
+// 512x512 GLOWING GOLDEN MAX AMMO POWER-UP CRATE (CoD Zombies style!)
+function createMaxAmmoCrateHD() {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.clearRect(0, 0, 512, 512);
+  const cx = 256, cy = 256;
+
+  // Radiant golden-amber halo visible through dark horror fog!
+  const glow = ctx.createRadialGradient(cx, cy, 24, cx, cy, 236);
+  glow.addColorStop(0, 'rgba(255, 245, 170, 0.95)');
+  glow.addColorStop(0.35, 'rgba(255, 193, 7, 0.65)');
+  glow.addColorStop(0.7, 'rgba(255, 111, 0, 0.25)');
+  glow.addColorStop(1, 'rgba(255, 111, 0, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 236, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Heavy military steel ammo box body
+  const boxGrad = ctx.createLinearGradient(110, 140, 400, 380);
+  boxGrad.addColorStop(0, '#5a4d24');
+  boxGrad.addColorStop(0.5, '#3b3317');
+  boxGrad.addColorStop(1, '#1f1b0d');
+  ctx.fillStyle = boxGrad;
+  ctx.strokeStyle = '#ffd54f';
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.roundRect(112, 152, 288, 208, 18);
+  ctx.fill();
+  ctx.stroke();
+
+  // Top carry handle & steel latch clasps
+  ctx.strokeStyle = '#ffe082';
+  ctx.lineWidth = 12;
+  ctx.beginPath();
+  ctx.roundRect(202, 108, 108, 44, 12);
+  ctx.stroke();
+  ctx.fillStyle = '#ffca28';
+  ctx.fillRect(156, 152, 26, 208);
+  ctx.fillRect(330, 152, 26, 208);
+
+  // Three gleaming brass bullets emblem in center
+  for (let i = -1; i <= 1; i++) {
+    const bx = cx + i * 38;
+    ctx.fillStyle = '#ffd54f';
+    ctx.fillRect(bx - 11, 224, 22, 76);
+    ctx.fillStyle = '#ff8f00';
+    ctx.beginPath();
+    ctx.moveTo(bx - 11, 224);
+    ctx.quadraticCurveTo(bx, 182, bx + 11, 224);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fff9c4';
+    ctx.fillRect(bx - 5, 228, 5, 66);
+  }
+
+  // Crisp glowing label
+  ctx.fillStyle = '#fff8e1';
+  ctx.font = '900 36px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('MAX AMMO', cx, 342);
+
+  return canvas;
+}
+

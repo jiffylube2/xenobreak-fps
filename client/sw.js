@@ -1,5 +1,5 @@
 // Offline-capable Auto-Updating Service Worker for XENOBREAK: Sector 09 iPhone PWA
-const CACHE_NAME = 'xenobreak-pwa-v4';
+const CACHE_NAME = 'xenobreak-pwa-v5';
 const ASSETS = [
   './',
   './index.html',

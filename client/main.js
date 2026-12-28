@@ -143,10 +143,17 @@ export class XenobreakGame {
     this.aliens = [];
     this.remotePlayers = [];
     this.projectiles = [];
+    this.pickups = [];
     this.scorePopups = [];
     this.killFeed = [];
     this.medalBanner = null;
+    this.maxAmmoPopupTimer = 0;
+    this.maxAmmoFlash = 0;
+    this.reloadMidPlayed = false;
+    this.dryFireTimer = 0;
+    this.killsSinceAmmoDrop = 0;
     this.netSyncTimer = 0;
+    document.getElementById('max-ammo-popup')?.classList.add('hidden');
 
     if (this.renderer) {
       this.renderer.bloodDecals = [];
@@ -954,6 +961,7 @@ export class XenobreakGame {
     if (slot.mag >= maxMag || slot.reserve <= 0) return;
 
     this.reloading = true;
+    this.reloadMidPlayed = false;
     const speedMult = this.upgrades.sleight_hand ? 0.48 : 1.0;
     this.reloadDuration = wep.reloadTime * speedMult;
     this.reloadTimer = this.reloadDuration;
@@ -979,6 +987,50 @@ export class XenobreakGame {
       this.ammo[id].reserve = Math.max(WEAPONS[id].maxReserve, maxMag * 5);
     }
     this.player.grenades = 3;
+    this.reloading = false;
+  }
+
+  spawnMaxAmmoDrop(x, y, z) {
+    if (this.pickups.length >= 3) this.pickups.shift();
+    this.pickups.push({
+      kind: 'max_ammo',
+      x,
+      y: Math.max(0, y),
+      z,
+      life: 24.0,
+      phase: Math.random() * Math.PI * 2,
+    });
+    this.killsSinceAmmoDrop = 0;
+    this.audio.playMaxAmmoDrop();
+    this._pushKillFeed('✦ MAX AMMO CRATE DROPPED — WALK OVER TO COLLECT!', '#ffd54f');
+  }
+
+  triggerMaxAmmoPopup(kicker = 'SUPPLY DROP ACQUIRED') {
+    this._refillAllAmmo();
+    this.audio.playMaxAmmoPickup();
+    this.maxAmmoFlash = 1.0;
+    this.maxAmmoPopupTimer = 2.6;
+    const el = document.getElementById('max-ammo-popup');
+    if (el) {
+      const k = el.querySelector('.max-ammo-kicker');
+      if (k) k.textContent = kicker;
+      el.classList.remove('hidden');
+      // Restart pop animation cleanly on repeated pickups
+      el.style.animation = 'none';
+      void el.offsetWidth;
+      el.style.animation = '';
+    }
+    this.scorePopups.push({
+      pointsText: 'MAX AMMO!',
+      label: 'ALL WEAPONS & FRAGS RESTOCKED',
+      color: '#ffd54f',
+      life: 1.8,
+      maxLife: 1.8,
+      offsetX: 0,
+      offsetY: -14,
+    });
+    this._pushKillFeed('✦ MAX AMMO! ALL WEAPONS & FRAGS REFILLED', '#ffd54f');
+    this._refreshHUD();
   }
 
   tryFire() {
@@ -986,7 +1038,19 @@ export class XenobreakGame {
     const wep = WEAPONS[this.weaponId];
     const slot = this.ammo[this.weaponId];
     if (slot.mag <= 0) {
-      this.startReload();
+      if (slot.reserve > 0) {
+        this.startReload();
+      } else if (this.dryFireTimer <= 0) {
+        this.dryFireTimer = 0.36;
+        this.audio.playDryFire();
+        // Auto-switch to another unlocked gun that still has ammo if available
+        const alt = WEAPON_ORDER.find((id) => id !== this.weaponId && this.unlockedWeapons[id] && (this.ammo[id].mag > 0 || this.ammo[id].reserve > 0));
+        if (alt) {
+          this.switchWeapon(alt);
+        } else {
+          this._pushKillFeed('OUT OF AMMO! GRAB A MAX AMMO DROP OR VISIT ARMORY [B]', '#ff5252');
+        }
+      }
       return;
     }
 
@@ -1001,10 +1065,10 @@ export class XenobreakGame {
     this.screenShake = Math.max(this.screenShake, wep.recoilKick * 0.14);
 
     this.audio.playWeaponFire(this.weaponId, oc);
-    this.renderer.ejectShell(oc > 0 ? '#ff2a9d' : wep.color);
+    this.renderer.ejectShell(oc > 0 ? '#ff6d00' : '#d4a64a');
 
-    const flashCol = oc > 0 ? [1.0, 0.2, 0.85] : wep.muzzleColor;
-    this.renderer.setDynamicLight(this.camera.x, this.camera.y, this.camera.z, flashCol, 4.2);
+    const flashCol = oc > 0 ? [1.0, 0.35, 0.15] : [1.0, 0.68, 0.25];
+    this.renderer.setDynamicLight(this.camera.x, this.camera.y, this.camera.z, flashCol, 5.2);
 
     const spreadBase = this.adsBlend > 0.4 ? wep.spreadAds : wep.spreadHip;
     const spread = spreadBase * (this.upgrades.deadshot ? 0.55 : 1.0);
@@ -1020,8 +1084,9 @@ export class XenobreakGame {
       this.net.sendShoot(this.weaponId, netHits);
     }
 
-    if (slot.mag === 0 && slot.reserve > 0) {
-      setTimeout(() => { if (this.mode === 'playing') this.startReload(); }, 180);
+    // Immediate automatic reload when final round of magazine is fired
+    if (slot.mag <= 0 && slot.reserve > 0) {
+      this.startReload();
     }
     this._refreshHUD();
   }
@@ -1190,6 +1255,21 @@ export class XenobreakGame {
       this.player.bestStreak = Math.max(this.player.bestStreak, this.player.streak);
 
       this._registerKillFeedback(alien.name, pts, headshot, alien.boss, alien.x, alien.z, dist < 4.8);
+
+      // Drop a glowing 3D MAX AMMO power-up crate on boss kills, low reserve, or every ~6 kills!
+      this.killsSinceAmmoDrop += 1;
+      const activeSlot = this.ammo[this.weaponId];
+      const activeMaxRes = WEAPONS[this.weaponId].maxReserve;
+      const lowAmmo = activeSlot.reserve <= activeMaxRes * 0.4;
+      if (
+        alien.boss ||
+        (lowAmmo && this.killsSinceAmmoDrop >= 3) ||
+        this.killsSinceAmmoDrop >= 6 ||
+        (this.killsSinceAmmoDrop >= 4 && Math.random() < 0.25)
+      ) {
+        this.spawnMaxAmmoDrop(alien.x, alien.y, alien.z);
+      }
+
       this.aliens = this.aliens.filter((a) => a.id !== alien.id);
     }
   }
@@ -1385,8 +1465,10 @@ export class XenobreakGame {
         this._refillWeaponMag(this.weaponId);
         this._showMedal(`OVERCLOCK TIER ${curLvl + 1}`, `${WEAPONS[this.weaponId].name} SUPERCHARGED!`, upg.color);
       } else if (id === 'ammo_pack') {
-        this._refillAllAmmo();
-        this._showMedal('MAX AMMO & FRAGS', 'ALL RESERVES & GRENADES RESTOCKED', upg.color);
+        this.triggerMaxAmmoPopup('ARMORY RESUPPLY');
+        this._renderArmoryGrid();
+        this._refreshHUD();
+        return;
       } else {
         this.upgrades[id] = curLvl + 1;
         if (id === 'jugger_core') {
@@ -1856,6 +1938,15 @@ export class XenobreakGame {
       }
     }
 
+    if (this.dryFireTimer > 0) this.dryFireTimer = Math.max(0, this.dryFireTimer - dt);
+    if (this.maxAmmoFlash > 0) this.maxAmmoFlash = Math.max(0, this.maxAmmoFlash - dt * 1.4);
+    if (this.maxAmmoPopupTimer > 0) {
+      this.maxAmmoPopupTimer -= dt;
+      if (this.maxAmmoPopupTimer <= 0) {
+        document.getElementById('max-ammo-popup')?.classList.add('hidden');
+      }
+    }
+
     if (this.mode === 'playing') {
       this._updatePlayer(dt);
 
@@ -1872,9 +1963,20 @@ export class XenobreakGame {
         this.ambientAlienTimer = 4.2 + Math.random() * 5.0;
       }
 
-      // Reload completion
+      // Automatic reload guarantee: whenever active mag hits 0 with reserve available, reload automatically!
+      const curSlot = this.ammo[this.weaponId];
+      if (!this.reloading && curSlot && curSlot.mag <= 0 && curSlot.reserve > 0 && this.fireTimer <= 0.02) {
+        this.startReload();
+      }
+
+      // 3-Stage mechanical reload progression (mag out -> mag slap in -> bolt rack)
       if (this.reloading) {
         this.reloadTimer -= dt;
+        const progress = 1 - this.reloadTimer / Math.max(0.01, this.reloadDuration);
+        if (!this.reloadMidPlayed && progress >= 0.54) {
+          this.reloadMidPlayed = true;
+          this.audio.playReload('mid');
+        }
         if (this.reloadTimer <= 0) {
           this.reloading = false;
           const slot = this.ammo[this.weaponId];
@@ -1884,6 +1986,21 @@ export class XenobreakGame {
           slot.reserve -= need;
           this.audio.playReload('end');
           this._refreshHUD();
+        }
+      }
+
+      // Update glowing 3D MAX AMMO pickups & collect on walk-over!
+      for (let i = this.pickups.length - 1; i >= 0; i--) {
+        const pk = this.pickups[i];
+        pk.life -= dt;
+        if (pk.life <= 0) {
+          this.pickups.splice(i, 1);
+          continue;
+        }
+        const dist = Math.hypot(this.player.x - pk.x, this.player.z - pk.z);
+        if (dist <= 2.35 && Math.abs(this.player.y - pk.y) <= 1.8) {
+          this.pickups.splice(i, 1);
+          this.triggerMaxAmmoPopup('SUPPLY DROP ACQUIRED');
         }
       }
 
@@ -1914,7 +2031,7 @@ export class XenobreakGame {
       }
       this._updateProjectiles(dt);
     } else if (this.mode === 'menu') {
-      // Orbit camera cinematically across the vibrant neon arena on the title screen!
+      // Orbit camera cinematically across dark Sector 09 on the title screen!
       const t = now * 0.00022;
       this.camera.x = Math.sin(t) * 14;
       this.camera.y = 4.2 + Math.sin(t * 2) * 0.6;
@@ -1931,6 +2048,8 @@ export class XenobreakGame {
       aliens: this.aliens,
       remotePlayers: this.remotePlayers,
       projectiles: this.projectiles,
+      pickups: this.pickups,
+      maxAmmoFlash: this.maxAmmoFlash,
       weaponId: this.weaponId,
       weaponOverclock: this.weaponOverclock,
       adsBlend: this.adsBlend,

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>XENOBREAK: Neon Carnage — Humans vs. Aliens Arcade FPS</title>
+  <title>XENOBREAK: Sector 09 — Bio-Horror FPS</title>
   <meta name="description" content="Vibrant 3D arcade first-person shooter featuring humans vs. vicious aliens, Call of Duty mechanics, visceral blood effects, distinct upgrade sound effects, iPhone touch controls, and WebSocket multiplayer." />
   <meta name="theme-color" content="#0b0e18" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -216,6 +216,54 @@ body.force-landscape .menu-grid {
   color: #d8e4ff;
   letter-spacing: 0.05em;
   margin-top: 2px;
+}
+
+/* Dramatic CoD Zombies-Style MAX AMMO! Pop-Up */
+#max-ammo-popup {
+  position: absolute;
+  top: 28%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  text-align: center;
+  padding: 14px 34px;
+  border-radius: 10px;
+  background: linear-gradient(180deg, rgba(24, 18, 8, 0.94), rgba(12, 10, 8, 0.88));
+  border-top: 3px solid #ffd54f;
+  border-bottom: 3px solid #ff8f00;
+  box-shadow: 0 0 42px rgba(255, 193, 7, 0.45), 0 14px 36px rgba(0, 0, 0, 0.75);
+  animation: maxAmmoBlast 0.28s cubic-bezier(0.2, 1.35, 0.4, 1);
+  z-index: 28;
+  pointer-events: none;
+}
+
+@keyframes maxAmmoBlast {
+  from { transform: translate(-50%, -50%) scale(0.55); opacity: 0; }
+  to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+.max-ammo-kicker {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.24em;
+  color: #ffb300;
+}
+
+.max-ammo-title {
+  font-size: clamp(28px, 5vw, 44px);
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  color: #fff8e1;
+  text-shadow: 0 0 18px rgba(255, 193, 7, 0.85), 0 4px 12px rgba(0, 0, 0, 0.9);
+  line-height: 1.05;
+  margin-top: 2px;
+}
+
+.max-ammo-sub {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: #ffe082;
+  margin-top: 4px;
 }
 
 /* Kill Feed (Middle Left below Minimap) */
@@ -1035,6 +1083,11 @@ body.touch-active #kill-feed {
       </div>
 
       <div id="medal-banner" class="hidden"></div>
+      <div id="max-ammo-popup" class="hidden">
+        <div class="max-ammo-kicker">SUPPLY DROP ACQUIRED</div>
+        <div class="max-ammo-title">MAX AMMO!</div>
+        <div class="max-ammo-sub">ALL WEAPONS, MAGAZINES &amp; FRAGS FULLY RESTOCKED</div>
+      </div>
       <div id="kill-feed"></div>
       <div id="kiosk-prompt" class="hidden">TAP ARMORY OR PRESS [E] / [B] FOR UPGRADES</div>
       <div id="aim-hint">CLICK ARENA to Lock Aim (or drag / Arrow Keys) • [B] Armory</div>
@@ -1095,7 +1148,7 @@ body.touch-active #kill-feed {
     <!-- START & MULTIPLAYER LOBBY OVERLAY -->
     <section id="menu-overlay" class="modal-overlay">
       <div class="panel-card">
-        <div class="brand-eyebrow">BLACKSITE SECTOR 09 • BIO-CONTAINMENT HORROR FPS • v3.0 HD</div>
+        <div class="brand-eyebrow">BLACKSITE SECTOR 09 • BIO-CONTAINMENT HORROR FPS • v3.1 HD</div>
         <h1 class="brand-title">XENO<span>BREAK</span>: SECTOR 09</h1>
         <p class="brand-sub">
           Mature survival-horror 3D first-person shooter with tactical weapon flashlight, HD 512px dark industrial graphics,
@@ -2115,13 +2168,54 @@ class SoundEngine {
     this.unlock();
     if (!this.ctx) return;
     if (stage === 'start') {
-      this._noise(0.055, 'bandpass', 2200, 950, 0.28, 0, 2.8);
-      this._tone('square', 320, 145, 0.06, 0.14, 0.02);
+      // Magazine release button click + hollow mag slide-out
+      this._noise(0.055, 'bandpass', 2400, 950, 0.34, 0, 2.8);
+      this._tone('square', 340, 140, 0.065, 0.16, 0.02);
+      this._noise(0.07, 'bandpass', 1400, 620, 0.22, 0.07, 2.0);
+    } else if (stage === 'mid') {
+      // Fresh loaded magazine slapped firmly into magwell
+      this._tone('sine', 165, 58, 0.09, 0.42, 0, 0.002);
+      this._noise(0.06, 'bandpass', 2100, 980, 0.36, 0.01, 2.4);
     } else if (stage === 'end') {
-      this._tone('triangle', 145, 62, 0.09, 0.34, 0);
-      this._noise(0.07, 'bandpass', 2800, 1400, 0.32, 0.07, 2.6);
-      this._noise(0.055, 'bandpass', 3400, 1800, 0.26, 0.14, 3.0);
+      // Crisp heavy steel charging-handle bolt rack (CHAK-CLACK!)
+      this._tone('triangle', 150, 68, 0.08, 0.36, 0);
+      this._noise(0.065, 'bandpass', 2900, 1500, 0.38, 0.04, 2.8);
+      this._noise(0.06, 'bandpass', 3600, 1950, 0.34, 0.12, 3.2);
+      this._tone('square', 520, 740, 0.04, 0.11, 0.13);
     }
+  }
+
+  playDryFire() {
+    this.unlock();
+    if (!this.ctx) return;
+    // Stark empty-chamber hammer metallic click
+    this._noise(0.025, 'bandpass', 3800, 2400, 0.34, 0, 4.0);
+    this._tone('square', 920, 420, 0.025, 0.16, 0, 0.001);
+  }
+
+  playMaxAmmoDrop() {
+    this.unlock();
+    if (!this.ctx) return;
+    // Eerie hovering golden power-up spawn shimmer + distant metallic resonance
+    this._tone('sine', 330, 660, 0.38, 0.2, 0, 0.02);
+    this._tone('triangle', 495, 990, 0.42, 0.18, 0.08, 0.02);
+    this._tone('sine', 1320, 1320, 0.48, 0.14, 0.18, 0.02);
+  }
+
+  playMaxAmmoPickup() {
+    this.unlock();
+    if (!this.ctx) return;
+    // Iconic dramatic CoD Zombies-style MAX AMMO! booming horror-tactical fanfare + ammo rack cascade
+    this._tone('sine', 96, 26, 0.62, 0.85, 0, 0.004);
+    this._tone('sawtooth', 146.8, 146.8, 0.42, 0.24, 0.02, 0.01, true);
+    this._tone('triangle', 293.66, 293.66, 0.38, 0.3, 0.05, 0.01);
+    this._tone('triangle', 440, 440, 0.45, 0.32, 0.14, 0.01);
+    this._tone('triangle', 587.33, 587.33, 0.72, 0.38, 0.24, 0.01);
+    this._tone('sine', 880, 880, 0.78, 0.26, 0.32, 0.01);
+    // Heavy steel ammo crate latch + rapid bullet-belt chamber rack!
+    this._noise(0.08, 'bandpass', 2200, 950, 0.4, 0.04, 2.2);
+    this._noise(0.06, 'bandpass', 3100, 1600, 0.36, 0.16, 2.8);
+    this._noise(0.07, 'bandpass', 3600, 1900, 0.38, 0.25, 3.0);
   }
 
   playExplosion() {
@@ -2387,6 +2481,7 @@ function createArenaTextures() {
     particle: createSoftParticleTexture(),
     acidOrb: createAcidOrbTexture(),
     grenade: createGrenadeTexture(),
+    maxAmmo: createMaxAmmoCrateHD(),
     // 512x512 HD multi-frame terrifying grotesque horror aliens!
     alien_skitter: [0, 1, 2].map((f) => createSkitterHorrorHD(f)),
     alien_mauler: [0, 1, 2].map((f) => createMaulerHorrorHD(f)),
@@ -3363,6 +3458,71 @@ function createTacticalMarineHD(frame) {
   return canvas;
 }
 
+// 512x512 GLOWING GOLDEN MAX AMMO POWER-UP CRATE (CoD Zombies style!)
+function createMaxAmmoCrateHD() {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.clearRect(0, 0, 512, 512);
+  const cx = 256, cy = 256;
+
+  // Radiant golden-amber halo visible through dark horror fog!
+  const glow = ctx.createRadialGradient(cx, cy, 24, cx, cy, 236);
+  glow.addColorStop(0, 'rgba(255, 245, 170, 0.95)');
+  glow.addColorStop(0.35, 'rgba(255, 193, 7, 0.65)');
+  glow.addColorStop(0.7, 'rgba(255, 111, 0, 0.25)');
+  glow.addColorStop(1, 'rgba(255, 111, 0, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 236, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Heavy military steel ammo box body
+  const boxGrad = ctx.createLinearGradient(110, 140, 400, 380);
+  boxGrad.addColorStop(0, '#5a4d24');
+  boxGrad.addColorStop(0.5, '#3b3317');
+  boxGrad.addColorStop(1, '#1f1b0d');
+  ctx.fillStyle = boxGrad;
+  ctx.strokeStyle = '#ffd54f';
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.roundRect(112, 152, 288, 208, 18);
+  ctx.fill();
+  ctx.stroke();
+
+  // Top carry handle & steel latch clasps
+  ctx.strokeStyle = '#ffe082';
+  ctx.lineWidth = 12;
+  ctx.beginPath();
+  ctx.roundRect(202, 108, 108, 44, 12);
+  ctx.stroke();
+  ctx.fillStyle = '#ffca28';
+  ctx.fillRect(156, 152, 26, 208);
+  ctx.fillRect(330, 152, 26, 208);
+
+  // Three gleaming brass bullets emblem in center
+  for (let i = -1; i <= 1; i++) {
+    const bx = cx + i * 38;
+    ctx.fillStyle = '#ffd54f';
+    ctx.fillRect(bx - 11, 224, 22, 76);
+    ctx.fillStyle = '#ff8f00';
+    ctx.beginPath();
+    ctx.moveTo(bx - 11, 224);
+    ctx.quadraticCurveTo(bx, 182, bx + 11, 224);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#fff9c4';
+    ctx.fillRect(bx - 5, 228, 5, 66);
+  }
+
+  // Crisp glowing label
+  ctx.fillStyle = '#fff8e1';
+  ctx.font = '900 36px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('MAX AMMO', cx, 342);
+
+  return canvas;
+}
+
+
 
 // ===== client/engine.js =====
 // Pure WebGL 3D FPS Renderer + 2D Weapon Viewmodel & CoD HUD Canvas Overlay
@@ -4187,7 +4347,7 @@ class GameRenderer {
       }
     }
 
-    // 5. Projectiles (Acid Orbs & Frag Grenades)
+    // 5. Projectiles (Acid Orbs & Frag Grenades) + Glowing 3D MAX AMMO Pickups!
     gl.depthMask(false);
     const acidVerts = [];
     const grenVerts = [];
@@ -4200,6 +4360,22 @@ class GameRenderer {
     }
     this._drawSpriteQuads(this.textures.acidOrb, mvp, camPos, camDir, acidVerts, { fog: 0.25 });
     this._drawSpriteQuads(this.textures.grenade, mvp, camPos, camDir, grenVerts, { fog: 0.25 });
+
+    if (state.pickups && state.pickups.length > 0) {
+      const ammoVerts = [];
+      for (const pk of state.pickups) {
+        const bob = Math.sin(this.time * 4.5 + pk.phase) * 0.22;
+        const pulse = 1.45 + Math.sin(this.time * 6 + pk.phase) * 0.14;
+        // Blink rapidly in final 5 seconds before despawn (classic CoD Zombies!)
+        const blink = pk.life < 5.0 && Math.floor(this.time * 10) % 2 === 0 ? 0.35 : 1.0;
+        this._pushBillboard(ammoVerts, pk.x, pk.y + 0.35 + bob, pk.z, pulse, pulse, flatRight, worldUp, [1, 1, 1, blink]);
+        const sp = this._projectToScreen(pk.x, pk.y + 1.9 + bob, pk.z, mvp);
+        if (sp && sp.dist < 36) {
+          screenTags.push({ ...sp, hp: 1, maxHp: 1, label: '✦ MAX AMMO', isPickup: true });
+        }
+      }
+      this._drawSpriteQuads(this.textures.maxAmmo, mvp, camPos, camDir, ammoVerts, { fog: 0.18 });
+    }
 
     // 6. Orbital Strike Sky Beams
     if (this.orbitalBeams.length > 0) {
@@ -4283,8 +4459,17 @@ class GameRenderer {
     ctx.fillStyle = horVig;
     ctx.fillRect(0, 0, w, h);
 
-    // A. Floating World-Space Health Bars & Teammate Nametags
+    // A. Floating World-Space Health Bars, Teammate Nametags & MAX AMMO Labels
     for (const tag of screenTags) {
+      if (tag.isPickup) {
+        ctx.font = '900 12px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#090b10';
+        ctx.fillText(tag.label, tag.sx + 1, tag.sy + 1);
+        ctx.fillStyle = '#ffd54f';
+        ctx.fillText(tag.label, tag.sx, tag.sy);
+        continue;
+      }
       const bw = tag.isBoss ? 124 : 52;
       const bh = tag.isBoss ? 7 : 4;
       const pct = Math.max(0, Math.min(1, tag.hp / tag.maxHp));
@@ -4298,6 +4483,16 @@ class GameRenderer {
         ctx.fillStyle = tag.isTeammate ? '#80deea' : '#ffab00';
         ctx.fillText(tag.label, tag.sx, tag.sy - bh - 5);
       }
+    }
+
+    // Golden screen-edge flash on MAX AMMO! pickup
+    if (state.maxAmmoFlash > 0) {
+      const a = Math.min(0.45, state.maxAmmoFlash * 0.55);
+      const mg = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.25, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+      mg.addColorStop(0, 'rgba(255, 213, 79, 0)');
+      mg.addColorStop(1, `rgba(255, 193, 7, ${a})`);
+      ctx.fillStyle = mg;
+      ctx.fillRect(0, 0, w, h);
     }
 
     // B. Animated First-Person Gritty Tactical Weapon Viewmodel + Muzzle Flash + Brass Shells
@@ -4720,10 +4915,27 @@ class GameRenderer {
 
     // Armory Kiosk gold marker
     const ak = MAP_CONFIG.armoryKiosk;
-    ctx.fillStyle = '#ffe600';
+    ctx.fillStyle = '#ffb300';
     ctx.beginPath();
-    ctx.arc(toMapX(ak.x), toMapY(ak.z), 4.2, 0, Math.PI * 2);
+    ctx.arc(toMapX(ak.x), toMapY(ak.z), 4.0, 0, Math.PI * 2);
     ctx.fill();
+
+    // Glowing MAX AMMO drops on radar
+    if (state.pickups) {
+      for (const pk of state.pickups) {
+        const mx = toMapX(pk.x);
+        const my = toMapY(pk.z);
+        const pr = 4.2 + Math.sin(this.time * 8) * 1.1;
+        ctx.fillStyle = '#ffe082';
+        ctx.beginPath();
+        ctx.moveTo(mx, my - pr);
+        ctx.lineTo(mx + pr, my);
+        ctx.lineTo(mx, my + pr);
+        ctx.lineTo(mx - pr, my);
+        ctx.closePath();
+        ctx.fill();
+      }
+    }
 
     // Aliens on radar (always visible nearby or everywhere during UAV!)
     for (const a of state.aliens) {
@@ -5073,10 +5285,17 @@ class XenobreakGame {
     this.aliens = [];
     this.remotePlayers = [];
     this.projectiles = [];
+    this.pickups = [];
     this.scorePopups = [];
     this.killFeed = [];
     this.medalBanner = null;
+    this.maxAmmoPopupTimer = 0;
+    this.maxAmmoFlash = 0;
+    this.reloadMidPlayed = false;
+    this.dryFireTimer = 0;
+    this.killsSinceAmmoDrop = 0;
     this.netSyncTimer = 0;
+    document.getElementById('max-ammo-popup')?.classList.add('hidden');
 
     if (this.renderer) {
       this.renderer.bloodDecals = [];
@@ -5884,6 +6103,7 @@ class XenobreakGame {
     if (slot.mag >= maxMag || slot.reserve <= 0) return;
 
     this.reloading = true;
+    this.reloadMidPlayed = false;
     const speedMult = this.upgrades.sleight_hand ? 0.48 : 1.0;
     this.reloadDuration = wep.reloadTime * speedMult;
     this.reloadTimer = this.reloadDuration;
@@ -5909,6 +6129,50 @@ class XenobreakGame {
       this.ammo[id].reserve = Math.max(WEAPONS[id].maxReserve, maxMag * 5);
     }
     this.player.grenades = 3;
+    this.reloading = false;
+  }
+
+  spawnMaxAmmoDrop(x, y, z) {
+    if (this.pickups.length >= 3) this.pickups.shift();
+    this.pickups.push({
+      kind: 'max_ammo',
+      x,
+      y: Math.max(0, y),
+      z,
+      life: 24.0,
+      phase: Math.random() * Math.PI * 2,
+    });
+    this.killsSinceAmmoDrop = 0;
+    this.audio.playMaxAmmoDrop();
+    this._pushKillFeed('✦ MAX AMMO CRATE DROPPED — WALK OVER TO COLLECT!', '#ffd54f');
+  }
+
+  triggerMaxAmmoPopup(kicker = 'SUPPLY DROP ACQUIRED') {
+    this._refillAllAmmo();
+    this.audio.playMaxAmmoPickup();
+    this.maxAmmoFlash = 1.0;
+    this.maxAmmoPopupTimer = 2.6;
+    const el = document.getElementById('max-ammo-popup');
+    if (el) {
+      const k = el.querySelector('.max-ammo-kicker');
+      if (k) k.textContent = kicker;
+      el.classList.remove('hidden');
+      // Restart pop animation cleanly on repeated pickups
+      el.style.animation = 'none';
+      void el.offsetWidth;
+      el.style.animation = '';
+    }
+    this.scorePopups.push({
+      pointsText: 'MAX AMMO!',
+      label: 'ALL WEAPONS & FRAGS RESTOCKED',
+      color: '#ffd54f',
+      life: 1.8,
+      maxLife: 1.8,
+      offsetX: 0,
+      offsetY: -14,
+    });
+    this._pushKillFeed('✦ MAX AMMO! ALL WEAPONS & FRAGS REFILLED', '#ffd54f');
+    this._refreshHUD();
   }
 
   tryFire() {
@@ -5916,7 +6180,19 @@ class XenobreakGame {
     const wep = WEAPONS[this.weaponId];
     const slot = this.ammo[this.weaponId];
     if (slot.mag <= 0) {
-      this.startReload();
+      if (slot.reserve > 0) {
+        this.startReload();
+      } else if (this.dryFireTimer <= 0) {
+        this.dryFireTimer = 0.36;
+        this.audio.playDryFire();
+        // Auto-switch to another unlocked gun that still has ammo if available
+        const alt = WEAPON_ORDER.find((id) => id !== this.weaponId && this.unlockedWeapons[id] && (this.ammo[id].mag > 0 || this.ammo[id].reserve > 0));
+        if (alt) {
+          this.switchWeapon(alt);
+        } else {
+          this._pushKillFeed('OUT OF AMMO! GRAB A MAX AMMO DROP OR VISIT ARMORY [B]', '#ff5252');
+        }
+      }
       return;
     }
 
@@ -5931,10 +6207,10 @@ class XenobreakGame {
     this.screenShake = Math.max(this.screenShake, wep.recoilKick * 0.14);
 
     this.audio.playWeaponFire(this.weaponId, oc);
-    this.renderer.ejectShell(oc > 0 ? '#ff2a9d' : wep.color);
+    this.renderer.ejectShell(oc > 0 ? '#ff6d00' : '#d4a64a');
 
-    const flashCol = oc > 0 ? [1.0, 0.2, 0.85] : wep.muzzleColor;
-    this.renderer.setDynamicLight(this.camera.x, this.camera.y, this.camera.z, flashCol, 4.2);
+    const flashCol = oc > 0 ? [1.0, 0.35, 0.15] : [1.0, 0.68, 0.25];
+    this.renderer.setDynamicLight(this.camera.x, this.camera.y, this.camera.z, flashCol, 5.2);
 
     const spreadBase = this.adsBlend > 0.4 ? wep.spreadAds : wep.spreadHip;
     const spread = spreadBase * (this.upgrades.deadshot ? 0.55 : 1.0);
@@ -5950,8 +6226,9 @@ class XenobreakGame {
       this.net.sendShoot(this.weaponId, netHits);
     }
 
-    if (slot.mag === 0 && slot.reserve > 0) {
-      setTimeout(() => { if (this.mode === 'playing') this.startReload(); }, 180);
+    // Immediate automatic reload when final round of magazine is fired
+    if (slot.mag <= 0 && slot.reserve > 0) {
+      this.startReload();
     }
     this._refreshHUD();
   }
@@ -6120,6 +6397,21 @@ class XenobreakGame {
       this.player.bestStreak = Math.max(this.player.bestStreak, this.player.streak);
 
       this._registerKillFeedback(alien.name, pts, headshot, alien.boss, alien.x, alien.z, dist < 4.8);
+
+      // Drop a glowing 3D MAX AMMO power-up crate on boss kills, low reserve, or every ~6 kills!
+      this.killsSinceAmmoDrop += 1;
+      const activeSlot = this.ammo[this.weaponId];
+      const activeMaxRes = WEAPONS[this.weaponId].maxReserve;
+      const lowAmmo = activeSlot.reserve <= activeMaxRes * 0.4;
+      if (
+        alien.boss ||
+        (lowAmmo && this.killsSinceAmmoDrop >= 3) ||
+        this.killsSinceAmmoDrop >= 6 ||
+        (this.killsSinceAmmoDrop >= 4 && Math.random() < 0.25)
+      ) {
+        this.spawnMaxAmmoDrop(alien.x, alien.y, alien.z);
+      }
+
       this.aliens = this.aliens.filter((a) => a.id !== alien.id);
     }
   }
@@ -6315,8 +6607,10 @@ class XenobreakGame {
         this._refillWeaponMag(this.weaponId);
         this._showMedal(`OVERCLOCK TIER ${curLvl + 1}`, `${WEAPONS[this.weaponId].name} SUPERCHARGED!`, upg.color);
       } else if (id === 'ammo_pack') {
-        this._refillAllAmmo();
-        this._showMedal('MAX AMMO & FRAGS', 'ALL RESERVES & GRENADES RESTOCKED', upg.color);
+        this.triggerMaxAmmoPopup('ARMORY RESUPPLY');
+        this._renderArmoryGrid();
+        this._refreshHUD();
+        return;
       } else {
         this.upgrades[id] = curLvl + 1;
         if (id === 'jugger_core') {
@@ -6786,6 +7080,15 @@ class XenobreakGame {
       }
     }
 
+    if (this.dryFireTimer > 0) this.dryFireTimer = Math.max(0, this.dryFireTimer - dt);
+    if (this.maxAmmoFlash > 0) this.maxAmmoFlash = Math.max(0, this.maxAmmoFlash - dt * 1.4);
+    if (this.maxAmmoPopupTimer > 0) {
+      this.maxAmmoPopupTimer -= dt;
+      if (this.maxAmmoPopupTimer <= 0) {
+        document.getElementById('max-ammo-popup')?.classList.add('hidden');
+      }
+    }
+
     if (this.mode === 'playing') {
       this._updatePlayer(dt);
 
@@ -6802,9 +7105,20 @@ class XenobreakGame {
         this.ambientAlienTimer = 4.2 + Math.random() * 5.0;
       }
 
-      // Reload completion
+      // Automatic reload guarantee: whenever active mag hits 0 with reserve available, reload automatically!
+      const curSlot = this.ammo[this.weaponId];
+      if (!this.reloading && curSlot && curSlot.mag <= 0 && curSlot.reserve > 0 && this.fireTimer <= 0.02) {
+        this.startReload();
+      }
+
+      // 3-Stage mechanical reload progression (mag out -> mag slap in -> bolt rack)
       if (this.reloading) {
         this.reloadTimer -= dt;
+        const progress = 1 - this.reloadTimer / Math.max(0.01, this.reloadDuration);
+        if (!this.reloadMidPlayed && progress >= 0.54) {
+          this.reloadMidPlayed = true;
+          this.audio.playReload('mid');
+        }
         if (this.reloadTimer <= 0) {
           this.reloading = false;
           const slot = this.ammo[this.weaponId];
@@ -6814,6 +7128,21 @@ class XenobreakGame {
           slot.reserve -= need;
           this.audio.playReload('end');
           this._refreshHUD();
+        }
+      }
+
+      // Update glowing 3D MAX AMMO pickups & collect on walk-over!
+      for (let i = this.pickups.length - 1; i >= 0; i--) {
+        const pk = this.pickups[i];
+        pk.life -= dt;
+        if (pk.life <= 0) {
+          this.pickups.splice(i, 1);
+          continue;
+        }
+        const dist = Math.hypot(this.player.x - pk.x, this.player.z - pk.z);
+        if (dist <= 2.35 && Math.abs(this.player.y - pk.y) <= 1.8) {
+          this.pickups.splice(i, 1);
+          this.triggerMaxAmmoPopup('SUPPLY DROP ACQUIRED');
         }
       }
 
@@ -6844,7 +7173,7 @@ class XenobreakGame {
       }
       this._updateProjectiles(dt);
     } else if (this.mode === 'menu') {
-      // Orbit camera cinematically across the vibrant neon arena on the title screen!
+      // Orbit camera cinematically across dark Sector 09 on the title screen!
       const t = now * 0.00022;
       this.camera.x = Math.sin(t) * 14;
       this.camera.y = 4.2 + Math.sin(t * 2) * 0.6;
@@ -6861,6 +7190,8 @@ class XenobreakGame {
       aliens: this.aliens,
       remotePlayers: this.remotePlayers,
       projectiles: this.projectiles,
+      pickups: this.pickups,
+      maxAmmoFlash: this.maxAmmoFlash,
       weaponId: this.weaponId,
       weaponOverclock: this.weaponOverclock,
       adsBlend: this.adsBlend,
