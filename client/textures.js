@@ -1,5 +1,6 @@
-// Procedural Vibrant Arcade Arena Textures & Grotesque Horror Alien Sprite Generator
-// Generates crisp Canvas2D textures uploaded directly into WebGL — zero external image URLs.
+// 512x512 HD Gritty Bio-Horror Procedural Textures, Glossy Arterial Blood Decals,
+// & Terrifying Grotesque Alien Sprite Painter for XENOBREAK: Sector 09
+// Zero external image URLs — crisp procedural PBR-inspired detail uploaded to WebGL with mipmaps.
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -8,367 +9,458 @@ function makeCanvas(w, h) {
   return { canvas: c, ctx: c.getContext('2d') };
 }
 
+// Fast deterministic surface grain/grime pass for gritty HD realism
+function applySurfaceGrime(ctx, w, h, seed = 1, alpha = 0.08) {
+  let s = seed * 9301 + 49297;
+  const rand = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+  for (let i = 0; i < 650; i++) {
+    const x = rand() * w;
+    const y = rand() * h;
+    const r = 1 + rand() * 5;
+    ctx.fillStyle = rand() > 0.5 ? `rgba(0,0,0,${alpha * (0.6 + rand())})` : `rgba(180,195,210,${alpha * 0.45})`;
+    ctx.fillRect(x, y, r, r);
+  }
+  // Vertical grime/rust streaks
+  for (let i = 0; i < 28; i++) {
+    const x = rand() * w;
+    const y = rand() * h * 0.6;
+    const len = 40 + rand() * 180;
+    const g = ctx.createLinearGradient(x, y, x, y + len);
+    g.addColorStop(0, `rgba(28, 14, 8, ${alpha * 2.4})`);
+    g.addColorStop(1, 'rgba(28, 14, 8, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, y, 2 + rand() * 6, len);
+  }
+}
+
 export function createArenaTextures() {
   return {
-    wall: createNeonWallTexture(),
-    floor: createArcadeFloorTexture(),
-    crate: createHazardCrateTexture(),
-    pillar: createNeonPillarTexture(),
-    platform: createPlatformTexture(),
-    ramp: createRampTexture(),
-    armory: createArmoryKioskTexture(),
-    portal: createAlienPortalTexture(),
-    bloodDecal: createBloodDecalTexture(),
-    ichorDecal: createIchorDecalTexture(),
+    wall: createFacilityWallHD(),
+    floor: createWetConcreteFloorHD(),
+    crate: createMilitaryBarricadeHD(),
+    pillar: createContainmentPillarHD(),
+    platform: createSteelGratePlatformHD(),
+    ramp: createIndustrialRampHD(),
+    armory: createBlacksiteArmoryHD(),
+    portal: createFleshBreachRiftHD(),
+    bloodDecal: createArterialBloodDecalHD(0),
+    bloodDecal2: createArterialBloodDecalHD(1),
+    ichorDecal: createIchorSplatterDecalHD(),
     particle: createSoftParticleTexture(),
     acidOrb: createAcidOrbTexture(),
     grenade: createGrenadeTexture(),
-    // Multi-frame grotesque, vicious, ugly alien sprites!
-    alien_skitter: [0, 1, 2].map((f) => createSkitterSprite(f)),
-    alien_mauler: [0, 1, 2].map((f) => createMaulerSprite(f)),
-    alien_spitter: [0, 1, 2].map((f) => createSpitterSprite(f)),
-    alien_tyrant: [0, 1, 2].map((f) => createTyrantSprite(f)),
-    human_marine: [0, 1].map((f) => createHumanMarineSprite(f)),
+    // 512x512 HD multi-frame terrifying grotesque horror aliens!
+    alien_skitter: [0, 1, 2].map((f) => createSkitterHorrorHD(f)),
+    alien_mauler: [0, 1, 2].map((f) => createMaulerHorrorHD(f)),
+    alien_spitter: [0, 1, 2].map((f) => createSpitterHorrorHD(f)),
+    alien_tyrant: [0, 1, 2].map((f) => createTyrantHorrorHD(f)),
+    human_marine: [0, 1].map((f) => createTacticalMarineHD(f)),
   };
 }
 
-function createNeonWallTexture() {
-  const { canvas, ctx } = makeCanvas(256, 256);
-  // Deep vivid slate-indigo metallic base (tints vibrantly per wall!)
-  const grad = ctx.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, '#2a3554');
-  grad.addColorStop(0.5, '#1d263f');
-  grad.addColorStop(1, '#141a2e');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 256, 256);
+function createFacilityWallHD() {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  // Cold brushed gunmetal concrete bunker wall
+  const g = ctx.createLinearGradient(0, 0, 0, 512);
+  g.addColorStop(0, '#1e242c');
+  g.addColorStop(0.45, '#171c23');
+  g.addColorStop(1, '#0e1116');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 512);
 
-  // Armor plating panels
-  ctx.strokeStyle = 'rgba(255,255,255,0.16)';
-  ctx.lineWidth = 3;
-  ctx.strokeRect(8, 8, 240, 112);
-  ctx.strokeRect(8, 134, 114, 112);
-  ctx.strokeRect(134, 134, 114, 112);
+  // Heavy recessed armored bulkhead plates
+  ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(10, 10, 492, 224);
+  ctx.strokeRect(10, 256, 238, 244);
+  ctx.strokeRect(264, 256, 238, 244);
 
-  // High-contrast vibrant glowing neon trim stripes (takes vertex tint cleanly!)
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 118, 256, 12);
-  ctx.fillStyle = 'rgba(255,255,255,0.38)';
-  ctx.fillRect(0, 112, 256, 24);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 12, 256, 5);
-  ctx.fillRect(0, 242, 256, 8);
+  // Metallic specular edge bevels
+  ctx.strokeStyle = 'rgba(175, 200, 225, 0.16)';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(14, 14, 484, 216);
+  ctx.strokeRect(14, 260, 230, 236);
+  ctx.strokeRect(268, 260, 230, 236);
 
-  // Diagonal hazard stencil band near bottom
+  // Recessed armored louver vents
+  ctx.fillStyle = '#07090d';
+  for (let y = 290; y < 405; y += 18) {
+    ctx.fillRect(42, y, 174, 9);
+    ctx.fillRect(296, y, 174, 9);
+    ctx.fillStyle = 'rgba(180,200,220,0.08)';
+    ctx.fillRect(42, y + 9, 174, 2);
+    ctx.fillRect(296, y + 9, 174, 2);
+    ctx.fillStyle = '#07090d';
+  }
+
+  // Subtle weathered industrial quarantine stripe (dim emergency red/amber)
   ctx.save();
   ctx.beginPath();
-  ctx.rect(8, 212, 240, 24);
+  ctx.rect(14, 434, 484, 34);
   ctx.clip();
-  ctx.fillStyle = '#1b2033';
-  ctx.fillRect(8, 212, 240, 24);
-  ctx.fillStyle = 'rgba(255,255,255,0.72)';
-  for (let x = -32; x < 280; x += 28) {
+  ctx.fillStyle = '#12151a';
+  ctx.fillRect(14, 434, 484, 34);
+  ctx.fillStyle = 'rgba(175, 38, 32, 0.65)';
+  for (let x = -48; x < 560; x += 48) {
     ctx.beginPath();
-    ctx.moveTo(x, 236);
-    ctx.lineTo(x + 14, 212);
-    ctx.lineTo(x + 26, 212);
-    ctx.lineTo(x + 12, 236);
+    ctx.moveTo(x, 468); ctx.lineTo(x + 22, 434); ctx.lineTo(x + 40, 434); ctx.lineTo(x + 18, 468);
     ctx.closePath();
     ctx.fill();
   }
   ctx.restore();
 
-  // Rivets & tech vents
-  ctx.fillStyle = 'rgba(255,255,255,0.4)';
-  for (let x = 22; x < 245; x += 36) {
-    ctx.beginPath();
-    ctx.arc(x, 28, 3, 0, Math.PI * 2);
-    ctx.fill();
+  // Thin emergency conduit light strip (takes subtle vertex tint!)
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+  ctx.fillRect(14, 240, 484, 6);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
+  ctx.fillRect(14, 234, 484, 18);
+
+  // Stenciled sector text
+  ctx.fillStyle = 'rgba(195, 210, 225, 0.24)';
+  ctx.font = 'bold 26px monospace';
+  ctx.fillText('SECTOR 09 // QUARANTINE', 36, 74);
+  ctx.fillStyle = 'rgba(165, 22, 26, 0.42)';
+  ctx.font = 'bold 18px monospace';
+  ctx.fillText('BIO-CONTAINMENT BREACH', 36, 106);
+
+  // Heavy industrial bolts
+  for (let x = 32; x < 490; x += 64) {
+    for (const y of [28, 214, 274, 486]) {
+      ctx.fillStyle = '#080a0e';
+      ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(180,200,220,0.28)';
+      ctx.beginPath(); ctx.arc(x - 1, y - 1, 2.5, 0, Math.PI * 2); ctx.fill();
+    }
   }
-  ctx.fillStyle = '#0c1020';
-  for (let y = 152; y < 198; y += 10) {
-    ctx.fillRect(24, y, 80, 5);
-    ctx.fillRect(150, y, 80, 5);
-  }
+
+  // Dried old blood smear on dark bunker wall for instant horror dread
+  const smear = ctx.createRadialGradient(380, 165, 6, 380, 185, 65);
+  smear.addColorStop(0, 'rgba(90, 4, 8, 0.52)');
+  smear.addColorStop(1, 'rgba(60, 0, 4, 0)');
+  ctx.fillStyle = smear;
+  ctx.fillRect(310, 115, 145, 130);
+
+  applySurfaceGrime(ctx, 512, 512, 7, 0.11);
   return canvas;
 }
 
-function createArcadeFloorTexture() {
-  const { canvas, ctx } = makeCanvas(256, 256);
-  // Crisp tactical steel-blue floor tiles with glowing cyan/magenta micro-grid
-  ctx.fillStyle = '#182235';
-  ctx.fillRect(0, 0, 256, 256);
+function createWetConcreteFloorHD() {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  // Dark gritty rain-damp concrete & brushed iron deck plates
+  ctx.fillStyle = '#14181e';
+  ctx.fillRect(0, 0, 512, 512);
 
-  // Subtle metallic tile squares
   for (let y = 0; y < 4; y++) {
     for (let x = 0; x < 4; x++) {
-      ctx.fillStyle = (x + y) % 2 === 0 ? '#1d2940' : '#162033';
-      ctx.fillRect(x * 64 + 2, y * 64 + 2, 60, 60);
+      const shade = ((x * 7 + y * 13) % 3) * 4;
+      ctx.fillStyle = `rgb(${21 + shade}, ${25 + shade}, ${31 + shade})`;
+      ctx.fillRect(x * 128 + 3, y * 128 + 3, 122, 122);
+      // Subtle specular wet bevel
+      ctx.strokeStyle = 'rgba(170, 195, 220, 0.08)';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(x * 128 + 4, y * 128 + 4, 120, 120);
     }
   }
 
-  // Tactile grip diamond specks
-  ctx.fillStyle = 'rgba(120, 220, 255, 0.08)';
-  for (let y = 16; y < 256; y += 32) {
-    for (let x = 16; x < 256; x += 32) {
-      ctx.fillRect(x - 3, y - 1, 6, 2);
-      ctx.fillRect(x - 1, y - 3, 2, 6);
-    }
-  }
-
-  // Vibrant arcade neon seam lines
-  ctx.strokeStyle = 'rgba(0, 240, 255, 0.34)';
+  // Cracks & industrial floor drainage grates
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
   ctx.lineWidth = 2;
-  ctx.strokeRect(1, 1, 254, 254);
-  ctx.strokeStyle = 'rgba(255, 42, 157, 0.22)';
   ctx.beginPath();
-  ctx.moveTo(128, 0); ctx.lineTo(128, 256);
-  ctx.moveTo(0, 128); ctx.lineTo(256, 128);
+  ctx.moveTo(45, 20); ctx.lineTo(78, 86); ctx.lineTo(118, 122);
+  ctx.moveTo(310, 270); ctx.lineTo(355, 340); ctx.lineTo(335, 420);
   ctx.stroke();
 
-  return canvas;
-}
+  // Subtle wet oil/water reflection sheen patches
+  const puddle = ctx.createRadialGradient(256, 256, 15, 256, 256, 130);
+  puddle.addColorStop(0, 'rgba(90, 115, 145, 0.14)');
+  puddle.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = puddle;
+  ctx.fillRect(0, 0, 512, 512);
 
-function createHazardCrateTexture() {
-  const { canvas, ctx } = makeCanvas(256, 256);
-  ctx.fillStyle = '#252d44';
-  ctx.fillRect(0, 0, 256, 256);
-
-  // Outer glowing colored frame (white so vertex tint colors it vibrantly!)
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 14;
-  ctx.strokeRect(10, 10, 236, 236);
-
-  // Diagonal tech bracing
-  ctx.strokeStyle = 'rgba(255,255,255,0.65)';
-  ctx.lineWidth = 12;
+  // Thin dark steel expansion joints
+  ctx.strokeStyle = 'rgba(0, 0, 0, 0.72)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, 508, 508);
   ctx.beginPath();
-  ctx.moveTo(24, 24); ctx.lineTo(232, 232);
-  ctx.moveTo(232, 24); ctx.lineTo(24, 232);
+  ctx.moveTo(256, 0); ctx.lineTo(256, 512);
+  ctx.moveTo(0, 256); ctx.lineTo(512, 256);
   ctx.stroke();
 
-  // Center core plate
-  ctx.fillStyle = '#14192b';
-  ctx.fillRect(68, 68, 120, 120);
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 5;
-  ctx.strokeRect(72, 72, 112, 112);
+  applySurfaceGrime(ctx, 512, 512, 19, 0.1);
+  return canvas;
+}
 
-  // Center glowing chevron emblem
-  ctx.fillStyle = '#ffffff';
+function createMilitaryBarricadeHD() {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  // Heavy scuffed military steel & composite barricade crate
+  ctx.fillStyle = '#20262e';
+  ctx.fillRect(0, 0, 512, 512);
+
+  ctx.strokeStyle = '#3c4654';
+  ctx.lineWidth = 20;
+  ctx.strokeRect(14, 14, 484, 484);
+
+  // Recessed cross ribs
+  ctx.strokeStyle = '#11151b';
+  ctx.lineWidth = 22;
   ctx.beginPath();
-  ctx.moveTo(128, 92);
-  ctx.lineTo(164, 148);
-  ctx.lineTo(144, 148);
-  ctx.lineTo(128, 122);
-  ctx.lineTo(112, 148);
-  ctx.lineTo(92, 148);
-  ctx.closePath();
-  ctx.fill();
+  ctx.moveTo(36, 36); ctx.lineTo(476, 476);
+  ctx.moveTo(476, 36); ctx.lineTo(36, 476);
+  ctx.stroke();
 
-  return canvas;
-}
-
-function createNeonPillarTexture() {
-  const { canvas, ctx } = makeCanvas(256, 256);
-  ctx.fillStyle = '#171d33';
-  ctx.fillRect(0, 0, 256, 256);
-
-  // Vertical glowing energy conduits
-  const g = ctx.createLinearGradient(0, 0, 256, 0);
-  g.addColorStop(0, 'rgba(255,255,255,0.12)');
-  g.addColorStop(0.2, 'rgba(255,255,255,0.95)');
-  g.addColorStop(0.32, 'rgba(255,255,255,0.12)');
-  g.addColorStop(0.68, 'rgba(255,255,255,0.12)');
-  g.addColorStop(0.8, 'rgba(255,255,255,0.95)');
-  g.addColorStop(1, 'rgba(255,255,255,0.12)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 256, 256);
-
-  // Horizontal armored ribs
-  ctx.fillStyle = '#101526';
-  for (let y = 0; y < 256; y += 64) {
-    ctx.fillRect(0, y, 256, 14);
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
-    ctx.fillRect(0, y + 14, 256, 4);
-    ctx.fillStyle = '#101526';
-  }
-  return canvas;
-}
-
-function createPlatformTexture() {
-  const { canvas, ctx } = makeCanvas(256, 256);
-  ctx.fillStyle = '#1e2b45';
-  ctx.fillRect(0, 0, 256, 256);
-  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.fillStyle = '#161b22';
+  ctx.fillRect(116, 116, 280, 280);
+  ctx.strokeStyle = 'rgba(200, 150, 45, 0.55)';
   ctx.lineWidth = 8;
-  ctx.strokeRect(6, 6, 244, 244);
+  ctx.strokeRect(122, 122, 268, 268);
 
-  // Perforated catwalk grate
-  ctx.fillStyle = '#0f1729';
-  for (let y = 26; y < 230; y += 22) {
-    for (let x = 26; x < 230; x += 22) {
-      ctx.fillRect(x, y, 12, 12);
+  // Military hazard warning stencil
+  ctx.fillStyle = 'rgba(210, 150, 40, 0.62)';
+  ctx.font = 'bold 34px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('CAUTION', 256, 240);
+  ctx.fillStyle = 'rgba(180, 32, 32, 0.78)';
+  ctx.font = 'bold 24px monospace';
+  ctx.fillText('BIO-LOCK 09', 256, 286);
+
+  applySurfaceGrime(ctx, 512, 512, 31, 0.13);
+  return canvas;
+}
+
+function createContainmentPillarHD() {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.fillStyle = '#151921';
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Brushed vertical armored steel column with dim recessed hazard glow strips
+  const g = ctx.createLinearGradient(0, 0, 512, 0);
+  g.addColorStop(0, '#0c0f14');
+  g.addColorStop(0.25, '#252c36');
+  g.addColorStop(0.5, '#191e26');
+  g.addColorStop(0.75, '#252c36');
+  g.addColorStop(1, '#0c0f14');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Subtle vertical emergency light slits (tinted by pillar color)
+  ctx.fillStyle = 'rgba(255,255,255,0.78)';
+  ctx.fillRect(92, 0, 12, 512);
+  ctx.fillRect(408, 0, 12, 512);
+
+  // Heavy horizontal clamping bands
+  for (let y = 0; y < 512; y += 128) {
+    ctx.fillStyle = '#0b0e13';
+    ctx.fillRect(0, y, 512, 26);
+    ctx.fillStyle = 'rgba(175,195,215,0.16)';
+    ctx.fillRect(0, y + 26, 512, 3);
+  }
+  applySurfaceGrime(ctx, 512, 512, 43, 0.11);
+  return canvas;
+}
+
+function createSteelGratePlatformHD() {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.fillStyle = '#1a2028';
+  ctx.fillRect(0, 0, 512, 512);
+  ctx.strokeStyle = '#36404d';
+  ctx.lineWidth = 12;
+  ctx.strokeRect(8, 8, 496, 496);
+
+  // Heavy perforated industrial deck holes
+  ctx.fillStyle = '#080a0e';
+  for (let y = 36; y < 476; y += 36) {
+    for (let x = 36; x < 476; x += 36) {
+      ctx.fillRect(x, y, 20, 20);
+      ctx.strokeStyle = 'rgba(180,200,220,0.12)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x, y, 20, 20);
     }
   }
+  applySurfaceGrime(ctx, 512, 512, 51, 0.1);
   return canvas;
 }
 
-function createRampTexture() {
-  const { canvas, ctx } = makeCanvas(256, 256);
-  ctx.fillStyle = '#1b263d';
-  ctx.fillRect(0, 0, 256, 256);
+function createIndustrialRampHD() {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.fillStyle = '#181e26';
+  ctx.fillRect(0, 0, 512, 512);
 
-  // Glowing neon chevron treads showing walk direction
-  for (let x = 24; x < 256; x += 64) {
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 10;
+  // Heavy metal grip treads
+  for (let x = 36; x < 512; x += 96) {
+    ctx.strokeStyle = 'rgba(210, 145, 45, 0.55)';
+    ctx.lineWidth = 14;
     ctx.beginPath();
-    ctx.moveTo(x, 24);
-    ctx.lineTo(x + 28, 128);
-    ctx.lineTo(x, 232);
+    ctx.moveTo(x, 38); ctx.lineTo(x + 42, 256); ctx.lineTo(x, 474);
     ctx.stroke();
   }
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, 256, 12);
-  ctx.fillRect(0, 244, 256, 12);
+  ctx.fillStyle = 'rgba(195, 45, 35, 0.65)';
+  ctx.fillRect(0, 0, 512, 16);
+  ctx.fillRect(0, 496, 512, 16);
+  applySurfaceGrime(ctx, 512, 512, 67, 0.11);
   return canvas;
 }
 
-function createArmoryKioskTexture() {
-  const { canvas, ctx } = makeCanvas(256, 256);
-  ctx.fillStyle = '#14172a';
-  ctx.fillRect(0, 0, 256, 256);
+function createBlacksiteArmoryHD() {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.fillStyle = '#12151b';
+  ctx.fillRect(0, 0, 512, 512);
 
-  // Glowing gold/cyan terminal bezel
-  ctx.strokeStyle = '#ffe600';
-  ctx.lineWidth = 12;
-  ctx.strokeRect(8, 8, 240, 240);
+  ctx.strokeStyle = '#8c1d18';
+  ctx.lineWidth = 18;
+  ctx.strokeRect(12, 12, 488, 488);
 
-  // Screen inner glow
-  const g = ctx.createLinearGradient(0, 28, 0, 175);
-  g.addColorStop(0, '#003854');
-  g.addColorStop(1, '#091830');
+  // Dark military CRT terminal display
+  const g = ctx.createLinearGradient(0, 48, 0, 340);
+  g.addColorStop(0, '#1a0a0c');
+  g.addColorStop(1, '#090b10');
   ctx.fillStyle = g;
-  ctx.fillRect(24, 28, 208, 146);
+  ctx.fillRect(42, 48, 428, 290);
 
-  ctx.fillStyle = '#00f5ff';
-  ctx.font = 'bold 28px monospace';
+  // Subtle CRT scanlines
+  ctx.fillStyle = 'rgba(255, 60, 40, 0.06)';
+  for (let y = 52; y < 334; y += 6) ctx.fillRect(42, y, 428, 2);
+
+  ctx.fillStyle = '#e53935';
+  ctx.font = 'bold 46px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('ARMORY', 128, 72);
+  ctx.fillText('BLACKSITE', 256, 128);
 
-  ctx.fillStyle = '#ffe600';
-  ctx.font = 'bold 20px monospace';
-  ctx.fillText('UPGRADES', 128, 108);
+  ctx.fillStyle = '#ffb300';
+  ctx.font = 'bold 38px monospace';
+  ctx.fillText('ARMORY', 256, 192);
 
-  ctx.fillStyle = '#ff2a9d';
-  ctx.font = 'bold 17px monospace';
-  ctx.fillText('[E] / [B] SHOP', 128, 148);
+  ctx.fillStyle = '#cfd8dc';
+  ctx.font = 'bold 26px monospace';
+  ctx.fillText('[E] / [B] WEAPONS & PERKS', 256, 268);
 
-  // Illuminated keypad buttons
+  // Rugged tactical hardware switches
   for (let i = 0; i < 4; i++) {
-    ctx.fillStyle = i % 2 === 0 ? '#00f5ff' : '#ffae00';
-    ctx.fillRect(36 + i * 48, 194, 34, 24);
+    ctx.fillStyle = i === 0 ? '#d32f2f' : '#37474f';
+    ctx.fillRect(68 + i * 96, 384, 68, 48);
+    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(68 + i * 96, 384, 68, 48);
   }
+  applySurfaceGrime(ctx, 512, 512, 77, 0.09);
   return canvas;
 }
 
-function createAlienPortalTexture() {
-  const { canvas, ctx } = makeCanvas(256, 256);
-  ctx.clearRect(0, 0, 256, 256);
-  const cx = 128, cy = 128;
+function createFleshBreachRiftHD() {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.clearRect(0, 0, 512, 512);
+  const cx = 256, cy = 256;
 
-  // Outer toxic pulsating aura
-  const g = ctx.createRadialGradient(cx, cy, 12, cx, cy, 122);
-  g.addColorStop(0, 'rgba(255, 250, 90, 0.98)');
-  g.addColorStop(0.28, 'rgba(130, 255, 0, 0.88)');
-  g.addColorStop(0.58, 'rgba(220, 0, 120, 0.78)');
-  g.addColorStop(0.84, 'rgba(75, 0, 90, 0.45)');
+  // Pulsating organic fleshy crimson-black alien hive tear!
+  const g = ctx.createRadialGradient(cx, cy, 18, cx, cy, 240);
+  g.addColorStop(0, 'rgba(255, 190, 90, 0.96)');
+  g.addColorStop(0.24, 'rgba(185, 12, 22, 0.94)');
+  g.addColorStop(0.58, 'rgba(72, 6, 18, 0.85)');
+  g.addColorStop(0.84, 'rgba(25, 4, 12, 0.55)');
   g.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.arc(cx, cy, 122, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 240, 0, Math.PI * 2);
   ctx.fill();
 
-  // Organic bio-flesh tendrils around rift
-  ctx.strokeStyle = '#ff1766';
-  ctx.lineWidth = 6;
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2;
+  // Glistening bloody veins & writhing fleshy tendrils
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2;
+    ctx.strokeStyle = i % 2 === 0 ? 'rgba(145, 0, 18, 0.9)' : 'rgba(42, 4, 12, 0.92)';
+    ctx.lineWidth = 10 + (i % 3) * 4;
     ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * 32, cy + Math.sin(a) * 32);
+    ctx.moveTo(cx + Math.cos(a) * 56, cy + Math.sin(a) * 56);
     ctx.quadraticCurveTo(
-      cx + Math.cos(a + 0.35) * 76,
-      cy + Math.sin(a + 0.35) * 76,
-      cx + Math.cos(a) * 112,
-      cy + Math.sin(a) * 112
+      cx + Math.cos(a + 0.35) * 145,
+      cy + Math.sin(a + 0.35) * 145,
+      cx + Math.cos(a - 0.1) * 224,
+      cy + Math.sin(a - 0.1) * 224
     );
     ctx.stroke();
   }
   return canvas;
 }
 
-function createBloodDecalTexture() {
-  const { canvas, ctx } = makeCanvas(256, 256);
-  ctx.clearRect(0, 0, 256, 256);
-  const cx = 128, cy = 128;
+// 512x512 HYPER-DETAILED GLOSSY ARTERIAL BLOOD SPLATTER DECALS!
+function createArterialBloodDecalHD(variant = 0) {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.clearRect(0, 0, 512, 512);
+  const cx = 256, cy = 256;
+  let seed = variant === 0 ? 1337 : 7919;
+  const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-  // Glossy arterial crimson splatter with organic droplets
-  const g = ctx.createRadialGradient(cx, cy, 8, cx, cy, 86);
-  g.addColorStop(0, 'rgba(135, 0, 14, 0.96)');
-  g.addColorStop(0.5, 'rgba(205, 6, 28, 0.9)');
-  g.addColorStop(0.85, 'rgba(165, 0, 18, 0.65)');
-  g.addColorStop(1, 'rgba(110, 0, 10, 0)');
+  // Deep clotted dark-crimson core pool
+  const g = ctx.createRadialGradient(cx, cy, 12, cx, cy, 185);
+  g.addColorStop(0, 'rgba(72, 0, 5, 0.98)');
+  g.addColorStop(0.4, 'rgba(138, 2, 12, 0.95)');
+  g.addColorStop(0.75, 'rgba(175, 6, 18, 0.82)');
+  g.addColorStop(1, 'rgba(115, 0, 10, 0)');
   ctx.fillStyle = g;
   ctx.beginPath();
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
-    const r = 48 + Math.sin(i * 3.7) * 24 + Math.cos(i * 5.3) * 16;
+  for (let i = 0; i < 36; i++) {
+    const a = (i / 36) * Math.PI * 2;
+    const r = 95 + Math.sin(i * 3.1 + variant) * 42 + Math.cos(i * 5.7) * 32 + rand() * 24;
     const x = cx + Math.cos(a) * r;
     const y = cy + Math.sin(a) * r;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
   }
   ctx.closePath();
   ctx.fill();
 
-  // Scattered radial blood drops
-  for (let i = 0; i < 32; i++) {
-    const a = (i * 2.39996) % (Math.PI * 2);
-    const d = 55 + ((i * 37) % 62);
-    const r = 4 + ((i * 13) % 12);
-    ctx.fillStyle = i % 3 === 0 ? 'rgba(235, 16, 38, 0.9)' : 'rgba(148, 0, 18, 0.85)';
+  // High-velocity arterial cast-off streaks radiating outward!
+  for (let i = 0; i < 24; i++) {
+    const a = rand() * Math.PI * 2;
+    const len = 115 + rand() * 125;
+    const w = 4 + rand() * 11;
+    ctx.strokeStyle = rand() > 0.4 ? 'rgba(155, 2, 14, 0.92)' : 'rgba(95, 0, 8, 0.9)';
+    ctx.lineWidth = w;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * 1.35, r * 0.8, a, 0, Math.PI * 2);
+    ctx.moveTo(cx + Math.cos(a) * 55, cy + Math.sin(a) * 55);
+    ctx.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+    ctx.stroke();
+  }
+
+  // Dense realistic mist droplets around edges
+  for (let i = 0; i < 85; i++) {
+    const a = rand() * Math.PI * 2;
+    const d = 95 + rand() * 150;
+    const r = 2 + rand() * 14;
+    ctx.fillStyle = rand() > 0.45 ? 'rgba(170, 5, 18, 0.92)' : 'rgba(85, 0, 8, 0.88)';
+    ctx.beginPath();
+    ctx.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * 1.5, r * 0.72, a, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Wet specular blood highlight
-  ctx.fillStyle = 'rgba(255, 140, 150, 0.28)';
+  // Wet glossy specular reflections on the blood pool
+  ctx.fillStyle = 'rgba(255, 165, 165, 0.24)';
   ctx.beginPath();
-  ctx.ellipse(cx - 16, cy - 18, 22, 11, -0.4, 0, Math.PI * 2);
+  ctx.ellipse(cx - 28, cy - 32, 42, 16, -0.45, 0, Math.PI * 2);
   ctx.fill();
+  ctx.beginPath();
+  ctx.ellipse(cx + 34, cy + 20, 22, 9, 0.35, 0, Math.PI * 2);
+  ctx.fill();
+
   return canvas;
 }
 
-function createIchorDecalTexture() {
-  const { canvas, ctx } = makeCanvas(256, 256);
-  ctx.clearRect(0, 0, 256, 256);
-  const cx = 128, cy = 128;
-
-  // Mixed vivid red blood + alien neon-lime toxic ichor splatter
-  const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, 92);
-  g.addColorStop(0, 'rgba(205, 0, 32, 0.95)');
-  g.addColorStop(0.55, 'rgba(165, 255, 0, 0.78)');
-  g.addColorStop(1, 'rgba(80, 190, 0, 0)');
+function createIchorSplatterDecalHD() {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.clearRect(0, 0, 512, 512);
+  const cx = 256, cy = 256;
+  // Dark visceral arterial blood mixed with sickly bile-green alien tissue fluid
+  const g = ctx.createRadialGradient(cx, cy, 14, cx, cy, 180);
+  g.addColorStop(0, 'rgba(120, 0, 12, 0.96)');
+  g.addColorStop(0.55, 'rgba(85, 115, 14, 0.82)');
+  g.addColorStop(1, 'rgba(40, 65, 8, 0)');
   ctx.fillStyle = g;
   ctx.beginPath();
-  for (let i = 0; i < 20; i++) {
-    const a = (i / 20) * Math.PI * 2;
-    const r = 52 + Math.sin(i * 4.1) * 26;
+  for (let i = 0; i < 28; i++) {
+    const a = (i / 28) * Math.PI * 2;
+    const r = 100 + Math.sin(i * 4.3) * 48;
     const x = cx + Math.cos(a) * r;
     const y = cy + Math.sin(a) * r;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
+    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
   }
   ctx.closePath();
   ctx.fill();
@@ -377,9 +469,9 @@ function createIchorDecalTexture() {
 
 function createSoftParticleTexture() {
   const { canvas, ctx } = makeCanvas(64, 64);
-  const g = ctx.createRadialGradient(32, 32, 3, 32, 32, 30);
+  const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
   g.addColorStop(0, 'rgba(255,255,255,1)');
-  g.addColorStop(0.45, 'rgba(255,255,255,0.85)');
+  g.addColorStop(0.45, 'rgba(255,255,255,0.88)');
   g.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 64, 64);
@@ -389,10 +481,10 @@ function createSoftParticleTexture() {
 function createAcidOrbTexture() {
   const { canvas, ctx } = makeCanvas(128, 128);
   const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 58);
-  g.addColorStop(0, '#f4ff81');
-  g.addColorStop(0.35, '#76ff03');
-  g.addColorStop(0.7, '#00c853');
-  g.addColorStop(1, 'rgba(0, 200, 83, 0)');
+  g.addColorStop(0, '#e6ee9c');
+  g.addColorStop(0.35, '#8bc34a');
+  g.addColorStop(0.7, '#2e7d32');
+  g.addColorStop(1, 'rgba(20, 60, 15, 0)');
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.arc(64, 64, 58, 0, Math.PI * 2);
@@ -404,9 +496,9 @@ function createGrenadeTexture() {
   const { canvas, ctx } = makeCanvas(128, 128);
   const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 48);
   g.addColorStop(0, '#ffffff');
-  g.addColorStop(0.35, '#00f0ff');
-  g.addColorStop(0.7, '#ff2a9d');
-  g.addColorStop(1, 'rgba(255,42,157,0)');
+  g.addColorStop(0.35, '#ff6d00');
+  g.addColorStop(0.7, '#b71c1c');
+  g.addColorStop(1, 'rgba(180,20,20,0)');
   ctx.fillStyle = g;
   ctx.beginPath();
   ctx.arc(64, 64, 48, 0, Math.PI * 2);
@@ -414,22 +506,28 @@ function createGrenadeTexture() {
   return canvas;
 }
 
-// =========================================================================
-// GROTESQUE, VICIOUS, UGLY, SCARY ALIEN SPRITE PAINTERS (256x256, 3 frames)
-// =========================================================================
+// ================================================================================
+// 512x512 HD TERRIFYING, MATURE, GROTESQUE BIO-HORROR ALIEN SPRITES (3 FRAMES)
+// ================================================================================
 
-function drawJaggedTeeth(ctx, x0, y0, x1, y1, count, size, dir = 1) {
-  ctx.fillStyle = '#f5ecd2';
-  ctx.strokeStyle = '#3b0910';
-  ctx.lineWidth = 1.5;
+function drawBloodyFangsHD(ctx, x0, y0, x1, y1, count, size, dir = 1) {
   for (let i = 0; i < count; i++) {
     const t = (i + 0.5) / count;
     const tx = x0 + (x1 - x0) * t;
     const ty = y0 + (y1 - y0) * t;
-    const w = ((x1 - x0) / count) * 0.48;
+    const w = ((x1 - x0) / count) * 0.44;
+    const len = size * (0.7 + (i % 3) * 0.25);
+
+    const tg = ctx.createLinearGradient(tx, ty, tx, ty + dir * len);
+    tg.addColorStop(0, '#78040e');   // bloody gum base
+    tg.addColorStop(0.35, '#cfc2a3'); // stained bone ivory
+    tg.addColorStop(1, '#f4ebd4');   // sharp fang tip
+    ctx.fillStyle = tg;
+    ctx.strokeStyle = '#1a0204';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.moveTo(tx - w, ty);
-    ctx.lineTo(tx + (i % 2 === 0 ? 1.5 : -1.5), ty + dir * size * (0.75 + (i % 3) * 0.22));
+    ctx.lineTo(tx + (i % 2 === 0 ? 3 : -3), ty + dir * len);
     ctx.lineTo(tx + w, ty);
     ctx.closePath();
     ctx.fill();
@@ -437,478 +535,491 @@ function drawJaggedTeeth(ctx, x0, y0, x1, y1, count, size, dir = 1) {
   }
 }
 
-function drawGlowingEye(ctx, x, y, r, outerColor, coreColor) {
-  // Sunken dark bruised socket
-  ctx.fillStyle = '#18040e';
+function drawHorrorEyeHD(ctx, x, y, r, glowCol, coreCol) {
+  // Deep sunken necrotic eye socket
+  ctx.fillStyle = '#0a0305';
   ctx.beginPath();
-  ctx.ellipse(x, y, r * 1.45, r * 1.2, 0.2, 0, Math.PI * 2);
+  ctx.ellipse(x, y, r * 1.65, r * 1.3, 0.15, 0, Math.PI * 2);
   ctx.fill();
 
-  const g = ctx.createRadialGradient(x, y, r * 0.1, x, y, r * 1.1);
-  g.addColorStop(0, coreColor);
-  g.addColorStop(0.55, outerColor);
+  // Bloodshot vein ring
+  ctx.strokeStyle = 'rgba(155, 8, 18, 0.85)';
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+
+  // Eerie bio-luminescent predatory tapetum eye reflection in the dark!
+  const g = ctx.createRadialGradient(x, y, r * 0.1, x, y, r * 1.15);
+  g.addColorStop(0, coreCol);
+  g.addColorStop(0.5, glowCol);
   g.addColorStop(1, 'rgba(0,0,0,0)');
   ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.arc(x, y, r * 1.1, 0, Math.PI * 2);
+  ctx.arc(x, y, r * 1.15, 0, Math.PI * 2);
   ctx.fill();
 
-  // Slit pupil
-  ctx.fillStyle = '#0a0005';
+  // Razor vertical slit pupil
+  ctx.fillStyle = '#040002';
   ctx.beginPath();
-  ctx.ellipse(x, y, r * 0.18, r * 0.65, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, y, r * 0.16, r * 0.72, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Wet corneal specular pinpoint
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.beginPath();
+  ctx.arc(x - r * 0.28, y - r * 0.28, r * 0.2, 0, Math.PI * 2);
   ctx.fill();
 }
 
-// 1. SKITTERFIEND: Hunched, sinewy pale-violet & sickly yellow-green horror with 5 bloodshot eyes & split fangs
-function createSkitterSprite(frame) {
-  const { canvas, ctx } = makeCanvas(256, 256);
-  const stride = frame === 0 ? -12 : frame === 1 ? 12 : 0;
-  const lunge = frame === 2 ? -18 : 0;
-
-  // Ground dark contact shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.42)';
+function drawFleshHighlights(ctx, x, y, rx, ry, rot = 0) {
+  // Wet glistening mucus/blood specular highlight on organic flesh
+  ctx.fillStyle = 'rgba(235, 210, 200, 0.18)';
   ctx.beginPath();
-  ctx.ellipse(128, 240, 62, 12, 0, 0, Math.PI * 2);
+  ctx.ellipse(x, y, rx, ry, rot, 0, Math.PI * 2);
+  ctx.fill();
+}
+
+// 1. SKITTERFIEND HD: Emaciated corpse-pale & raw-flesh nightmare stalker with split blood-drenched jaws
+function createSkitterHorrorHD(frame) {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  const stride = frame === 0 ? -24 : frame === 1 ? 24 : 0;
+  const lunge = frame === 2 ? -34 : 0;
+
+  ctx.fillStyle = 'rgba(0,0,0,0.58)';
+  ctx.beginPath();
+  ctx.ellipse(256, 482, 128, 22, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Six spindly insectoid-flesh legs with bloody talons
+  // Spindly exposed-bone & raw-sinew insectoid legs
   ctx.lineCap = 'round';
   const legs = [
-    [98, 148, 46, 178 + stride, 28, 236],
-    [158, 148, 210, 178 - stride, 228, 236],
-    [104, 168, 66, 200 - stride * 0.7, 56, 242],
-    [152, 168, 190, 200 + stride * 0.7, 200, 242],
+    [194, 296, 86, 356 + stride, 52, 474],
+    [318, 296, 426, 356 - stride, 460, 474],
+    [206, 336, 126, 400 - stride * 0.7, 108, 484],
+    [306, 336, 386, 400 + stride * 0.7, 404, 484],
   ];
   for (const [x0, y0, x1, y1, x2, y2] of legs) {
-    ctx.strokeStyle = '#331229';
-    ctx.lineWidth = 14;
+    ctx.strokeStyle = '#14080a';
+    ctx.lineWidth = 26;
     ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-    ctx.strokeStyle = '#75335c';
-    ctx.lineWidth = 7;
+    ctx.strokeStyle = '#6e4c46';
+    ctx.lineWidth = 13;
     ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-    // Bloody claw tip
-    ctx.strokeStyle = '#ff1744';
-    ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.moveTo(x2, y2 - 12); ctx.lineTo(x2, y2 + 4); ctx.stroke();
+    // Bloody bone blade talon
+    ctx.strokeStyle = '#a80514';
+    ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(x2, y2 - 28); ctx.lineTo(x2, y2 + 6); ctx.stroke();
   }
 
-  // Slashing fore-scythes raised menacingly
-  const clawLift = frame === 2 ? -36 : Math.sin(frame * 2.2) * 14;
-  ctx.strokeStyle = '#2d0c22';
-  ctx.lineWidth = 15;
+  // Long serrated bone-scythe forelimbs dripping blood
+  const clawLift = frame === 2 ? -68 : Math.sin(frame * 2.2) * 26;
+  ctx.strokeStyle = '#1a080b';
+  ctx.lineWidth = 28;
   ctx.beginPath();
-  ctx.moveTo(92, 126 + lunge); ctx.lineTo(44, 92 + clawLift); ctx.lineTo(64, 52 + clawLift);
-  ctx.moveTo(164, 126 + lunge); ctx.lineTo(212, 92 - clawLift * 0.5); ctx.lineTo(192, 52 - clawLift * 0.5);
+  ctx.moveTo(182, 248 + lunge); ctx.lineTo(84, 182 + clawLift); ctx.lineTo(126, 98 + clawLift);
+  ctx.moveTo(330, 248 + lunge); ctx.lineTo(428, 182 - clawLift * 0.5); ctx.lineTo(386, 98 - clawLift * 0.5);
   ctx.stroke();
 
-  ctx.strokeStyle = '#b4e835';
+  ctx.strokeStyle = '#cfc2a6';
+  ctx.lineWidth = 12;
+  ctx.beginPath();
+  ctx.moveTo(84, 182 + clawLift); ctx.lineTo(126, 98 + clawLift);
+  ctx.moveTo(428, 182 - clawLift * 0.5); ctx.lineTo(386, 98 - clawLift * 0.5);
+  ctx.stroke();
+  ctx.strokeStyle = '#b80416';
   ctx.lineWidth = 6;
   ctx.beginPath();
-  ctx.moveTo(44, 92 + clawLift); ctx.lineTo(64, 52 + clawLift);
-  ctx.moveTo(212, 92 - clawLift * 0.5); ctx.lineTo(192, 52 - clawLift * 0.5);
+  ctx.moveTo(106, 138 + clawLift); ctx.lineTo(126, 98 + clawLift);
+  ctx.moveTo(406, 138 - clawLift * 0.5); ctx.lineTo(386, 98 - clawLift * 0.5);
   ctx.stroke();
 
-  // Hunched twisted spine & rib torso
-  const bodyGrad = ctx.createRadialGradient(128, 126 + lunge, 10, 128, 138 + lunge, 66);
-  bodyGrad.addColorStop(0, '#9e476e');
-  bodyGrad.addColorStop(0.55, '#591e42');
-  bodyGrad.addColorStop(1, '#22091c');
-  ctx.fillStyle = bodyGrad;
+  // Emaciated bruised corpse-flesh torso with ripped open blood-red ribcage
+  const bg = ctx.createRadialGradient(256, 250 + lunge, 20, 256, 276 + lunge, 132);
+  bg.addColorStop(0, '#8c6d63');
+  bg.addColorStop(0.5, '#422528');
+  bg.addColorStop(1, '#14080b');
+  ctx.fillStyle = bg;
   ctx.beginPath();
-  ctx.ellipse(128, 138 + lunge, 48, 52, 0.1, 0, Math.PI * 2);
+  ctx.ellipse(256, 276 + lunge, 96, 106, 0.08, 0, Math.PI * 2);
   ctx.fill();
 
-  // Exposed gruesome rib lines & crimson gore chest
-  ctx.fillStyle = '#9e0022';
+  // Wet exposed thoracic viscera & broken protruding ribs
+  ctx.fillStyle = '#5e000b';
   ctx.beginPath();
-  ctx.ellipse(128, 146 + lunge, 24, 30, 0, 0, Math.PI * 2);
+  ctx.ellipse(256, 294 + lunge, 52, 64, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#e8dfc5';
-  ctx.lineWidth = 4;
-  for (let i = 0; i < 4; i++) {
-    const ry = 128 + i * 11 + lunge;
+  ctx.strokeStyle = '#d4c6a8';
+  ctx.lineWidth = 9;
+  for (let i = 0; i < 5; i++) {
+    const ry = 250 + i * 22 + lunge;
     ctx.beginPath();
-    ctx.moveTo(100, ry); ctx.quadraticCurveTo(128, ry + 7, 156, ry);
+    ctx.moveTo(192, ry); ctx.quadraticCurveTo(256, ry + 14, 320, ry);
     ctx.stroke();
   }
 
-  // Grotesque bulbous asymmetrical alien head
-  const headY = 78 + lunge;
-  const hGrad = ctx.createRadialGradient(122, headY - 12, 8, 128, headY, 52);
-  hGrad.addColorStop(0, '#b5c758');
-  hGrad.addColorStop(0.45, '#6a385b');
-  hGrad.addColorStop(1, '#240b1d');
-  ctx.fillStyle = hGrad;
+  // Pale grotesque asymmetrical skull-cranium with dark veins
+  const hy = 154 + lunge;
+  const hg = ctx.createRadialGradient(242, hy - 22, 16, 256, hy, 104);
+  hg.addColorStop(0, '#bfb39f');
+  hg.addColorStop(0.48, '#694e4a');
+  hg.addColorStop(1, '#170a0d');
+  ctx.fillStyle = hg;
   ctx.beginPath();
-  ctx.moveTo(82, headY + 12);
-  ctx.bezierCurveTo(72, headY - 38, 114, headY - 56, 134, headY - 46);
-  ctx.bezierCurveTo(166, headY - 52, 184, headY - 22, 174, headY + 18);
-  ctx.bezierCurveTo(156, headY + 46, 98, headY + 46, 82, headY + 12);
+  ctx.moveTo(164, hy + 24);
+  ctx.bezierCurveTo(142, hy - 78, 224, hy - 114, 268, hy - 94);
+  ctx.bezierCurveTo(332, hy - 104, 368, hy - 44, 348, hy + 36);
+  ctx.bezierCurveTo(312, hy + 94, 196, hy + 94, 164, hy + 24);
   ctx.fill();
+  drawFleshHighlights(ctx, 224, hy - 54, 38, 16, -0.35);
 
-  // Ugly festering tumors/veins on cranium
-  ctx.fillStyle = '#c6ff00';
-  ctx.beginPath(); ctx.arc(104, headY - 28, 8, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.arc(154, headY - 20, 6, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#ff1744';
-  ctx.beginPath(); ctx.arc(140, headY - 32, 5, 0, Math.PI * 2); ctx.fill();
-
-  // 5 asymmetrical terrifying glowing eyes!
-  drawGlowingEye(ctx, 102, headY - 8, 9, '#ff1744', '#fff59d');
-  drawGlowingEye(ctx, 152, headY - 6, 10, '#ff1744', '#fff59d');
-  drawGlowingEye(ctx, 126, headY - 18, 7, '#ffea00', '#ffffff');
-  drawGlowingEye(ctx, 113, headY + 2, 5, '#ff1744', '#ffea00');
-  drawGlowingEye(ctx, 142, headY + 3, 5, '#ff1744', '#ffea00');
-
-  // Split screaming mandible jaw dripping toxic saliva
-  const jawOpen = frame === 2 ? 22 : 12;
-  ctx.fillStyle = '#33000d';
+  // Dark pulsating subcutaneous veins
+  ctx.strokeStyle = 'rgba(40, 4, 10, 0.72)';
+  ctx.lineWidth = 4;
   ctx.beginPath();
-  ctx.ellipse(128, headY + 24, 34, 14 + jawOpen * 0.5, 0, 0, Math.PI * 2);
+  ctx.moveTo(205, hy - 75); ctx.lineTo(228, hy - 32); ctx.lineTo(212, hy - 14);
+  ctx.moveTo(306, hy - 68); ctx.lineTo(286, hy - 26); ctx.lineTo(318, hy - 8);
+  ctx.stroke();
+
+  // 5 asymmetrical eerie bloodshot eyes glowing in the flashlight beam!
+  drawHorrorEyeHD(ctx, 204, hy - 16, 17, '#e53935', '#fff8e1');
+  drawHorrorEyeHD(ctx, 304, hy - 12, 19, '#e53935', '#fff8e1');
+  drawHorrorEyeHD(ctx, 252, hy - 36, 13, '#ffb300', '#ffffff');
+  drawHorrorEyeHD(ctx, 226, hy + 6, 9, '#d50000', '#ffea00');
+  drawHorrorEyeHD(ctx, 284, hy + 8, 9, '#d50000', '#ffea00');
+
+  // Split bloody screaming mandible jaw
+  const jawOpen = frame === 2 ? 46 : 24;
+  ctx.fillStyle = '#1f0004';
+  ctx.beginPath();
+  ctx.ellipse(256, hy + 48, 70, 28 + jawOpen * 0.5, 0, 0, Math.PI * 2);
   ctx.fill();
+  ctx.strokeStyle = '#75000d';
+  ctx.lineWidth = 7;
+  ctx.stroke();
 
-  // Raw crimson gums + jagged teeth
-  drawJaggedTeeth(ctx, 96, headY + 14, 160, headY + 14, 7, 13, 1);
-  drawJaggedTeeth(ctx, 98, headY + 32 + jawOpen * 0.4, 158, headY + 32 + jawOpen * 0.4, 6, 12, -1);
+  drawBloodyFangsHD(ctx, 190, hy + 28, 322, hy + 28, 8, 28, 1);
+  drawBloodyFangsHD(ctx, 194, hy + 64 + jawOpen * 0.4, 318, hy + 64 + jawOpen * 0.4, 7, 25, -1);
 
-  // Dripping toxic acid drool strands
-  ctx.strokeStyle = '#aeea00';
-  ctx.lineWidth = 3;
+  // Thick glistening blood/saliva strands dripping from fangs
+  ctx.strokeStyle = 'rgba(175, 4, 18, 0.9)';
+  ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.moveTo(114, headY + 26); ctx.lineTo(112, headY + 56);
-  ctx.moveTo(142, headY + 28); ctx.lineTo(146, headY + 62);
+  ctx.moveTo(224, hy + 52); ctx.lineTo(220, hy + 118);
+  ctx.moveTo(286, hy + 56); ctx.lineTo(292, hy + 128);
   ctx.stroke();
 
   return canvas;
 }
 
-// 2. GORE-MAULER: Massive bloated flesh-hulk with giant circular toothed lamprey maw & bone club
-function createMaulerSprite(frame) {
-  const { canvas, ctx } = makeCanvas(256, 256);
-  const stomp = frame === 0 ? -7 : frame === 1 ? 7 : -12;
+// 2. GORE-MAULER HD: Hulking butchered-flesh abomination with circular lamprey maw & protruding bone spikes
+function createMaulerHorrorHD(frame) {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  const stomp = frame === 0 ? -14 : frame === 1 ? 14 : -24;
 
-  ctx.fillStyle = 'rgba(0,0,0,0.48)';
+  ctx.fillStyle = 'rgba(0,0,0,0.62)';
   ctx.beginPath();
-  ctx.ellipse(128, 242, 82, 14, 0, 0, Math.PI * 2);
+  ctx.ellipse(256, 484, 164, 26, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Thick stumpy legs
-  ctx.fillStyle = '#471522';
-  ctx.fillRect(72, 178 + stomp * 0.4, 38, 64);
-  ctx.fillRect(146, 178 - stomp * 0.4, 38, 64);
-  ctx.fillStyle = '#801e33';
-  ctx.fillRect(78, 184 + stomp * 0.4, 24, 54);
-  ctx.fillRect(152, 184 - stomp * 0.4, 24, 54);
+  // Heavy muscular legs
+  ctx.fillStyle = '#291216';
+  ctx.fillRect(142, 356 + stomp * 0.4, 76, 128);
+  ctx.fillRect(294, 356 - stomp * 0.4, 76, 128);
+  ctx.fillStyle = '#5c1820';
+  ctx.fillRect(154, 368 + stomp * 0.4, 48, 108);
+  ctx.fillRect(306, 368 - stomp * 0.4, 48, 108);
 
-  // Giant asymmetrical hulk torso
-  const bg = ctx.createRadialGradient(128, 118, 18, 128, 132, 96);
-  bg.addColorStop(0, '#c43b4b');
-  bg.addColorStop(0.55, '#6b162a');
-  bg.addColorStop(1, '#260712');
+  // Massive skinned-flesh & mottled-gray hulk torso
+  const bg = ctx.createRadialGradient(256, 232, 36, 256, 264, 192);
+  bg.addColorStop(0, '#963438');
+  bg.addColorStop(0.52, '#4f161c');
+  bg.addColorStop(1, '#140608');
   ctx.fillStyle = bg;
   ctx.beginPath();
-  ctx.ellipse(128, 132 + stomp * 0.3, 76, 78, 0, 0, Math.PI * 2);
+  ctx.ellipse(256, 264 + stomp * 0.3, 152, 156, 0, 0, Math.PI * 2);
   ctx.fill();
+  drawFleshHighlights(ctx, 210, 196, 62, 28, -0.3);
 
-  // Mutated giant left bone-club arm (swings up on attack frame 2!)
-  const swing = frame === 2 ? -42 : stomp * 1.1;
-  ctx.fillStyle = '#5c1426';
+  // Mutated giant bone-cleaver left arm
+  const swing = frame === 2 ? -84 : stomp * 1.1;
+  ctx.fillStyle = '#3d1218';
   ctx.beginPath();
-  ctx.ellipse(46, 134 + swing, 26, 56, 0.25, 0, Math.PI * 2);
+  ctx.ellipse(90, 268 + swing, 54, 114, 0.25, 0, Math.PI * 2);
   ctx.fill();
-  // Jagged bone spikes bursting from arm
-  ctx.fillStyle = '#f2e8cf';
+  ctx.fillStyle = '#dbd0b4';
   for (let i = 0; i < 4; i++) {
     ctx.beginPath();
-    ctx.moveTo(26, 108 + i * 18 + swing);
-    ctx.lineTo(8, 100 + i * 18 + swing);
-    ctx.lineTo(28, 120 + i * 18 + swing);
+    ctx.moveTo(52, 214 + i * 36 + swing);
+    ctx.lineTo(14, 198 + i * 36 + swing);
+    ctx.lineTo(56, 240 + i * 36 + swing);
     ctx.fill();
   }
 
-  // Right clawed meat arm
-  ctx.fillStyle = '#6b182c';
+  // Right mangled claw arm
+  ctx.fillStyle = '#47151c';
   ctx.beginPath();
-  ctx.ellipse(210, 140 - swing * 0.4, 24, 50, -0.25, 0, Math.PI * 2);
+  ctx.ellipse(422, 280 - swing * 0.4, 48, 100, -0.25, 0, Math.PI * 2);
   ctx.fill();
 
-  // Bursting neon-yellow pustules across bloated shoulders
-  const pustules = [[78, 86, 11], [176, 92, 13], [166, 154, 9], [86, 162, 10]];
-  for (const [px, py, pr] of pustules) {
-    ctx.fillStyle = '#380915';
-    ctx.beginPath(); ctx.arc(px, py, pr + 3, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#d4ff00';
+  // Infected pale-yellow abscess boils across hunched shoulders
+  for (const [px, py, pr] of [[156, 172, 20], [352, 184, 24], [332, 308, 16], [172, 324, 18]]) {
+    ctx.fillStyle = '#1c0508';
+    ctx.beginPath(); ctx.arc(px, py, pr + 6, 0, Math.PI * 2); ctx.fill();
+    const pg = ctx.createRadialGradient(px - 4, py - 4, 2, px, py, pr);
+    pg.addColorStop(0, '#e8e09e');
+    pg.addColorStop(0.6, '#8c8a2a');
+    pg.addColorStop(1, '#3d1216');
+    ctx.fillStyle = pg;
     ctx.beginPath(); ctx.arc(px, py, pr, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.arc(px - pr * 0.3, py - pr * 0.3, pr * 0.25, 0, Math.PI * 2); ctx.fill();
   }
 
-  // Exposed broken ribcage & pulsating crimson heart cavity
-  ctx.fillStyle = '#4a000f';
+  // Ripped open chest cavity & jagged bone ribs
+  ctx.fillStyle = '#2b0006';
   ctx.beginPath();
-  ctx.ellipse(128, 154, 42, 34, 0, 0, Math.PI * 2);
+  ctx.ellipse(256, 308, 84, 68, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#efe5cb';
-  ctx.lineWidth = 6;
+  ctx.strokeStyle = '#dfd3b6';
+  ctx.lineWidth = 12;
   for (let i = 0; i < 4; i++) {
     ctx.beginPath();
-    ctx.moveTo(86, 136 + i * 12);
-    ctx.lineTo(116, 140 + i * 12);
-    ctx.moveTo(170, 136 + i * 12);
-    ctx.lineTo(140, 140 + i * 12);
+    ctx.moveTo(172, 272 + i * 24); ctx.lineTo(232, 280 + i * 24);
+    ctx.moveTo(340, 272 + i * 24); ctx.lineTo(280, 280 + i * 24);
     ctx.stroke();
   }
 
-  // Ugly sunken hunched skull with massive circular lamprey jaw!
-  const hy = 74 + stomp * 0.3;
-  ctx.fillStyle = '#521524';
+  // Sunken bruised head with massive circular razor-tooth lamprey maw!
+  const hy = 148 + stomp * 0.3;
+  ctx.fillStyle = '#3b151a';
   ctx.beginPath();
-  ctx.ellipse(128, hy, 48, 42, 0, 0, Math.PI * 2);
+  ctx.ellipse(256, hy, 96, 84, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Giant circular screaming lamprey maw filled with concentric teeth!
-  const mr = frame === 2 ? 32 : 25;
-  ctx.fillStyle = '#1f0007';
+  const mr = frame === 2 ? 64 : 50;
+  ctx.fillStyle = '#120003';
   ctx.beginPath();
-  ctx.arc(128, hy + 14, mr, 0, Math.PI * 2);
+  ctx.arc(256, hy + 28, mr, 0, Math.PI * 2);
   ctx.fill();
-  ctx.strokeStyle = '#ff1744';
-  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#9e0414';
+  ctx.lineWidth = 8;
   ctx.stroke();
 
-  // Ring of inward-pointing razor fangs
-  ctx.fillStyle = '#fff5dc';
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2;
-    const ox = 128 + Math.cos(a) * mr;
-    const oy = hy + 14 + Math.sin(a) * mr;
-    const ix = 128 + Math.cos(a) * (mr - 13);
-    const iy = hy + 14 + Math.sin(a) * (mr - 13);
-    const px = -Math.sin(a) * 4;
-    const py = Math.cos(a) * 4;
+  // Concentric ring of bloody inward-pointing fangs
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const ox = 256 + Math.cos(a) * mr;
+    const oy = hy + 28 + Math.sin(a) * mr;
+    const ix = 256 + Math.cos(a) * (mr - 28);
+    const iy = hy + 28 + Math.sin(a) * (mr - 28);
+    const px = -Math.sin(a) * 8;
+    const py = Math.cos(a) * 8;
+    ctx.fillStyle = i % 2 === 0 ? '#e5d9bc' : '#c9b496';
     ctx.beginPath();
-    ctx.moveTo(ox + px, oy + py);
-    ctx.lineTo(ix, iy);
-    ctx.lineTo(ox - px, oy - py);
+    ctx.moveTo(ox + px, oy + py); ctx.lineTo(ix, iy); ctx.lineTo(ox - px, oy - py);
     ctx.closePath();
     ctx.fill();
   }
 
-  // Asymmetrical angry tiny beady glowing eyes above the maw
-  drawGlowingEye(ctx, 102, hy - 14, 8, '#ffea00', '#ffffff');
-  drawGlowingEye(ctx, 152, hy - 16, 10, '#ff3d00', '#ffff00');
-  drawGlowingEye(ctx, 132, hy - 22, 6, '#ff1744', '#ffffff');
+  drawHorrorEyeHD(ctx, 204, hy - 28, 15, '#ff6d00', '#fffde7');
+  drawHorrorEyeHD(ctx, 304, hy - 32, 18, '#d50000', '#fff59d');
+  drawHorrorEyeHD(ctx, 264, hy - 44, 11, '#ff3d00', '#ffffff');
 
   return canvas;
 }
 
-// 3. BILE-SPITTER: Floating/hunched tentacled nightmare with glowing toxic sac & lipless fang skull
-function createSpitterSprite(frame) {
-  const { canvas, ctx } = makeCanvas(256, 256);
-  const hover = Math.sin(frame * 2.1) * 10;
+// 3. BILE-SPITTER HD: Floating decayed tentacle-horror with translucent sickly bile sac & lipless skull
+function createSpitterHorrorHD(frame) {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  const hover = Math.sin(frame * 2.1) * 18;
 
-  // Writhing purple-green tentacles underneath
-  for (let i = 0; i < 6; i++) {
-    const tx = 74 + i * 22;
-    const sway = Math.sin(frame * 2.4 + i) * 16;
-    ctx.strokeStyle = i % 2 === 0 ? '#3d1559' : '#1b5e20';
-    ctx.lineWidth = 11;
+  // Writhing dark wet necrotic tentacles
+  for (let i = 0; i < 7; i++) {
+    const tx = 136 + i * 40;
+    const sway = Math.sin(frame * 2.4 + i) * 32;
+    ctx.strokeStyle = i % 2 === 0 ? '#21141c' : '#1b2b14';
+    ctx.lineWidth = 22;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(tx, 152 + hover);
-    ctx.quadraticCurveTo(tx + sway, 198, tx - sway * 0.6, 240);
+    ctx.moveTo(tx, 304 + hover);
+    ctx.quadraticCurveTo(tx + sway, 396, tx - sway * 0.6, 482);
     ctx.stroke();
 
-    ctx.strokeStyle = '#76ff03';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = 'rgba(135, 195, 45, 0.55)';
+    ctx.lineWidth = 5;
     ctx.beginPath();
-    ctx.moveTo(tx, 160 + hover);
-    ctx.quadraticCurveTo(tx + sway, 198, tx - sway * 0.6, 236);
+    ctx.moveTo(tx, 318 + hover);
+    ctx.quadraticCurveTo(tx + sway, 396, tx - sway * 0.6, 474);
     ctx.stroke();
   }
 
-  // Bloated translucent glowing acid bile sac in chest!
-  const sacGlow = ctx.createRadialGradient(128, 138 + hover, 8, 128, 138 + hover, 56);
-  sacGlow.addColorStop(0, '#f4ff81');
-  sacGlow.addColorStop(0.45, '#76ff03');
-  sacGlow.addColorStop(0.85, '#1b5e20');
-  sacGlow.addColorStop(1, '#220b36');
-  ctx.fillStyle = sacGlow;
+  // Swollen sickly translucent bio-acid lung sac
+  const sac = ctx.createRadialGradient(256, 276 + hover, 16, 256, 276 + hover, 112);
+  sac.addColorStop(0, '#dce775');
+  sac.addColorStop(0.42, '#689f38');
+  sac.addColorStop(0.82, '#1b3812');
+  sac.addColorStop(1, '#0e0c12');
+  ctx.fillStyle = sac;
   ctx.beginPath();
-  ctx.ellipse(128, 138 + hover, 54, 48, 0, 0, Math.PI * 2);
+  ctx.ellipse(256, 276 + hover, 108, 96, 0, 0, Math.PI * 2);
   ctx.fill();
+  drawFleshHighlights(ctx, 224, 240 + hover, 48, 22, -0.4);
 
-  // Dark organic rib veins stretching across the glowing bile sac
-  ctx.strokeStyle = '#2d0c3d';
-  ctx.lineWidth = 5;
+  // Dark veins stretched across glowing acid sac
+  ctx.strokeStyle = '#1a0a10';
+  ctx.lineWidth = 10;
   for (let i = -2; i <= 2; i++) {
     ctx.beginPath();
-    ctx.moveTo(128 + i * 18, 94 + hover);
-    ctx.quadraticCurveTo(128 + i * 28, 138 + hover, 128 + i * 15, 182 + hover);
+    ctx.moveTo(256 + i * 36, 188 + hover);
+    ctx.quadraticCurveTo(256 + i * 56, 276 + hover, 256 + i * 30, 364 + hover);
     ctx.stroke();
   }
 
-  // Melted lipless elongated skull head
-  const hy = 66 + hover;
-  const sg = ctx.createRadialGradient(128, hy - 8, 8, 128, hy, 48);
-  sg.addColorStop(0, '#d8e8c8');
-  sg.addColorStop(0.6, '#5c6b4d');
-  sg.addColorStop(1, '#21142b');
+  // Melted pale corpse skull
+  const hy = 132 + hover;
+  const sg = ctx.createRadialGradient(256, hy - 16, 16, 256, hy, 96);
+  sg.addColorStop(0, '#c8cbb8');
+  sg.addColorStop(0.58, '#545848');
+  sg.addColorStop(1, '#121016');
   ctx.fillStyle = sg;
   ctx.beginPath();
-  ctx.ellipse(128, hy, 42, 46, 0, 0, Math.PI * 2);
+  ctx.ellipse(256, hy, 84, 92, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Deep hollow eye craters with vivid neon-green pinpoints
-  drawGlowingEye(ctx, 108, hy - 6, 12, '#76ff03', '#ffffff');
-  drawGlowingEye(ctx, 148, hy - 6, 12, '#76ff03', '#ffffff');
+  drawHorrorEyeHD(ctx, 216, hy - 12, 22, '#9ccc65', '#ffffff');
+  drawHorrorEyeHD(ctx, 296, hy - 12, 22, '#9ccc65', '#ffffff');
 
-  // Wide lipless grinning acid mouth (glows bright on spit frame 2!)
-  ctx.fillStyle = frame === 2 ? '#c6ff00' : '#1b2e0a';
+  // Lipless gaping acid maw
+  ctx.fillStyle = frame === 2 ? '#9ccc65' : '#121c08';
   ctx.beginPath();
-  ctx.ellipse(128, hy + 22, 32, frame === 2 ? 20 : 13, 0, 0, Math.PI * 2);
+  ctx.ellipse(256, hy + 44, 64, frame === 2 ? 40 : 26, 0, 0, Math.PI * 2);
   ctx.fill();
-  drawJaggedTeeth(ctx, 98, hy + 12, 158, hy + 12, 7, 11, 1);
-  drawJaggedTeeth(ctx, 100, hy + 32, 156, hy + 32, 6, 10, -1);
+  drawBloodyFangsHD(ctx, 194, hy + 24, 318, hy + 24, 8, 24, 1);
+  drawBloodyFangsHD(ctx, 198, hy + 64, 314, hy + 64, 7, 22, -1);
 
   return canvas;
 }
 
-// 4. APEX XENO-TYRANT (BOSS): Towering 4-armed horned nightmare with glowing furnace chest maw
-function createTyrantSprite(frame) {
-  const { canvas, ctx } = makeCanvas(256, 256);
-  const pulse = frame === 2 ? -10 : frame === 1 ? 6 : 0;
+// 4. APEX XENO-TYRANT HD (BOSS): Towering 4-armed biomechanical demon nightmare with furnace chest-maw
+function createTyrantHorrorHD(frame) {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  const pulse = frame === 2 ? -20 : frame === 1 ? 12 : 0;
 
-  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillStyle = 'rgba(0,0,0,0.68)';
   ctx.beginPath();
-  ctx.ellipse(128, 244, 96, 14, 0, 0, Math.PI * 2);
+  ctx.ellipse(256, 488, 192, 28, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // 4 huge scythe limbs fanning out dramatically
-  const armW = frame === 2 ? -24 : 8;
+  // 4 huge serrated blood-soaked scythe limbs
+  const armW = frame === 2 ? -48 : 16;
   ctx.lineCap = 'round';
   const arms = [
-    [82, 114, 24, 62 + armW, 14, 18],
-    [174, 114, 232, 62 + armW, 242, 18],
-    [82, 142, 22, 148 - armW * 0.5, 16, 198],
-    [174, 142, 234, 148 - armW * 0.5, 240, 198],
+    [164, 228, 48, 124 + armW, 24, 34],
+    [348, 228, 464, 124 + armW, 488, 34],
+    [164, 284, 42, 296 - armW * 0.5, 28, 398],
+    [348, 284, 470, 296 - armW * 0.5, 484, 398],
   ];
   for (const [x0, y0, x1, y1, x2, y2] of arms) {
-    ctx.strokeStyle = '#240514';
-    ctx.lineWidth = 18;
+    ctx.strokeStyle = '#140508';
+    ctx.lineWidth = 34;
     ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-    ctx.strokeStyle = '#ff1744';
-    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#c40018';
+    ctx.lineWidth = 11;
     ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
   }
 
-  // Thick armored alien legs
-  ctx.fillStyle = '#330a1e';
-  ctx.fillRect(82, 182, 34, 62);
-  ctx.fillRect(140, 182, 34, 62);
+  // Thick armored bone legs
+  ctx.fillStyle = '#1e080d';
+  ctx.fillRect(164, 364, 68, 124);
+  ctx.fillRect(280, 364, 68, 124);
 
-  // Colossal muscular tyrant body
-  const bg = ctx.createRadialGradient(128, 130 + pulse, 16, 128, 136 + pulse, 84);
-  bg.addColorStop(0, '#ff3d00');
-  bg.addColorStop(0.35, '#8c0d30');
-  bg.addColorStop(0.75, '#3b0924');
-  bg.addColorStop(1, '#14030d');
+  // Colossal muscular tyrant torso
+  const bg = ctx.createRadialGradient(256, 260 + pulse, 32, 256, 272 + pulse, 168);
+  bg.addColorStop(0, '#a31515');
+  bg.addColorStop(0.4, '#4d0a12');
+  bg.addColorStop(0.8, '#1f060a');
+  bg.addColorStop(1, '#090204');
   ctx.fillStyle = bg;
   ctx.beginPath();
-  ctx.ellipse(128, 136 + pulse, 66, 72, 0, 0, Math.PI * 2);
+  ctx.ellipse(256, 272 + pulse, 132, 144, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Glowing furnace chest-maw full of crooked teeth!
-  ctx.fillStyle = '#ff9100';
+  // Blazing hellish chest maw full of bloody fangs!
+  ctx.fillStyle = '#e65100';
   ctx.beginPath();
-  ctx.ellipse(128, 146 + pulse, 38, 28, 0, 0, Math.PI * 2);
+  ctx.ellipse(256, 292 + pulse, 76, 56, 0, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#fff59d';
+  ctx.fillStyle = '#ffe082';
   ctx.beginPath();
-  ctx.ellipse(128, 146 + pulse, 22, 14, 0, 0, Math.PI * 2);
+  ctx.ellipse(256, 292 + pulse, 42, 26, 0, 0, Math.PI * 2);
   ctx.fill();
-  drawJaggedTeeth(ctx, 94, 132 + pulse, 162, 132 + pulse, 7, 13, 1);
-  drawJaggedTeeth(ctx, 94, 160 + pulse, 162, 160 + pulse, 7, 13, -1);
+  drawBloodyFangsHD(ctx, 186, 264 + pulse, 326, 264 + pulse, 8, 28, 1);
+  drawBloodyFangsHD(ctx, 186, 320 + pulse, 326, 320 + pulse, 8, 28, -1);
 
-  // Twin giant curved demon-bone horns
-  ctx.strokeStyle = '#f2e3c6';
-  ctx.lineWidth = 14;
+  // Twin massive curved bone demon horns
+  ctx.strokeStyle = '#d8ccb0';
+  ctx.lineWidth = 26;
   ctx.beginPath();
-  ctx.moveTo(96, 56 + pulse); ctx.quadraticCurveTo(56, 36 + pulse, 64, 6);
-  ctx.moveTo(160, 56 + pulse); ctx.quadraticCurveTo(200, 36 + pulse, 192, 6);
+  ctx.moveTo(192, 112 + pulse); ctx.quadraticCurveTo(112, 72 + pulse, 128, 12);
+  ctx.moveTo(320, 112 + pulse); ctx.quadraticCurveTo(400, 72 + pulse, 384, 12);
   ctx.stroke();
 
-  // Armored tyrant head with 6 blazing eyes & screaming jaws
-  ctx.fillStyle = '#2d0618';
+  // Armored tyrant skull with 6 burning predatory eyes
+  ctx.fillStyle = '#1f070b';
   ctx.beginPath();
-  ctx.ellipse(128, 66 + pulse, 44, 38, 0, 0, Math.PI * 2);
+  ctx.ellipse(256, 132 + pulse, 88, 76, 0, 0, Math.PI * 2);
   ctx.fill();
+  drawFleshHighlights(ctx, 224, 96 + pulse, 34, 14, -0.3);
 
-  // Crown of 6 blazing orange/gold eyes
-  drawGlowingEye(ctx, 100, 56 + pulse, 9, '#ffea00', '#ffffff');
-  drawGlowingEye(ctx, 156, 56 + pulse, 9, '#ffea00', '#ffffff');
-  drawGlowingEye(ctx, 114, 48 + pulse, 7, '#ff3d00', '#ffff00');
-  drawGlowingEye(ctx, 142, 48 + pulse, 7, '#ff3d00', '#ffff00');
-  drawGlowingEye(ctx, 128, 42 + pulse, 6, '#ffffff', '#ffea00');
-  drawGlowingEye(ctx, 128, 62 + pulse, 5, '#ff1744', '#ffffff');
+  drawHorrorEyeHD(ctx, 200, 112 + pulse, 17, '#ff6d00', '#ffffff');
+  drawHorrorEyeHD(ctx, 312, 112 + pulse, 17, '#ff6d00', '#ffffff');
+  drawHorrorEyeHD(ctx, 228, 96 + pulse, 13, '#d50000', '#ffea00');
+  drawHorrorEyeHD(ctx, 284, 96 + pulse, 13, '#d50000', '#ffea00');
+  drawHorrorEyeHD(ctx, 256, 84 + pulse, 11, '#ffab00', '#ffffff');
+  drawHorrorEyeHD(ctx, 256, 124 + pulse, 10, '#ff1744', '#ffffff');
 
-  ctx.fillStyle = '#240008';
+  ctx.fillStyle = '#170004';
   ctx.beginPath();
-  ctx.ellipse(128, 84 + pulse, 30, frame === 2 ? 18 : 11, 0, 0, Math.PI * 2);
+  ctx.ellipse(256, 168 + pulse, 60, frame === 2 ? 36 : 22, 0, 0, Math.PI * 2);
   ctx.fill();
-  drawJaggedTeeth(ctx, 102, 76 + pulse, 154, 76 + pulse, 6, 10, 1);
+  drawBloodyFangsHD(ctx, 202, 152 + pulse, 310, 152 + pulse, 7, 22, 1);
 
   return canvas;
 }
 
-// HUMAN SQUADMATE SPRITE (for multiplayer players visible in the 3D arena!)
-function createHumanMarineSprite(frame) {
-  const { canvas, ctx } = makeCanvas(256, 256);
-  const step = frame === 0 ? -6 : 6;
+// TACTICAL BLACKSITE MARINE (for multiplayer teammates!)
+function createTacticalMarineHD(frame) {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  const step = frame === 0 ? -12 : 12;
 
-  ctx.fillStyle = 'rgba(0,0,0,0.4)';
+  ctx.fillStyle = 'rgba(0,0,0,0.5)';
   ctx.beginPath();
-  ctx.ellipse(128, 240, 44, 10, 0, 0, Math.PI * 2);
+  ctx.ellipse(256, 480, 88, 20, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Armored tactical legs
-  ctx.fillStyle = '#1b2b4a';
-  ctx.fillRect(96, 162 + step * 0.5, 24, 78);
-  ctx.fillRect(136, 162 - step * 0.5, 24, 78);
-  ctx.fillStyle = '#00f0ff';
-  ctx.fillRect(102, 186 + step * 0.5, 12, 6);
-  ctx.fillRect(142, 186 - step * 0.5, 12, 6);
+  ctx.fillStyle = '#1f262e';
+  ctx.fillRect(192, 324 + step * 0.5, 48, 156);
+  ctx.fillRect(272, 324 - step * 0.5, 48, 156);
 
-  // Chest exo-armor
-  ctx.fillStyle = '#253c66';
+  ctx.fillStyle = '#29323d';
   ctx.beginPath();
-  ctx.roundRect(84, 86, 88, 84, 14);
+  ctx.roundRect(168, 172, 176, 168, 24);
   ctx.fill();
-  ctx.strokeStyle = '#00f0ff';
-  ctx.lineWidth = 4;
+  ctx.strokeStyle = '#546e7a';
+  ctx.lineWidth = 6;
   ctx.stroke();
 
-  // Glowing reactor core on chest
-  ctx.fillStyle = '#00f0ff';
-  ctx.beginPath();
-  ctx.arc(128, 120, 11, 0, Math.PI * 2);
-  ctx.fill();
+  // Tactical rifle across chest
+  ctx.fillStyle = '#12161c';
+  ctx.fillRect(184, 252, 196, 32);
+  ctx.fillStyle = '#ff6d00';
+  ctx.fillRect(228, 258, 42, 8);
 
-  // Tactical pulse rifle held across chest
-  ctx.fillStyle = '#141926';
-  ctx.fillRect(92, 126, 98, 16);
-  ctx.fillStyle = '#ffae00';
-  ctx.fillRect(114, 129, 44, 5);
-
-  // Helmet + vibrant glowing neon visor
-  ctx.fillStyle = '#dce8ff';
+  // Dark ballistic helmet + cold tactical NVG visor
+  ctx.fillStyle = '#37474f';
   ctx.beginPath();
-  ctx.arc(128, 56, 28, 0, Math.PI * 2);
+  ctx.arc(256, 112, 56, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#00f0ff';
+  ctx.fillStyle = '#26c6da';
   ctx.beginPath();
-  ctx.roundRect(105, 46, 46, 18, 6);
+  ctx.roundRect(210, 94, 92, 34, 10);
   ctx.fill();
 
   return canvas;

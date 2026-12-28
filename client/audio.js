@@ -1,14 +1,18 @@
-// Procedural Web Audio API Sound Engine for XENOBREAK: Neon Carnage
-// Zero external audio assets — crisp synthesized CoD weapons, visceral gore, alien horror,
-// and unmistakable distinct sound effects for every upgrade and killstreak.
+// Mature Bio-Horror Procedural Web Audio Engine for XENOBREAK: Sector 09
+// Features dark industrial ambient horror drone, low-health heartbeat, FM-distorted alien shrieks,
+// heavy concussive gunfire with room-tail reverb, wet bone/arterial gore splatters,
+// and unmistakable dark tactical sound effects for every upgrade.
 
 export class SoundEngine {
   constructor() {
     this.ctx = null;
     this.master = null;
     this.noiseBuffer = null;
+    this.distCurve = null;
     this.muted = false;
-    this.volume = 0.72;
+    this.volume = 0.78;
+    this.ambientNodes = null;
+    this.ambientGain = null;
   }
 
   unlock() {
@@ -19,17 +23,17 @@ export class SoundEngine {
       this.master = this.ctx.createGain();
       this.master.gain.value = this.muted ? 0 : this.volume;
 
-      // Soft limiter compressor so explosions and rapid fire hit punchily without clipping
       const comp = this.ctx.createDynamicsCompressor();
-      comp.threshold.value = -10;
-      comp.knee.value = 14;
-      comp.ratio.value = 6;
+      comp.threshold.value = -12;
+      comp.knee.value = 16;
+      comp.ratio.value = 7;
       comp.attack.value = 0.002;
-      comp.release.value = 0.12;
+      comp.release.value = 0.14;
       this.master.connect(comp);
       comp.connect(this.ctx.destination);
 
-      this.noiseBuffer = this._createNoiseBuffer(2.0);
+      this.noiseBuffer = this._createNoiseBuffer(3.0);
+      this.distCurve = this._makeDistortionCurve(65);
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume().catch(() => {});
@@ -39,15 +43,18 @@ export class SoundEngine {
   setMuted(m) {
     this.muted = m;
     if (this.master && this.ctx) {
-      this.master.gain.setTargetAtTime(m ? 0 : this.volume, this.ctx.currentTime, 0.02);
+      this.master.gain.setTargetAtTime(m ? 0 : this.volume, this.ctx.currentTime, 0.03);
     }
   }
 
-  setVolume(v) {
-    this.volume = Math.max(0, Math.min(1, v));
-    if (this.master && this.ctx && !this.muted) {
-      this.master.gain.setTargetAtTime(this.volume, this.ctx.currentTime, 0.02);
+  _makeDistortionCurve(amount = 50) {
+    const n = 2048;
+    const curve = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = (i * 2) / n - 1;
+      curve[i] = ((3 + amount) * x * 20 * (Math.PI / 180)) / (Math.PI + amount * Math.abs(x));
     }
+    return curve;
   }
 
   _createNoiseBuffer(seconds) {
@@ -60,7 +67,90 @@ export class SoundEngine {
     return buf;
   }
 
-  _noise(duration, filterType, freqStart, freqEnd, gainPeak, delay = 0, q = 1.0) {
+  // Eerie dark industrial horror ambient drone (sub-bass tension + dark metallic air)
+  startAmbientHorror() {
+    this.unlock();
+    if (!this.ctx || this.ambientNodes) return;
+    const t = this.ctx.currentTime;
+
+    const ambGain = this.ctx.createGain();
+    ambGain.gain.setValueAtTime(0.0001, t);
+    ambGain.gain.linearRampToValueAtTime(0.16, t + 2.0);
+    ambGain.connect(this.master);
+
+    // Detuned ominous dark sub-bass drones (36Hz & 39.2Hz slow eerie beating)
+    const osc1 = this.ctx.createOscillator();
+    osc1.type = 'sawtooth';
+    osc1.frequency.value = 36;
+
+    const osc2 = this.ctx.createOscillator();
+    osc2.type = 'triangle';
+    osc2.frequency.value = 39.3;
+
+    const droneFilter = this.ctx.createBiquadFilter();
+    droneFilter.type = 'lowpass';
+    droneFilter.frequency.value = 105;
+    droneFilter.Q.value = 3.5;
+
+    // Slow LFO modulating filter cutoff for breathing industrial dread
+    const lfo = this.ctx.createOscillator();
+    lfo.type = 'sine';
+    lfo.frequency.value = 0.14;
+    const lfoGain = this.ctx.createGain();
+    lfoGain.gain.value = 35;
+    lfo.connect(lfoGain);
+    lfoGain.connect(droneFilter.frequency);
+
+    osc1.connect(droneFilter);
+    osc2.connect(droneFilter);
+    droneFilter.connect(ambGain);
+
+    // Cold haunting facility wind/ventilation hiss
+    const wind = this.ctx.createBufferSource();
+    wind.buffer = this.noiseBuffer;
+    wind.loop = true;
+    const windFilter = this.ctx.createBiquadFilter();
+    windFilter.type = 'bandpass';
+    windFilter.frequency.value = 340;
+    windFilter.Q.value = 4.5;
+    const windGain = this.ctx.createGain();
+    windGain.gain.value = 0.18;
+    wind.connect(windFilter);
+    windFilter.connect(windGain);
+    windGain.connect(ambGain);
+
+    osc1.start(t);
+    osc2.start(t);
+    lfo.start(t);
+    wind.start(t);
+
+    this.ambientGain = ambGain;
+    this.ambientNodes = [osc1, osc2, lfo, wind];
+  }
+
+  stopAmbientHorror() {
+    if (!this.ambientNodes || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (this.ambientGain) {
+      this.ambientGain.gain.setTargetAtTime(0.0001, t, 0.2);
+    }
+    const nodes = this.ambientNodes;
+    this.ambientNodes = null;
+    setTimeout(() => {
+      for (const n of nodes) {
+        try { n.stop(); } catch {}
+      }
+    }, 350);
+  }
+
+  playHeartbeat() {
+    this.unlock();
+    if (!this.ctx) return;
+    this._tone('sine', 62, 34, 0.16, 0.42, 0, 0.01);
+    this._tone('sine', 54, 30, 0.2, 0.3, 0.18, 0.01);
+  }
+
+  _noise(duration, filterType, freqStart, freqEnd, gainPeak, delay = 0, q = 1.0, distort = false) {
     if (!this.ctx || !this.noiseBuffer) return;
     const t = this.ctx.currentTime + delay;
     const src = this.ctx.createBufferSource();
@@ -69,24 +159,31 @@ export class SoundEngine {
     const filter = this.ctx.createBiquadFilter();
     filter.type = filterType;
     filter.Q.value = q;
-    filter.frequency.setValueAtTime(Math.max(20, freqStart), t);
+    filter.frequency.setValueAtTime(Math.max(25, freqStart), t);
     if (freqEnd !== freqStart) {
-      filter.frequency.exponentialRampToValueAtTime(Math.max(20, freqEnd), t + duration);
+      filter.frequency.exponentialRampToValueAtTime(Math.max(25, freqEnd), t + duration);
     }
 
     const g = this.ctx.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(gainPeak, t + Math.min(0.008, duration * 0.2));
+    g.gain.linearRampToValueAtTime(gainPeak, t + Math.min(0.006, duration * 0.2));
     g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
 
     src.connect(filter);
-    filter.connect(g);
+    if (distort && this.distCurve) {
+      const shaper = this.ctx.createWaveShaper();
+      shaper.curve = this.distCurve;
+      filter.connect(shaper);
+      shaper.connect(g);
+    } else {
+      filter.connect(g);
+    }
     g.connect(this.master);
     src.start(t);
-    src.stop(t + duration + 0.02);
+    src.stop(t + duration + 0.03);
   }
 
-  _tone(type, fStart, fEnd, duration, gainPeak, delay = 0, attack = 0.005) {
+  _tone(type, fStart, fEnd, duration, gainPeak, delay = 0, attack = 0.005, distort = false) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime + delay;
     const osc = this.ctx.createOscillator();
@@ -101,92 +198,152 @@ export class SoundEngine {
     g.gain.linearRampToValueAtTime(gainPeak, t + attack);
     g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
 
-    osc.connect(g);
+    if (distort && this.distCurve) {
+      const shaper = this.ctx.createWaveShaper();
+      shaper.curve = this.distCurve;
+      osc.connect(shaper);
+      shaper.connect(g);
+    } else {
+      osc.connect(g);
+    }
     g.connect(this.master);
     osc.start(t);
-    osc.stop(t + duration + 0.02);
+    osc.stop(t + duration + 0.03);
   }
 
+  // Disturbing FM-modulated monstrous vocal shriek/growl
+  _monsterVocal(carrierStart, carrierEnd, modFreq, modDepth, duration, gainPeak, delay = 0) {
+    if (!this.ctx) return;
+    const t = this.ctx.currentTime + delay;
+    const carrier = this.ctx.createOscillator();
+    const mod = this.ctx.createOscillator();
+    const modGain = this.ctx.createGain();
+    const shaper = this.ctx.createWaveShaper();
+    const bp = this.ctx.createBiquadFilter();
+    const g = this.ctx.createGain();
+
+    carrier.type = 'sawtooth';
+    carrier.frequency.setValueAtTime(Math.max(30, carrierStart), t);
+    carrier.frequency.exponentialRampToValueAtTime(Math.max(28, carrierEnd), t + duration);
+
+    mod.type = 'sawtooth';
+    mod.frequency.setValueAtTime(modFreq, t);
+    modGain.gain.setValueAtTime(modDepth, t);
+
+    shaper.curve = this.distCurve;
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(Math.min(2400, carrierStart * 1.9), t);
+    bp.Q.value = 2.0;
+
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(gainPeak, t + Math.min(0.04, duration * 0.18));
+    g.gain.exponentialRampToValueAtTime(0.0001, t + duration);
+
+    mod.connect(modGain);
+    modGain.connect(carrier.frequency);
+    carrier.connect(shaper);
+    shaper.connect(bp);
+    bp.connect(g);
+    g.connect(this.master);
+
+    carrier.start(t);
+    mod.start(t);
+    carrier.stop(t + duration + 0.04);
+    mod.stop(t + duration + 0.04);
+  }
+
+  // Heavy, gritty realistic tactical gunfire with concrete hallway reverb tail
   playWeaponFire(weaponId, overclockLevel = 0) {
     this.unlock();
     if (!this.ctx) return;
-    const ocPitch = 1 + overclockLevel * 0.08;
+    const ocPitch = 1 + overclockLevel * 0.06;
 
     if (weaponId === 'pulse_rifle') {
-      // Crisp CoD assault rifle punch + neon plasma overtone
-      this._tone('triangle', 155 * ocPitch, 42, 0.11, 0.55, 0, 0.003);
-      this._noise(0.11, 'bandpass', 1800, 420, 0.45, 0, 0.8);
-      this._noise(0.045, 'highpass', 3200, 1800, 0.28, 0, 1.0);
+      // Heavy realistic assault rifle crack + deep chest punch + dark corridor echo
+      this._tone('sine', 135, 32, 0.12, 0.72, 0, 0.002);
+      this._noise(0.09, 'bandpass', 1500, 320, 0.62, 0, 0.7, true);
+      this._noise(0.035, 'highpass', 2800, 1400, 0.38, 0, 0.9);
+      this._noise(0.24, 'lowpass', 720, 180, 0.2, 0.045, 0.8); // Concrete room tail
       if (overclockLevel > 0) {
-        this._tone('sawtooth', 880 * ocPitch, 260, 0.09, 0.16, 0, 0.002);
+        this._tone('sawtooth', 460 * ocPitch, 110, 0.11, 0.2, 0, 0.002, true);
       }
     } else if (weaponId === 'shotgun') {
-      // Thunderous pump shotgun blast + delayed mechanical pump rack
-      this._tone('sine', 110, 26, 0.26, 0.85, 0, 0.003);
-      this._tone('sawtooth', 92 * ocPitch, 32, 0.18, 0.45, 0, 0.002);
-      this._noise(0.28, 'lowpass', 2400, 190, 0.72, 0, 0.7);
-      this._noise(0.09, 'highpass', 2200, 1100, 0.35, 0, 0.9);
-      // Pump rack: chk-chk
-      this._noise(0.055, 'bandpass', 2600, 1800, 0.22, 0.26, 2.2);
-      this._noise(0.06, 'bandpass', 3400, 2100, 0.25, 0.34, 2.4);
-      if (overclockLevel > 0) {
-        this._tone('square', 640 * ocPitch, 140, 0.15, 0.18, 0, 0.002);
-      }
+      // Brutal booming 12-gauge combat shotgun + metallic slide rack
+      this._tone('sine', 96, 22, 0.32, 0.95, 0, 0.002);
+      this._tone('sawtooth', 78, 24, 0.22, 0.55, 0, 0.002, true);
+      this._noise(0.32, 'lowpass', 1900, 140, 0.88, 0, 0.65, true);
+      this._noise(0.45, 'lowpass', 580, 120, 0.28, 0.06, 0.7); // Heavy chamber echo
+      // Gritty steel pump rack: CHAK-CHUK
+      this._noise(0.055, 'bandpass', 2200, 1300, 0.26, 0.25, 2.8);
+      this._noise(0.065, 'bandpass', 2900, 1500, 0.3, 0.34, 2.6);
     } else if (weaponId === 'smg') {
-      // Rapid futuristic neon Vector snap
-      this._tone('triangle', 220 * ocPitch, 68, 0.065, 0.42, 0, 0.002);
-      this._noise(0.065, 'bandpass', 2800, 900, 0.36, 0, 1.2);
-      this._tone('sawtooth', 520 * ocPitch, 190, 0.045, 0.14, 0, 0.002);
+      // Tight suppressed/high-rate tactical carbine punch
+      this._tone('triangle', 175, 48, 0.065, 0.52, 0, 0.002);
+      this._noise(0.065, 'bandpass', 2100, 620, 0.48, 0, 1.0, true);
+      this._noise(0.14, 'lowpass', 640, 220, 0.14, 0.03, 0.9);
     } else if (weaponId === 'railgun') {
-      // Massive piercing railgun thunder + electric harmonic whine
-      this._tone('sawtooth', 1400 * ocPitch, 95, 0.32, 0.42, 0, 0.002);
-      this._tone('sine', 160, 28, 0.38, 0.8, 0, 0.003);
-      this._noise(0.32, 'bandpass', 3600, 300, 0.6, 0, 0.9);
-      this._tone('triangle', 2200 * ocPitch, 880, 0.25, 0.18, 0.02, 0.004);
+      // Terrifying heavy anti-materiel magnetic thunderclap
+      this._tone('sine', 130, 20, 0.48, 0.95, 0, 0.002);
+      this._tone('sawtooth', 920 * ocPitch, 55, 0.36, 0.45, 0, 0.002, true);
+      this._noise(0.42, 'bandpass', 2800, 180, 0.75, 0, 0.8, true);
+      this._noise(0.65, 'lowpass', 520, 95, 0.32, 0.08, 0.7);
     }
   }
 
   playMelee(hit = false) {
     this.unlock();
     if (!this.ctx) return;
-    this._noise(0.14, 'bandpass', 2400, 500, 0.35, 0, 1.8);
-    this._tone('sawtooth', 320, 110, 0.1, 0.2, 0);
+    this._noise(0.13, 'bandpass', 2100, 420, 0.38, 0, 1.8);
     if (hit) {
-      this._noise(0.16, 'lowpass', 900, 180, 0.55, 0.02, 1.0);
-      this._tone('sine', 120, 38, 0.15, 0.55, 0.02);
+      // Brutal wet flesh cleave + bone thud
+      this.playBloodGore(true);
+      this._tone('sine', 95, 28, 0.18, 0.65, 0.01);
+    }
+  }
+
+  // Visceral wet arterial blood splatter & meaty gore crunch
+  playBloodGore(heavy = false) {
+    this.unlock();
+    if (!this.ctx) return;
+    this._noise(heavy ? 0.28 : 0.14, 'bandpass', 950, 190, heavy ? 0.62 : 0.34, 0, 1.6, true);
+    this._noise(heavy ? 0.22 : 0.11, 'bandpass', 2600, 680, heavy ? 0.36 : 0.2, 0.015, 2.4);
+    if (heavy) {
+      // Wet bone snap + arterial gush tail
+      this._tone('sawtooth', 165, 38, 0.14, 0.38, 0.005, 0.002, true);
+      this._noise(0.32, 'lowpass', 620, 160, 0.32, 0.05, 1.2);
     }
   }
 
   playHitmarker(headshot = false, kill = false) {
     this.unlock();
     if (!this.ctx) return;
-    // Iconic crisp CoD hitmarker tick
-    this._noise(0.028, 'bandpass', 3600, 2800, 0.36, 0, 3.0);
-    this._tone('triangle', 1850, 1250, 0.032, 0.28, 0, 0.001);
+    // Crisp dark tactical hit tick
+    this._noise(0.025, 'bandpass', 3200, 2200, 0.34, 0, 3.0);
+    this._tone('triangle', 1500, 950, 0.028, 0.22, 0, 0.001);
+    this.playBloodGore(kill || headshot);
 
     if (headshot) {
-      // Crunchy metallic headshot DINK!
-      this._tone('sine', 2480, 1780, 0.14, 0.38, 0.01, 0.002);
-      this._tone('triangle', 3720, 2950, 0.12, 0.25, 0.012, 0.002);
-      this._noise(0.06, 'bandpass', 1400, 600, 0.32, 0, 1.5);
+      // Brutal cranial bone crunch + cold metallic ping
+      this._noise(0.075, 'bandpass', 1800, 520, 0.52, 0, 1.8, true);
+      this._tone('sine', 2150, 1480, 0.16, 0.34, 0.01, 0.002);
     }
     if (kill) {
-      // Visceral wet gore splatter + bass confirm punch
-      this._tone('sine', 135, 42, 0.16, 0.45, 0.01, 0.003);
-      this._noise(0.18, 'bandpass', 1200, 260, 0.4, 0.02, 1.4);
+      // Heavy low-end kill confirmation impact
+      this._tone('sine', 96, 28, 0.22, 0.6, 0.01, 0.002);
     }
   }
 
   playScorePopup(combo = 1) {
     this.unlock();
     if (!this.ctx) return;
-    const base = 520 * Math.pow(1.12, Math.min(combo - 1, 6));
-    this._tone('triangle', base, base * 1.25, 0.11, 0.18, 0.02, 0.004);
+    // Dark, ominous tactical kill-confirm pulse (less cartoonish, more intense!)
+    const base = 240 * Math.pow(1.08, Math.min(combo - 1, 5));
+    this._tone('triangle', base, base * 1.15, 0.14, 0.2, 0.02, 0.005);
     if (combo >= 2) {
-      this._tone('sine', base * 1.5, base * 1.5, 0.16, 0.2, 0.08, 0.005);
+      this._tone('sawtooth', base * 1.5, base * 1.48, 0.2, 0.16, 0.08, 0.005);
     }
     if (combo >= 3) {
-      this._tone('triangle', base * 2.0, base * 2.05, 0.24, 0.22, 0.14, 0.005);
+      this._tone('sine', 78, 36, 0.35, 0.45, 0.05, 0.004);
     }
   }
 
@@ -194,178 +351,179 @@ export class SoundEngine {
     this.unlock();
     if (!this.ctx) return;
     if (stage === 'start') {
-      // Mag release click & slide out
-      this._noise(0.05, 'bandpass', 2400, 1200, 0.22, 0, 2.5);
-      this._tone('square', 420, 210, 0.06, 0.12, 0.03);
+      this._noise(0.055, 'bandpass', 2200, 950, 0.28, 0, 2.8);
+      this._tone('square', 320, 145, 0.06, 0.14, 0.02);
     } else if (stage === 'end') {
-      // Mag slam in + bolt rack
-      this._tone('triangle', 190, 85, 0.08, 0.28, 0);
-      this._noise(0.06, 'bandpass', 3000, 1700, 0.26, 0.08, 2.2);
-      this._tone('square', 680, 960, 0.05, 0.12, 0.12);
+      this._tone('triangle', 145, 62, 0.09, 0.34, 0);
+      this._noise(0.07, 'bandpass', 2800, 1400, 0.32, 0.07, 2.6);
+      this._noise(0.055, 'bandpass', 3400, 1800, 0.26, 0.14, 3.0);
     }
   }
 
   playExplosion() {
     this.unlock();
     if (!this.ctx) return;
-    this._tone('sine', 95, 22, 0.65, 0.9, 0, 0.004);
-    this._tone('sawtooth', 75, 24, 0.45, 0.45, 0, 0.003);
-    this._noise(0.75, 'lowpass', 1800, 110, 0.85, 0, 0.6);
-    this._noise(0.35, 'bandpass', 900, 200, 0.4, 0.06, 1.0);
+    this._tone('sine', 84, 18, 0.85, 0.98, 0, 0.003);
+    this._tone('sawtooth', 62, 20, 0.55, 0.55, 0, 0.003, true);
+    this._noise(0.95, 'lowpass', 1500, 85, 0.92, 0, 0.6, true);
+    this._noise(0.5, 'bandpass', 720, 140, 0.42, 0.08, 1.0);
   }
 
   playSlide() {
     this.unlock();
     if (!this.ctx) return;
-    this._noise(0.38, 'bandpass', 1400, 320, 0.3, 0, 1.4);
-    this._tone('sine', 160, 62, 0.24, 0.22, 0);
+    this._noise(0.42, 'bandpass', 1100, 260, 0.34, 0, 1.3);
+    this._tone('sine', 120, 46, 0.28, 0.24, 0);
   }
 
   playJump() {
     this.unlock();
     if (!this.ctx) return;
-    this._tone('sine', 110, 230, 0.1, 0.16, 0, 0.005);
-    this._noise(0.07, 'lowpass', 600, 240, 0.14, 0);
+    this._tone('sine', 88, 145, 0.11, 0.18, 0, 0.005);
+    this._noise(0.08, 'lowpass', 480, 180, 0.16, 0);
   }
 
   playFootstep(sprinting = false) {
     this.unlock();
     if (!this.ctx) return;
-    const f = sprinting ? 145 : 105;
-    this._tone('sine', f, 48, 0.055, sprinting ? 0.13 : 0.08, 0, 0.003);
-    this._noise(0.04, 'lowpass', sprinting ? 950 : 620, 200, sprinting ? 0.11 : 0.06, 0);
+    // Heavy combat boots on wet steel/concrete
+    this._tone('sine', sprinting ? 105 : 82, 34, 0.065, sprinting ? 0.18 : 0.11, 0, 0.003);
+    this._noise(0.045, 'bandpass', sprinting ? 820 : 540, 180, sprinting ? 0.15 : 0.08, 0, 1.4);
   }
 
   playPlayerHurt() {
     this.unlock();
     if (!this.ctx) return;
-    this._tone('sawtooth', 140, 48, 0.22, 0.45, 0, 0.004);
-    this._noise(0.18, 'lowpass', 820, 180, 0.4, 0);
+    // Visceral slash impact + agonizing low sub-thud
+    this._tone('sawtooth', 115, 34, 0.28, 0.58, 0, 0.003, true);
+    this._noise(0.24, 'bandpass', 950, 180, 0.52, 0, 1.2, true);
   }
 
+  // TERRIFYING, DISTURBING ALIEN HORROR VOCALS (FM-distorted shrieks, wet rasps, sub-roars)
   playAlienSound(alienType, kind = 'attack') {
     this.unlock();
     if (!this.ctx) return;
-    if (kind === 'death') {
-      if (alienType === 'tyrant') {
-        this._tone('sawtooth', 190, 34, 0.9, 0.65, 0, 0.01);
-        this._tone('square', 135, 28, 0.85, 0.4, 0.05, 0.01);
-        this._noise(0.6, 'bandpass', 900, 140, 0.5, 0, 1.8);
-      } else if (alienType === 'mauler') {
-        this._tone('sawtooth', 160, 42, 0.36, 0.38, 0);
-        this._noise(0.28, 'bandpass', 720, 180, 0.3, 0, 2.0);
-      } else if (alienType === 'spitter') {
-        this._tone('triangle', 680, 140, 0.28, 0.28, 0);
-        this._noise(0.24, 'bandpass', 2200, 420, 0.28, 0, 3.0);
+
+    if (kind === 'ambient') {
+      // Unsettling distant monster hiss/growl in the dark
+      if (alienType === 'mauler' || alienType === 'tyrant') {
+        this._monsterVocal(105, 58, 38, 45, 0.65, 0.18);
       } else {
-        // Skitterfiend shrill shriek
-        this._tone('sawtooth', 1120, 240, 0.22, 0.24, 0);
-        this._noise(0.18, 'highpass', 1800, 700, 0.2, 0);
+        this._monsterVocal(760, 310, 82, 160, 0.32, 0.13);
+      }
+      return;
+    }
+
+    if (kind === 'death') {
+      this.playBloodGore(true);
+      if (alienType === 'tyrant') {
+        this._monsterVocal(165, 28, 46, 95, 1.25, 0.68);
+        this._tone('sine', 95, 22, 1.1, 0.65, 0.04);
+      } else if (alienType === 'mauler') {
+        this._monsterVocal(145, 38, 34, 72, 0.58, 0.48);
+      } else if (alienType === 'spitter') {
+        this._monsterVocal(520, 95, 92, 185, 0.44, 0.36);
+      } else {
+        // Horrifying shrill Skitterfiend death screech
+        this._monsterVocal(980, 185, 115, 240, 0.38, 0.34);
       }
       return;
     }
 
     if (kind === 'roar') {
-      // Terrifying Boss Apex Xeno-Tyrant spawn roar
-      this._tone('sawtooth', 125, 38, 1.1, 0.65, 0, 0.04);
-      this._tone('sawtooth', 131, 35, 1.1, 0.55, 0.02, 0.05);
-      this._noise(0.95, 'bandpass', 640, 160, 0.55, 0.04, 2.2);
+      // Bone-rattling Boss Apex Xeno-Tyrant nightmare shriek + sub-bass shockwave
+      this._monsterVocal(130, 36, 42, 110, 1.35, 0.72, 0);
+      this._monsterVocal(420, 110, 95, 220, 0.95, 0.35, 0.08);
+      this._tone('sine', 80, 20, 1.2, 0.68, 0);
       return;
     }
 
     if (kind === 'spit') {
-      this._tone('sine', 420, 980, 0.14, 0.22, 0);
-      this._noise(0.16, 'bandpass', 1600, 480, 0.26, 0.02, 2.5);
+      this._monsterVocal(340, 740, 68, 120, 0.22, 0.26);
+      this._noise(0.2, 'bandpass', 1700, 420, 0.3, 0.03, 2.2);
       return;
     }
 
-    // Melee screech/growl
-    if (alienType === 'mauler') {
-      this._tone('sawtooth', 130, 62, 0.24, 0.32, 0);
+    // Close-range vicious lunge snarl/shriek
+    if (alienType === 'mauler' || alienType === 'tyrant') {
+      this._monsterVocal(125, 52, 36, 68, 0.34, 0.42);
     } else {
-      this._tone('sawtooth', 780, 320, 0.14, 0.18, 0);
+      this._monsterVocal(860, 260, 108, 210, 0.24, 0.3);
     }
   }
 
-  // DISTINCT SIGNATURE SOUND EFFECTS FOR EVERY UPGRADE & WEAPON UNLOCK
+  // MATURE, DARK INDUSTRIAL DISTINCT SOUND EFFECTS FOR EVERY UPGRADE
   playUpgradeSfx(sfxId) {
     this.unlock();
     if (!this.ctx) return;
 
     switch (sfxId) {
       case 'upgrade_overclock':
-        // Pack-a-Punch style high-energy sci-fi power surge + harmonic triad + metallic lock
-        this._tone('sawtooth', 180, 720, 0.34, 0.28, 0, 0.01);
-        this._tone('sawtooth', 184, 732, 0.34, 0.22, 0.02, 0.01);
-        this._noise(0.22, 'bandpass', 1200, 4200, 0.26, 0.04, 2.0);
-        this._tone('triangle', 523.25, 523.25, 0.35, 0.32, 0.26, 0.006);
-        this._tone('triangle', 659.25, 659.25, 0.38, 0.32, 0.33, 0.006);
-        this._tone('triangle', 1046.5, 1046.5, 0.55, 0.36, 0.40, 0.006);
-        this._tone('sine', 130.8, 65.4, 0.32, 0.48, 0.40, 0.005);
+        // Heavy dark-tech Overclock reactor charge + distorted sub-bass slam + metallic lock
+        this._tone('sawtooth', 92, 360, 0.42, 0.32, 0, 0.01, true);
+        this._noise(0.26, 'bandpass', 800, 3200, 0.28, 0.05, 2.4);
+        this._tone('sine', 110, 38, 0.42, 0.68, 0.34, 0.004);
+        this._tone('triangle', 330, 330, 0.32, 0.26, 0.35, 0.005);
+        this._tone('triangle', 495, 495, 0.48, 0.28, 0.42, 0.005);
         break;
 
       case 'upgrade_jugger':
-        // Heavy hydraulic armor lock + pressurized hiss + low brassy power chime
-        this._tone('sine', 110, 42, 0.32, 0.65, 0, 0.005);
-        this._noise(0.24, 'highpass', 2400, 1200, 0.25, 0.05, 1.5);
-        this._tone('square', 220, 220, 0.22, 0.2, 0.16, 0.005);
-        this._tone('triangle', 329.6, 329.6, 0.36, 0.3, 0.24, 0.005);
-        this._tone('triangle', 440, 440, 0.45, 0.32, 0.32, 0.005);
+        // Heavy Exo-Armor hydraulic lockdown + pressurized gas hiss + deep titanium boom
+        this._tone('sine', 88, 28, 0.38, 0.78, 0, 0.004);
+        this._noise(0.3, 'highpass', 1800, 750, 0.32, 0.06, 1.6);
+        this._tone('sawtooth', 146.8, 146.8, 0.26, 0.22, 0.18, 0.005);
+        this._tone('triangle', 220, 220, 0.44, 0.28, 0.28, 0.005);
         break;
 
       case 'upgrade_sleight':
-        // Snappy mechanical triple-ratchet + crisp rapid arpeggio
+        // Rapid precision mechanical speed-loader ratchet clicks + bolt rack
         for (let i = 0; i < 4; i++) {
-          this._noise(0.035, 'bandpass', 2800 + i * 500, 1900, 0.24, i * 0.055, 3.0);
-          this._tone('triangle', 660 * Math.pow(1.25, i), 680 * Math.pow(1.25, i), 0.1, 0.22, i * 0.06, 0.003);
+          this._noise(0.035, 'bandpass', 2400 + i * 450, 1400, 0.3, i * 0.055, 3.2);
+          this._tone('triangle', 420 * Math.pow(1.18, i), 440 * Math.pow(1.18, i), 0.09, 0.18, i * 0.055, 0.002);
         }
         break;
 
       case 'upgrade_doubletap':
-        // Electric dual-pulse zap + energetic twin synth bells
-        this._tone('sawtooth', 320, 980, 0.11, 0.26, 0, 0.003);
-        this._tone('sawtooth', 320, 1240, 0.12, 0.28, 0.11, 0.003);
-        this._tone('sine', 880, 880, 0.22, 0.3, 0.22, 0.003);
-        this._tone('sine', 1320, 1320, 0.34, 0.32, 0.30, 0.003);
+        // High-voltage twin capacitor discharge + heavy double chamber hammer
+        this._tone('sawtooth', 210, 680, 0.12, 0.28, 0, 0.003, true);
+        this._tone('sawtooth', 210, 820, 0.13, 0.3, 0.12, 0.003, true);
+        this._tone('sine', 120, 42, 0.22, 0.52, 0.24, 0.003);
         break;
 
       case 'upgrade_deadshot':
-        // Precision optical zoom sweep + sniper radar lock-on beep-beep-BING!
-        this._tone('sine', 340, 1480, 0.18, 0.2, 0, 0.005);
-        this._tone('sine', 1760, 1760, 0.06, 0.24, 0.18, 0.002);
-        this._tone('sine', 1760, 1760, 0.06, 0.24, 0.26, 0.002);
-        this._tone('triangle', 2637, 2637, 0.36, 0.32, 0.34, 0.002);
+        // Cold military thermal-optic zoom + dark target-acquisition lock
+        this._tone('sine', 240, 1180, 0.2, 0.2, 0, 0.005);
+        this._tone('sine', 1320, 1320, 0.055, 0.24, 0.2, 0.002);
+        this._tone('sine', 1320, 1320, 0.055, 0.24, 0.28, 0.002);
+        this._tone('triangle', 1760, 1760, 0.34, 0.28, 0.36, 0.002);
         break;
 
       case 'upgrade_stamin':
-        // Turbo jet turbine spool-up + neon glide chord
-        this._noise(0.42, 'bandpass', 450, 3400, 0.3, 0, 2.2);
-        this._tone('sawtooth', 160, 880, 0.36, 0.22, 0, 0.01);
-        this._tone('triangle', 587.3, 1174.6, 0.32, 0.26, 0.24, 0.006);
+        // Pressurized adrenaline combat-stim injection hiss + deep bass surge
+        this._noise(0.38, 'bandpass', 700, 3200, 0.34, 0, 2.0);
+        this._tone('sine', 75, 195, 0.34, 0.36, 0.04, 0.01);
+        this._tone('triangle', 392, 587.3, 0.28, 0.22, 0.26, 0.006);
         break;
 
       case 'upgrade_ammo':
-        // Heavy ammo crate clang + satisfying full-reload brassy triad
-        this._tone('triangle', 240, 90, 0.12, 0.4, 0, 0.003);
-        this._noise(0.08, 'bandpass', 2200, 900, 0.28, 0.02, 2.0);
-        this._tone('triangle', 440, 440, 0.18, 0.26, 0.1, 0.004);
-        this._tone('triangle', 554.37, 554.37, 0.22, 0.26, 0.18, 0.004);
-        this._tone('triangle', 659.25, 659.25, 0.34, 0.3, 0.26, 0.004);
+        // Heavy steel military ammo crate slam + metallic bolt lock
+        this._tone('sine', 130, 42, 0.18, 0.55, 0, 0.002);
+        this._noise(0.09, 'bandpass', 1800, 720, 0.34, 0.02, 2.2);
+        this._noise(0.06, 'bandpass', 2900, 1600, 0.28, 0.14, 2.8);
+        this._tone('triangle', 330, 330, 0.28, 0.24, 0.22, 0.004);
         break;
 
       case 'weapon_unlock':
-        // Gun-rack unlock clack + slide rack + triumphant synth stinger
-        this._noise(0.06, 'bandpass', 2800, 1400, 0.3, 0, 2.4);
-        this._noise(0.07, 'bandpass', 3600, 1800, 0.3, 0.1, 2.6);
-        this._tone('sawtooth', 261.6, 523.25, 0.25, 0.25, 0.14, 0.005);
-        this._tone('triangle', 783.99, 783.99, 0.42, 0.32, 0.24, 0.005);
-        this._tone('sine', 130.8, 65.4, 0.28, 0.45, 0.24, 0.005);
+        // Heavy armory steel rack unlock + slide rack + ominous power chord
+        this._noise(0.07, 'bandpass', 2400, 1100, 0.34, 0, 2.6);
+        this._noise(0.08, 'bandpass', 3200, 1500, 0.34, 0.11, 2.8);
+        this._tone('sawtooth', 146.8, 220, 0.32, 0.24, 0.18, 0.005, true);
+        this._tone('sine', 95, 36, 0.38, 0.62, 0.24, 0.004);
         break;
 
       default:
-        // Error / insufficient points buzzer
-        this._tone('sawtooth', 165, 130, 0.15, 0.25, 0, 0.004);
-        this._tone('sawtooth', 140, 115, 0.16, 0.22, 0.12, 0.004);
+        this._tone('sawtooth', 110, 82, 0.16, 0.28, 0, 0.004, true);
+        this._tone('sawtooth', 96, 74, 0.18, 0.24, 0.13, 0.004, true);
         break;
     }
   }
@@ -374,25 +532,24 @@ export class SoundEngine {
     this.unlock();
     if (!this.ctx) return;
     if (streakId === 'uav') {
-      // Tactical radar sonar sweeps
-      this._tone('sine', 1320, 1980, 0.18, 0.28, 0);
-      this._tone('sine', 1980, 1980, 0.26, 0.24, 0.2);
-      this._tone('triangle', 990, 1485, 0.24, 0.2, 0.42);
+      // Cold military radar sonar sweep
+      this._tone('sine', 980, 1480, 0.22, 0.26, 0);
+      this._tone('sine', 1480, 1480, 0.32, 0.22, 0.24);
     } else if (streakId === 'overdrive') {
-      // Stim injection hiss + hyper neon bass surge
-      this._noise(0.24, 'highpass', 3000, 1600, 0.32, 0, 1.5);
-      this._tone('sawtooth', 120, 960, 0.42, 0.32, 0.06, 0.01);
-      this._tone('triangle', 523.25, 1046.5, 0.45, 0.34, 0.25, 0.008);
+      // Combat adrenaline stim hiss + brutal bass drop
+      this._noise(0.28, 'highpass', 2400, 1100, 0.38, 0, 1.5);
+      this._tone('sawtooth', 85, 320, 0.45, 0.35, 0.06, 0.01, true);
+      this._tone('sine', 95, 28, 0.45, 0.65, 0.3, 0.004);
     } else if (streakId === 'orbital') {
-      // Apocalyptic orbital sky-beam charge + mega blast
-      this._tone('sawtooth', 180, 1600, 0.55, 0.35, 0, 0.02);
-      this._noise(0.5, 'bandpass', 600, 3800, 0.32, 0.05, 2.0);
-      this._tone('sine', 110, 18, 1.1, 0.95, 0.52, 0.005);
-      this._noise(1.1, 'lowpass', 2400, 90, 0.9, 0.52, 0.5);
+      // Apocalyptic orbital warhead whine + earth-shattering shockwave
+      this._tone('sawtooth', 120, 1100, 0.62, 0.38, 0, 0.02, true);
+      this._noise(0.55, 'bandpass', 520, 3200, 0.36, 0.06, 2.0);
+      this._tone('sine', 92, 16, 1.35, 1.0, 0.56, 0.004);
+      this._noise(1.3, 'lowpass', 2100, 75, 0.95, 0.56, 0.5, true);
     } else if (streakId === 'ready') {
-      this._tone('triangle', 587.3, 587.3, 0.12, 0.25, 0);
-      this._tone('triangle', 880, 880, 0.18, 0.28, 0.1);
-      this._tone('triangle', 1174.6, 1174.6, 0.3, 0.32, 0.2);
+      // Dark tactical radio chime
+      this._tone('triangle', 440, 440, 0.12, 0.22, 0);
+      this._tone('triangle', 659.25, 659.25, 0.22, 0.26, 0.11);
     }
   }
 
@@ -400,13 +557,16 @@ export class SoundEngine {
     this.unlock();
     if (!this.ctx) return;
     if (isBoss) {
+      // Containment breach horn + terrifying Tyrant shriek
+      this._tone('sawtooth', 78, 74, 1.2, 0.48, 0, 0.08, true);
+      this._tone('sawtooth', 117, 110, 1.2, 0.35, 0.04, 0.08, true);
       this.playAlienSound('tyrant', 'roar');
-      this._tone('sawtooth', 220, 110, 0.6, 0.28, 0.1);
-      this._tone('sawtooth', 233, 116, 0.6, 0.26, 0.12);
     } else {
-      this._tone('triangle', 293.66, 293.66, 0.18, 0.26, 0);
-      this._tone('triangle', 440, 440, 0.24, 0.28, 0.14);
-      this._tone('triangle', 587.33, 587.33, 0.42, 0.32, 0.28);
+      // Ominous industrial containment alarm + deep horror sub-horn
+      this._tone('sawtooth', 92, 86, 0.85, 0.36, 0, 0.06, true);
+      this._tone('sine', 58, 34, 0.9, 0.52, 0.05, 0.04);
+      this._tone('triangle', 540, 420, 0.28, 0.18, 0.12);
+      this._tone('triangle', 540, 420, 0.28, 0.18, 0.48);
     }
   }
 }

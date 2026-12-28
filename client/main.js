@@ -835,6 +835,7 @@ export class XenobreakGame {
     this._resetMatchState();
     this.mode = 'playing';
     this._showOverlay(null);
+    this.audio.startAmbientHorror();
     document.getElementById('hud-room-badge')?.classList.add('hidden');
     this._startSoloWave(1);
     this._renderArmoryGrid();
@@ -1139,20 +1140,42 @@ export class XenobreakGame {
     const killed = alien.hp <= 0;
     this._triggerHitmarker(headshot, killed);
 
-    // Visceral crimson blood burst!
-    this.renderer.spawnBloodBurst(hx, hy, hz, killed ? (headshot ? 38 : 26) : 11, headshot, alien.ichorColor);
+    // MASSIVE visceral arterial crimson blood eruption!
+    this.renderer.spawnBloodBurst(hx, hy, hz, killed ? (headshot ? 80 : 58) : 22, headshot, alien.ichorColor);
 
-    // Stamp wall blood splatter behind alien on hit/kill!
-    const behind = raycastMap(hx, hy, hz, dx, dy, dz, 4.5);
-    if (behind.hit && (killed || Math.random() < 0.55)) {
-      this.renderer.addBloodDecal(behind.x, behind.y, behind.z, behind.normal, killed ? 1.85 : 1.1, Math.random() < 0.25);
+    // Spray heavy blood splatters onto walls, pillars, or crates behind the alien (up to 8.5 units)!
+    const behind = raycastMap(hx, hy, hz, dx, dy, dz, 8.5);
+    if (behind.hit && (killed || Math.random() < 0.78)) {
+      this.renderer.addBloodDecal(behind.x, behind.y, behind.z, behind.normal, killed ? (headshot ? 3.0 : 2.35) : 1.45, false);
+      if (killed) {
+        this.renderer.addBloodDecal(
+          behind.x + (Math.random() - 0.5) * 0.85,
+          behind.y + (Math.random() - 0.5) * 0.7,
+          behind.z + (Math.random() - 0.5) * 0.85,
+          behind.normal,
+          1.7 + Math.random() * 0.8,
+          false
+        );
+      }
     }
 
     if (killed) {
       this.audio.playAlienSound(alien.type, 'death');
-      // Floor arterial blood pool + alien ichor splatter
-      this.renderer.addBloodDecal(alien.x, alien.y + 0.01, alien.z, [0, 1, 0], alien.boss ? 3.2 : (headshot ? 2.2 : 1.7), false);
-      this.renderer.addBloodDecal(alien.x + 0.3, alien.y + 0.015, alien.z - 0.2, [0, 1, 0], 1.15, true);
+      // Dense overlapping arterial floor blood pools + scattered secondary splatters!
+      const basePool = alien.boss ? 4.4 : (headshot ? 3.1 : 2.5);
+      this.renderer.addBloodDecal(alien.x, alien.y + 0.01, alien.z, [0, 1, 0], basePool, false);
+      for (let s = 0; s < 3; s++) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = 0.45 + Math.random() * 1.15;
+        this.renderer.addBloodDecal(
+          alien.x + Math.cos(ang) * rad,
+          alien.y + 0.012 + s * 0.002,
+          alien.z + Math.sin(ang) * rad,
+          [0, 1, 0],
+          1.25 + Math.random() * 1.1,
+          s === 2 && Math.random() < 0.45
+        );
+      }
 
       const dist = Math.hypot(alien.x - this.player.x, alien.z - this.player.z);
       let pts = alien.score;
@@ -1179,10 +1202,10 @@ export class XenobreakGame {
   }
 
   _registerKillFeedback(victimName, points, headshot, isBoss, kx, kz, pointBlank = false) {
-    // Close-range visceral blood droplets on visor!
+    // Heavy visceral blood splatter across visor on kills!
     const dist = Math.hypot(kx - this.player.x, kz - this.player.z);
-    if (dist < 6.5 || headshot) {
-      this.renderer.addVisorBloodSplatter(dist < 4.5 ? 1.5 : 0.7);
+    if (dist < 11.5 || headshot || isBoss) {
+      this.renderer.addVisorBloodSplatter(dist < 5.5 || headshot ? 1.85 : 1.05);
     }
 
     // Multi-kill streak window (3.6 seconds)
@@ -1835,6 +1858,19 @@ export class XenobreakGame {
 
     if (this.mode === 'playing') {
       this._updatePlayer(dt);
+
+      // Periodic low-health horror heartbeat & eerie alien stalking sounds in the dark
+      this.heartbeatTimer = (this.heartbeatTimer || 0) - dt;
+      if (this.player.hp / this.player.maxHp < 0.45 && this.heartbeatTimer <= 0) {
+        this.audio.playHeartbeat();
+        this.heartbeatTimer = this.player.hp / this.player.maxHp < 0.25 ? 0.62 : 0.95;
+      }
+      this.ambientAlienTimer = (this.ambientAlienTimer || 3.5) - dt;
+      if (this.aliens.length > 0 && this.ambientAlienTimer <= 0) {
+        const a = this.aliens[Math.floor(Math.random() * this.aliens.length)];
+        this.audio.playAlienSound(a.type, 'ambient');
+        this.ambientAlienTimer = 4.2 + Math.random() * 5.0;
+      }
 
       // Reload completion
       if (this.reloading) {

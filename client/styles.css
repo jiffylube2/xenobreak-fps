@@ -693,38 +693,38 @@ body.touch-active #kill-feed {
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-x pan-y;
-  background: linear-gradient(160deg, rgba(16, 22, 42, 0.96), rgba(10, 14, 26, 0.97));
-  border: 1px solid rgba(0, 245, 255, 0.38);
-  border-radius: 16px;
+  background: linear-gradient(165deg, rgba(16, 19, 24, 0.97), rgba(8, 10, 14, 0.98));
+  border: 1px solid rgba(198, 40, 40, 0.48);
+  border-radius: 10px;
   padding: 16px 20px;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.85);
 }
 
 .brand-eyebrow {
   font-size: 11px;
   font-weight: 900;
-  letter-spacing: 0.18em;
-  color: #00f5ff;
+  letter-spacing: 0.2em;
+  color: #e53935;
   text-transform: uppercase;
 }
 
 .brand-title {
   font-size: clamp(24px, 5vw, 42px);
   font-weight: 900;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   margin-top: 4px;
-  color: #ffffff;
-  text-shadow: 0 4px 22px rgba(255, 42, 157, 0.55);
+  color: #eceff1;
+  text-shadow: 0 4px 24px rgba(183, 28, 28, 0.65);
 }
 
 .brand-title span {
-  color: #ff2a9d;
+  color: #d32f2f;
 }
 
 .brand-sub {
   margin-top: 6px;
   font-size: 13.5px;
-  color: #b7c8e6;
+  color: #9aa8b8;
   line-height: 1.45;
 }
 
@@ -750,55 +750,57 @@ body.touch-active #kill-feed {
 }
 
 .menu-box {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(160, 175, 190, 0.16);
+  border-radius: 8px;
   padding: 15px;
 }
 
 .menu-box h2 {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 900;
-  letter-spacing: 0.1em;
-  color: #ffe600;
+  letter-spacing: 0.14em;
+  color: #ffb300;
   margin-bottom: 10px;
 }
 
 .btn-primary {
   width: 100%;
   padding: 13px 18px;
-  border: none;
-  border-radius: 10px;
-  background: linear-gradient(90deg, #ff2a9d, #ff6a00);
+  border: 1px solid rgba(255, 100, 100, 0.45);
+  border-radius: 8px;
+  background: linear-gradient(90deg, #8e0000, #c62828);
   color: #ffffff;
   font-size: 15px;
   font-weight: 900;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.12em;
   cursor: pointer;
   touch-action: manipulation;
+  box-shadow: 0 6px 20px rgba(183, 28, 28, 0.42);
   transition: transform 0.12s ease, filter 0.15s ease;
 }
 
 .btn-primary:hover {
-  filter: brightness(1.12);
+  filter: brightness(1.16);
   transform: translateY(-1px);
 }
 
 .btn-secondary {
   padding: 9px 14px;
-  border-radius: 8px;
-  border: 1px solid rgba(0, 245, 255, 0.55);
-  background: rgba(0, 245, 255, 0.14);
-  color: #d8faff;
+  border-radius: 6px;
+  border: 1px solid rgba(176, 190, 197, 0.4);
+  background: rgba(55, 71, 79, 0.35);
+  color: #eceff1;
   font-size: 12px;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.08em;
   cursor: pointer;
   touch-action: manipulation;
 }
 
 .btn-secondary:hover {
-  background: rgba(0, 245, 255, 0.24);
+  background: rgba(183, 28, 28, 0.35);
+  border-color: rgba(229, 57, 53, 0.7);
 }
 
 .btn-mini {
