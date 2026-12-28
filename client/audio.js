@@ -159,7 +159,8 @@ export class SoundEngine {
     }
   }
 
-  // Warm 1930s vintage theater projector hum + subtle vinyl crackle ambient bed
+  // Scary dark-fantasy horror background music: ominous sub-bass organ drone,
+  // dissonant tritone bowed-string swells, and ghostly echoing chimes!
   startAmbientHorror() {
     this.unlock();
     if (!this.ctx || this.ambientNodes) return;
@@ -167,49 +168,105 @@ export class SoundEngine {
 
     const ambGain = this.ctx.createGain();
     ambGain.gain.setValueAtTime(0.0001, t);
-    ambGain.gain.linearRampToValueAtTime(0.11, t + 1.4);
+    ambGain.gain.linearRampToValueAtTime(0.22, t + 1.8);
     ambGain.connect(this.sfxBus);
 
-    // Warm upright-bass / cinema room tone (subtle, cozy 1930s theater vibe)
+    // Ominous beating sub-bass organ / cello pedal (D1 = 36.7 Hz)
     const osc1 = this.ctx.createOscillator();
-    osc1.type = 'triangle';
-    osc1.frequency.value = 55.0; // Warm A1
+    osc1.type = 'sawtooth';
+    osc1.frequency.value = 36.71;
 
     const osc2 = this.ctx.createOscillator();
-    osc2.type = 'sine';
-    osc2.frequency.value = 110.0; // Octave warmth
+    osc2.type = 'sawtooth';
+    osc2.frequency.value = 37.25; // creepy slow detuned beat
+
+    // Eerie dissonant tritone ghost pad (G#2 = 103.8 Hz + Eb3 = 155.56 Hz)
+    const osc3 = this.ctx.createOscillator();
+    osc3.type = 'triangle';
+    osc3.frequency.value = 103.83;
+
+    const osc4 = this.ctx.createOscillator();
+    osc4.type = 'sine';
+    osc4.frequency.value = 155.56;
 
     const droneFilter = this.ctx.createBiquadFilter();
     droneFilter.type = 'lowpass';
-    droneFilter.frequency.value = 180;
+    droneFilter.frequency.value = 190;
+    droneFilter.Q.value = 4.2;
+
+    // Slow breathing horror filter LFO
+    const lfo = this.ctx.createOscillator();
+    lfo.type = 'sine';
+    lfo.frequency.value = 0.14;
+    const lfoGain = this.ctx.createGain();
+    lfoGain.gain.value = 95;
+    lfo.connect(lfoGain);
+    lfoGain.connect(droneFilter.frequency);
+
+    const padGain = this.ctx.createGain();
+    padGain.gain.value = 0.34;
 
     osc1.connect(droneFilter);
     osc2.connect(droneFilter);
+    osc3.connect(padGain);
+    osc4.connect(padGain);
+    padGain.connect(droneFilter);
     droneFilter.connect(ambGain);
 
-    // Subtle vintage 1930s 35mm film-projector & shellac record hiss
-    const hiss = this.ctx.createBufferSource();
-    hiss.buffer = this.noiseBuffer;
-    hiss.loop = true;
-    const hissFilter = this.ctx.createBiquadFilter();
-    hissFilter.type = 'bandpass';
-    hissFilter.frequency.value = 1800;
-    hissFilter.Q.value = 1.6;
-    const hissGain = this.ctx.createGain();
-    hissGain.gain.value = 0.08;
-    hiss.connect(hissFilter);
-    hissFilter.connect(hissGain);
-    hissGain.connect(ambGain);
+    // Creepy hollow crypt wind howl
+    const wind = this.ctx.createBufferSource();
+    wind.buffer = this.noiseBuffer;
+    wind.loop = true;
+    const windFilter = this.ctx.createBiquadFilter();
+    windFilter.type = 'bandpass';
+    windFilter.frequency.value = 340;
+    windFilter.Q.value = 5.5;
+    const windLfo = this.ctx.createOscillator();
+    windLfo.type = 'sine';
+    windLfo.frequency.value = 0.09;
+    const windLfoGain = this.ctx.createGain();
+    windLfoGain.gain.value = 140;
+    windLfo.connect(windLfoGain);
+    windLfoGain.connect(windFilter.frequency);
+    const windGain = this.ctx.createGain();
+    windGain.gain.value = 0.20;
+    wind.connect(windFilter);
+    windFilter.connect(windGain);
+    windGain.connect(ambGain);
 
     osc1.start(t);
     osc2.start(t);
-    hiss.start(t);
+    osc3.start(t);
+    osc4.start(t);
+    lfo.start(t);
+    wind.start(t);
+    windLfo.start(t);
+
+    // Sparse haunting Phrygian/tritone horror piano/bell stabs & eerie bowed swells!
+    const eerieScale = [293.66, 311.13, 415.30, 440.0, 220.0, 233.08, 349.23, 554.37];
+    let step = 0;
+    this.horrorMusicTimer = setInterval(() => {
+      if (!this.ctx || this.muted || !this.ambientNodes) return;
+      const note = eerieScale[(step + Math.floor(Math.random() * 2)) % eerieScale.length];
+      step++;
+      // Ghostly reverberant music-box / haunted bell note
+      this._tone('sine', note, note * 0.992, 2.2, 0.14, 0, 0.02, false, 0.82);
+      this._tone('triangle', note * 2.005, note * 1.99, 1.4, 0.06, 0.02, 0.015, false, 0.85);
+      // Occasional scary dissonant low bowed-string stab
+      if (step % 3 === 0) {
+        this._tone('sawtooth', 73.42, 69.3, 1.8, 0.16, 0.1, 0.25, true, 0.72);
+      }
+    }, 2400);
 
     this.ambientGain = ambGain;
-    this.ambientNodes = [osc1, osc2, hiss];
+    this.ambientNodes = [osc1, osc2, osc3, osc4, lfo, wind, windLfo];
   }
 
   stopAmbientHorror() {
+    if (this.horrorMusicTimer) {
+      clearInterval(this.horrorMusicTimer);
+      this.horrorMusicTimer = null;
+    }
     if (!this.ambientNodes || !this.ctx) return;
     const t = this.ctx.currentTime;
     if (this.ambientGain) {
@@ -596,55 +653,75 @@ export class SoundEngine {
     this._noise(0.28, 'bandpass', 1150, 190, 0.72, 0, 1.15, true, 0.28);
   }
 
-  // RICH ALIEN VOCALS + FLYING WASP BUZZES & CRAWLING MITE CHITTERING
+  // DISTINCT VARIED ENEMY SCREAMS, BLOOD GORE, & MONSTER VOCALS (No two screams identical!)
   playAlienSound(alienType, kind = 'attack') {
     this.unlock();
     if (!this.ctx) return;
+    const v = 0.82 + Math.random() * 0.38; // Organic pitch/formant variation per scream
+    const variant = Math.floor(Math.random() * 3);
 
-    // 1. Flying Plasma Wasp sounds
+    // 1. Flying Plasma Wasp — piercing banshee insect shrieks
     if (alienType === 'wasp') {
       if (kind === 'ambient') {
-        // Unmistakable high-energy buzzing alien hornet wing flutter!
-        this._insectBuzz(255, 295, 32, 0.48, 0.34);
-      } else if (kind === 'death') {
-        // Juicy aerial bug pop + descending shrill insect squeal + neon acid fizz
+        this._insectBuzz(255 * v, 295 * v, 32, 0.48, 0.34);
+      } else if (kind === 'hurt') {
         this.playBloodGore(false);
-        this._insectBuzz(620, 130, 42, 0.28, 0.48);
-        this._noise(0.22, 'highpass', 3200, 1100, 0.44, 0.02, 1.8, true, 0.28);
-        this._tone('sine', 240, 62, 0.12, 0.48, 0, 0.002, false, 0.2);
+        this._tone('sawtooth', 1650 * v, 980 * v, 0.16, 0.44, 0, 0.003, true, 0.32);
+        this._insectBuzz(520 * v, 860 * v, 44, 0.16, 0.38);
+      } else if (kind === 'death') {
+        this.playBloodGore(true);
+        // Piercing agonizing high-pitched wasp banshee shriek!
+        this._tone('sawtooth', 2100 * v, 340 * v, 0.42, 0.56, 0, 0.003, true, 0.44);
+        this._monsterVocal(1450 * v, 280 * v, 110, 290, 0.38, 0.52, 0.01, 0.42);
+        this._noise(0.24, 'highpass', 3200, 950, 0.48, 0.02, 1.8, true, 0.30);
       } else {
-        // Aggressive dive-bomb sting buzz + plasma zap!
-        this._insectBuzz(320, 680, 38, 0.24, 0.52);
-        this._tone('sawtooth', 1350, 420, 0.14, 0.36, 0.03, 0.002, true, 0.25);
+        this._insectBuzz(320 * v, 680 * v, 38, 0.24, 0.52);
+        this._tone('sawtooth', 1350 * v, 420 * v, 0.14, 0.36, 0.03, 0.002, true, 0.25);
       }
       return;
     }
 
-    // 2. Crawling Xeno-Mite sounds
+    // 2. Crawling Xeno-Mite — frantic wet chittering squeals & carapace crunches
     if (alienType === 'crawler') {
       if (kind === 'ambient') {
-        // Rapid skittering chitinous clicks across the floor!
-        this._bugChitter(5, 1850, 0.36, 0.04);
+        this._bugChitter(5, 1850 * v, 0.36, 0.04);
+      } else if (kind === 'hurt') {
+        this.playBloodGore(false);
+        this._tone('sawtooth', 980 * v, 1480 * v, 0.13, 0.42, 0, 0.002, true, 0.28);
+        this._bugChitter(3, 1650 * v, 0.42, 0.022);
       } else if (kind === 'death') {
-        // Loud satisfying bug carapace CRUNCH + wet neon pop!
         this.playBloodGore(true);
-        this._bugChitter(3, 1200, 0.48, 0.025);
-        this._tone('triangle', 680, 110, 0.22, 0.46, 0.01, 0.002, true, 0.24);
-        this._noise(0.14, 'bandpass', 2800, 750, 0.56, 0, 2.2, true, 0.22);
+        this._bugChitter(4, 1300 * v, 0.52, 0.024);
+        this._monsterVocal(1120 * v, 190 * v, 95, 240, 0.34, 0.54, 0.01, 0.38);
+        this._noise(0.18, 'bandpass', 2800, 680, 0.62, 0, 2.2, true, 0.25);
       } else {
-        // Snapping venomous mandibles + angry bug hiss
-        this._bugChitter(4, 2150, 0.48, 0.028);
+        this._bugChitter(4, 2150 * v, 0.48, 0.028);
         this._noise(0.18, 'bandpass', 3100, 1200, 0.46, 0.02, 2.4, true, 0.24);
       }
       return;
     }
 
-    // 3. Larger Alien Horror Vocals
+    // 3. Larger Alien Horror Screams & Roars (3 distinct contours per enemy!)
     if (kind === 'ambient') {
       if (alienType === 'mauler' || alienType === 'tyrant') {
-        this._monsterVocal(112, 56, 38, 52, 0.72, 0.32);
+        this._monsterVocal(112 * v, 56 * v, 38, 52, 0.72, 0.32);
       } else {
-        this._monsterVocal(820, 310, 88, 175, 0.36, 0.24);
+        this._monsterVocal(820 * v, 310 * v, 88, 175, 0.36, 0.24);
+      }
+      return;
+    }
+
+    if (kind === 'hurt') {
+      this.playBloodGore(false);
+      if (alienType === 'tyrant' || alienType === 'mauler') {
+        // Deep pained guttural roar/grunt
+        this._monsterVocal(195 * v, 82 * v, 42, 95, 0.28, 0.58, 0, 0.36);
+      } else if (alienType === 'spitter') {
+        // Wet bubbling acid-choked yelp
+        this._monsterVocal(480 * v, 790 * v, 82, 165, 0.22, 0.50, 0, 0.34);
+      } else {
+        // Sharp raspy demonic shriek
+        this._monsterVocal((880 + variant * 180) * v, 340 * v, 115, 240, 0.22, 0.52, 0, 0.34);
       }
       return;
     }
@@ -652,36 +729,49 @@ export class SoundEngine {
     if (kind === 'death') {
       this.playBloodGore(true);
       if (alienType === 'tyrant') {
-        this._monsterVocal(180, 26, 48, 115, 1.38, 0.88, 0, 0.58);
-        this._tone('sine', 105, 18, 1.25, 0.88, 0.03, 0.004, false, 0.45);
+        // Earth-shaking multi-layered titan death scream + shockwave!
+        this._monsterVocal(220 * v, 24 * v, 52, 130, 1.55, 0.94, 0, 0.65);
+        this._monsterVocal(680 * v, 110 * v, 98, 250, 1.12, 0.62, 0.06, 0.58);
+        this._tone('sine', 108, 18, 1.35, 0.92, 0.02, 0.004, false, 0.48);
       } else if (alienType === 'mauler') {
-        this._monsterVocal(155, 36, 36, 84, 0.65, 0.68, 0, 0.42);
+        // Agonizing deep monstrous bellow
+        this._monsterVocal((175 + variant * 25) * v, 34 * v, 38, 92, 0.82, 0.76, 0, 0.48);
+        this._tone('sawtooth', 260 * v, 58 * v, 0.55, 0.46, 0.04, 0.006, true, 0.44);
       } else if (alienType === 'spitter') {
-        this._monsterVocal(560, 95, 96, 200, 0.48, 0.54, 0, 0.38);
+        // Horrifying bubbling wail + wet dissolve
+        this._monsterVocal(620 * v, 95 * v, 102, 230, 0.62, 0.62, 0, 0.44);
+        this._noise(0.36, 'bandpass', 1800, 320, 0.52, 0.04, 3.0, false, 0.38);
       } else {
-        this._monsterVocal(1060, 185, 120, 260, 0.42, 0.52, 0, 0.36);
+        // Skitterfiend: 3 different blood-curdling demonic screams!
+        if (variant === 0) {
+          this._monsterVocal(1220 * v, 210 * v, 130, 290, 0.56, 0.64, 0, 0.44);
+        } else if (variant === 1) {
+          this._monsterVocal(740 * v, 1380 * v, 110, 250, 0.24, 0.58, 0, 0.40);
+          this._monsterVocal(1320 * v, 180 * v, 125, 280, 0.42, 0.62, 0.18, 0.44);
+        } else {
+          this._monsterVocal(960 * v, 145 * v, 145, 310, 0.64, 0.66, 0, 0.46);
+        }
       }
       return;
     }
 
     if (kind === 'roar') {
-      this._monsterVocal(138, 34, 44, 125, 1.48, 0.92, 0, 0.65);
-      this._monsterVocal(460, 115, 102, 245, 1.05, 0.52, 0.07, 0.55);
+      this._monsterVocal(138 * v, 34 * v, 44, 125, 1.48, 0.92, 0, 0.65);
+      this._monsterVocal(460 * v, 115 * v, 102, 245, 1.05, 0.52, 0.07, 0.55);
       this._tone('sine', 88, 18, 1.32, 0.92, 0, 0.005, false, 0.5);
       return;
     }
 
     if (kind === 'spit') {
-      this._monsterVocal(380, 840, 72, 135, 0.25, 0.42, 0, 0.3);
+      this._monsterVocal(380 * v, 840 * v, 72, 135, 0.25, 0.42, 0, 0.3);
       this._noise(0.24, 'bandpass', 1950, 440, 0.48, 0.025, 2.1, false, 0.28);
       return;
     }
 
-    // Close-range vicious lunge snarl/shriek
     if (alienType === 'mauler' || alienType === 'tyrant') {
-      this._monsterVocal(135, 50, 38, 76, 0.38, 0.62, 0, 0.36);
+      this._monsterVocal(135 * v, 50 * v, 38, 76, 0.38, 0.62, 0, 0.36);
     } else {
-      this._monsterVocal(920, 260, 112, 230, 0.28, 0.48, 0, 0.34);
+      this._monsterVocal(920 * v, 260 * v, 112, 230, 0.28, 0.48, 0, 0.34);
     }
   }
 
@@ -800,5 +890,28 @@ export class SoundEngine {
       this._tone('triangle', 620, 460, 0.3, 0.32, 0.1, 0.004, false, 0.48);
       this._tone('triangle', 620, 460, 0.3, 0.32, 0.44, 0.004, false, 0.48);
     }
+  }
+
+  playMaxHealthPickup() {
+    this.unlock();
+    if (!this.ctx) return;
+    // Radiant ascending crystal-harp vitality heal arpeggio + warm sub pulse
+    this._tone('sine', 110, 165, 0.32, 0.55, 0, 0.01, false, 0.4);
+    const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+    notes.forEach((f, idx) => {
+      this._tone('triangle', f, f * 1.01, 0.46, 0.38, idx * 0.065, 0.005, false, 0.58);
+      this._tone('sine', f * 2, f * 2, 0.36, 0.18, idx * 0.065 + 0.01, 0.005, false, 0.62);
+    });
+  }
+
+  playNukeExplosion() {
+    this.unlock();
+    if (!this.ctx) return;
+    // Colossal nuclear detonation: blinding high flash crack + sub-bass drop + cavernous shockwave roar!
+    this._tone('sine', 165, 16, 1.85, 1.0, 0, 0.003, false, 0.65);
+    this._tone('sawtooth', 120, 22, 1.55, 0.72, 0.02, 0.004, true, 0.70);
+    this._noise(1.9, 'lowpass', 3600, 58, 1.0, 0, 0.55, true, 0.82);
+    this._noise(0.55, 'highpass', 2400, 820, 0.68, 0.02, 1.4, false, 0.6);
+    this._tone('triangle', 880, 1760, 0.65, 0.32, 0.08, 0.01, false, 0.72);
   }
 }

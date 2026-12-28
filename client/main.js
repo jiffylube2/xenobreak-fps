@@ -149,6 +149,11 @@ export class XenobreakGame {
     this.medalBanner = null;
     this.maxAmmoPopupTimer = 0;
     this.maxAmmoFlash = 0;
+    this.healthFlash = 0;
+    this.nukeFlash = 0;
+    this.waveDropSpawned = false;
+    this.waveKills = 0;
+    this.hurtScreamCooldown = 0;
     this.reloadMidPlayed = false;
     this.dryFireTimer = 0;
     this.killsSinceAmmoDrop = 0;
@@ -883,13 +888,15 @@ export class XenobreakGame {
     this.wave = waveNum;
     this.waveRemaining = 5 + waveNum * 3;
     this.waveSpawnTimer = 0.9;
+    this.waveDropSpawned = false;
+    this.waveKills = 0;
     const isBoss = waveNum % 3 === 0;
     if (isBoss) this._spawnSoloAlien('tyrant');
     this.audio.playWaveStart(isBoss);
     this._showMedal(
-      isBoss ? `★ BOSS REEL ${waveNum}: KING DEVIL! ★` : `REEL ${waveNum} — A BRAWL IS SURELY BREWING!`,
-      isBoss ? 'GOOD DAY FOR A SWELL BATTLE — WATCH OUT!' : 'NOW GO! WALLOP THE INKWELL SWARM!',
-      isBoss ? '#d62828' : '#f4b942'
+      isBoss ? `✦ BOSS WAVE ${waveNum}: APEX TYRANT ✦` : `✦ WAVE ${waveNum}: ARCANE BREACH ✦`,
+      isBoss ? 'THE TITAN HAS AWAKENED — UNLEASH EVERYTHING!' : 'SLAY THE ASTRAL HORDE — 1 RELIC DROP THIS ROUND!',
+      isBoss ? '#ff1744' : '#00f5ff'
     );
   }
 
@@ -1000,36 +1007,124 @@ export class XenobreakGame {
     this.reloading = false;
   }
 
-  spawnMaxAmmoDrop(x, y, z) {
+  spawnPowerupDrop(x, y, z, forcedKind = null) {
+    let kind = forcedKind;
+    if (!kind) {
+      const hpRatio = this.player.hp / Math.max(1, this.player.maxHp);
+      const activeSlot = this.ammo[this.weaponId];
+      const lowAmmo = activeSlot && activeSlot.reserve <= WEAPONS[this.weaponId].maxReserve * 0.45;
+      const r = Math.random();
+      if (hpRatio < 0.55 && r < 0.5) kind = 'max_health';
+      else if (lowAmmo && r < 0.5) kind = 'max_ammo';
+      else {
+        const pool = ['max_ammo', 'max_health', 'nuke'];
+        kind = pool[Math.floor(Math.random() * pool.length)];
+      }
+    }
     if (this.pickups.length >= 3) this.pickups.shift();
     this.pickups.push({
-      kind: 'max_ammo',
+      kind,
       x,
       y: Math.max(0, y),
       z,
-      life: 24.0,
+      life: 26.0,
       phase: Math.random() * Math.PI * 2,
     });
+    this.waveDropSpawned = true;
     this.killsSinceAmmoDrop = 0;
     this.audio.playMaxAmmoDrop();
-    this._pushKillFeed('✦ MAX AMMO CRATE DROPPED — WALK OVER TO COLLECT!', '#ffd54f');
+    const msg = kind === 'max_health'
+      ? '♥ MAX HEALTH RELIC DROPPED — WALK OVER TO HEAL!'
+      : kind === 'nuke'
+      ? '☢ NUKE BOMB DROPPED — WALK OVER TO OBLITERATE ALL FOES!'
+      : '✦ MAX AMMO CRATE DROPPED — WALK OVER TO COLLECT!';
+    const col = kind === 'max_health' ? '#39ff88' : kind === 'nuke' ? '#ff6d00' : '#ffd54f';
+    this._pushKillFeed(msg, col);
   }
 
-  triggerMaxAmmoPopup(kicker = 'SUPPLY DROP ACQUIRED') {
-    this._refillAllAmmo();
-    this.audio.playMaxAmmoPickup();
-    this.maxAmmoFlash = 1.0;
+  spawnMaxAmmoDrop(x, y, z) {
+    this.spawnPowerupDrop(x, y, z, 'max_ammo');
+  }
+
+  _showPowerupBanner(kicker, title, sub, accentColor = '#ffd54f') {
     this.maxAmmoPopupTimer = 2.6;
     const el = document.getElementById('max-ammo-popup');
     if (el) {
       const k = el.querySelector('.max-ammo-kicker');
-      if (k) k.textContent = kicker;
+      const t = el.querySelector('.max-ammo-title');
+      const s = el.querySelector('.max-ammo-sub');
+      if (k) { k.textContent = kicker; k.style.color = accentColor; }
+      if (t) t.textContent = title;
+      if (s) { s.textContent = sub; s.style.color = accentColor; }
+      el.style.borderColor = accentColor;
       el.classList.remove('hidden');
-      // Restart pop animation cleanly on repeated pickups
       el.style.animation = 'none';
       void el.offsetWidth;
       el.style.animation = '';
     }
+  }
+
+  triggerPowerupPickup(kind) {
+    if (kind === 'max_health') {
+      this.player.hp = this.player.maxHp;
+      this.audio.playMaxHealthPickup();
+      this.healthFlash = 1.0;
+      this._showPowerupBanner('VITALITY RELIC ACQUIRED', 'MAX HEALTH!', '100% HEALTH FULLY RESTORED', '#39ff88');
+      this.scorePopups.push({
+        pointsText: 'MAX HEALTH!',
+        label: 'FULL VITALITY RESTORED',
+        color: '#39ff88',
+        life: 1.8,
+        maxLife: 1.8,
+        offsetX: 0,
+        offsetY: -14,
+      });
+      this._pushKillFeed('♥ MAX HEALTH! FULL HP RESTORED', '#39ff88');
+      this._refreshHUD();
+      return;
+    }
+
+    if (kind === 'nuke') {
+      this.audio.playNukeExplosion();
+      this.nukeFlash = 1.0;
+      this.screenShake = 0.95;
+      this.renderer.setDynamicLight(this.player.x, 6.0, this.player.z, [1.0, 0.85, 0.3], 22.0);
+      this._showPowerupBanner('NUCLEAR ANNIHILATION', 'KABOOM! NUKE!', 'ALL ENEMIES VAPORIZED • +400 BONUS', '#ff6d00');
+      this.player.score += 400;
+      this.player.totalScore += 400;
+      this.scorePopups.push({
+        pointsText: '+400 NUKE!',
+        label: 'TOTAL ANNIHILATION!',
+        color: '#ff6d00',
+        life: 2.2,
+        maxLife: 2.2,
+        offsetX: 0,
+        offsetY: -18,
+      });
+
+      // Obliterate every active enemy on the map with flashy explosions, blood & screams!
+      const doomed = [...this.aliens];
+      for (const a of doomed) {
+        this.renderer.spawnExplosion(a.x, a.y + a.height * 0.5, a.z, [1.0, 0.55, 0.12]);
+        this.renderer.spawnBloodBurst(a.x, a.y + a.height * 0.5, a.z, 44, true, a.ichorColor);
+        this.renderer.addBloodDecal(a.x, a.y + 0.012, a.z, [0, 1, 0], 2.8, false);
+        this.audio.playAlienSound(a.type, 'death');
+        this.player.kills += 1;
+      }
+      this.aliens = [];
+      this._pushKillFeed('☢ NUKE BOMB DETONATED! ALL FOES VAPORIZED (+400)', '#ff6d00');
+      this._refreshHUD();
+      return;
+    }
+
+    this.triggerMaxAmmoPopup('RELIC DROP ACQUIRED');
+  }
+
+  triggerMaxAmmoPopup(kicker = 'RELIC DROP ACQUIRED') {
+    this._refillAllAmmo();
+    this.audio.playMaxAmmoPickup();
+    this.maxAmmoFlash = 1.0;
+    this._showPowerupBanner(kicker, 'MAX AMMO!', 'ALL ALIEN WEAPONS & FRAGS RESTOCKED', '#ffd54f');
     this.scorePopups.push({
       pointsText: 'MAX AMMO!',
       label: 'ALL WEAPONS & FRAGS RESTOCKED',
@@ -1234,6 +1329,11 @@ export class XenobreakGame {
       }
     }
 
+    if (!killed && this.hurtScreamCooldown <= 0) {
+      this.audio.playAlienSound(alien.type, 'hurt');
+      this.hurtScreamCooldown = 0.24;
+    }
+
     if (killed) {
       this.audio.playAlienSound(alien.type, 'death');
       // Dense overlapping arterial floor blood pools + scattered secondary splatters!
@@ -1255,7 +1355,7 @@ export class XenobreakGame {
       const dist = Math.hypot(alien.x - this.player.x, alien.z - this.player.z);
       let pts = alien.score;
       if (headshot) pts += 50;
-      if (dist < 4.8) pts += 40; // Point blank bonus!
+      if (dist < 4.8) pts += 40;
 
       this.player.score += pts;
       this.player.totalScore += pts;
@@ -1266,18 +1366,14 @@ export class XenobreakGame {
 
       this._registerKillFeedback(alien.name, pts, headshot, alien.boss, alien.x, alien.z, dist < 4.8);
 
-      // Drop a glowing 3D MAX AMMO power-up crate on boss kills, low reserve, or every ~6 kills!
-      this.killsSinceAmmoDrop += 1;
-      const activeSlot = this.ammo[this.weaponId];
-      const activeMaxRes = WEAPONS[this.weaponId].maxReserve;
-      const lowAmmo = activeSlot.reserve <= activeMaxRes * 0.4;
+      // Strictly ONE power-up drop per round (Max Ammo, Max Health, or Nuke Bomb)!
+      this.waveKills += 1;
+      const remainingAfterKill = this.waveRemaining + (this.aliens.length - 1);
       if (
-        alien.boss ||
-        (lowAmmo && this.killsSinceAmmoDrop >= 3) ||
-        this.killsSinceAmmoDrop >= 6 ||
-        (this.killsSinceAmmoDrop >= 4 && Math.random() < 0.25)
+        !this.waveDropSpawned &&
+        (alien.boss || remainingAfterKill <= 0 || (this.waveKills >= 3 && Math.random() < 0.34))
       ) {
-        this.spawnMaxAmmoDrop(alien.x, alien.y, alien.z);
+        this.spawnPowerupDrop(alien.x, alien.y, alien.z);
       }
 
       this.aliens = this.aliens.filter((a) => a.id !== alien.id);
@@ -1999,7 +2095,10 @@ export class XenobreakGame {
     }
 
     if (this.dryFireTimer > 0) this.dryFireTimer = Math.max(0, this.dryFireTimer - dt);
+    if (this.hurtScreamCooldown > 0) this.hurtScreamCooldown = Math.max(0, this.hurtScreamCooldown - dt);
     if (this.maxAmmoFlash > 0) this.maxAmmoFlash = Math.max(0, this.maxAmmoFlash - dt * 1.4);
+    if (this.healthFlash > 0) this.healthFlash = Math.max(0, this.healthFlash - dt * 1.4);
+    if (this.nukeFlash > 0) this.nukeFlash = Math.max(0, this.nukeFlash - dt * 0.95);
     if (this.maxAmmoPopupTimer > 0) {
       this.maxAmmoPopupTimer -= dt;
       if (this.maxAmmoPopupTimer <= 0) {
@@ -2049,7 +2148,7 @@ export class XenobreakGame {
         }
       }
 
-      // Update glowing 3D MAX AMMO pickups & collect on walk-over!
+      // Update glowing 3D Power-Up pickups (Max Ammo, Max Health, Nuke Bomb) & collect on walk-over!
       for (let i = this.pickups.length - 1; i >= 0; i--) {
         const pk = this.pickups[i];
         pk.life -= dt;
@@ -2058,9 +2157,9 @@ export class XenobreakGame {
           continue;
         }
         const dist = Math.hypot(this.player.x - pk.x, this.player.z - pk.z);
-        if (dist <= 2.35 && Math.abs(this.player.y - pk.y) <= 1.8) {
+        if (dist <= 2.45 && Math.abs(this.player.y - pk.y) <= 1.8) {
           this.pickups.splice(i, 1);
-          this.triggerMaxAmmoPopup('SUPPLY DROP ACQUIRED');
+          this.triggerPowerupPickup(pk.kind);
         }
       }
 
@@ -2091,7 +2190,6 @@ export class XenobreakGame {
       }
       this._updateProjectiles(dt);
     } else if (this.mode === 'menu') {
-      // Orbit camera cinematically across dark Sector 09 on the title screen!
       const t = now * 0.00022;
       this.camera.x = Math.sin(t) * 14;
       this.camera.y = 4.2 + Math.sin(t * 2) * 0.6;
@@ -2110,6 +2208,8 @@ export class XenobreakGame {
       projectiles: this.projectiles,
       pickups: this.pickups,
       maxAmmoFlash: this.maxAmmoFlash,
+      healthFlash: this.healthFlash,
+      nukeFlash: this.nukeFlash,
       weaponId: this.weaponId,
       weaponOverclock: this.weaponOverclock,
       adsBlend: this.adsBlend,

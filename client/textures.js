@@ -1,14 +1,6 @@
-// 512x512 1930s Rubber-Hose / Cuphead Fleischer-Studios Procedural Textures & Sprites
-// Hand-inked thick outlines, warm watercolor paper washes, pie-cut cartoon eyes, white gloves,
-// vintage carnival/theater architecture, and comic ink splatters — zero external image URLs.
-
-const INK = '#1a120b';
-const CREAM = '#f6ebd2';
-const PARCHMENT = '#ead9b7';
-const CRIMSON = '#d62828';
-const GOLD = '#f4b942';
-const TEAL = '#3b8ea5';
-const SAGE = '#6ca156';
+// 512x512 Vibrant Paint-Fantasy Oil/Gouache Procedural Textures, Glossy Arterial Blood Decals,
+// 3 Iconic Power-Up Drops (MAX AMMO, MAX HEALTH, NUKE BOMB), & Painted Fantasy Alien Monsters.
+// Zero external image URLs — rich painterly brushstrokes & flashy pop uploaded to WebGL with mipmaps.
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -17,162 +9,26 @@ function makeCanvas(w, h) {
   return { canvas: c, ctx: c.getContext('2d') };
 }
 
-// Warm 1930s hand-painted watercolor paper grain & soft pigment mottling
-function applyWatercolorGrain(ctx, w, h, seed = 1, alpha = 0.065) {
+// Visible angled oil/gouache painterly brushstrokes + luminous impasto highlights
+function applyPainterlyBrushstrokes(ctx, w, h, seed = 1, palette = ['rgba(120,70,220,0.14)', 'rgba(0,220,255,0.10)', 'rgba(255,210,100,0.10)'], count = 240) {
   let s = seed * 9301 + 49297;
   const rand = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
 
-  // Soft watercolor pigment blossoms
-  for (let i = 0; i < 18; i++) {
+  ctx.save();
+  for (let i = 0; i < count; i++) {
     const x = rand() * w;
     const y = rand() * h;
-    const r = 35 + rand() * 95;
-    const g = ctx.createRadialGradient(x, y, 2, x, y, r);
-    const warm = rand() > 0.45;
-    g.addColorStop(0, warm ? `rgba(248, 232, 194, ${alpha * 1.35})` : `rgba(88, 56, 30, ${alpha * 1.25})`);
-    g.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = g;
+    const len = 18 + rand() * 58;
+    const thick = 4 + rand() * 14;
+    const ang = (rand() - 0.5) * 1.1;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(ang);
+    ctx.fillStyle = palette[Math.floor(rand() * palette.length)];
     ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.ellipse(0, 0, len * 0.5, thick * 0.5, 0, 0, Math.PI * 2);
     ctx.fill();
-  }
-
-  // Fine cellulose paper fiber speckles
-  for (let i = 0; i < 520; i++) {
-    const x = rand() * w;
-    const y = rand() * h;
-    const r = 1 + rand() * 3.5;
-    ctx.fillStyle = rand() > 0.5 ? `rgba(52, 34, 18, ${alpha * 0.9})` : `rgba(255, 246, 224, ${alpha * 0.75})`;
-    ctx.fillRect(x, y, r, r);
-  }
-}
-
-// Classic 1930s pie-cut cartoon eye (white oval, thick ink outline, black pupil with pie wedge)
-function drawPieCutEye(ctx, x, y, rx, ry, lookX = 0, lookY = 0, angryTilt = 0) {
-  ctx.save();
-  ctx.translate(x, y);
-  // White sclera with thick ink border
-  ctx.fillStyle = '#fffaf0';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = Math.max(4, rx * 0.24);
-  ctx.beginPath();
-  ctx.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Pie-cut black pupil
-  const px = lookX * rx * 0.28;
-  const py = lookY * ry * 0.25;
-  const prx = rx * 0.46;
-  const pry = ry * 0.52;
-  ctx.fillStyle = INK;
-  ctx.beginPath();
-  ctx.moveTo(px, py);
-  ctx.ellipse(px, py, prx, pry, 0, 0.22, Math.PI * 1.72);
-  ctx.closePath();
-  ctx.fill();
-
-  // Optional mischievous/angry cartoon eyelid brow
-  if (Math.abs(angryTilt) > 0.01) {
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = Math.max(5, rx * 0.28);
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.moveTo(-rx * 1.15, -ry * 0.85 - angryTilt * ry * 0.55);
-    ctx.lineTo(rx * 1.15, -ry * 0.85 + angryTilt * ry * 0.55);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-// Classic 1930s white rubber-hose cartoon glove with 3 signature black darts
-function drawCartoonGlove(ctx, x, y, scale = 1, rot = 0) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(rot);
-  ctx.scale(scale, scale);
-
-  ctx.fillStyle = '#fff9eb';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 6;
-  ctx.lineJoin = 'round';
-
-  // Palm + puffy fingers
-  ctx.beginPath();
-  ctx.arc(0, 0, 26, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Thumb + 3 stubby fingers
-  for (const [fx, fy, fr] of [[-22, -12, 12], [-10, -24, 12], [8, -25, 12], [22, -14, 11]]) {
-    ctx.beginPath();
-    ctx.arc(fx, fy, fr, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  // Re-fill palm center so inner seams blend cleanly
-  ctx.beginPath();
-  ctx.arc(0, -2, 22, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Cuff band
-  ctx.fillStyle = '#fff9eb';
-  ctx.beginPath();
-  ctx.roundRect(-22, 14, 44, 14, 6);
-  ctx.fill();
-  ctx.stroke();
-
-  // 3 classic Fleischer/Disney glove darts
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 3.5;
-  ctx.lineCap = 'round';
-  for (const dx of [-9, 0, 9]) {
-    ctx.beginPath();
-    ctx.moveTo(dx, -6);
-    ctx.lineTo(dx * 0.85, 8);
-    ctx.stroke();
-  }
-  ctx.restore();
-}
-
-// Classic 1930s grinning cartoon mouth with blocky inked piano-key teeth
-function drawCartoonGrin(ctx, cx, cy, rx, ry, open = true) {
-  ctx.save();
-  ctx.fillStyle = open ? '#2d0c0e' : '#fffaf0';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 7;
-  ctx.beginPath();
-  ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  if (open) {
-    // Pink cartoon tongue
-    ctx.fillStyle = '#e86f68';
-    ctx.beginPath();
-    ctx.ellipse(cx, cy + ry * 0.52, rx * 0.58, ry * 0.44, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 4;
-    ctx.stroke();
-
-    // Top cartoon teeth band
-    ctx.fillStyle = '#fffaf0';
-    ctx.beginPath();
-    ctx.rect(cx - rx * 0.82, cy - ry * 0.88, rx * 1.64, ry * 0.56);
-    ctx.fill();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 4;
-    ctx.stroke();
-
-    // Vertical tooth dividers
-    for (let i = -2; i <= 2; i++) {
-      ctx.beginPath();
-      ctx.moveTo(cx + i * (rx * 0.3), cy - ry * 0.88);
-      ctx.lineTo(cx + i * (rx * 0.3), cy - ry * 0.32);
-      ctx.stroke();
-    }
+    ctx.restore();
   }
   ctx.restore();
 }
@@ -194,7 +50,8 @@ export function createArenaTextures() {
     acidOrb: createAcidOrbTexture(),
     grenade: createGrenadeTexture(),
     maxAmmo: createMaxAmmoCrateHD(),
-    // 512x512 1930s Rubber-Hose Cartoon Monsters & Hero (3 animated frames each!)
+    maxHealth: createMaxHealthDropHD(),
+    nukeBomb: createNukeBombDropHD(),
     alien_skitter: [0, 1, 2].map((f) => createSkitterHorrorHD(f)),
     alien_mauler: [0, 1, 2].map((f) => createMaulerHorrorHD(f)),
     alien_spitter: [0, 1, 2].map((f) => createSpitterHorrorHD(f)),
@@ -205,408 +62,318 @@ export function createArenaTextures() {
   };
 }
 
-// 1930s Inkwell Studio / Vintage Carnival Plaster, Brick & Scalloped Awning Wall
+// Hand-Painted Enchanted Fantasy Citadel Stone Wall with Glowing Arcane Runes & Gold Trim
 function createFacilityWallHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-
-  // Warm sunlit cream plaster upper wall
   const g = ctx.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0, '#f5e6c4');
-  g.addColorStop(0.55, '#ead4a6');
-  g.addColorStop(1, '#d8bc89');
+  g.addColorStop(0, '#362666');
+  g.addColorStop(0.5, '#261b4d');
+  g.addColorStop(1, '#191136');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Vintage 1930s scalloped red-and-cream carnival awning trim at top
-  const stripeW = 64;
-  for (let i = 0; i < 8; i++) {
-    ctx.fillStyle = i % 2 === 0 ? CRIMSON : CREAM;
-    ctx.fillRect(i * stripeW, 0, stripeW, 74);
-    ctx.beginPath();
-    ctx.arc(i * stripeW + stripeW * 0.5, 74, stripeW * 0.5, 0, Math.PI);
-    ctx.fill();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(i * stripeW, 0);
-    ctx.lineTo(i * stripeW, 74);
-    ctx.arc(i * stripeW + stripeW * 0.5, 74, stripeW * 0.5, Math.PI, 0, true);
-    ctx.stroke();
-  }
-
-  // Hand-inked terracotta brick wainscot lower half
-  const brickTop = 304;
-  ctx.fillStyle = '#c86045';
-  ctx.fillRect(0, brickTop, 512, 512 - brickTop);
-
-  const brickH = 42;
-  const brickW = 86;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 4;
-  for (let row = 0; row < 5; row++) {
-    const y = brickTop + row * brickH;
-    const offset = (row % 2) * (brickW * 0.5);
-    for (let x = -brickW; x < 512 + brickW; x += brickW) {
-      const bx = x + offset;
-      const tone = ((row * 5 + Math.floor(x / brickW) * 3) % 3);
-      ctx.fillStyle = tone === 0 ? '#cc6649' : tone === 1 ? '#b8533b' : '#d67858';
-      ctx.fillRect(bx, y, brickW, brickH);
-      ctx.strokeRect(bx, y, brickW, brickH);
+  // Hand-painted carved stone blocks with impasto edge highlights
+  const rows = [0, 88, 176, 286, 396];
+  const heights = [88, 88, 110, 110, 116];
+  for (let r = 0; r < rows.length; r++) {
+    const y = rows[r];
+    const h = heights[r];
+    const bw = 128;
+    const off = (r % 2) * 64;
+    for (let x = -64; x < 576; x += bw) {
+      const bx = x + off;
+      const shade = ((r * 7 + Math.floor(x / bw) * 5) % 3);
+      ctx.fillStyle = shade === 0 ? '#3f2e78' : shade === 1 ? '#302260' : '#4a3588';
+      ctx.fillRect(bx + 4, y + 4, bw - 8, h - 8);
+      // Warm painterly top-left light catch
+      ctx.fillStyle = 'rgba(180, 150, 255, 0.22)';
+      ctx.fillRect(bx + 6, y + 6, bw - 12, 10);
+      ctx.strokeStyle = '#120a24';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(bx + 2, y + 2, bw - 4, h - 4);
     }
   }
 
-  // Warm mahogany wood molding divider rail
-  ctx.fillStyle = '#734424';
-  ctx.fillRect(0, 276, 512, 32);
-  ctx.strokeStyle = INK;
+  // Ornate Gilded Fantasy Frieze Band across middle
+  ctx.fillStyle = '#1e123a';
+  ctx.fillRect(0, 212, 512, 68);
+  ctx.fillStyle = '#ffd54f';
+  ctx.fillRect(0, 208, 512, 10);
+  ctx.fillRect(0, 274, 512, 10);
+
+  // Blazing self-illuminated arcane crystal rune sigils (tinted vividly per wall in shader!)
+  ctx.strokeStyle = '#ffffff';
   ctx.lineWidth = 6;
-  ctx.strokeRect(-4, 276, 520, 32);
+  ctx.lineCap = 'round';
+  for (let x = 44; x < 512; x += 96) {
+    ctx.beginPath();
+    ctx.moveTo(x, 226); ctx.lineTo(x + 22, 246); ctx.lineTo(x, 266); ctx.lineTo(x - 22, 246); ctx.closePath();
+    ctx.stroke();
+    ctx.fillStyle = '#e0ffff';
+    ctx.beginPath(); ctx.arc(x, 246, 7, 0, Math.PI * 2); ctx.fill();
+  }
 
-  // Vintage framed 1930s theater poster in center
-  ctx.fillStyle = '#fff5dc';
-  ctx.fillRect(58, 122, 396, 134);
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 7;
-  ctx.strokeRect(58, 122, 396, 134);
-  ctx.strokeStyle = CRIMSON;
-  ctx.lineWidth = 4;
-  ctx.strokeRect(68, 132, 376, 114);
+  // Luminous upper & lower crystal inlay trim
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 10, 512, 8);
+  ctx.fillRect(0, 494, 512, 8);
 
-  ctx.fillStyle = INK;
-  ctx.font = '900 34px Georgia, serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('INKWELL ARENA', 256, 182);
-  ctx.fillStyle = CRIMSON;
-  ctx.font = '900 22px Georgia, serif';
-  ctx.fillText('★ REEL 9 — GOOD DAY FOR A SWELL BATTLE! ★', 256, 224);
-
-  // Hand-inked wall border seams
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 8;
-  ctx.strokeRect(4, 4, 504, 504);
-
-  applyWatercolorGrain(ctx, 512, 512, 7, 0.07);
+  applyPainterlyBrushstrokes(ctx, 512, 512, 11, [
+    'rgba(145, 92, 255, 0.16)',
+    'rgba(0, 235, 255, 0.11)',
+    'rgba(255, 195, 70, 0.10)',
+    'rgba(25, 10, 55, 0.20)',
+  ], 260);
   return canvas;
 }
 
-// Sunlit 1930s Cartoon Checkerboard & Terrazzo Stage Floor
+// Luminous Hand-Painted Arcane Temple Flagstone Floor
 function createWetConcreteFloorHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = PARCHMENT;
+  ctx.fillStyle = '#1d183b';
   ctx.fillRect(0, 0, 512, 512);
 
-  const tile = 128;
   for (let y = 0; y < 4; y++) {
     for (let x = 0; x < 4; x++) {
-      const dark = (x + y) % 2 === 0;
-      ctx.fillStyle = dark ? '#d9c398' : '#f2e3be';
-      ctx.fillRect(x * tile, y * tile, tile, tile);
-
-      // Subtle inner vintage diamond accent
-      ctx.fillStyle = dark ? 'rgba(59, 142, 165, 0.16)' : 'rgba(214, 40, 40, 0.10)';
-      ctx.beginPath();
-      ctx.moveTo(x * tile + 64, y * tile + 20);
-      ctx.lineTo(x * tile + 108, y * tile + 64);
-      ctx.lineTo(x * tile + 64, y * tile + 108);
-      ctx.lineTo(x * tile + 20, y * tile + 64);
-      ctx.closePath();
-      ctx.fill();
-
-      // Thick hand-inked tile grout
-      ctx.strokeStyle = 'rgba(26, 18, 11, 0.72)';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(x * tile + 2, y * tile + 2, tile - 4, tile - 4);
+      const alt = (x + y) % 2 === 0;
+      ctx.fillStyle = alt ? '#2e275c' : '#251e4a';
+      ctx.fillRect(x * 128 + 4, y * 128 + 4, 120, 120);
+      ctx.strokeStyle = 'rgba(255, 213, 79, 0.35)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(x * 128 + 6, y * 128 + 6, 116, 116);
     }
   }
 
-  // Outer frame border ink line
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 6;
-  ctx.strokeRect(3, 3, 506, 506);
+  // Painted arcane magic circle inlay in center
+  const glow = ctx.createRadialGradient(256, 256, 14, 256, 256, 195);
+  glow.addColorStop(0, 'rgba(0, 240, 255, 0.34)');
+  glow.addColorStop(0.5, 'rgba(217, 70, 239, 0.18)');
+  glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, 512, 512);
 
-  applyWatercolorGrain(ctx, 512, 512, 19, 0.07);
+  ctx.strokeStyle = 'rgba(255, 215, 80, 0.72)';
+  ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(256, 256, 152, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(0, 245, 255, 0.62)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(4, 4, 504, 504);
+
+  applyPainterlyBrushstrokes(ctx, 512, 512, 23, [
+    'rgba(0, 230, 255, 0.10)',
+    'rgba(210, 75, 255, 0.12)',
+    'rgba(255, 210, 90, 0.09)',
+  ], 220);
   return canvas;
 }
 
-// Vintage Cartoon Wooden ACME / Circus Supply Crate
+// Ornate Painted Fantasy Relic Chest / Barrier
 function createMilitaryBarricadeHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-
-  // Warm honey-oak wood planks
-  ctx.fillStyle = '#c98a4b';
-  ctx.fillRect(0, 0, 512, 512);
-  for (let y = 0; y < 512; y += 64) {
-    ctx.fillStyle = (y / 64) % 2 === 0 ? '#cf9252' : '#bc7c3e';
-    ctx.fillRect(0, y, 512, 64);
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.moveTo(0, y); ctx.lineTo(512, y);
-    ctx.stroke();
-  }
-
-  // Diagonal wooden cross-braces
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 54;
-  ctx.beginPath();
-  ctx.moveTo(42, 42); ctx.lineTo(470, 470);
-  ctx.moveTo(470, 42); ctx.lineTo(42, 470);
-  ctx.stroke();
-
-  ctx.strokeStyle = '#d9a15b';
-  ctx.lineWidth = 40;
-  ctx.beginPath();
-  ctx.moveTo(42, 42); ctx.lineTo(470, 470);
-  ctx.moveTo(470, 42); ctx.lineTo(42, 470);
-  ctx.stroke();
-
-  // Outer heavy wooden frame
-  ctx.strokeStyle = '#9e622b';
-  ctx.lineWidth = 44;
-  ctx.strokeRect(22, 22, 468, 468);
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 8;
-  ctx.strokeRect(4, 4, 504, 504);
-  ctx.strokeRect(44, 44, 424, 424);
-
-  // Center cream stencil plaque
-  ctx.fillStyle = CREAM;
-  ctx.fillRect(114, 154, 284, 204);
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 8;
-  ctx.strokeRect(114, 154, 284, 204);
-
-  ctx.fillStyle = CRIMSON;
-  ctx.font = '900 54px Georgia, serif';
-  ctx.textAlign = 'center';
-  ctx.fillText('A.C.M.E.', 256, 236);
-  ctx.fillStyle = INK;
-  ctx.font = '900 30px Georgia, serif';
-  ctx.fillText('INKWELL CO.', 256, 294);
-  ctx.font = 'bold 20px Georgia, serif';
-  ctx.fillText('★ HANDLE WITH CARE ★', 256, 334);
-
-  // Cartoon ink nail heads in corners
-  for (const [nx, ny] of [[24, 24], [488, 24], [24, 488], [488, 488]]) {
-    ctx.fillStyle = '#5c4b3c';
-    ctx.beginPath(); ctx.arc(nx, ny, 10, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
-  }
-
-  applyWatercolorGrain(ctx, 512, 512, 31, 0.065);
-  return canvas;
-}
-
-// 1930s Striped Carnival / Art-Deco Theater Pillar
-function createContainmentPillarHD() {
-  const { canvas, ctx } = makeCanvas(512, 512);
-
-  // Bold vertical candy-striped carnival column (cream, crimson, dusty teal)
-  const stripes = [CREAM, CRIMSON, CREAM, TEAL, CREAM, CRIMSON, CREAM, GOLD];
-  const sw = 512 / stripes.length;
-  for (let i = 0; i < stripes.length; i++) {
-    ctx.fillStyle = stripes[i];
-    ctx.fillRect(i * sw, 0, sw, 512);
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(i * sw, 0); ctx.lineTo(i * sw, 512);
-    ctx.stroke();
-  }
-
-  // Golden Art-Deco brass rings
-  for (const y of [0, 124, 360, 480]) {
-    ctx.fillStyle = GOLD;
-    ctx.fillRect(0, y, 512, 32);
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 6;
-    ctx.strokeRect(-4, y, 520, 32);
-  }
-
-  applyWatercolorGrain(ctx, 512, 512, 43, 0.065);
-  return canvas;
-}
-
-// Warm Varnished Wood Stage Platform Deck
-function createSteelGratePlatformHD() {
-  const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = '#b57b42';
+  const bg = ctx.createLinearGradient(0, 0, 512, 512);
+  bg.addColorStop(0, '#5e3528');
+  bg.addColorStop(0.5, '#42221c');
+  bg.addColorStop(1, '#291212');
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Hand-inked theater stage floorboards
-  for (let y = 0; y < 512; y += 64) {
-    ctx.fillStyle = (y / 64) % 2 === 0 ? '#be8449' : '#a96f38';
-    ctx.fillRect(0, y, 512, 64);
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 4.5;
-    ctx.beginPath();
-    ctx.moveTo(0, y); ctx.lineTo(512, y);
-    ctx.stroke();
-
-    // Plank seam joints
-    const jx = ((y * 3) % 320) + 96;
-    ctx.beginPath();
-    ctx.moveTo(jx, y); ctx.lineTo(jx, y + 64);
-    ctx.stroke();
-  }
-
-  // Decorative brass trim border
-  ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 18;
-  ctx.strokeRect(12, 12, 488, 488);
-  ctx.strokeStyle = INK;
+  // Gilded bronze fantasy frame
+  ctx.strokeStyle = '#ffd54f';
+  ctx.lineWidth = 26;
+  ctx.strokeRect(16, 16, 480, 480);
+  ctx.strokeStyle = '#1b0d0a';
   ctx.lineWidth = 7;
   ctx.strokeRect(4, 4, 504, 504);
-  ctx.strokeRect(22, 22, 468, 468);
+  ctx.strokeRect(30, 30, 452, 452);
 
-  applyWatercolorGrain(ctx, 512, 512, 51, 0.065);
+  // Diagonal gilded iron straps
+  ctx.strokeStyle = '#d49a2a';
+  ctx.lineWidth = 24;
+  ctx.beginPath();
+  ctx.moveTo(34, 34); ctx.lineTo(478, 478);
+  ctx.moveTo(478, 34); ctx.lineTo(34, 478);
+  ctx.stroke();
+
+  // Glowing arcane diamond gem centerpiece
+  ctx.fillStyle = '#1a1030';
+  ctx.beginPath();
+  ctx.moveTo(256, 118); ctx.lineTo(394, 256); ctx.lineTo(256, 394); ctx.lineTo(118, 256);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#ffd54f';
+  ctx.lineWidth = 10;
+  ctx.stroke();
+
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(256, 168); ctx.lineTo(344, 256); ctx.lineTo(256, 344); ctx.lineTo(168, 256);
+  ctx.closePath();
+  ctx.fill();
+
+  applyPainterlyBrushstrokes(ctx, 512, 512, 31, [
+    'rgba(255, 200, 70, 0.14)',
+    'rgba(255, 90, 50, 0.10)',
+    'rgba(40, 12, 18, 0.18)',
+  ], 180);
   return canvas;
 }
 
-// Vintage Carnival Striped Wooden Ramp with Bold Ink Chevrons
+// Luminous Faceted Arcane Crystal Pillar
+function createContainmentPillarHD() {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  const g = ctx.createLinearGradient(0, 0, 512, 0);
+  g.addColorStop(0, '#1e1445');
+  g.addColorStop(0.25, '#462b8a');
+  g.addColorStop(0.5, '#2b1b5e');
+  g.addColorStop(0.75, '#462b8a');
+  g.addColorStop(1, '#1e1445');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Glowing vertical crystal veins (vibrantly tinted per pillar!)
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
+  ctx.fillRect(62, 0, 76, 512);
+  ctx.fillRect(374, 0, 76, 512);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(82, 0, 36, 512);
+  ctx.fillRect(394, 0, 36, 512);
+  ctx.fillRect(244, 0, 24, 512);
+
+  // Gilded fantasy pillar rings
+  for (let y = 0; y < 512; y += 128) {
+    ctx.fillStyle = '#d49a2a';
+    ctx.fillRect(0, y, 512, 26);
+    ctx.fillStyle = '#fff5b0';
+    ctx.fillRect(0, y + 6, 512, 6);
+    ctx.strokeStyle = '#180d2e';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(0, y, 512, 26);
+  }
+
+  applyPainterlyBrushstrokes(ctx, 512, 512, 43, [
+    'rgba(255, 255, 255, 0.12)',
+    'rgba(180, 100, 255, 0.16)',
+  ], 180);
+  return canvas;
+}
+
+// Painted Carved Temple Dais Platform
+function createSteelGratePlatformHD() {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.fillStyle = '#2d2357';
+  ctx.fillRect(0, 0, 512, 512);
+
+  ctx.strokeStyle = '#ffd54f';
+  ctx.lineWidth = 18;
+  ctx.strokeRect(10, 10, 492, 492);
+
+  for (let y = 44; y < 468; y += 64) {
+    for (let x = 44; x < 468; x += 64) {
+      ctx.fillStyle = '#1a1238';
+      ctx.fillRect(x, y, 44, 44);
+      ctx.fillStyle = 'rgba(0, 240, 255, 0.35)';
+      ctx.fillRect(x + 10, y + 10, 24, 24);
+      ctx.strokeStyle = '#ffd54f';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(x, y, 44, 44);
+    }
+  }
+  applyPainterlyBrushstrokes(ctx, 512, 512, 51, ['rgba(0,240,255,0.10)', 'rgba(255,215,79,0.10)'], 160);
+  return canvas;
+}
+
+// Enchanted Glowing Rune Bridge Ramp
 function createIndustrialRampHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = '#e5cfa3';
+  ctx.fillStyle = '#281d52';
   ctx.fillRect(0, 0, 512, 512);
 
-  // Crimson & cream directional arrows
-  for (let x = 28; x < 512; x += 110) {
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 34;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
+  for (let x = 36; x < 512; x += 96) {
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.lineWidth = 30;
     ctx.beginPath();
-    ctx.moveTo(x, 54); ctx.lineTo(x + 52, 256); ctx.lineTo(x, 458);
+    ctx.moveTo(x, 42); ctx.lineTo(x + 48, 256); ctx.lineTo(x, 470);
     ctx.stroke();
-
-    ctx.strokeStyle = CRIMSON;
-    ctx.lineWidth = 20;
-    ctx.beginPath();
-    ctx.moveTo(x, 54); ctx.lineTo(x + 52, 256); ctx.lineTo(x, 458);
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 14;
     ctx.stroke();
   }
-
-  // Side wooden rails
-  ctx.fillStyle = GOLD;
-  ctx.fillRect(0, 0, 512, 28);
-  ctx.fillRect(0, 484, 512, 28);
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 6;
-  ctx.strokeRect(-4, 0, 520, 28);
-  ctx.strokeRect(-4, 484, 520, 28);
-
-  applyWatercolorGrain(ctx, 512, 512, 67, 0.06);
+  ctx.fillStyle = '#ffd54f';
+  ctx.fillRect(0, 0, 512, 22);
+  ctx.fillRect(0, 490, 512, 22);
+  applyPainterlyBrushstrokes(ctx, 512, 512, 67, ['rgba(255,215,80,0.14)', 'rgba(180,90,255,0.14)'], 150);
   return canvas;
 }
 
-// Porkrind's Emporium / Inkwell Armory Booth
+// Arcane Forge & Relic Armory Shrine
 function createBlacksiteArmoryHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = '#8b5228';
+  ctx.fillStyle = '#241545';
   ctx.fillRect(0, 0, 512, 512);
 
-  // Striped carnival shop awning on top
-  for (let i = 0; i < 8; i++) {
-    ctx.fillStyle = i % 2 === 0 ? CRIMSON : CREAM;
-    ctx.fillRect(i * 64, 0, 64, 86);
-    ctx.beginPath();
-    ctx.arc(i * 64 + 32, 86, 32, 0, Math.PI);
-    ctx.fill();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 5;
-    ctx.stroke();
-  }
+  ctx.strokeStyle = '#ffd54f';
+  ctx.lineWidth = 20;
+  ctx.strokeRect(12, 12, 488, 488);
 
-  // Cream signboard
-  ctx.fillStyle = CREAM;
-  ctx.fillRect(36, 126, 440, 224);
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 9;
-  ctx.strokeRect(36, 126, 440, 224);
-  ctx.strokeStyle = GOLD;
+  const g = ctx.createLinearGradient(0, 48, 0, 350);
+  g.addColorStop(0, '#133a5c');
+  g.addColorStop(0.5, '#2b165e');
+  g.addColorStop(1, '#4a124a');
+  ctx.fillStyle = g;
+  ctx.fillRect(42, 48, 428, 296);
+  ctx.strokeStyle = '#00f5ff';
   ctx.lineWidth = 6;
-  ctx.strokeRect(48, 138, 416, 200);
+  ctx.strokeRect(42, 48, 428, 296);
 
-  ctx.fillStyle = CRIMSON;
+  ctx.fillStyle = '#ffd54f';
   ctx.font = '900 44px Georgia, serif';
   ctx.textAlign = 'center';
-  ctx.fillText("INKWELL'S", 256, 202);
-  ctx.fillStyle = INK;
-  ctx.font = '900 44px Georgia, serif';
-  ctx.fillText('ARMORY SHOP', 256, 258);
-  ctx.fillStyle = TEAL;
-  ctx.font = '900 24px Georgia, serif';
-  ctx.fillText('[E] / [B] CHARMS & SHOTS', 256, 316);
+  ctx.fillText('ARCANE FORGE', 256, 134);
+  ctx.fillStyle = '#00f5ff';
+  ctx.font = '900 38px Georgia, serif';
+  ctx.fillText('ALIEN ARMORY', 256, 198);
+  ctx.fillStyle = '#fff8e1';
+  ctx.font = 'bold 24px Georgia, serif';
+  ctx.fillText('[E] / [B] WEAPONS & RELICS', 256, 276);
 
-  // Shop counter potion bottles / charms
-  const bottleCols = [CRIMSON, TEAL, GOLD, SAGE];
+  const cols = ['#ff2a9d', '#00f5ff', '#ffd700', '#39ff88'];
   for (let i = 0; i < 4; i++) {
-    const bx = 92 + i * 108;
-    ctx.fillStyle = bottleCols[i];
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 6;
-    ctx.beginPath();
-    ctx.arc(bx, 434, 34, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = '#fffaf0';
-    ctx.fillRect(bx - 12, 384, 24, 18);
-    ctx.strokeRect(bx - 12, 384, 24, 18);
+    ctx.fillStyle = cols[i];
+    ctx.beginPath(); ctx.arc(104 + i * 102, 412, 32, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 5; ctx.stroke();
   }
-
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 10;
-  ctx.strokeRect(5, 5, 502, 502);
-
-  applyWatercolorGrain(ctx, 512, 512, 77, 0.05);
   return canvas;
 }
 
-// Hypnotic 1930s Cartoon Swirl Portal Vortex
+// Blazing Painted Astral Rift Portal
 function createFleshBreachRiftHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
   ctx.clearRect(0, 0, 512, 512);
   const cx = 256, cy = 256;
 
-  // Outer golden-cream cartoon aura
-  const g = ctx.createRadialGradient(cx, cy, 24, cx, cy, 244);
-  g.addColorStop(0, 'rgba(255, 246, 210, 1.0)');
-  g.addColorStop(0.45, 'rgba(214, 40, 40, 0.94)');
-  g.addColorStop(0.82, 'rgba(26, 18, 11, 0.92)');
-  g.addColorStop(1, 'rgba(26, 18, 11, 0)');
+  const g = ctx.createRadialGradient(cx, cy, 16, cx, cy, 244);
+  g.addColorStop(0, 'rgba(255, 255, 230, 1.0)');
+  g.addColorStop(0.24, 'rgba(255, 42, 185, 0.96)');
+  g.addColorStop(0.55, 'rgba(130, 30, 255, 0.90)');
+  g.addColorStop(0.82, 'rgba(0, 225, 255, 0.52)');
+  g.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = g;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 238, 0, Math.PI * 2);
-  ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy, 244, 0, Math.PI * 2); ctx.fill();
 
-  // Classic 1930s cartoon hypnotic spiral
-  ctx.strokeStyle = CREAM;
-  ctx.lineWidth = 16;
   ctx.lineCap = 'round';
-  ctx.beginPath();
-  for (let t = 0; t < 34; t += 0.15) {
-    const r = t * 6.2;
-    const x = cx + Math.cos(t) * r;
-    const y = cy + Math.sin(t) * r;
-    if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  for (let i = 0; i < 22; i++) {
+    const a = (i / 22) * Math.PI * 2;
+    ctx.strokeStyle = i % 3 === 0 ? '#00f5ff' : i % 3 === 1 ? '#ff38b8' : '#ffd700';
+    ctx.lineWidth = 9 + (i % 3) * 4;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * 46, cy + Math.sin(a) * 46);
+    ctx.quadraticCurveTo(cx + Math.cos(a + 0.45) * 145, cy + Math.sin(a + 0.45) * 145, cx + Math.cos(a - 0.14) * 232, cy + Math.sin(a - 0.14) * 232);
+    ctx.stroke();
   }
-  ctx.stroke();
-
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 7;
-  ctx.beginPath();
-  for (let t = 0.4; t < 33; t += 0.15) {
-    const r = t * 6.2;
-    const x = cx + Math.cos(t + Math.PI) * r;
-    const y = cy + Math.sin(t + Math.PI) * r;
-    if (t === 0.4) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-  }
-  ctx.stroke();
-
   return canvas;
 }
 
-// 1930s Cartoon Ink & Crimson Paint Splatter Decals (with thick ink outlines & comic gloss!)
+// 512x512 GLOSSY ARTERIAL BLOOD SPLATTER DECALS (Rich visceral crimson with wet highlights!)
 function createArterialBloodDecalHD(variant = 0) {
   const { canvas, ctx } = makeCanvas(512, 512);
   ctx.clearRect(0, 0, 512, 512);
@@ -614,42 +381,47 @@ function createArterialBloodDecalHD(variant = 0) {
   let seed = variant === 0 ? 1337 : 7919;
   const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-  // Bold cartoon ink-outlined crimson splat blob
-  ctx.fillStyle = variant === 0 ? '#2b1a14' : '#c92a2a';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 10;
+  const g = ctx.createRadialGradient(cx, cy, 12, cx, cy, 195);
+  g.addColorStop(0, 'rgba(110, 0, 12, 0.98)');
+  g.addColorStop(0.4, 'rgba(205, 6, 26, 0.96)');
+  g.addColorStop(0.75, 'rgba(245, 16, 40, 0.88)');
+  g.addColorStop(1, 'rgba(145, 0, 16, 0)');
+  ctx.fillStyle = g;
   ctx.beginPath();
-  for (let i = 0; i < 28; i++) {
-    const a = (i / 28) * Math.PI * 2;
-    const r = 105 + Math.sin(i * 3.5 + variant) * 52 + rand() * 34;
+  for (let i = 0; i < 36; i++) {
+    const a = (i / 36) * Math.PI * 2;
+    const r = 100 + Math.sin(i * 3.1 + variant) * 44 + Math.cos(i * 5.7) * 32 + rand() * 24;
     const x = cx + Math.cos(a) * r;
     const y = cy + Math.sin(a) * r;
     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
   }
   ctx.closePath();
   ctx.fill();
-  ctx.stroke();
 
-  // Cartoon satellite ink droplets
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 26; i++) {
     const a = rand() * Math.PI * 2;
-    const d = 148 + rand() * 82;
-    const r = 10 + rand() * 18;
-    ctx.fillStyle = i % 2 === 0 ? '#2b1a14' : '#c92a2a';
+    const len = 115 + rand() * 130;
+    ctx.strokeStyle = rand() > 0.4 ? 'rgba(225, 10, 32, 0.94)' : 'rgba(130, 0, 14, 0.9)';
+    ctx.lineWidth = 4 + rand() * 11;
+    ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * 1.3, r * 0.85, a, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 5;
+    ctx.moveTo(cx + Math.cos(a) * 55, cy + Math.sin(a) * 55);
+    ctx.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len);
     ctx.stroke();
   }
 
-  // White comic specular highlight crescents
-  ctx.fillStyle = 'rgba(255, 250, 236, 0.72)';
-  ctx.beginPath();
-  ctx.ellipse(cx - 34, cy - 36, 32, 13, -0.5, 0, Math.PI * 2);
-  ctx.fill();
+  for (let i = 0; i < 80; i++) {
+    const a = rand() * Math.PI * 2;
+    const d = 95 + rand() * 150;
+    const r = 2 + rand() * 14;
+    ctx.fillStyle = rand() > 0.45 ? 'rgba(235, 12, 36, 0.94)' : 'rgba(130, 0, 15, 0.88)';
+    ctx.beginPath();
+    ctx.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * 1.5, r * 0.72, a, 0, Math.PI * 2);
+    ctx.fill();
+  }
 
+  ctx.fillStyle = 'rgba(255, 200, 200, 0.42)';
+  ctx.beginPath(); ctx.ellipse(cx - 28, cy - 32, 42, 16, -0.45, 0, Math.PI * 2); ctx.fill();
   return canvas;
 }
 
@@ -657,748 +429,638 @@ function createIchorSplatterDecalHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
   ctx.clearRect(0, 0, 512, 512);
   const cx = 256, cy = 256;
-
-  ctx.fillStyle = '#7bb63c';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 10;
+  const g = ctx.createRadialGradient(cx, cy, 14, cx, cy, 190);
+  g.addColorStop(0, 'rgba(220, 255, 80, 0.98)');
+  g.addColorStop(0.45, 'rgba(85, 255, 45, 0.92)');
+  g.addColorStop(0.8, 'rgba(0, 220, 150, 0.72)');
+  g.addColorStop(1, 'rgba(0, 140, 80, 0)');
+  ctx.fillStyle = g;
   ctx.beginPath();
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
-    const r = 108 + Math.sin(i * 4.0) * 48;
+  for (let i = 0; i < 30; i++) {
+    const a = (i / 30) * Math.PI * 2;
+    const r = 104 + Math.sin(i * 4.3) * 52;
     const x = cx + Math.cos(a) * r;
     const y = cy + Math.sin(a) * r;
     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
   }
   ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = 'rgba(255, 252, 230, 0.75)';
-  ctx.beginPath();
-  ctx.ellipse(cx - 32, cy - 34, 28, 12, -0.4, 0, Math.PI * 2);
   ctx.fill();
   return canvas;
 }
 
 function createSoftParticleTexture() {
   const { canvas, ctx } = makeCanvas(64, 64);
-  ctx.fillStyle = '#ffffff';
-  ctx.strokeStyle = 'rgba(26, 18, 11, 0.75)';
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.arc(32, 32, 24, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
+  const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.48, 'rgba(255,255,255,0.9)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 64, 64);
   return canvas;
 }
 
-// Cartoon Lobber Acid Bubble
 function createAcidOrbTexture() {
   const { canvas, ctx } = makeCanvas(128, 128);
-  ctx.fillStyle = '#88c940';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 8;
-  ctx.beginPath();
-  ctx.arc(64, 64, 48, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = '#fffde6';
-  ctx.beginPath();
-  ctx.ellipse(46, 44, 15, 9, -0.6, 0, Math.PI * 2);
-  ctx.fill();
+  const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 60);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(0.28, '#c6ff00');
+  g.addColorStop(0.65, '#39ff14');
+  g.addColorStop(1, 'rgba(0, 200, 60, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(64, 64, 60, 0, Math.PI * 2); ctx.fill();
   return canvas;
 }
 
-// Classic 1930s Round Black Cartoon Bomb with Sizzling Spark Fuse!
 function createGrenadeTexture() {
   const { canvas, ctx } = makeCanvas(128, 128);
-  // Fuse
-  ctx.strokeStyle = '#d4a359';
-  ctx.lineWidth = 7;
-  ctx.beginPath();
-  ctx.moveTo(64, 34); ctx.quadraticCurveTo(82, 12, 102, 22);
-  ctx.stroke();
-  // Spark star
-  ctx.fillStyle = GOLD;
-  ctx.strokeStyle = CRIMSON;
-  ctx.lineWidth = 3;
-  ctx.beginPath();
-  ctx.arc(104, 22, 11, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Bomb body
-  ctx.fillStyle = '#241b16';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 7;
-  ctx.beginPath();
-  ctx.arc(62, 74, 40, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Comic shine highlight
-  ctx.fillStyle = CREAM;
-  ctx.beginPath();
-  ctx.ellipse(48, 58, 12, 6, -0.65, 0, Math.PI * 2);
-  ctx.fill();
+  const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 54);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(0.32, '#ffd700');
+  g.addColorStop(0.68, '#ff2a9d');
+  g.addColorStop(1, 'rgba(255, 20, 120, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(64, 64, 54, 0, Math.PI * 2); ctx.fill();
   return canvas;
 }
 
 // ================================================================================
-// 512x512 1930s RUBBER-HOSE CUPHEAD-STYLE CARTOON ENEMIES & HERO (3 FRAMES EACH!)
+// 3 ICONIC GLOWING 3D POWER-UP DROP TEXTURES (MAX AMMO, MAX HEALTH, NUKE BOMB)
 // ================================================================================
 
-// 1. INK-IMP (skitter): Mischievous rubber-hose cartoon imp with pie-cut eyes, white gloves & bouncy stride!
-function createSkitterHorrorHD(frame) {
-  const { canvas, ctx } = makeCanvas(512, 512);
-  const stride = frame === 0 ? -24 : frame === 1 ? 24 : 0;
-  const bounce = frame === 2 ? -28 : frame === 1 ? -10 : 6;
-
-  // Cartoon oval floor shadow
-  ctx.fillStyle = 'rgba(26, 18, 11, 0.38)';
-  ctx.beginPath();
-  ctx.ellipse(256, 480, 112, 20, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Rubber-hose bendy ink legs + oversized vintage cartoon shoes
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 22;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(214, 344 + bounce); ctx.quadraticCurveTo(176, 412, 162, 462 + stride * 0.4);
-  ctx.moveTo(298, 344 + bounce); ctx.quadraticCurveTo(336, 412, 350, 462 - stride * 0.4);
-  ctx.stroke();
-
-  // Chunky cartoon shoes (mustard gold)
-  for (const [sx, sy] of [[150, 464 + stride * 0.4], [362, 464 - stride * 0.4]]) {
-    ctx.fillStyle = GOLD;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    ctx.ellipse(sx, sy, 38, 22, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  // Rubber-hose bendy arms + white cartoon gloves!
-  const armWave = frame === 2 ? -64 : frame === 1 ? 20 : -20;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 20;
-  ctx.beginPath();
-  ctx.moveTo(182, 266 + bounce); ctx.quadraticCurveTo(96, 250 + armWave, 96, 186 + armWave);
-  ctx.moveTo(330, 266 + bounce); ctx.quadraticCurveTo(416, 250 - armWave * 0.6, 416, 186 - armWave * 0.6);
-  ctx.stroke();
-  drawCartoonGlove(ctx, 94, 176 + armWave, 1.15, -0.35);
-  drawCartoonGlove(ctx, 418, 176 - armWave * 0.6, 1.15, 0.35);
-
-  // Classic pear-shaped black-ink cartoon torso + crimson shorts with big buttons
-  ctx.fillStyle = '#241b16';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 10;
-  ctx.beginPath();
-  ctx.ellipse(256, 294 + bounce, 82, 86, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Crimson cartoon shorts
-  ctx.fillStyle = CRIMSON;
-  ctx.beginPath();
-  ctx.ellipse(256, 336 + bounce, 78, 44, 0, 0, Math.PI);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  // Two cream shorts buttons
-  ctx.fillStyle = CREAM;
-  for (const bx of [232, 280]) {
-    ctx.beginPath(); ctx.ellipse(bx, 344 + bounce, 9, 13, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  }
-
-  // Impish cartoon head with devil-imp ear tufts
-  const hy = 158 + bounce;
-  ctx.fillStyle = '#241b16';
-  ctx.beginPath();
-  ctx.moveTo(184, hy - 54); ctx.lineTo(156, hy - 122); ctx.lineTo(222, hy - 84);
-  ctx.moveTo(328, hy - 54); ctx.lineTo(356, hy - 122); ctx.lineTo(290, hy - 84);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.beginPath();
-  ctx.arc(256, hy, 96, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Cream cartoon face mask (classic 1930s Fleischer face shape)
-  ctx.fillStyle = '#fff5df';
-  ctx.beginPath();
-  ctx.ellipse(226, hy + 8, 52, 64, -0.1, 0, Math.PI * 2);
-  ctx.ellipse(286, hy + 8, 52, 64, 0.1, 0, Math.PI * 2);
-  ctx.ellipse(256, hy + 38, 72, 46, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Big mischievous pie-cut eyes!
-  drawPieCutEye(ctx, 224, hy - 14, 24, 34, 0.25, 0.1, 0.35);
-  drawPieCutEye(ctx, 288, hy - 14, 24, 34, -0.25, 0.1, -0.35);
-
-  // Red cartoon button nose
-  ctx.fillStyle = CRIMSON;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 5;
-  ctx.beginPath();
-  ctx.ellipse(256, hy + 16, 15, 11, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Wide mischievous piano-key cartoon grin!
-  drawCartoonGrin(ctx, 256, hy + 52, 56, frame === 2 ? 32 : 22, true);
-
-  return canvas;
-}
-
-// 2. CIRCUS BRUTE (mauler): Barrel-chested 1930s cartoon strongman bully with striped singlet & giant gloved fists!
-function createMaulerHorrorHD(frame) {
-  const { canvas, ctx } = makeCanvas(512, 512);
-  const stomp = frame === 0 ? -12 : frame === 1 ? 12 : -20;
-
-  ctx.fillStyle = 'rgba(26, 18, 11, 0.42)';
-  ctx.beginPath();
-  ctx.ellipse(256, 484, 154, 24, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Short sturdy cartoon legs & big black boots
-  ctx.fillStyle = '#241b16';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 9;
-  ctx.fillRect(156, 374 + stomp * 0.4, 58, 92);
-  ctx.strokeRect(156, 374 + stomp * 0.4, 58, 92);
-  ctx.fillRect(298, 374 - stomp * 0.4, 58, 92);
-  ctx.strokeRect(298, 374 - stomp * 0.4, 58, 92);
-
-  for (const [bx, by] of [[176, 468 + stomp * 0.4], [336, 468 - stomp * 0.4]]) {
-    ctx.fillStyle = '#5c341d';
-    ctx.beginPath();
-    ctx.ellipse(bx, by, 48, 24, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  // Huge rubber-hose strongman arms + giant white boxing-style cartoon gloves!
-  const swing = frame === 2 ? -76 : stomp * 1.1;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 36;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(132, 232); ctx.quadraticCurveTo(66, 260 + swing, 82, 316 + swing);
-  ctx.moveTo(380, 232); ctx.quadraticCurveTo(446, 260 - swing * 0.5, 430, 316 - swing * 0.5);
-  ctx.stroke();
-
-  ctx.strokeStyle = '#e89d76';
-  ctx.lineWidth = 22;
-  ctx.beginPath();
-  ctx.moveTo(132, 232); ctx.quadraticCurveTo(66, 260 + swing, 82, 316 + swing);
-  ctx.moveTo(380, 232); ctx.quadraticCurveTo(446, 260 - swing * 0.5, 430, 316 - swing * 0.5);
-  ctx.stroke();
-
-  drawCartoonGlove(ctx, 82, 324 + swing, 1.55, -0.4);
-  drawCartoonGlove(ctx, 430, 324 - swing * 0.5, 1.55, 0.4);
-
-  // Massive barrel chest in red-and-cream striped 1930s strongman singlet!
-  ctx.save();
-  ctx.beginPath();
-  ctx.ellipse(256, 274 + stomp * 0.3, 138, 138, 0, 0, Math.PI * 2);
-  ctx.clip();
-  ctx.fillStyle = CREAM;
-  ctx.fillRect(110, 130, 292, 290);
-  ctx.fillStyle = CRIMSON;
-  for (let y = 136; y < 420; y += 44) {
-    ctx.fillRect(110, y, 292, 22);
-  }
-  ctx.restore();
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 10;
-  ctx.beginPath();
-  ctx.ellipse(256, 274 + stomp * 0.3, 138, 138, 0, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Golden strongman belt with big buckle
-  ctx.fillStyle = '#241b16';
-  ctx.fillRect(126, 328 + stomp * 0.3, 260, 34);
-  ctx.strokeRect(126, 328 + stomp * 0.3, 260, 34);
-  ctx.fillStyle = GOLD;
-  ctx.fillRect(224, 322 + stomp * 0.3, 64, 46);
-  ctx.strokeRect(224, 322 + stomp * 0.3, 64, 46);
-
-  // Gruff cartoon bulldog-bully head + handlebar mustache!
-  const hy = 132 + stomp * 0.3;
-  ctx.fillStyle = '#e89d76';
-  ctx.beginPath();
-  ctx.ellipse(256, hy, 96, 82, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Tiny vintage bowler hat perched on top!
-  ctx.fillStyle = '#241b16';
-  ctx.beginPath();
-  ctx.ellipse(256, hy - 74, 72, 16, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.beginPath();
-  ctx.arc(256, hy - 78, 44, Math.PI, 0);
-  ctx.fill();
-  ctx.strokeStyle = GOLD;
-  ctx.lineWidth = 6;
-  ctx.beginPath();
-  ctx.moveTo(214, hy - 78); ctx.lineTo(298, hy - 78);
-  ctx.stroke();
-
-  // Angry pie-cut eyes
-  drawPieCutEye(ctx, 214, hy - 14, 24, 30, 0.2, 0.15, 0.55);
-  drawPieCutEye(ctx, 298, hy - 14, 24, 30, -0.2, 0.15, -0.55);
-
-  // Giant roaring cartoon mouth
-  drawCartoonGrin(ctx, 256, hy + 42, 62, frame === 2 ? 34 : 22, true);
-
-  // Curled black handlebar mustache
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 14;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(256, hy + 18); ctx.quadraticCurveTo(210, hy + 10, 178, hy + 28);
-  ctx.moveTo(256, hy + 18); ctx.quadraticCurveTo(302, hy + 10, 334, hy + 28);
-  ctx.stroke();
-
-  return canvas;
-}
-
-// 3. PHANTOM GOO-GHOST (spitter): Classic 1930s Fleischer spooky floating cartoon ghost with wavy tentacles!
-function createSpitterHorrorHD(frame) {
-  const { canvas, ctx } = makeCanvas(512, 512);
-  const hover = Math.sin(frame * 2.1) * 18;
-
-  // Wavy cartoon ghost tail / rubber-hose ecto-tentacles
-  ctx.fillStyle = '#b4e072';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 10;
-  ctx.lineJoin = 'round';
-
-  const sway = frame === 0 ? -24 : frame === 1 ? 24 : 0;
-  ctx.beginPath();
-  ctx.moveTo(148, 224 + hover);
-  ctx.bezierCurveTo(118, 344 + hover, 108 + sway, 434, 152 + sway, 466);
-  ctx.quadraticCurveTo(186, 408, 206, 462 - sway * 0.4);
-  ctx.quadraticCurveTo(256, 398, 286, 468 + sway * 0.4);
-  ctx.quadraticCurveTo(324, 410, 360 - sway, 464);
-  ctx.bezierCurveTo(404 - sway, 424, 394, 334 + hover, 364, 224 + hover);
-  ctx.bezierCurveTo(364, 92 + hover, 148, 92 + hover, 148, 224 + hover);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  // Cream belly glow highlight
-  ctx.fillStyle = 'rgba(255, 252, 228, 0.55)';
-  ctx.beginPath();
-  ctx.ellipse(234, 210 + hover, 52, 74, -0.2, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Spooky bendy cartoon arms + white gloves
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 18;
-  ctx.beginPath();
-  ctx.moveTo(156, 240 + hover); ctx.quadraticCurveTo(86, 226 + hover, 74, 174 + hover);
-  ctx.moveTo(356, 240 + hover); ctx.quadraticCurveTo(426, 226 + hover, 438, 174 + hover);
-  ctx.stroke();
-  drawCartoonGlove(ctx, 72, 168 + hover, 1.05, -0.5);
-  drawCartoonGlove(ctx, 440, 168 + hover, 1.05, 0.5);
-
-  // Giant goofy pie-cut eyes!
-  drawPieCutEye(ctx, 214, 174 + hover, 28, 38, 0.2, 0.1, -0.15);
-  drawPieCutEye(ctx, 298, 174 + hover, 28, 38, -0.2, 0.1, 0.15);
-
-  // Ooooh spooky mouth / acid-spit puckered grin
-  drawCartoonGrin(ctx, 256, 254 + hover, frame === 2 ? 42 : 52, frame === 2 ? 42 : 26, true);
-
-  return canvas;
-}
-
-// 4. KING DEVIL-BOSS (tyrant): Towering 1930s Cuphead-style Cartoon Devil Boss with curved horns, tuxedo bowtie & 4 gloved arms!
-function createTyrantHorrorHD(frame) {
-  const { canvas, ctx } = makeCanvas(512, 512);
-  const pulse = frame === 2 ? -18 : frame === 1 ? 10 : 0;
-
-  ctx.fillStyle = 'rgba(26, 18, 11, 0.45)';
-  ctx.beginPath();
-  ctx.ellipse(256, 488, 178, 26, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // 4 bendy rubber-hose cartoon arms with white gloves!
-  const armW = frame === 2 ? -42 : 16;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 24;
-  ctx.lineCap = 'round';
-  const arms = [
-    [164, 228, 68, 134 + armW, 48, 72 + armW],
-    [348, 228, 444, 134 + armW, 464, 72 + armW],
-    [164, 294, 58, 316 - armW * 0.5, 48, 378 - armW * 0.5],
-    [348, 294, 454, 316 - armW * 0.5, 464, 378 - armW * 0.5],
-  ];
-  for (const [x0, y0, x1, y1, x2, y2] of arms) {
-    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x1, y1, x2, y2); ctx.stroke();
-    drawCartoonGlove(ctx, x2, y2, 1.15, x2 < 256 ? -0.4 : 0.4);
-  }
-
-  // Legs & spats shoes
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 28;
-  ctx.beginPath();
-  ctx.moveTo(206, 372); ctx.lineTo(186, 466);
-  ctx.moveTo(306, 372); ctx.lineTo(326, 466);
-  ctx.stroke();
-  for (const sx of [174, 338]) {
-    ctx.fillStyle = CRIMSON;
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 8;
-    ctx.beginPath(); ctx.ellipse(sx, 470, 44, 22, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  }
-
-  // Towering dapper cartoon devil torso with crimson waistcoat & gold buttons
-  ctx.fillStyle = '#241b16';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 10;
-  ctx.beginPath();
-  ctx.ellipse(256, 286 + pulse, 122, 134, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Crimson casino waistcoat
-  ctx.fillStyle = CRIMSON;
-  ctx.beginPath();
-  ctx.ellipse(256, 298 + pulse, 88, 102, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Big golden casino bowtie!
-  ctx.fillStyle = GOLD;
-  ctx.beginPath();
-  ctx.moveTo(256, 214 + pulse);
-  ctx.lineTo(202, 190 + pulse); ctx.lineTo(202, 238 + pulse); ctx.closePath();
-  ctx.moveTo(256, 214 + pulse);
-  ctx.lineTo(310, 190 + pulse); ctx.lineTo(310, 238 + pulse); ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.beginPath(); ctx.arc(256, 214 + pulse, 14, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-  // Curved cream cartoon devil horns!
-  ctx.fillStyle = CREAM;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 9;
-  for (const side of [-1, 1]) {
-    ctx.beginPath();
-    ctx.moveTo(256 + side * 52, 92 + pulse);
-    ctx.quadraticCurveTo(256 + side * 128, 66 + pulse, 256 + side * 116, 12 + pulse);
-    ctx.quadraticCurveTo(256 + side * 82, 48 + pulse, 256 + side * 34, 72 + pulse);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  // Menacing cartoon devil head
-  const hy = 132 + pulse;
-  ctx.fillStyle = '#241b16';
-  ctx.beginPath();
-  ctx.ellipse(256, hy, 96, 78, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Yellow-cream fierce cartoon eyes with thick ink brows
-  drawPieCutEye(ctx, 212, hy - 14, 28, 36, 0.25, 0.1, 0.55);
-  drawPieCutEye(ctx, 300, hy - 14, 28, 36, -0.25, 0.1, -0.55);
-
-  // Huge evil cartoon grin
-  drawCartoonGrin(ctx, 256, hy + 40, 68, frame === 2 ? 36 : 24, true);
-
-  return canvas;
-}
-
-// 5. WIND-UP BEETLE (crawler): Zany 1930s cartoon scuttling bug with giant googly pie-cut eyes & wind-up key!
-function createCrawlerBugHD(frame) {
-  const { canvas, ctx } = makeCanvas(512, 512);
-  const scuttle = frame === 0 ? -22 : frame === 1 ? 22 : -8;
-  const leap = frame === 2 ? -48 : 0;
-
-  ctx.fillStyle = 'rgba(26, 18, 11, 0.36)';
-  ctx.beginPath();
-  ctx.ellipse(256, 476, 166, 26, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Golden wind-up key sticking out of back!
-  ctx.strokeStyle = INK;
-  ctx.fillStyle = GOLD;
-  ctx.lineWidth = 8;
-  ctx.beginPath();
-  ctx.roundRect(244, 152 + leap, 24, 68, 6);
-  ctx.fill();
-  ctx.stroke();
-  for (const kx of [226, 286]) {
-    ctx.beginPath();
-    ctx.arc(kx, 150 + leap, 24, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-  }
-
-  // 6 bouncy rubber-hose cartoon legs with little round feet
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 18;
-  ctx.lineCap = 'round';
-  const legs = [
-    [192, 344 + leap, 102, 290 + scuttle * 0.6 + leap, 46, 444 + scuttle * 0.4],
-    [320, 344 + leap, 410, 290 - scuttle * 0.6 + leap, 466, 444 - scuttle * 0.4],
-    [176, 364 + leap, 84, 336 - scuttle + leap, 36, 464 - scuttle * 0.3],
-    [336, 364 + leap, 428, 336 + scuttle + leap, 476, 464 + scuttle * 0.3],
-    [186, 384 + leap, 114, 384 + scuttle + leap, 86, 478 + scuttle * 0.25],
-    [326, 384 + leap, 398, 384 - scuttle + leap, 426, 478 - scuttle * 0.25],
-  ];
-  for (const [x0, y0, x1, y1, x2, y2] of legs) {
-    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo(x1, y1, x2, y2); ctx.stroke();
-    ctx.fillStyle = CRIMSON;
-    ctx.beginPath(); ctx.arc(x2, y2, 14, 0, Math.PI * 2); ctx.fill();
-    ctx.lineWidth = 6; ctx.stroke(); ctx.lineWidth = 18;
-  }
-
-  // Glossy teal & chartreuse polka-dot cartoon beetle shell!
-  ctx.fillStyle = TEAL;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 10;
-  ctx.beginPath();
-  ctx.ellipse(256, 326 + leap, 134, 96, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Playful yellow polka dots on shell
-  ctx.fillStyle = GOLD;
-  for (const [dx, dy, dr] of [[186, 296, 20], [326, 296, 20], [256, 266, 24]]) {
-    ctx.beginPath(); ctx.arc(dx, dy + leap, dr, 0, Math.PI * 2); ctx.fill();
-    ctx.lineWidth = 5; ctx.stroke();
-  }
-
-  // Big expressive googly pie-cut eyes right on front!
-  drawPieCutEye(ctx, 212, 356 + leap, 30, 38, 0.25, 0.1, 0.3);
-  drawPieCutEye(ctx, 300, 356 + leap, 30, 38, -0.25, 0.1, -0.3);
-
-  // Snapping cartoon grin
-  drawCartoonGrin(ctx, 256, 412 + leap, 48, frame === 2 ? 26 : 18, true);
-
-  return canvas;
-}
-
-// 6. BUZZ-BOMBER (wasp): Classic 1930s Cuphead Rumor-Honeybottoms style cartoon angry hornet!
-function createWaspBugHD(frame) {
-  const { canvas, ctx } = makeCanvas(512, 512);
-  const wingLift = frame === 0 ? -72 : frame === 1 ? 52 : -22;
-  const bodyBob = frame === 0 ? 10 : frame === 1 ? -12 : -18;
-
-  // Translucent cream cartoon wings with thick black ink outlines!
-  const drawWing = (side, yOff, lenX, lenY, tilt) => {
-    ctx.save();
-    ctx.translate(256 + side * 34, 212 + bodyBob + yOff);
-    ctx.rotate(side * tilt);
-    ctx.fillStyle = 'rgba(255, 250, 232, 0.86)';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 8;
-    ctx.beginPath();
-    ctx.ellipse(side * lenX * 0.52, -lenY * 0.18, lenX * 0.55, lenY * 0.42, side * -0.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.restore();
-  };
-
-  const mainTilt = wingLift * 0.0085;
-  drawWing(-1, -4, 198, 108, mainTilt - 0.18);
-  drawWing(1, -4, 198, 108, mainTilt - 0.18);
-
-  // Plump yellow-and-black striped cartoon hornet abdomen
-  ctx.save();
-  ctx.beginPath();
-  ctx.ellipse(256, 326 + bodyBob, 76, 94, 0, 0, Math.PI * 2);
-  ctx.clip();
-  ctx.fillStyle = GOLD;
-  ctx.fillRect(170, 220 + bodyBob, 172, 210);
-  ctx.fillStyle = INK;
-  for (let i = 0; i < 3; i++) {
-    ctx.fillRect(170, 266 + i * 44 + bodyBob, 172, 20);
-  }
-  ctx.restore();
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 9;
-  ctx.beginPath();
-  ctx.ellipse(256, 326 + bodyBob, 76, 94, 0, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Sharp cartoon stinger
-  ctx.fillStyle = INK;
-  ctx.beginPath();
-  ctx.moveTo(238, 412 + bodyBob);
-  ctx.lineTo(256, 466 + bodyBob);
-  ctx.lineTo(274, 412 + bodyBob);
-  ctx.closePath();
-  ctx.fill();
-
-  // Cartoon gloved fists ready to box!
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 14;
-  ctx.beginPath();
-  ctx.moveTo(202, 250 + bodyBob); ctx.lineTo(156, 290 + bodyBob);
-  ctx.moveTo(310, 250 + bodyBob); ctx.lineTo(356, 290 + bodyBob);
-  ctx.stroke();
-  drawCartoonGlove(ctx, 152, 294 + bodyBob, 0.92, -0.4);
-  drawCartoonGlove(ctx, 360, 294 + bodyBob, 0.92, 0.4);
-
-  // Hornet head + curly antennae
-  const hy = 166 + bodyBob;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 8;
-  ctx.beginPath();
-  ctx.moveTo(234, hy - 54); ctx.quadraticCurveTo(194, hy - 114, 168, hy - 90);
-  ctx.moveTo(278, hy - 54); ctx.quadraticCurveTo(318, hy - 114, 344, hy - 90);
-  ctx.stroke();
-  ctx.fillStyle = GOLD;
-  ctx.beginPath(); ctx.arc(168, hy - 90, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  ctx.beginPath(); ctx.arc(344, hy - 90, 12, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-  ctx.fillStyle = GOLD;
-  ctx.lineWidth = 9;
-  ctx.beginPath();
-  ctx.arc(256, hy, 68, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.stroke();
-
-  // Fierce pie-cut eyes + angry grin
-  drawPieCutEye(ctx, 224, hy - 8, 22, 28, 0.25, 0.1, 0.55);
-  drawPieCutEye(ctx, 288, hy - 8, 22, 28, -0.25, 0.1, -0.55);
-  drawCartoonGrin(ctx, 256, hy + 34, 38, frame === 2 ? 22 : 14, true);
-
-  return canvas;
-}
-
-// CLASSIC CUP-HEADED CARTOON HERO (for multiplayer teammates!)
-function createTacticalMarineHD(frame) {
-  const { canvas, ctx } = makeCanvas(512, 512);
-  const step = frame === 0 ? -14 : 14;
-
-  ctx.fillStyle = 'rgba(26, 18, 11, 0.35)';
-  ctx.beginPath();
-  ctx.ellipse(256, 480, 88, 18, 0, 0, Math.PI * 2);
-  ctx.fill();
-
-  // Rubber-hose legs & brown vintage shoes
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 22;
-  ctx.lineCap = 'round';
-  ctx.beginPath();
-  ctx.moveTo(222, 344); ctx.lineTo(206, 456 + step * 0.5);
-  ctx.moveTo(290, 344); ctx.lineTo(306, 456 - step * 0.5);
-  ctx.stroke();
-  for (const [sx, sy] of [[196, 464 + step * 0.5], [316, 464 - step * 0.5]]) {
-    ctx.fillStyle = '#734424';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 8;
-    ctx.beginPath(); ctx.ellipse(sx, sy, 36, 20, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-  }
-
-  // Torso + iconic red cartoon shorts
-  ctx.fillStyle = '#241b16';
-  ctx.beginPath();
-  ctx.roundRect(198, 212, 116, 138, 36);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = CRIMSON;
-  ctx.beginPath();
-  ctx.roundRect(194, 294, 124, 62, 18);
-  ctx.fill();
-  ctx.stroke();
-
-  // Bendy red-and-white striped straw!
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 24;
-  ctx.beginPath();
-  ctx.moveTo(286, 112); ctx.lineTo(304, 48); ctx.lineTo(354, 34);
-  ctx.stroke();
-  ctx.strokeStyle = CRIMSON;
-  ctx.lineWidth = 14;
-  ctx.stroke();
-
-  // Cup head + handle!
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 10;
-  ctx.fillStyle = '#fffaf0';
-  ctx.beginPath();
-  ctx.arc(178, 152, 28, Math.PI * 0.5, Math.PI * 1.5);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.roundRect(184, 96, 144, 118, [16, 16, 56, 56]);
-  ctx.fill();
-  ctx.stroke();
-
-  // Giant pie-cut eyes + red cartoon nose
-  drawPieCutEye(ctx, 232, 146, 24, 34, 0.2, 0, 0);
-  drawPieCutEye(ctx, 286, 146, 24, 34, 0.2, 0, 0);
-  ctx.fillStyle = CRIMSON;
-  ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.ellipse(262, 164, 13, 10, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-  // Gloved finger-gun hand
-  drawCartoonGlove(ctx, 344, 276, 1.05, 0.3);
-
-  return canvas;
-}
-
-// 512x512 VINTAGE CARTOON GOLDEN MAX AMMO TRUNK!
 function createMaxAmmoCrateHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
   ctx.clearRect(0, 0, 512, 512);
   const cx = 256, cy = 256;
 
-  // Comic starburst halo behind trunk
-  ctx.fillStyle = 'rgba(244, 185, 66, 0.85)';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 7;
-  ctx.beginPath();
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * Math.PI * 2;
-    const r = i % 2 === 0 ? 236 : 168;
-    const x = cx + Math.cos(a) * r;
-    const y = cy + Math.sin(a) * r;
-    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  const glow = ctx.createRadialGradient(cx, cy, 24, cx, cy, 242);
+  glow.addColorStop(0, 'rgba(255, 250, 180, 0.98)');
+  glow.addColorStop(0.38, 'rgba(255, 195, 15, 0.72)');
+  glow.addColorStop(0.75, 'rgba(255, 110, 0, 0.28)');
+  glow.addColorStop(1, 'rgba(255, 110, 0, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(cx, cy, 242, 0, Math.PI * 2); ctx.fill();
+
+  const boxGrad = ctx.createLinearGradient(110, 140, 400, 380);
+  boxGrad.addColorStop(0, '#785c1e');
+  boxGrad.addColorStop(0.5, '#4a3610');
+  boxGrad.addColorStop(1, '#261a06');
+  ctx.fillStyle = boxGrad;
+  ctx.strokeStyle = '#ffe066';
+  ctx.lineWidth = 12;
+  ctx.beginPath(); ctx.roundRect(108, 150, 296, 212, 20); ctx.fill(); ctx.stroke();
+
+  ctx.strokeStyle = '#fff0a0';
+  ctx.lineWidth = 12;
+  ctx.beginPath(); ctx.roundRect(200, 104, 112, 46, 12); ctx.stroke();
+
+  for (let i = -1; i <= 1; i++) {
+    const bx = cx + i * 42;
+    ctx.fillStyle = '#ffd54f';
+    ctx.fillRect(bx - 12, 220, 24, 76);
+    ctx.fillStyle = '#ff6f00';
+    ctx.beginPath(); ctx.moveTo(bx - 12, 220); ctx.quadraticCurveTo(bx, 178, bx + 12, 220); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(bx - 5, 226, 6, 64);
   }
+
+  ctx.fillStyle = '#fff9d6';
+  ctx.font = '900 38px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('MAX AMMO', cx, 342);
+  return canvas;
+}
+
+// 512x512 GLOWING RUBY-EMERALD MAX HEALTH HEART-RELIC DROP!
+function createMaxHealthDropHD() {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.clearRect(0, 0, 512, 512);
+  const cx = 256, cy = 256;
+
+  // Radiant emerald & ruby vitality halo
+  const glow = ctx.createRadialGradient(cx, cy, 24, cx, cy, 244);
+  glow.addColorStop(0, 'rgba(255, 245, 245, 0.98)');
+  glow.addColorStop(0.35, 'rgba(57, 255, 136, 0.72)');
+  glow.addColorStop(0.7, 'rgba(255, 35, 95, 0.35)');
+  glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(cx, cy, 244, 0, Math.PI * 2); ctx.fill();
+
+  // Golden arcane emblem ring
+  ctx.strokeStyle = '#ffd700';
+  ctx.lineWidth = 14;
+  ctx.beginPath(); ctx.arc(cx, cy, 158, 0, Math.PI * 2); ctx.stroke();
+
+  // Glossy painted ruby crystal heart
+  const hg = ctx.createRadialGradient(cx - 28, cy - 42, 16, cx, cy, 132);
+  hg.addColorStop(0, '#ff9eb5');
+  hg.addColorStop(0.35, '#ff1744');
+  hg.addColorStop(0.85, '#9c0020');
+  hg.addColorStop(1, '#4a0010');
+  ctx.fillStyle = hg;
+  ctx.strokeStyle = '#fff0a0';
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  ctx.moveTo(cx, cy + 104);
+  ctx.bezierCurveTo(cx - 148, cy + 16, cx - 144, cy - 118, cx - 54, cy - 118);
+  ctx.bezierCurveTo(cx - 12, cy - 118, cx, cy - 72, cx, cy - 58);
+  ctx.bezierCurveTo(cx, cy - 72, cx + 12, cy - 118, cx + 54, cy - 118);
+  ctx.bezierCurveTo(cx + 144, cy - 118, cx + 148, cy + 16, cx, cy + 104);
   ctx.closePath();
   ctx.fill();
   ctx.stroke();
 
-  // Vintage brass & crimson cartoon ammo chest
-  ctx.fillStyle = CRIMSON;
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 10;
-  ctx.beginPath();
-  ctx.roundRect(114, 162, 284, 194, 22);
-  ctx.fill();
-  ctx.stroke();
+  // Crisp glowing emerald-white medical cross in center of heart
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(cx - 18, cy - 62, 36, 98);
+  ctx.fillRect(cx - 49, cy - 31, 98, 36);
 
-  ctx.fillStyle = GOLD;
-  ctx.fillRect(156, 162, 30, 194);
-  ctx.strokeRect(156, 162, 30, 194);
-  ctx.fillRect(326, 162, 30, 194);
-  ctx.strokeRect(326, 162, 30, 194);
-
-  // Cream banner
-  ctx.fillStyle = CREAM;
-  ctx.beginPath();
-  ctx.roundRect(136, 224, 240, 74, 12);
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = INK;
+  ctx.fillStyle = '#39ff88';
+  ctx.strokeStyle = '#0c1c10';
+  ctx.lineWidth = 8;
   ctx.font = '900 36px Georgia, serif';
   ctx.textAlign = 'center';
-  ctx.fillText('MAX AMMO!', cx, 274);
+  ctx.strokeText('MAX HEALTH', cx, 424);
+  ctx.fillText('MAX HEALTH', cx, 424);
+  return canvas;
+}
 
+// 512x512 BLAZING GOLDEN-ORANGE NUKE BOMB DROP!
+function createNukeBombDropHD() {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.clearRect(0, 0, 512, 512);
+  const cx = 256, cy = 256;
+
+  // Blazing nuclear fire halo
+  const glow = ctx.createRadialGradient(cx, cy, 24, cx, cy, 246);
+  glow.addColorStop(0, 'rgba(255, 255, 220, 1.0)');
+  glow.addColorStop(0.36, 'rgba(255, 215, 0, 0.82)');
+  glow.addColorStop(0.7, 'rgba(255, 65, 0, 0.42)');
+  glow.addColorStop(1, 'rgba(255, 20, 0, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(cx, cy, 246, 0, Math.PI * 2); ctx.fill();
+
+  // Iconic angled golden-obsidian atomic bomb silhouette
+  ctx.save();
+  ctx.translate(cx, cy - 10);
+  ctx.rotate(-0.42);
+
+  // Tail fins
+  ctx.fillStyle = '#ff3d00';
+  ctx.strokeStyle = '#ffd700';
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  ctx.moveTo(-42, -110); ctx.lineTo(-92, -168); ctx.lineTo(92, -168); ctx.lineTo(42, -110);
+  ctx.closePath();
+  ctx.fill(); ctx.stroke();
+
+  // Bomb fuselage
+  const bg = ctx.createLinearGradient(-80, 0, 80, 0);
+  bg.addColorStop(0, '#2a1a12');
+  bg.addColorStop(0.4, '#6b4428');
+  bg.addColorStop(0.7, '#3d2214');
+  bg.addColorStop(1, '#140a06');
+  ctx.fillStyle = bg;
+  ctx.beginPath();
+  ctx.ellipse(0, 12, 86, 134, 0, 0, Math.PI * 2);
+  ctx.fill(); ctx.stroke();
+
+  // Radioactive yellow trefoil badge on bomb center
+  ctx.fillStyle = '#ffe600';
+  ctx.beginPath(); ctx.arc(0, 14, 48, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#1a0c06';
+  for (let i = 0; i < 3; i++) {
+    const a = (i * 2 * Math.PI) / 3 - Math.PI * 0.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 14);
+    ctx.arc(0, 14, 40, a - 0.45, a + 0.45);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.fillStyle = '#ffe600';
+  ctx.beginPath(); ctx.arc(0, 14, 14, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#1a0c06';
+  ctx.beginPath(); ctx.arc(0, 14, 8, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+
+  ctx.fillStyle = '#fff59d';
+  ctx.strokeStyle = '#240800';
+  ctx.lineWidth = 9;
+  ctx.font = '900 44px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.strokeText('NUKE!', cx, 434);
+  ctx.fillText('NUKE!', cx, 434);
+  return canvas;
+}
+
+// ================================================================================
+// 512x512 VIBRANT PAINT-FANTASY ALIEN MONSTERS (3 ANIMATED FRAMES EACH!)
+// ================================================================================
+
+function drawBloodyFangsHD(ctx, x0, y0, x1, y1, count, size, dir = 1) {
+  for (let i = 0; i < count; i++) {
+    const t = (i + 0.5) / count;
+    const tx = x0 + (x1 - x0) * t;
+    const ty = y0 + (y1 - y0) * t;
+    const w = ((x1 - x0) / count) * 0.46;
+    const len = size * (0.72 + (i % 3) * 0.25);
+
+    const tg = ctx.createLinearGradient(tx, ty, tx, ty + dir * len);
+    tg.addColorStop(0, '#9e0014');
+    tg.addColorStop(0.35, '#e8dcc0');
+    tg.addColorStop(1, '#ffffff');
+    ctx.fillStyle = tg;
+    ctx.strokeStyle = '#1a0208';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(tx - w, ty);
+    ctx.lineTo(tx + (i % 2 === 0 ? 3 : -3), ty + dir * len);
+    ctx.lineTo(tx + w, ty);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+
+function drawGlowingEyeHD(ctx, x, y, r, glowCol, coreCol) {
+  ctx.fillStyle = '#0d0312';
+  ctx.beginPath(); ctx.ellipse(x, y, r * 1.55, r * 1.25, 0.12, 0, Math.PI * 2); ctx.fill();
+
+  const g = ctx.createRadialGradient(x, y, r * 0.1, x, y, r * 1.35);
+  g.addColorStop(0, coreCol);
+  g.addColorStop(0.5, glowCol);
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(x, y, r * 1.35, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#070008';
+  ctx.beginPath(); ctx.ellipse(x, y, r * 0.18, r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(x - r * 0.26, y - r * 0.26, r * 0.22, 0, Math.PI * 2); ctx.fill();
+}
+
+// 1. SKITTERFIEND: Vibrant painted crimson-amethyst shadow fiend with glowing eyes & bloody scythes
+function createSkitterHorrorHD(frame) {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  const stride = frame === 0 ? -24 : frame === 1 ? 24 : 0;
+  const lunge = frame === 2 ? -34 : 0;
+
+  ctx.fillStyle = 'rgba(10, 4, 24, 0.55)';
+  ctx.beginPath(); ctx.ellipse(256, 482, 128, 22, 0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.lineCap = 'round';
+  const legs = [
+    [194, 296, 86, 356 + stride, 52, 474],
+    [318, 296, 426, 356 - stride, 460, 474],
+    [206, 336, 126, 400 - stride * 0.7, 108, 484],
+    [306, 336, 386, 400 + stride * 0.7, 404, 484],
+  ];
+  for (const [x0, y0, x1, y1, x2, y2] of legs) {
+    ctx.strokeStyle = '#180828'; ctx.lineWidth = 28;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.strokeStyle = '#9c36b5'; ctx.lineWidth = 14;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.strokeStyle = '#ff1744'; ctx.lineWidth = 8;
+    ctx.beginPath(); ctx.moveTo(x2, y2 - 28); ctx.lineTo(x2, y2 + 6); ctx.stroke();
+  }
+
+  const clawLift = frame === 2 ? -68 : Math.sin(frame * 2.2) * 26;
+  ctx.strokeStyle = '#1e082e'; ctx.lineWidth = 30;
+  ctx.beginPath();
+  ctx.moveTo(182, 248 + lunge); ctx.lineTo(84, 182 + clawLift); ctx.lineTo(126, 98 + clawLift);
+  ctx.moveTo(330, 248 + lunge); ctx.lineTo(428, 182 - clawLift * 0.5); ctx.lineTo(386, 98 - clawLift * 0.5);
+  ctx.stroke();
+  ctx.strokeStyle = '#ffe0b2'; ctx.lineWidth = 12;
+  ctx.beginPath();
+  ctx.moveTo(84, 182 + clawLift); ctx.lineTo(126, 98 + clawLift);
+  ctx.moveTo(428, 182 - clawLift * 0.5); ctx.lineTo(386, 98 - clawLift * 0.5);
+  ctx.stroke();
+
+  const bg = ctx.createRadialGradient(256, 250 + lunge, 20, 256, 276 + lunge, 134);
+  bg.addColorStop(0, '#d63384');
+  bg.addColorStop(0.5, '#6a1b9a');
+  bg.addColorStop(1, '#1a082b');
+  ctx.fillStyle = bg;
+  ctx.beginPath(); ctx.ellipse(256, 276 + lunge, 96, 108, 0.08, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#8e0014';
+  ctx.beginPath(); ctx.ellipse(256, 294 + lunge, 52, 64, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#f5e6c8'; ctx.lineWidth = 9;
+  for (let i = 0; i < 5; i++) {
+    const ry = 250 + i * 22 + lunge;
+    ctx.beginPath(); ctx.moveTo(192, ry); ctx.quadraticCurveTo(256, ry + 14, 320, ry); ctx.stroke();
+  }
+
+  const hy = 154 + lunge;
+  const hg = ctx.createRadialGradient(242, hy - 22, 16, 256, hy, 106);
+  hg.addColorStop(0, '#f3d1ff');
+  hg.addColorStop(0.45, '#8e24aa');
+  hg.addColorStop(1, '#1c072e');
+  ctx.fillStyle = hg;
+  ctx.beginPath(); ctx.ellipse(256, hy, 96, 86, 0, 0, Math.PI * 2); ctx.fill();
+
+  drawGlowingEyeHD(ctx, 204, hy - 16, 18, '#ff1744', '#fffde7');
+  drawGlowingEyeHD(ctx, 304, hy - 12, 20, '#ff1744', '#fffde7');
+  drawGlowingEyeHD(ctx, 252, hy - 36, 14, '#ffd700', '#ffffff');
+
+  const jawOpen = frame === 2 ? 46 : 24;
+  ctx.fillStyle = '#240008';
+  ctx.beginPath(); ctx.ellipse(256, hy + 48, 70, 28 + jawOpen * 0.5, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#ff1744'; ctx.lineWidth = 6; ctx.stroke();
+  drawBloodyFangsHD(ctx, 190, hy + 28, 322, hy + 28, 8, 28, 1);
+  drawBloodyFangsHD(ctx, 194, hy + 64 + jawOpen * 0.4, 318, hy + 64 + jawOpen * 0.4, 7, 25, -1);
+  return canvas;
+}
+
+// 2. GORE-MAULER: Painted molten-crimson & obsidian fantasy behemoth with circular maw
+function createMaulerHorrorHD(frame) {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  const stomp = frame === 0 ? -14 : frame === 1 ? 14 : -24;
+
+  ctx.fillStyle = 'rgba(12, 4, 24, 0.58)';
+  ctx.beginPath(); ctx.ellipse(256, 484, 164, 26, 0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#361224';
+  ctx.fillRect(142, 356 + stomp * 0.4, 76, 128);
+  ctx.fillRect(294, 356 - stomp * 0.4, 76, 128);
+
+  const bg = ctx.createRadialGradient(256, 232, 36, 256, 264, 192);
+  bg.addColorStop(0, '#ff3d5a');
+  bg.addColorStop(0.5, '#8e1538');
+  bg.addColorStop(1, '#1e0614');
+  ctx.fillStyle = bg;
+  ctx.beginPath(); ctx.ellipse(256, 264 + stomp * 0.3, 152, 156, 0, 0, Math.PI * 2); ctx.fill();
+
+  const swing = frame === 2 ? -84 : stomp * 1.1;
+  ctx.fillStyle = '#681228';
+  ctx.beginPath(); ctx.ellipse(90, 268 + swing, 54, 114, 0.25, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(422, 280 - swing * 0.4, 48, 100, -0.25, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff0cc';
+  for (let i = 0; i < 4; i++) {
+    ctx.beginPath(); ctx.moveTo(52, 214 + i * 36 + swing); ctx.lineTo(12, 198 + i * 36 + swing); ctx.lineTo(56, 240 + i * 36 + swing); ctx.fill();
+  }
+
+  // Glowing golden arcane rune scars across shoulders
+  ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(154, 174); ctx.lineTo(186, 224); ctx.moveTo(358, 174); ctx.lineTo(326, 224); ctx.stroke();
+
+  const hy = 148 + stomp * 0.3;
+  ctx.fillStyle = '#5c1228';
+  ctx.beginPath(); ctx.ellipse(256, hy, 96, 84, 0, 0, Math.PI * 2); ctx.fill();
+
+  const mr = frame === 2 ? 64 : 50;
+  ctx.fillStyle = '#180008';
+  ctx.beginPath(); ctx.arc(256, hy + 28, mr, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#ff1744'; ctx.lineWidth = 8; ctx.stroke();
+
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const ox = 256 + Math.cos(a) * mr, oy = hy + 28 + Math.sin(a) * mr;
+    const ix = 256 + Math.cos(a) * (mr - 28), iy = hy + 28 + Math.sin(a) * (mr - 28);
+    const px = -Math.sin(a) * 8, py = Math.cos(a) * 8;
+    ctx.fillStyle = '#fff3d6';
+    ctx.beginPath(); ctx.moveTo(ox + px, oy + py); ctx.lineTo(ix, iy); ctx.lineTo(ox - px, oy - py); ctx.closePath(); ctx.fill();
+  }
+
+  drawGlowingEyeHD(ctx, 204, hy - 28, 16, '#ffd700', '#ffffff');
+  drawGlowingEyeHD(ctx, 304, hy - 32, 18, '#ff3d00', '#ffffff');
+  return canvas;
+}
+
+// 3. BILE-SPITTER: Floating bioluminescent emerald-amethyst painted void wraith
+function createSpitterHorrorHD(frame) {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  const hover = Math.sin(frame * 2.1) * 18;
+
+  for (let i = 0; i < 7; i++) {
+    const tx = 136 + i * 40;
+    const sway = Math.sin(frame * 2.4 + i) * 32;
+    ctx.strokeStyle = i % 2 === 0 ? '#4a148c' : '#1b5e20';
+    ctx.lineWidth = 22; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(tx, 304 + hover); ctx.quadraticCurveTo(tx + sway, 396, tx - sway * 0.6, 482); ctx.stroke();
+    ctx.strokeStyle = '#76ff03'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo(tx, 318 + hover); ctx.quadraticCurveTo(tx + sway, 396, tx - sway * 0.6, 474); ctx.stroke();
+  }
+
+  const sac = ctx.createRadialGradient(256, 276 + hover, 16, 256, 276 + hover, 114);
+  sac.addColorStop(0, '#f4ff81');
+  sac.addColorStop(0.45, '#76ff03');
+  sac.addColorStop(0.85, '#00897b');
+  sac.addColorStop(1, '#1a0d30');
+  ctx.fillStyle = sac;
+  ctx.beginPath(); ctx.ellipse(256, 276 + hover, 108, 96, 0, 0, Math.PI * 2); ctx.fill();
+
+  const hy = 132 + hover;
+  const sg = ctx.createRadialGradient(256, hy - 16, 16, 256, hy, 96);
+  sg.addColorStop(0, '#e0f7fa');
+  sg.addColorStop(0.55, '#5e35b1');
+  sg.addColorStop(1, '#180a30');
+  ctx.fillStyle = sg;
+  ctx.beginPath(); ctx.ellipse(256, hy, 84, 92, 0, 0, Math.PI * 2); ctx.fill();
+
+  drawGlowingEyeHD(ctx, 216, hy - 12, 22, '#76ff03', '#ffffff');
+  drawGlowingEyeHD(ctx, 296, hy - 12, 22, '#76ff03', '#ffffff');
+
+  ctx.fillStyle = frame === 2 ? '#b2ff59' : '#12240a';
+  ctx.beginPath(); ctx.ellipse(256, hy + 44, 64, frame === 2 ? 40 : 26, 0, 0, Math.PI * 2); ctx.fill();
+  drawBloodyFangsHD(ctx, 194, hy + 24, 318, hy + 24, 8, 24, 1);
+  return canvas;
+}
+
+// 4. APEX XENO-TYRANT (BOSS): Towering painted crimson-gold Demon-Tyrant with molten furnace chest!
+function createTyrantHorrorHD(frame) {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  const pulse = frame === 2 ? -20 : frame === 1 ? 12 : 0;
+
+  ctx.fillStyle = 'rgba(10, 2, 20, 0.65)';
+  ctx.beginPath(); ctx.ellipse(256, 488, 192, 28, 0, 0, Math.PI * 2); ctx.fill();
+
+  const armW = frame === 2 ? -48 : 16;
+  ctx.lineCap = 'round';
+  const arms = [
+    [164, 228, 48, 124 + armW, 24, 34],
+    [348, 228, 464, 124 + armW, 488, 34],
+    [164, 284, 42, 296 - armW * 0.5, 28, 398],
+    [348, 284, 470, 296 - armW * 0.5, 484, 398],
+  ];
+  for (const [x0, y0, x1, y1, x2, y2] of arms) {
+    ctx.strokeStyle = '#240614'; ctx.lineWidth = 34;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.strokeStyle = '#ff3d00'; ctx.lineWidth = 12;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+
+  ctx.fillStyle = '#2b0816';
+  ctx.fillRect(164, 364, 68, 124);
+  ctx.fillRect(280, 364, 68, 124);
+
+  const bg = ctx.createRadialGradient(256, 260 + pulse, 32, 256, 272 + pulse, 168);
+  bg.addColorStop(0, '#ff1744');
+  bg.addColorStop(0.45, '#880e4f');
+  bg.addColorStop(0.85, '#311b92');
+  bg.addColorStop(1, '#120520');
+  ctx.fillStyle = bg;
+  ctx.beginPath(); ctx.ellipse(256, 272 + pulse, 132, 144, 0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#ff6d00';
+  ctx.beginPath(); ctx.ellipse(256, 292 + pulse, 78, 58, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#fff59d';
+  ctx.beginPath(); ctx.ellipse(256, 292 + pulse, 44, 28, 0, 0, Math.PI * 2); ctx.fill();
+  drawBloodyFangsHD(ctx, 186, 264 + pulse, 326, 264 + pulse, 8, 28, 1);
+  drawBloodyFangsHD(ctx, 186, 320 + pulse, 326, 320 + pulse, 8, 28, -1);
+
+  ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 26;
+  ctx.beginPath();
+  ctx.moveTo(192, 112 + pulse); ctx.quadraticCurveTo(112, 72 + pulse, 128, 12);
+  ctx.moveTo(320, 112 + pulse); ctx.quadraticCurveTo(400, 72 + pulse, 384, 12);
+  ctx.stroke();
+
+  ctx.fillStyle = '#2d081c';
+  ctx.beginPath(); ctx.ellipse(256, 132 + pulse, 88, 76, 0, 0, Math.PI * 2); ctx.fill();
+  drawGlowingEyeHD(ctx, 200, 112 + pulse, 18, '#ffd700', '#ffffff');
+  drawGlowingEyeHD(ctx, 312, 112 + pulse, 18, '#ffd700', '#ffffff');
+  drawGlowingEyeHD(ctx, 256, 86 + pulse, 13, '#ff1744', '#ffffff');
+
+  ctx.fillStyle = '#1a0006';
+  ctx.beginPath(); ctx.ellipse(256, 168 + pulse, 60, frame === 2 ? 36 : 22, 0, 0, Math.PI * 2); ctx.fill();
+  drawBloodyFangsHD(ctx, 202, 152 + pulse, 310, 152 + pulse, 7, 22, 1);
+  return canvas;
+}
+
+// 5. XENO-MITE (crawling): Flashy emerald-violet painted crystal arachnid
+function createCrawlerBugHD(frame) {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  const scuttle = frame === 0 ? -24 : frame === 1 ? 24 : -10;
+  const leap = frame === 2 ? -54 : 0;
+
+  ctx.fillStyle = 'rgba(10, 4, 24, 0.55)';
+  ctx.beginPath(); ctx.ellipse(256, 476, 178, 28, 0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.lineCap = 'round';
+  const legs = [
+    [192, 336 + leap, 102, 274 + scuttle * 0.7 + leap, 36, 444 + scuttle * 0.4],
+    [320, 336 + leap, 410, 274 - scuttle * 0.7 + leap, 476, 444 - scuttle * 0.4],
+    [176, 356 + leap, 78, 326 - scuttle + leap, 28, 466 - scuttle * 0.3],
+    [336, 356 + leap, 434, 326 + scuttle + leap, 484, 466 + scuttle * 0.3],
+    [186, 378 + leap, 108, 368 + scuttle + leap, 74, 482 + scuttle * 0.25],
+    [326, 378 + leap, 404, 368 - scuttle + leap, 438, 482 - scuttle * 0.25],
+  ];
+  for (const [x0, y0, x1, y1, x2, y2] of legs) {
+    ctx.strokeStyle = '#18082a'; ctx.lineWidth = 24;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.strokeStyle = '#8e24aa'; ctx.lineWidth = 12;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.strokeStyle = '#76ff03'; ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo((x1 + x2) * 0.5, (y1 + y2) * 0.5); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+
+  const sacY = 250 + leap + (frame === 1 ? -8 : 4);
+  const sacGrad = ctx.createRadialGradient(256, sacY - 18, 16, 256, sacY, 126);
+  sacGrad.addColorStop(0, '#f4ff81');
+  sacGrad.addColorStop(0.42, '#76ff03');
+  sacGrad.addColorStop(0.8, '#00c853');
+  sacGrad.addColorStop(1, '#122618');
+  ctx.fillStyle = sacGrad;
+  ctx.beginPath(); ctx.ellipse(256, sacY, 114, 92, 0, 0, Math.PI * 2); ctx.fill();
+
+  const shellGrad = ctx.createLinearGradient(130, 270 + leap, 382, 415 + leap);
+  shellGrad.addColorStop(0, '#6a1b9a');
+  shellGrad.addColorStop(0.5, '#ab47bc');
+  shellGrad.addColorStop(1, '#24083e');
+  ctx.fillStyle = shellGrad;
+  ctx.beginPath(); ctx.ellipse(256, 344 + leap, 132, 84, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#00f5ff'; ctx.lineWidth = 5; ctx.stroke();
+
+  const hy = 374 + leap;
+  ctx.fillStyle = '#240a42';
+  ctx.beginPath(); ctx.ellipse(256, hy, 88, 56, 0, 0, Math.PI * 2); ctx.fill();
+  drawGlowingEyeHD(ctx, 212, hy - 14, 16, '#ff1744', '#fff59d');
+  drawGlowingEyeHD(ctx, 300, hy - 14, 16, '#ff1744', '#fff59d');
+  drawGlowingEyeHD(ctx, 256, hy - 22, 12, '#ffd700', '#ffffff');
+  return canvas;
+}
+
+// 6. PLASMA WASP (flying): Iridescent sapphire-magenta painted astral hornet
+function createWaspBugHD(frame) {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  const wingLift = frame === 0 ? -78 : frame === 1 ? 56 : -26;
+  const bodyBob = frame === 0 ? 10 : frame === 1 ? -12 : -18;
+
+  const drawWing = (side, yOff, lenX, lenY, tilt, colInner, colEdge) => {
+    ctx.save();
+    ctx.translate(256 + side * 34, 212 + bodyBob + yOff);
+    ctx.rotate(side * tilt);
+    const wg = ctx.createLinearGradient(0, 0, side * lenX, -lenY);
+    wg.addColorStop(0, colInner);
+    wg.addColorStop(0.65, colEdge);
+    wg.addColorStop(1, 'rgba(255, 255, 255, 0.12)');
+    ctx.fillStyle = wg;
+    ctx.strokeStyle = 'rgba(230, 255, 255, 0.95)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(side * lenX * 0.45, -lenY * 1.15, side * lenX * 1.05, -lenY * 0.72, side * lenX, lenY * 0.14);
+    ctx.bezierCurveTo(side * lenX * 0.65, lenY * 0.55, side * lenX * 0.25, lenY * 0.35, 0, 12);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+    ctx.restore();
+  };
+
+  const mainTilt = wingLift * 0.0085;
+  drawWing(-1, 24, 155, 76, mainTilt * 0.75 + 0.32, 'rgba(255, 42, 165, 0.78)', 'rgba(180, 20, 255, 0.40)');
+  drawWing(1, 24, 155, 76, mainTilt * 0.75 + 0.32, 'rgba(255, 42, 165, 0.78)', 'rgba(180, 20, 255, 0.40)');
+  drawWing(-1, -4, 215, 118, mainTilt - 0.18, 'rgba(0, 245, 255, 0.84)', 'rgba(0, 140, 255, 0.40)');
+  drawWing(1, -4, 215, 118, mainTilt - 0.18, 'rgba(0, 245, 255, 0.84)', 'rgba(0, 140, 255, 0.40)');
+
+  const abGrad = ctx.createRadialGradient(256, 336 + bodyBob, 12, 256, 336 + bodyBob, 108);
+  abGrad.addColorStop(0, '#ff2a9d');
+  abGrad.addColorStop(0.5, '#6a1b9a');
+  abGrad.addColorStop(1, '#1a062c');
+  ctx.fillStyle = abGrad;
+  ctx.beginPath(); ctx.ellipse(256, 334 + bodyBob, 66, 94, 0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#ffd700';
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath(); ctx.ellipse(256, 294 + i * 32 + bodyBob, 54 - i * 10, 9, 0, 0, Math.PI * 2); ctx.fill();
+  }
+
+  ctx.fillStyle = '#00f5ff';
+  ctx.beginPath(); ctx.moveTo(240, 418 + bodyBob); ctx.lineTo(256, 482 + bodyBob); ctx.lineTo(272, 418 + bodyBob); ctx.closePath(); ctx.fill();
+
+  const hy = 160 + bodyBob;
+  ctx.fillStyle = '#240b42';
+  ctx.beginPath(); ctx.arc(256, hy, 64, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#ff2a9d'; ctx.lineWidth = 4; ctx.stroke();
+  drawGlowingEyeHD(ctx, 220, hy - 4, 24, '#ffd700', '#ffffff');
+  drawGlowingEyeHD(ctx, 292, hy - 4, 24, '#ffd700', '#ffffff');
+  drawBloodyFangsHD(ctx, 224, hy + 34, 288, hy + 34, 4, frame === 2 ? 32 : 22, 1);
+  return canvas;
+}
+
+// Painted Arcane Vanguard Marine (multiplayer teammate)
+function createTacticalMarineHD(frame) {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  const step = frame === 0 ? -12 : 12;
+
+  ctx.fillStyle = 'rgba(0,0,0,0.48)';
+  ctx.beginPath(); ctx.ellipse(256, 480, 88, 20, 0, 0, Math.PI * 2); ctx.fill();
+
+  ctx.fillStyle = '#283593';
+  ctx.fillRect(192, 324 + step * 0.5, 48, 156);
+  ctx.fillRect(272, 324 - step * 0.5, 48, 156);
+
+  ctx.fillStyle = '#3949ab';
+  ctx.beginPath(); ctx.roundRect(168, 172, 176, 168, 24); ctx.fill();
+  ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 7; ctx.stroke();
+
+  ctx.fillStyle = '#1a1030';
+  ctx.fillRect(184, 252, 196, 34);
+  ctx.fillStyle = '#00f5ff';
+  ctx.fillRect(228, 258, 64, 10);
+
+  ctx.fillStyle = '#3f51b5';
+  ctx.beginPath(); ctx.arc(256, 112, 56, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 5; ctx.stroke();
+  ctx.fillStyle = '#00f5ff';
+  ctx.beginPath(); ctx.roundRect(210, 94, 92, 34, 10); ctx.fill();
   return canvas;
 }

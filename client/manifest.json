@@ -1,13 +1,13 @@
 {
-  "name": "XENOBREAK: Inkwell Carnage",
+  "name": "XENOBREAK: Arcane Carnage",
   "short_name": "XENOBREAK",
-  "description": "1930s rubber-hose Cuphead-style 3D cartoon FPS with animated sunburst home screen, hand-inked arena, gloved weapons, and WebSocket multiplayer.",
+  "description": "Vibrant Paint-Fantasy 3D Alien FPS with bigger alien guns, scary horror music, varied monster screams & blood, and 1-per-round Max Health, Max Ammo & Nuke drops.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
   "orientation": "landscape",
-  "background_color": "#f4b942",
-  "theme_color": "#f4b942",
+  "background_color": "#1a0d36",
+  "theme_color": "#1a0d36",
   "categories": ["games", "action"],
   "icons": [
     {

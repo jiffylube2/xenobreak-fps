@@ -116,38 +116,56 @@ const WORLD_FS = `
     vec3 n = normalize(vNorm);
     vec3 viewVec = uCamPos - vWorldPos;
     float dist = length(viewVec);
+    vec3 V = viewVec / max(dist, 0.001);
 
-    // Warm 1930s Inkwell Isle sunlit studio lighting with subtle cel-shaded toon steps
-    float sunDot = dot(n, normalize(vec3(0.42, 0.86, 0.32)));
-    float celBand = smoothstep(-0.15, 0.05, sunDot) * 0.24 + smoothstep(0.38, 0.56, sunDot) * 0.22;
-    float fillDot = max(dot(n, normalize(vec3(-0.6, 0.35, -0.7))), 0.0);
+    // Rich flashy Paint-Fantasy lighting: golden sun-torch key + amethyst/aqua aurora rim bounce
+    float sunDot = max(dot(n, normalize(vec3(0.35, 0.88, 0.32))), 0.0);
+    float rimA = max(dot(n, normalize(vec3(-0.7, 0.35, -0.6))), 0.0);
+    float rimB = max(dot(n, normalize(vec3(0.75, 0.25, -0.5))), 0.0);
+    float pulse = 0.5 + 0.5 * sin(uTime * 3.4);
 
-    vec3 light = vec3(0.76, 0.72, 0.64)
-               + vec3(0.34, 0.30, 0.22) * celBand
-               + vec3(0.10, 0.14, 0.16) * fillDot;
+    vec3 light = vec3(0.56, 0.52, 0.74)
+               + vec3(0.62, 0.56, 0.48) * sunDot
+               + vec3(0.34, 0.14, 0.46) * rimA
+               + vec3(0.14, 0.36, 0.44) * rimB;
 
-    // Dynamic cartoon muzzle flash / explosion burst warm light
+    // Pulsing Central Astral Crystal Altar point light at (0, 2.8, 1.5)
+    vec3 toCore = vec3(0.0, 2.8, 1.5) - vWorldPos;
+    float coreDist = length(toCore);
+    float coreAtt = 1.9 / (1.0 + coreDist * coreDist * 0.018);
+    vec3 coreCol = mix(vec3(0.10, 0.92, 1.0), vec3(1.0, 0.25, 0.82), pulse);
+    light += coreCol * coreAtt * (0.5 + 0.5 * max(dot(n, toCore / max(coreDist, 0.001)), 0.0));
+
+    // Crisp weapon headlamp + painterly glossy specular catch
+    float cosAng = dot(-V, normalize(uCamDir));
+    float spot = smoothstep(0.50, 0.94, cosAng) / (1.0 + dist * dist * 0.0075);
+    float spec = pow(max(dot(n, V), 0.0), 14.0) * 0.45;
+    light += vec3(1.05, 0.98, 0.88) * spot * (0.65 + spec);
+
+    // Flashy dynamic gunfire / explosion / nuke light
     if (uFlashIntensity > 0.01) {
       vec3 toL = uFlashPos - vWorldPos;
       float d = length(toL);
-      float att = uFlashIntensity / (1.0 + d * d * 0.055);
-      light += uFlashColor * att * 0.55;
+      float att = uFlashIntensity / (1.0 + d * d * 0.036);
+      light += uFlashColor * att * 1.1;
     }
 
-    vec3 tintedBase = tex.rgb * mix(vec3(1.0), vColor, 0.18);
+    // Blazing self-illuminated crystal/rune trim pop!
+    float lum = dot(tex.rgb, vec3(0.3, 0.59, 0.11));
+    float glowMask = smoothstep(0.68, 0.94, lum);
+    vec3 tintedBase = tex.rgb * mix(vec3(1.0), vColor, 0.26);
     vec3 col = tintedBase * light;
+    vec3 runeGlow = mix(vColor, vec3(1.0, 0.96, 0.82), 0.25) * (1.38 + 0.16 * pulse);
+    col = mix(col, runeGlow, glowMask * 0.85);
 
-    // Subtle vintage 1930s Technicolor warm cream lift
-    col = mix(col, col * vec3(1.04, 0.99, 0.91), 0.32);
-
-    // Overdrive golden cartoon super-art glow
+    // Overdrive flashy golden-magenta surge
     if (uOverdrive > 0.01) {
-      col = mix(col, col * vec3(1.18, 1.06, 0.82), uOverdrive * 0.38);
+      col = mix(col, col * vec3(1.34, 0.92, 1.24), uOverdrive * 0.44);
     }
 
-    // Soft sunlit Inkwell Isle warm sky-cream horizon mist
-    float fog = clamp((dist - 24.0) / 58.0, 0.0, 0.42);
-    vec3 fogCol = vec3(0.84, 0.82, 0.72);
+    // Luminous twilight-amethyst fantasy horizon haze
+    float fog = clamp((dist - 24.0) / 56.0, 0.0, 0.44);
+    vec3 fogCol = vec3(0.14, 0.08, 0.28);
     col = mix(col, fogCol, fog);
 
     gl_FragColor = vec4(col, tex.a);
@@ -188,15 +206,19 @@ const SPRITE_FS = `
 
     vec3 fromCam = vWorldPos - uCamPos;
     float dist = length(fromCam);
+    float cosAng = dot(fromCam / max(dist, 0.001), normalize(uCamDir));
+    float spot = smoothstep(0.50, 0.94, cosAng) / (1.0 + dist * dist * 0.009);
 
-    // Crisp hand-painted cel sprite pop with subtle warm Technicolor tone
-    vec3 col = tex.rgb * vColor.rgb * vec3(1.03, 1.0, 0.94);
-    // Classic Cuphead white hit-flash when enemy takes damage!
-    col = mix(col, vec3(1.0, 0.98, 0.88), uFlashWhite * 0.9);
+    // Super flashy high-pop sprite shading
+    float texLum = max(tex.r, max(tex.g, tex.b));
+    float shade = mix(0.92 + spot * 0.52, 1.35, smoothstep(0.58, 0.90, texLum) * 0.72);
+
+    vec3 col = tex.rgb * vColor.rgb * min(1.48, shade);
+    col = mix(col, vec3(1.0, 0.94, 0.48), uFlashWhite * 0.88);
     col = mix(col, uOverrideColor, uOverrideMix);
 
-    float fog = clamp((dist - 26.0) / 60.0, 0.0, 0.36) * uFogStrength;
-    col = mix(col, vec3(0.84, 0.82, 0.72), fog);
+    float fog = clamp((dist - 26.0) / 58.0, 0.0, 0.40) * uFogStrength;
+    col = mix(col, vec3(0.14, 0.08, 0.28), fog);
 
     gl_FragColor = vec4(col, tex.a * vColor.a);
   }
@@ -664,12 +686,12 @@ export class GameRenderer {
     const camPos = [cam.x, cam.y, cam.z];
     const camDir = viewData.forward;
 
-    // Sunlit 1930s Inkwell Isle watercolor sky backdrop
+    // Luminous Paint-Fantasy twilight-amethyst & aurora sky backdrop
     const od = state.overdriveActive ? 1.0 : 0.0;
-    gl.clearColor(0.70 + od * 0.14, 0.82 + od * 0.04, 0.84 - od * 0.12, 1.0);
+    gl.clearColor(0.14 + od * 0.16, 0.08 + od * 0.04, 0.28 + od * 0.08, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    // 1. Draw Static Inkwell Outpost Arena World
+    // 1. Draw Static Astral Citadel Arena World
     gl.useProgram(this.worldProg);
     gl.uniformMatrix4fv(this.wLoc.uMVP, false, mvp);
     gl.uniform3f(this.wLoc.uCamPos, cam.x, cam.y, cam.z);
@@ -698,7 +720,7 @@ export class GameRenderer {
       gl.drawArrays(gl.TRIANGLES, 0, batch.count);
     }
 
-    // 2. Draw Persistent Floor & Wall Cartoon Ink/Paint Splatter Decals
+    // 2. Draw Persistent Floor & Wall Glossy Arterial Blood / Ichor Decals
     gl.depthMask(false);
     const bloodVerts1 = [];
     const bloodVerts2 = [];
@@ -731,33 +753,31 @@ export class GameRenderer {
     this._drawSpriteQuads(this.textures.bloodDecal2, mvp, camPos, camDir, bloodVerts2);
     this._drawSpriteQuads(this.textures.ichorDecal, mvp, camPos, camDir, ichorVerts);
 
-    // 3. Draw Hypnotic 1930s Cartoon Swirl Portals + Warm Golden Stage Spotlight
+    // 3. Draw Blazing Astral Rift Portals + Central Crystal Altar Beam
     const flatRight = [Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)];
     const worldUp = [0, 1, 0];
     const portalVerts = [];
     for (let i = 0; i < MAP_CONFIG.spawnPortals.length; i++) {
       const sp = MAP_CONFIG.spawnPortals[i];
-      const pulse = 2.9 + Math.sin(this.time * 4.2 + i) * 0.28;
-      this._pushBillboard(portalVerts, sp.x, sp.y + 0.15, sp.z, pulse, pulse, flatRight, worldUp, [1, 1, 1, 0.94]);
+      const pulse = 3.0 + Math.sin(this.time * 4.5 + i) * 0.32;
+      this._pushBillboard(portalVerts, sp.x, sp.y + 0.15, sp.z, pulse, pulse, flatRight, worldUp, [1, 1, 1, 0.96]);
     }
-    this._drawSpriteQuads(this.textures.portal, mvp, camPos, camDir, portalVerts, { fog: 0.35 });
+    this._drawSpriteQuads(this.textures.portal, mvp, camPos, camDir, portalVerts, { fog: 0.32 });
 
-    // Warm Golden Theater Spotlight Pillar & Floating Cartoon Star Orb at (0, 1.05, 1.5)
     const coreVerts = [];
-    const coreWave = 0.5 + 0.5 * Math.sin(this.time * 3.0);
-    this._pushBillboard(coreVerts, 0, 1.05, 1.5, 1.35 + coreWave * 0.25, 5.4, flatRight, worldUp, [0.98, 0.84, 0.42, 0.28]);
-    this._pushBillboard(coreVerts, 0, 2.35 + Math.sin(this.time * 2.4) * 0.22, 1.5, 1.25, 1.25, flatRight, worldUp, [1.0, 0.94, 0.72, 0.82]);
-    // Crisp dark ink floor shadow beneath flying Buzz-Bombers so players read their 3D altitude instantly
+    const coreWave = 0.5 + 0.5 * Math.sin(this.time * 3.4);
+    this._pushBillboard(coreVerts, 0, 1.05, 1.5, 1.5 + coreWave * 0.32, 6.0, flatRight, worldUp, [0.2 + coreWave * 0.8, 0.92 - coreWave * 0.55, 1.0, 0.38]);
+    this._pushBillboard(coreVerts, 0, 2.4 + Math.sin(this.time * 2.8) * 0.24, 1.5, 1.65, 1.65, flatRight, worldUp, [1.0, 0.95, 0.72, 0.86]);
     for (const a of state.aliens) {
       if (a.hp > 0 && a.flying) {
         const s = 0.55;
         const fy = 0.04;
-        const push = (p, u, v) => coreVerts.push(p[0], p[1], p[2], u, v, 0.1, 0.07, 0.04, 0.42);
+        const push = (p, u, v) => coreVerts.push(p[0], p[1], p[2], u, v, 0.0, 0.95, 1.0, 0.45);
         push([a.x - s, fy, a.z - s], 0, 1); push([a.x + s, fy, a.z - s], 1, 1); push([a.x + s, fy, a.z + s], 1, 0);
         push([a.x - s, fy, a.z - s], 0, 1); push([a.x + s, fy, a.z + s], 1, 0); push([a.x - s, fy, a.z + s], 0, 0);
       }
     }
-    this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, coreVerts, { fog: 0.22 });
+    this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, coreVerts, { fog: 0.20 });
     gl.depthMask(true);
 
     // 4. Draw Aliens, Flying/Crawling Bugs + Remote Multiplayer Players (sorted back-to-front)
@@ -848,18 +868,24 @@ export class GameRenderer {
 
     if (state.pickups && state.pickups.length > 0) {
       const ammoVerts = [];
+      const healthVerts = [];
+      const nukeVerts = [];
       for (const pk of state.pickups) {
-        const bob = Math.sin(this.time * 4.5 + pk.phase) * 0.22;
-        const pulse = 1.45 + Math.sin(this.time * 6 + pk.phase) * 0.14;
-        // Blink rapidly in final 5 seconds before despawn (classic CoD Zombies!)
+        const bob = Math.sin(this.time * 4.8 + pk.phase) * 0.24;
+        const pulse = 1.62 + Math.sin(this.time * 6.5 + pk.phase) * 0.18;
         const blink = pk.life < 5.0 && Math.floor(this.time * 10) % 2 === 0 ? 0.35 : 1.0;
-        this._pushBillboard(ammoVerts, pk.x, pk.y + 0.35 + bob, pk.z, pulse, pulse, flatRight, worldUp, [1, 1, 1, blink]);
-        const sp = this._projectToScreen(pk.x, pk.y + 1.9 + bob, pk.z, mvp);
-        if (sp && sp.dist < 36) {
-          screenTags.push({ ...sp, hp: 1, maxHp: 1, label: '✦ MAX AMMO', isPickup: true });
+        const target = pk.kind === 'max_health' ? healthVerts : pk.kind === 'nuke' ? nukeVerts : ammoVerts;
+        this._pushBillboard(target, pk.x, pk.y + 0.35 + bob, pk.z, pulse, pulse, flatRight, worldUp, [1, 1, 1, blink]);
+        const sp = this._projectToScreen(pk.x, pk.y + 2.05 + bob, pk.z, mvp);
+        if (sp && sp.dist < 40) {
+          const label = pk.kind === 'max_health' ? '♥ MAX HEALTH' : pk.kind === 'nuke' ? '☢ NUKE BOMB!' : '✦ MAX AMMO';
+          const color = pk.kind === 'max_health' ? '#39ff88' : pk.kind === 'nuke' ? '#ff6d00' : '#ffd54f';
+          screenTags.push({ ...sp, hp: 1, maxHp: 1, label, pickupColor: color, isPickup: true });
         }
       }
-      this._drawSpriteQuads(this.textures.maxAmmo, mvp, camPos, camDir, ammoVerts, { fog: 0.18 });
+      this._drawSpriteQuads(this.textures.maxAmmo, mvp, camPos, camDir, ammoVerts, { fog: 0.14 });
+      this._drawSpriteQuads(this.textures.maxHealth, mvp, camPos, camDir, healthVerts, { fog: 0.14 });
+      this._drawSpriteQuads(this.textures.nukeBomb, mvp, camPos, camDir, nukeVerts, { fog: 0.14 });
     }
 
     // 6. Orbital Strike Sky Beams
@@ -936,92 +962,112 @@ export class GameRenderer {
     ctx.scale(this.dpr, this.dpr);
     ctx.clearRect(0, 0, w, h);
 
-    // A. Floating World-Space Cartoon Health Bars, Teammate Nametags & MAX AMMO Labels
+    // Subtle luminous twilight-amethyst edge vignette
+    const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.34, w * 0.5, h * 0.5, Math.max(w, h) * 0.76);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(0.76, 'rgba(20, 6, 42, 0.16)');
+    vig.addColorStop(1, 'rgba(12, 4, 28, 0.42)');
+    ctx.fillStyle = vig;
+    ctx.fillRect(0, 0, w, h);
+
+    // A. Floating World-Space Health Bars, Teammate Nametags & 3 Power-Up Labels
     for (const tag of screenTags) {
       if (tag.isPickup) {
-        ctx.font = '900 13px Georgia, serif';
+        ctx.font = '900 14px Georgia, serif';
         ctx.textAlign = 'center';
-        ctx.strokeStyle = '#1a120b';
-        ctx.lineWidth = 4;
+        ctx.strokeStyle = '#0c0518';
+        ctx.lineWidth = 4.5;
         ctx.strokeText(tag.label, tag.sx, tag.sy);
-        ctx.fillStyle = '#f4b942';
+        ctx.fillStyle = tag.pickupColor || '#ffd54f';
         ctx.fillText(tag.label, tag.sx, tag.sy);
         continue;
       }
-      const bw = tag.isBoss ? 136 : 56;
-      const bh = tag.isBoss ? 9 : 6;
+      const bw = tag.isBoss ? 140 : 58;
+      const bh = tag.isBoss ? 8 : 5;
       const pct = Math.max(0, Math.min(1, tag.hp / tag.maxHp));
-      ctx.fillStyle = '#f6ebd2';
-      ctx.strokeStyle = '#1a120b';
-      ctx.lineWidth = 2.5;
-      ctx.beginPath();
-      ctx.roundRect(tag.sx - bw * 0.5 - 2, tag.sy - bh - 2, bw + 4, bh + 4, 3);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = tag.isTeammate ? '#3b8ea5' : tag.isBoss ? '#f4b942' : '#d62828';
+      ctx.fillStyle = 'rgba(14, 6, 30, 0.88)';
+      ctx.strokeStyle = '#ffd54f';
+      ctx.lineWidth = 1.5;
+      ctx.fillRect(tag.sx - bw * 0.5 - 1, tag.sy - bh - 1, bw + 2, bh + 2);
+      ctx.strokeRect(tag.sx - bw * 0.5 - 1, tag.sy - bh - 1, bw + 2, bh + 2);
+      ctx.fillStyle = tag.isTeammate ? '#00f5ff' : tag.isBoss ? '#ffd700' : '#ff1744';
       ctx.fillRect(tag.sx - bw * 0.5, tag.sy - bh, bw * pct, bh);
       if (tag.label) {
         ctx.font = '900 12px Georgia, serif';
         ctx.textAlign = 'center';
-        ctx.strokeStyle = '#1a120b';
+        ctx.strokeStyle = '#0c0518';
         ctx.lineWidth = 3.5;
         ctx.strokeText(tag.label, tag.sx, tag.sy - bh - 6);
-        ctx.fillStyle = tag.isTeammate ? '#f6ebd2' : '#f4b942';
+        ctx.fillStyle = tag.isTeammate ? '#80f5ff' : '#ffd700';
         ctx.fillText(tag.label, tag.sx, tag.sy - bh - 6);
       }
     }
 
-    // Golden starburst screen-edge flash on MAX AMMO! pickup
+    // Golden screen-edge flash on MAX AMMO! pickup
     if (state.maxAmmoFlash > 0) {
-      const a = Math.min(0.45, state.maxAmmoFlash * 0.55);
-      const mg = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.25, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
-      mg.addColorStop(0, 'rgba(244, 185, 66, 0)');
-      mg.addColorStop(1, `rgba(244, 185, 66, ${a})`);
+      const a = Math.min(0.48, state.maxAmmoFlash * 0.55);
+      const mg = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.22, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+      mg.addColorStop(0, 'rgba(255, 215, 79, 0)');
+      mg.addColorStop(1, `rgba(255, 195, 15, ${a})`);
       ctx.fillStyle = mg;
       ctx.fillRect(0, 0, w, h);
     }
 
-    // B. Animated First-Person 1930s Rubber-Hose Gloved Weapon Viewmodel + Comic Muzzle Flash
+    // Emerald-ruby vitality flash on MAX HEALTH! pickup
+    if (state.healthFlash > 0) {
+      const a = Math.min(0.52, state.healthFlash * 0.62);
+      const hg = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.2, w * 0.5, h * 0.5, Math.max(w, h) * 0.74);
+      hg.addColorStop(0, 'rgba(57, 255, 136, 0)');
+      hg.addColorStop(1, `rgba(57, 255, 136, ${a})`);
+      ctx.fillStyle = hg;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // Blinding white-gold nuclear shockwave flash on NUKE BOMB! pickup
+    if (state.nukeFlash > 0) {
+      const a = Math.min(0.92, state.nukeFlash);
+      ctx.fillStyle = `rgba(255, 248, 210, ${a * 0.85})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    // B. BIGGER, MASSIVE FLASHY ALIEN WEAPON VIEWMODELS!
     this._drawWeaponViewmodel(ctx, w, h, state);
 
-    // C. Thick Glossy Cartoon Ink & Paint Visor Splatters!
+    // C. Visceral Glossy Arterial Visor Blood Splatters & Oozing Crimson Drip Trails!
     for (const b of this.visorBlood) {
-      const alpha = Math.min(0.84, (b.life / b.maxLife) * 1.25);
+      const alpha = Math.min(0.88, (b.life / b.maxLife) * 1.3);
       const px = b.x * w;
       const py = b.y * h + b.drip;
       if (b.drip > 3) {
-        ctx.strokeStyle = `rgba(26, 18, 11, ${alpha * 0.85})`;
-        ctx.lineWidth = Math.max(3, b.r * 0.24);
+        const trail = ctx.createLinearGradient(px, b.y * h, px, py);
+        trail.addColorStop(0, 'rgba(130, 0, 12, 0)');
+        trail.addColorStop(1, `rgba(190, 4, 22, ${alpha * 0.8})`);
+        ctx.strokeStyle = trail;
+        ctx.lineWidth = Math.max(2.5, b.r * 0.26);
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(px, b.y * h);
         ctx.lineTo(px, py);
         ctx.stroke();
       }
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.fillStyle = b.r > 26 ? '#1f1510' : '#c92a2a';
-      ctx.strokeStyle = '#1a120b';
-      ctx.lineWidth = 3;
+      const grad = ctx.createRadialGradient(px, py, 2, px, py, b.r);
+      grad.addColorStop(0, `rgba(125, 0, 14, ${alpha})`);
+      grad.addColorStop(0.55, `rgba(215, 6, 26, ${alpha * 0.9})`);
+      grad.addColorStop(1, 'rgba(80, 0, 10, 0)');
+      ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.ellipse(px, py, b.r * 0.72, b.r * 0.92, 0, 0, Math.PI * 2);
+      ctx.ellipse(px, py, b.r * 0.8, b.r * 1.15, 0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = 'rgba(255, 250, 236, 0.75)';
-      ctx.beginPath();
-      ctx.ellipse(px - b.r * 0.24, py - b.r * 0.28, b.r * 0.22, b.r * 0.12, -0.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
     }
 
-    // D. Low Health Crimson Ink Vignette + Directional Cartoon Damage Arc
+    // D. Low Health Arterial Red Vignette + Directional Damage Arc
     const hpRatio = state.player.hp / state.player.maxHp;
     if (hpRatio < 0.55 || state.damageFlash > 0) {
-      const pulse = hpRatio < 0.35 ? 0.14 * Math.sin(this.time * 8.5) : 0;
-      const alpha = Math.min(0.72, (1 - hpRatio) * 0.52 + state.damageFlash * 0.55 + pulse);
-      const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.24, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
-      vg.addColorStop(0, 'rgba(214, 40, 40, 0)');
-      vg.addColorStop(1, `rgba(180, 24, 24, ${alpha})`);
+      const pulse = hpRatio < 0.35 ? 0.16 * Math.sin(this.time * 8.5) : 0;
+      const alpha = Math.min(0.78, (1 - hpRatio) * 0.58 + state.damageFlash * 0.62 + pulse);
+      const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.22, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+      vg.addColorStop(0, 'rgba(200, 0, 20, 0)');
+      vg.addColorStop(1, `rgba(185, 0, 24, ${alpha})`);
       ctx.fillStyle = vg;
       ctx.fillRect(0, 0, w, h);
     }
@@ -1031,105 +1077,55 @@ export class GameRenderer {
       ctx.save();
       ctx.translate(w * 0.5, h * 0.5);
       ctx.rotate(-rel);
-      ctx.strokeStyle = `rgba(26, 18, 11, ${Math.min(1, state.damageDirTimer * 1.4)})`;
-      ctx.lineWidth = 15;
+      ctx.strokeStyle = `rgba(255, 25, 65, ${Math.min(1, state.damageDirTimer * 1.4)})`;
+      ctx.lineWidth = 11;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.arc(0, 0, Math.min(w, h) * 0.2, -Math.PI * 0.65, -Math.PI * 0.35);
       ctx.stroke();
-      ctx.strokeStyle = `rgba(214, 40, 40, ${Math.min(1, state.damageDirTimer * 1.4)})`;
-      ctx.lineWidth = 9;
-      ctx.stroke();
       ctx.restore();
     }
 
-    // Overdrive Golden Super-Art Border Pulse
     if (state.overdriveActive) {
-      ctx.strokeStyle = `rgba(244, 185, 66, ${0.48 + Math.sin(this.time * 12) * 0.22})`;
-      ctx.lineWidth = 10;
-      ctx.strokeRect(5, 5, w - 10, h - 10);
+      ctx.strokeStyle = `rgba(255, 42, 185, ${0.42 + Math.sin(this.time * 12) * 0.22})`;
+      ctx.lineWidth = 9;
+      ctx.strokeRect(4, 4, w - 8, h - 8);
     }
 
-    // E. Vintage Cartoon Target Crosshair + Comic Burst Hitmarker!
+    // E. Flashy Arcane Crosshair + Hitmarker
     this._drawCrosshairAndHitmarker(ctx, w, h, state);
 
-    // F. Floating Vintage Cartoon Score Popups
+    // F. Floating Flashy Score Popups
     for (const pop of state.scorePopups) {
       const t = 1 - pop.life / pop.maxLife;
-      const scale = t < 0.14 ? 0.6 + (t / 0.14) * 0.55 : 1.0;
+      const scale = t < 0.14 ? 0.6 + (t / 0.14) * 0.6 : 1.0;
       const alpha = pop.life < 0.35 ? pop.life / 0.35 : 1.0;
       const px = w * 0.5 + 78 + pop.offsetX;
-      const py = h * 0.5 - 12 - t * 52 + pop.offsetY;
+      const py = h * 0.5 - 12 - t * 56 + pop.offsetY;
       ctx.save();
       ctx.translate(px, py);
       ctx.scale(scale, scale);
       ctx.globalAlpha = alpha;
       ctx.font = '900 22px Georgia, serif';
       ctx.textAlign = 'left';
-      ctx.strokeStyle = '#1a120b';
+      ctx.strokeStyle = '#0c0518';
       ctx.lineWidth = 5;
       ctx.strokeText(pop.pointsText, 0, 0);
-      ctx.fillStyle = '#f4b942';
+      ctx.fillStyle = pop.color || '#ffd700';
       ctx.fillText(pop.pointsText, 0, 0);
 
-      ctx.font = '900 13px Georgia, serif';
+      ctx.font = '800 12.5px Georgia, serif';
       ctx.lineWidth = 3.5;
       ctx.strokeText(pop.label, 2, 18);
-      ctx.fillStyle = '#fffaf0';
+      ctx.fillStyle = '#ffffff';
       ctx.fillText(pop.label, 2, 18);
       ctx.restore();
     }
 
-    // G. Inkwell Isle Vintage Parchment Minimap (Top-Left)
+    // G. Gilded Arcane Citadel Minimap
     this._drawMinimap(ctx, w, h, state);
 
-    // H. Authentic 1930s 35mm Film Grain, Scratches, Dust Hairs & Sepia Cinema Vignette!
-    this._drawVintageFilmOverlay(ctx, w, h);
-
     ctx.restore();
-  }
-
-  _drawVintageFilmOverlay(ctx, w, h) {
-    // 1. Warm sepia cinema frame vignette
-    const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.38, w * 0.5, h * 0.5, Math.max(w, h) * 0.74);
-    vig.addColorStop(0, 'rgba(255, 240, 200, 0)');
-    vig.addColorStop(0.75, 'rgba(34, 22, 10, 0.14)');
-    vig.addColorStop(1, 'rgba(18, 12, 6, 0.52)');
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, w, h);
-
-    // 2. Subtle 24fps-style film projector gate flicker
-    const frameTick = Math.floor(this.time * 18);
-    let seed = (frameTick * 16807 + 49297) % 2147483647;
-    const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-
-    const flicker = (rand() - 0.5) * 0.032;
-    if (Math.abs(flicker) > 0.008) {
-      ctx.fillStyle = flicker > 0 ? `rgba(255, 244, 214, ${flicker})` : `rgba(20, 12, 4, ${-flicker})`;
-      ctx.fillRect(0, 0, w, h);
-    }
-
-    // 3. Fleeting 35mm film dust speckles & tiny hair scratches
-    ctx.fillStyle = 'rgba(26, 18, 11, 0.24)';
-    for (let i = 0; i < 18; i++) {
-      const dx = rand() * w;
-      const dy = rand() * h;
-      const dr = 1 + rand() * 2.2;
-      ctx.beginPath();
-      ctx.arc(dx, dy, dr, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // Occasional vintage vertical film scratch line
-    if (rand() < 0.38) {
-      const sx = rand() * w;
-      ctx.strokeStyle = rand() > 0.5 ? 'rgba(255, 248, 226, 0.16)' : 'rgba(26, 18, 11, 0.18)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.moveTo(sx, 0);
-      ctx.lineTo(sx + (rand() - 0.5) * 8, h);
-      ctx.stroke();
-    }
   }
 
   _drawWeaponViewmodel(ctx, w, h, state) {
@@ -1138,273 +1134,255 @@ export class GameRenderer {
     const recoil = state.recoilKick;
     const bobX = Math.sin(state.walkCycle) * 16 * state.moveAmt * (1 - ads * 0.8);
     const bobY = Math.abs(Math.cos(state.walkCycle)) * 14 * state.moveAmt * (1 - ads * 0.8);
-    const sprintTilt = state.sprinting && ads < 0.1 ? 0.26 : 0;
-    const reloadDrop = state.reloading ? Math.sin(state.reloadProgress * Math.PI) * 150 : 0;
+    const sprintTilt = state.sprinting && ads < 0.1 ? 0.25 : 0;
+    const reloadDrop = state.reloading ? Math.sin(state.reloadProgress * Math.PI) * 160 : 0;
     const meleeSwing = state.meleeAnim > 0 ? Math.sin(state.meleeAnim * Math.PI) : 0;
     const ocTier = state.weaponOverclock[state.weaponId] || 0;
-    const INK = '#1a120b';
+    const pulse = 0.5 + 0.5 * Math.sin(this.time * 6.5);
 
-    // Ejected vintage brass cartoon shells with thick ink outline
+    // Ejected glowing plasma cells
     for (const s of this.shellCasings) {
       ctx.save();
       ctx.translate(s.x * w, s.y * h);
       ctx.rotate(s.rot);
-      ctx.fillStyle = '#f4b942';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.5;
-      ctx.fillRect(-7, -3.5, 14, 7);
-      ctx.strokeRect(-7, -3.5, 14, 7);
+      ctx.fillStyle = wep.color;
+      ctx.fillRect(-7, -3, 14, 6);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-4, -1.5, 8, 3);
       ctx.restore();
     }
 
-    // Giant 1930s Cartoon Boxing-Glove Punch Melee Swing!
+    // Flashy Alien Energy Blade Slash Melee!
     if (meleeSwing > 0.01) {
       ctx.save();
-      ctx.translate(w * (0.18 + meleeSwing * 0.62), h * (0.76 - meleeSwing * 0.28));
-      ctx.rotate(-0.65 + meleeSwing * 1.45);
-      // Motion whoosh lines
-      ctx.strokeStyle = '#fffaf0';
-      ctx.lineWidth = 6;
+      ctx.translate(w * (0.18 + meleeSwing * 0.68), h * (0.76 - meleeSwing * 0.32));
+      ctx.rotate(-0.85 + meleeSwing * 1.95);
+      const bladeG = ctx.createLinearGradient(-160, 0, 190, 0);
+      bladeG.addColorStop(0, '#7b1fa2');
+      bladeG.addColorStop(0.5, '#00f5ff');
+      bladeG.addColorStop(1, '#ffffff');
+      ctx.fillStyle = bladeG;
       ctx.beginPath();
-      ctx.moveTo(-160, -24); ctx.lineTo(-70, -14);
-      ctx.moveTo(-180, 14); ctx.lineTo(-78, 12);
-      ctx.stroke();
-      // Giant red cartoon boxing glove
-      ctx.fillStyle = '#d62828';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.ellipse(24, 0, 74, 58, 0, 0, Math.PI * 2);
+      ctx.moveTo(-165, 16); ctx.lineTo(155, -36); ctx.lineTo(195, 0); ctx.lineTo(-140, 38);
+      ctx.closePath();
       ctx.fill();
+      ctx.strokeStyle = '#ffd700';
+      ctx.lineWidth = 4;
       ctx.stroke();
-      ctx.fillStyle = '#fffaf0';
-      ctx.beginPath();
-      ctx.ellipse(42, -22, 24, 12, -0.3, 0, Math.PI * 2);
-      ctx.fill();
-      // White cuff
-      ctx.fillStyle = '#f6ebd2';
-      ctx.fillRect(-66, -34, 34, 68);
-      ctx.strokeRect(-66, -34, 34, 68);
       ctx.restore();
       return;
     }
 
-    const baseX = w * (0.70 - ads * 0.20) + bobX + state.swayX * 20;
-    const baseY = h * (0.92 - ads * 0.1) + bobY + recoil * 56 + reloadDrop + state.swayY * 15;
-    const scale = Math.min(w, h) / 720;
+    // BIGGER, BOLDER ALIEN GUNS (~30% larger heroic scale!)
+    const baseX = w * (0.70 - ads * 0.20) + bobX + state.swayX * 22;
+    const baseY = h * (0.93 - ads * 0.1) + bobY + recoil * 60 + reloadDrop + state.swayY * 16;
+    const scale = Math.min(w, h) / 555;
 
     ctx.save();
     ctx.translate(baseX, baseY);
     ctx.scale(scale, scale);
-    const hipAngle = -0.22 * (1 - ads);
-    ctx.rotate(hipAngle + sprintTilt - recoil * 0.16);
+    const hipAngle = -0.20 * (1 - ads);
+    ctx.rotate(hipAngle + sprintTilt - recoil * 0.15);
 
-    // Classic 1930s Spiky Comic Star-Burst Muzzle Flash!
+    const accent = ocTier >= 3 ? '#ff2a9d' : ocTier === 2 ? '#ffd700' : ocTier === 1 ? '#ff7b00' : wep.color;
+
+    // SUPER FLASHY ALIEN PLASMA STAR-FLARE MUZZLE FLASH!
     if (state.muzzleFlash > 0.01) {
       const fx = 0;
-      const fy = -245;
-      const outerR = 88 + state.muzzleFlash * 64;
-      const innerR = outerR * 0.44;
+      const fy = -265;
+      const r = 115 + state.muzzleFlash * 88;
+      const g = ctx.createRadialGradient(fx, fy, 6, fx, fy, r);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.25, accent);
+      g.addColorStop(0.60, 'rgba(255, 60, 200, 0.52)');
+      g.addColorStop(1, 'rgba(120, 40, 255, 0)');
+      ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(fx, fy, r, 0, Math.PI * 2); ctx.fill();
+
+      // Dramatic star-flare spikes
       ctx.save();
       ctx.translate(fx, fy);
-      ctx.rotate(this.time * 14);
-      ctx.fillStyle = ocTier > 0 ? '#f4b942' : '#fff3b0';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 6;
-      ctx.beginPath();
-      for (let i = 0; i < 16; i++) {
-        const a = (i / 16) * Math.PI * 2;
-        const r = i % 2 === 0 ? outerR : innerR;
-        const px = Math.cos(a) * r;
-        const py = Math.sin(a) * r;
-        if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
-      }
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
+      ctx.rotate(this.time * 18);
       ctx.fillStyle = '#ffffff';
-      ctx.beginPath();
-      ctx.arc(0, 0, innerR * 0.65, 0, Math.PI * 2);
-      ctx.fill();
+      for (let i = 0; i < 6; i++) {
+        ctx.rotate(Math.PI / 3);
+        ctx.beginPath();
+        ctx.ellipse(0, 0, r * 0.85, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
       ctx.restore();
     }
 
-    const accent = ocTier >= 3 ? '#d62828' : ocTier === 2 ? '#f4b942' : ocTier === 1 ? '#e07a24' : wep.color;
-
-    // Classic 1930s White Rubber-Hose Gloved Support Hand (left side)
+    // Armored Arcane Gauntlet Support Hand
     if (ads < 0.72) {
       ctx.save();
       ctx.globalAlpha = 1 - ads * 0.8;
-      ctx.fillStyle = '#fffaf0';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 7;
-      ctx.beginPath();
-      ctx.ellipse(-52, -26, 36, 48, 0.35, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      // 3 signature cartoon glove darts
+      ctx.fillStyle = '#241442';
+      ctx.strokeStyle = '#ffd54f';
       ctx.lineWidth = 4;
-      ctx.lineCap = 'round';
-      for (const dx of [-62, -52, -42]) {
-        ctx.beginPath(); ctx.moveTo(dx, -40); ctx.lineTo(dx + 4, -14); ctx.stroke();
-      }
+      ctx.beginPath(); ctx.ellipse(-64, -24, 38, 52, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = accent;
+      ctx.fillRect(-78, -36, 22, 8);
       ctx.restore();
     }
 
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-
     if (state.weaponId === 'shotgun') {
-      // SPREAD-SHOT BRASS BLUNDERBUSS: Flared cartoon trumpet horn + walnut grip + thick ink outlines!
-      ctx.fillStyle = '#8b4c24';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.moveTo(-42, 125); ctx.lineTo(-34, -145); ctx.lineTo(34, -145); ctx.lineTo(48, 125);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+      // TITAN BIO-SCATTERCANNON: Massive triple-jawed obsidian & molten-orange alien cannon!
+      const cg = ctx.createLinearGradient(-72, -220, 72, 120);
+      cg.addColorStop(0, '#4a1b6e');
+      cg.addColorStop(0.5, '#240f3d');
+      cg.addColorStop(1, '#120722');
+      ctx.fillStyle = cg;
+      ctx.strokeStyle = '#ffd54f';
+      ctx.lineWidth = 3.5;
 
-      // Flared golden-brass blunderbuss trumpet mouth
-      ctx.fillStyle = '#e0a938';
+      // Wide sweeping alien carapace wings
       ctx.beginPath();
-      ctx.moveTo(-30, -138);
-      ctx.quadraticCurveTo(-34, -206, -62, -248);
-      ctx.lineTo(62, -248);
-      ctx.quadraticCurveTo(34, -206, 30, -138);
+      ctx.moveTo(-64, 130); ctx.lineTo(-74, -140); ctx.lineTo(-48, -248);
+      ctx.lineTo(-16, -210); ctx.lineTo(16, -210); ctx.lineTo(48, -248);
+      ctx.lineTo(74, -140); ctx.lineTo(64, 130);
       ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+      ctx.fill(); ctx.stroke();
 
-      // Crimson pump band
+      // Triple glowing molten alien barrel tubes
+      ctx.fillStyle = '#180a2e';
+      ctx.fillRect(-52, -264, 24, 155);
+      ctx.fillRect(-12, -278, 24, 168);
+      ctx.fillRect(28, -264, 24, 155);
       ctx.fillStyle = accent;
-      ctx.beginPath();
-      ctx.roundRect(-40, -130, 80, 48, 12);
-      ctx.fill();
-      ctx.stroke();
-      // Comic highlight stripe
-      ctx.fillStyle = '#fff5d6';
-      ctx.fillRect(-18, -236, 12, 84);
+      ctx.fillRect(-46, -258, 12, 140);
+      ctx.fillRect(-6, -272, 12, 152);
+      ctx.fillRect(34, -258, 12, 140);
+
+      // Pulsing molten crystal core orb
+      const orbG = ctx.createRadialGradient(0, -110, 4, 0, -110, 42);
+      orbG.addColorStop(0, '#ffffff');
+      orbG.addColorStop(0.45, accent);
+      orbG.addColorStop(1, 'rgba(255, 60, 0, 0)');
+      ctx.fillStyle = orbG;
+      ctx.beginPath(); ctx.arc(0, -110, 36 + pulse * 6, 0, Math.PI * 2); ctx.fill();
     } else if (state.weaponId === 'smg') {
-      // TOMMY-TOON RATTLER: Vintage 1930s cartoon drum-mag pop-gun with thick black ink lines!
-      ctx.fillStyle = '#5c4b3c';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 8;
+      // VOID CRYSTAL NEEDLER: Chunky amethyst alien blaster bristling with glowing neon crystal spikes!
+      ctx.fillStyle = '#2d1254';
+      ctx.strokeStyle = '#e040fb';
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.roundRect(-36, -182, 72, 290, 14);
-      ctx.fill();
-      ctx.stroke();
-
-      // Round brass drum magazine sticking out sideways!
-      ctx.fillStyle = '#f4b942';
-      ctx.beginPath();
-      ctx.ellipse(54, -84, 42, 52, 0.15, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = accent;
-      ctx.beginPath();
-      ctx.arc(54, -84, 16, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-
-      // Finned cartoon barrel
-      ctx.fillStyle = '#3d352e';
-      ctx.fillRect(-20, -234, 40, 62);
-      ctx.strokeRect(-20, -234, 40, 62);
-      // Vintage ring iron-sight
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 7;
-      ctx.beginPath(); ctx.arc(0, -196, 22, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#d62828';
-      ctx.beginPath(); ctx.arc(0, -196, 5, 0, Math.PI * 2); ctx.fill();
-    } else if (state.weaponId === 'railgun') {
-      // CIRCUS CHARGE-CANNON: Red-and-cream striped carnival brass cannon!
-      ctx.fillStyle = '#d62828';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.roundRect(-50, -196, 100, 310, 26);
-      ctx.fill();
-      ctx.stroke();
-
-      // Cream carnival stripes
-      ctx.fillStyle = '#f6ebd2';
-      ctx.fillRect(-46, -152, 92, 30);
-      ctx.strokeRect(-46, -152, 92, 30);
-      ctx.fillRect(-46, -72, 92, 30);
-      ctx.strokeRect(-46, -72, 92, 30);
-
-      // Chunky brass cannon muzzle ring
-      ctx.fillStyle = '#f4b942';
-      ctx.beginPath();
-      ctx.roundRect(-58, -252, 116, 60, 14);
-      ctx.fill();
-      ctx.stroke();
-      // Glowing charge lens
-      ctx.fillStyle = '#fff5d6';
-      ctx.beginPath(); ctx.arc(0, -222, 18, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-    } else {
-      // CUPHEAD PEASHOOTER BLASTER: Classic 1930s brass-and-crimson ray-peashooter held by a white cartoon glove!
-      ctx.fillStyle = '#d62828';
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 8;
-      ctx.beginPath();
-      ctx.moveTo(-48, 120);
-      ctx.lineTo(-42, -172);
-      ctx.lineTo(-22, -234);
-      ctx.lineTo(22, -234);
-      ctx.lineTo(42, -172);
-      ctx.lineTo(54, 120);
+      ctx.moveTo(-54, 125); ctx.lineTo(-60, -172); ctx.lineTo(-22, -246);
+      ctx.lineTo(22, -246); ctx.lineTo(60, -172); ctx.lineTo(54, 125);
       ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
+      ctx.fill(); ctx.stroke();
 
-      // Cream vintage racing stripe & brass barrel rings
-      ctx.fillStyle = '#f6ebd2';
-      ctx.fillRect(-16, -222, 32, 240);
-      ctx.strokeRect(-16, -222, 32, 240);
-
-      // Golden brass cartoon ray-emitter rings near muzzle
-      ctx.fillStyle = '#f4b942';
-      for (const ry of [-220, -182, -142]) {
+      // Bristling glowing neon-magenta crystal needles sticking up along the alien spine!
+      for (let i = -3; i <= 3; i++) {
+        const nx = i * 16;
+        const ny = -195 + Math.abs(i) * 14;
+        ctx.fillStyle = i % 2 === 0 ? accent : '#00f5ff';
         ctx.beginPath();
-        ctx.roundRect(-36, ry, 72, 18, 8);
+        ctx.moveTo(nx - 6, ny + 24);
+        ctx.lineTo(nx + i * 3, ny - 44 - pulse * 8);
+        ctx.lineTo(nx + 6, ny + 24);
+        ctx.closePath();
         ctx.fill();
-        ctx.stroke();
       }
 
-      // Sky-blue Peashooter energy bulb sight!
-      ctx.fillStyle = accent;
+      // Floating diamond holo-rune sight
+      ctx.strokeStyle = '#00f5ff';
+      ctx.lineWidth = 4;
       ctx.beginPath();
-      ctx.arc(0, -110, 26, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.moveTo(0, -236); ctx.lineTo(28, -206); ctx.lineTo(0, -176); ctx.lineTo(-28, -206);
+      ctx.closePath();
       ctx.stroke();
       ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(0, -206, 5, 0, Math.PI * 2); ctx.fill();
+    } else if (state.weaponId === 'railgun') {
+      // SOLAR OBLITERATOR LANCE: Colossal twin-forked gilded alien energy rail-cannon!
+      ctx.fillStyle = '#1e1038';
+      ctx.strokeStyle = '#ffd700';
+      ctx.lineWidth = 4.5;
       ctx.beginPath();
-      ctx.arc(-8, -118, 8, 0, Math.PI * 2);
+      ctx.moveTo(-68, 130); ctx.lineTo(-64, -148); ctx.lineTo(64, -148); ctx.lineTo(68, 130);
+      ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // Massive twin curved alien accelerator forks
+      ctx.fillStyle = '#3b1f75';
+      ctx.beginPath();
+      ctx.moveTo(-58, -138); ctx.lineTo(-68, -288); ctx.lineTo(-26, -288); ctx.lineTo(-22, -138); ctx.closePath();
+      ctx.moveTo(58, -138); ctx.lineTo(68, -288); ctx.lineTo(26, -288); ctx.lineTo(22, -138); ctx.closePath();
+      ctx.fill(); ctx.stroke();
+
+      // Blazing suspended golden-cyan solar plasma beam between the forks!
+      ctx.fillStyle = accent;
+      ctx.fillRect(-16, -282, 32, 185);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-6, -282, 12, 185);
+
+      // Rotating arcane halo sight
+      ctx.strokeStyle = '#ffd700';
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(0, -184, 38, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#00f5ff';
+      ctx.beginPath(); ctx.arc(0, -184, 7 + pulse * 3, 0, Math.PI * 2); ctx.fill();
+    } else {
+      // XENO-RIFT PLASMA RIFLE: Massive sculptural biomechanical alien assault cannon!
+      const bodyG = ctx.createLinearGradient(-68, -210, 68, 120);
+      bodyG.addColorStop(0, '#4527a0');
+      bodyG.addColorStop(0.5, '#23134f');
+      bodyG.addColorStop(1, '#100726');
+      ctx.fillStyle = bodyG;
+      ctx.strokeStyle = '#ffd54f';
+      ctx.lineWidth = 3.5;
+
+      // Sculpted flared alien wing-body
+      ctx.beginPath();
+      ctx.moveTo(-64, 130);
+      ctx.lineTo(-70, -125);
+      ctx.lineTo(-50, -250);
+      ctx.lineTo(-20, -264);
+      ctx.lineTo(-14, -210);
+      ctx.lineTo(14, -210);
+      ctx.lineTo(20, -264);
+      ctx.lineTo(50, -250);
+      ctx.lineTo(70, -125);
+      ctx.lineTo(64, 130);
+      ctx.closePath();
       ctx.fill();
+      ctx.stroke();
+
+      // Glowing alien energy ribs along both sides
+      for (let y = -205; y <= -55; y += 30) {
+        ctx.fillStyle = accent;
+        ctx.beginPath();
+        ctx.roundRect(-52, y, 22, 11, 5);
+        ctx.roundRect(30, y, 22, 11, 5);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-48, y + 3, 14, 4);
+        ctx.fillRect(34, y + 3, 14, 4);
+      }
+
+      // Pulsing central crystal energy core!
+      const coreG = ctx.createRadialGradient(0, -125, 4, 0, -125, 34);
+      coreG.addColorStop(0, '#ffffff');
+      coreG.addColorStop(0.45, accent);
+      coreG.addColorStop(1, 'rgba(0, 240, 255, 0)');
+      ctx.fillStyle = coreG;
+      ctx.beginPath(); ctx.arc(0, -125, 28 + pulse * 6, 0, Math.PI * 2); ctx.fill();
+
+      // Floating arcane ring holo-sight
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(0, -210, 28, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#ff2a9d';
+      ctx.beginPath(); ctx.arc(0, -210, 5, 0, Math.PI * 2); ctx.fill();
     }
 
-    // White rubber-hose cartoon trigger glove gripping the bottom right
-    ctx.fillStyle = '#fffaf0';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = 7;
-    ctx.beginPath();
-    ctx.ellipse(42, 34, 38, 48, -0.25, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    ctx.lineWidth = 4;
-    for (const dx of [32, 42, 52]) {
-      ctx.beginPath(); ctx.moveTo(dx, 14); ctx.lineTo(dx - 3, 42); ctx.stroke();
-    }
-
-    // Overclock golden comic star aura on upgraded weapons
+    // Overclock pulsing golden-magenta aura on upgraded alien guns
     if (ocTier > 0) {
-      ctx.strokeStyle = '#f4b942';
+      ctx.strokeStyle = accent;
       ctx.lineWidth = 4 + ocTier;
-      ctx.globalAlpha = 0.55 + Math.sin(this.time * 10) * 0.25;
-      ctx.strokeRect(-48, -184, 96, 178);
+      ctx.globalAlpha = 0.5 + Math.sin(this.time * 10) * 0.3;
+      ctx.strokeRect(-62, -220, 124, 240);
       ctx.globalAlpha = 1;
     }
 
@@ -1414,55 +1392,40 @@ export class GameRenderer {
   _drawCrosshairAndHitmarker(ctx, w, h, state) {
     const cx = w * 0.5;
     const cy = h * 0.5;
-    const spreadPx = Math.max(5, (state.currentSpread * 520) * (1 - state.adsBlend * 0.72));
+    const spreadPx = Math.max(4, (state.currentSpread * 520) * (1 - state.adsBlend * 0.72));
     const len = 10 * (1 - state.adsBlend * 0.55);
 
-    // Bold black-ink-outlined cream vintage target crosshair
+    ctx.strokeStyle = state.overdriveActive ? '#ff2a9d' : '#00f5ff';
+    ctx.lineWidth = 2.4;
     if (len > 3) {
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = '#1a120b';
-      ctx.lineWidth = 5;
       ctx.beginPath();
       ctx.moveTo(cx - spreadPx - len, cy); ctx.lineTo(cx - spreadPx, cy);
       ctx.moveTo(cx + spreadPx, cy); ctx.lineTo(cx + spreadPx + len, cy);
       ctx.moveTo(cx, cy - spreadPx - len); ctx.lineTo(cx, cy - spreadPx);
       ctx.moveTo(cx, cy + spreadPx); ctx.lineTo(cx, cy + spreadPx + len);
       ctx.stroke();
-
-      ctx.strokeStyle = state.overdriveActive ? '#f4b942' : '#fffaf0';
-      ctx.lineWidth = 2.4;
-      ctx.stroke();
     }
-    ctx.fillStyle = state.adsBlend > 0.4 ? '#d62828' : '#f4b942';
-    ctx.strokeStyle = '#1a120b';
-    ctx.lineWidth = 2;
+    ctx.fillStyle = state.adsBlend > 0.4 ? '#ff2a9d' : '#ffd700';
     ctx.beginPath();
-    ctx.arc(cx, cy, state.adsBlend > 0.4 ? 3.2 : 2.5, 0, Math.PI * 2);
+    ctx.arc(cx, cy, state.adsBlend > 0.4 ? 3.0 : 2.2, 0, Math.PI * 2);
     ctx.fill();
-    ctx.stroke();
 
-    // Reload progress arc around crosshair
     if (state.reloading) {
-      ctx.strokeStyle = '#1a120b';
-      ctx.lineWidth = 7;
+      ctx.strokeStyle = '#ffd700';
+      ctx.lineWidth = 3.8;
       ctx.beginPath();
       ctx.arc(cx, cy, 24, -Math.PI * 0.5, -Math.PI * 0.5 + state.reloadProgress * Math.PI * 2);
       ctx.stroke();
-      ctx.strokeStyle = '#f4b942';
-      ctx.lineWidth = 3.5;
-      ctx.stroke();
     }
 
-    // Comic Burst Hitmarker (Ink-outlined Cream on hit, Crimson on kill, Gold Star Ring on Headshot!)
     if (state.hitmarkerTimer > 0) {
       const a = Math.min(1, state.hitmarkerTimer * 5);
       const sz = state.hitmarkerKill ? 18 : 13;
       const gap = 5;
       ctx.save();
       ctx.globalAlpha = a;
-      ctx.lineCap = 'round';
-      ctx.strokeStyle = '#1a120b';
-      ctx.lineWidth = state.hitmarkerKill ? 7 : 5.5;
+      ctx.strokeStyle = state.hitmarkerHeadshot ? '#ffd700' : state.hitmarkerKill ? '#ff1744' : '#ffffff';
+      ctx.lineWidth = state.hitmarkerKill ? 3.8 : 2.8;
       ctx.beginPath();
       ctx.moveTo(cx - sz, cy - sz); ctx.lineTo(cx - gap, cy - gap);
       ctx.moveTo(cx + sz, cy - sz); ctx.lineTo(cx + gap, cy - gap);
@@ -1470,16 +1433,10 @@ export class GameRenderer {
       ctx.moveTo(cx + sz, cy + sz); ctx.lineTo(cx + gap, cy + gap);
       ctx.stroke();
 
-      ctx.strokeStyle = state.hitmarkerHeadshot ? '#f4b942' : state.hitmarkerKill ? '#d62828' : '#fffaf0';
-      ctx.lineWidth = state.hitmarkerKill ? 3.5 : 2.5;
-      ctx.stroke();
-
       if (state.hitmarkerHeadshot) {
-        ctx.strokeStyle = '#d62828';
-        ctx.lineWidth = 2.8;
-        ctx.beginPath();
-        ctx.arc(cx, cy, sz + 6, 0, Math.PI * 2);
-        ctx.stroke();
+        ctx.strokeStyle = '#ff1744';
+        ctx.lineWidth = 2.4;
+        ctx.beginPath(); ctx.arc(cx, cy, sz + 6, 0, Math.PI * 2); ctx.stroke();
       }
       ctx.restore();
     }
@@ -1493,10 +1450,9 @@ export class GameRenderer {
     const scale = size / (MAP_CONFIG.halfSize * 2);
 
     ctx.save();
-    // Vintage Inkwell Isle hand-drawn parchment map card!
-    ctx.fillStyle = 'rgba(246, 235, 210, 0.90)';
-    ctx.strokeStyle = '#1a120b';
-    ctx.lineWidth = 3.5;
+    ctx.fillStyle = 'rgba(18, 9, 38, 0.84)';
+    ctx.strokeStyle = state.uavActive ? '#00f5ff' : '#ffd54f';
+    ctx.lineWidth = 2.2;
     ctx.beginPath();
     ctx.roundRect(x0, y0, size, size, 8);
     ctx.fill();
@@ -1505,97 +1461,69 @@ export class GameRenderer {
     const toMapX = (wx) => x0 + (wx + MAP_CONFIG.halfSize) * scale;
     const toMapY = (wz) => y0 + (wz + MAP_CONFIG.halfSize) * scale;
 
-    // Arena walls & ramps in warm sepia ink
-    ctx.fillStyle = 'rgba(115, 68, 36, 0.45)';
+    ctx.fillStyle = 'rgba(145, 95, 255, 0.36)';
     for (const b of MAP_CONFIG.boxes) {
       if (b.y0 > 2.5) continue;
-      ctx.fillRect(
-        toMapX(b.x - b.w * 0.5),
-        toMapY(b.z - b.d * 0.5),
-        Math.max(2, b.w * scale),
-        Math.max(2, b.d * scale)
-      );
+      ctx.fillRect(toMapX(b.x - b.w * 0.5), toMapY(b.z - b.d * 0.5), Math.max(2, b.w * scale), Math.max(2, b.d * scale));
     }
-    ctx.fillStyle = 'rgba(59, 142, 165, 0.55)';
+    ctx.fillStyle = 'rgba(0, 240, 255, 0.42)';
     for (const r of MAP_CONFIG.ramps) {
       ctx.fillRect(toMapX(r.x0), toMapY(r.z0), (r.x1 - r.x0) * scale, (r.z1 - r.z0) * scale);
     }
 
-    // Armory Shop gold marker
+    // Arcane Forge marker
     const ak = MAP_CONFIG.armoryKiosk;
-    ctx.fillStyle = '#f4b942';
-    ctx.strokeStyle = '#1a120b';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(toMapX(ak.x), toMapY(ak.z), 4.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+    ctx.fillStyle = '#ffd700';
+    ctx.beginPath(); ctx.arc(toMapX(ak.x), toMapY(ak.z), 4.0, 0, Math.PI * 2); ctx.fill();
 
-    // MAX AMMO drops on parchment map
+    // Color-coded diamonds for MAX AMMO (gold), MAX HEALTH (emerald), NUKE BOMB (orange-red)!
     if (state.pickups) {
       for (const pk of state.pickups) {
         const mx = toMapX(pk.x);
         const my = toMapY(pk.z);
-        const pr = 4.4 + Math.sin(this.time * 8) * 1.0;
-        ctx.fillStyle = '#f4b942';
+        const pr = 4.6 + Math.sin(this.time * 8) * 1.2;
+        ctx.fillStyle = pk.kind === 'max_health' ? '#39ff88' : pk.kind === 'nuke' ? '#ff5722' : '#ffd700';
         ctx.beginPath();
         ctx.moveTo(mx, my - pr); ctx.lineTo(mx + pr, my); ctx.lineTo(mx, my + pr); ctx.lineTo(mx - pr, my);
         ctx.closePath();
         ctx.fill();
-        ctx.stroke();
       }
     }
 
-    // Cartoon enemies on parchment map
     for (const a of state.aliens) {
       if (a.hp <= 0) continue;
       const dist = Math.hypot(a.x - state.player.x, a.z - state.player.z);
       if (!state.uavActive && dist > 24 && !a.boss) continue;
       const mx = toMapX(a.x);
       const my = toMapY(a.z);
-      ctx.fillStyle = a.boss ? '#f4b942' : a.flying ? '#3b8ea5' : a.crawler ? '#6ca156' : '#d62828';
+      ctx.fillStyle = a.boss ? '#ffd700' : a.flying ? '#00f5ff' : a.crawler ? '#76ff03' : '#ff2a6d';
       ctx.beginPath();
-      ctx.arc(mx, my, a.boss ? 5.0 : 3.2, 0, Math.PI * 2);
+      ctx.arc(mx, my, a.boss ? 4.8 : 3.0, 0, Math.PI * 2);
       ctx.fill();
-      ctx.stroke();
     }
 
-    // Teammates
     for (const rp of state.remotePlayers) {
       if (!rp.alive) continue;
-      ctx.fillStyle = rp.team === 'alien' ? '#d62828' : '#3b8ea5';
-      ctx.beginPath();
-      ctx.arc(toMapX(rp.x), toMapY(rp.z), 3.6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      ctx.fillStyle = rp.team === 'alien' ? '#ff2a9d' : '#00f5ff';
+      ctx.beginPath(); ctx.arc(toMapX(rp.x), toMapY(rp.z), 3.4, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Local player arrow & vision cone
     const px = toMapX(state.player.x);
     const py = toMapY(state.player.z);
     ctx.save();
     ctx.translate(px, py);
     ctx.rotate(-state.camera.yaw);
-    ctx.fillStyle = 'rgba(214, 40, 40, 0.22)';
-    ctx.beginPath();
-    ctx.moveTo(0, 0); ctx.lineTo(-14, -22); ctx.lineTo(14, -22);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.fillStyle = '#1a120b';
-    ctx.beginPath();
-    ctx.moveTo(0, -6.5); ctx.lineTo(5, 5); ctx.lineTo(-5, 5);
-    ctx.closePath();
-    ctx.fill();
+    ctx.fillStyle = 'rgba(0, 245, 255, 0.24)';
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-14, -22); ctx.lineTo(14, -22); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(4.5, 5); ctx.lineTo(-4.5, 5); ctx.closePath(); ctx.fill();
     ctx.restore();
 
     if (state.uavActive) {
       const scanY = y0 + ((this.time * 75) % size);
-      ctx.strokeStyle = 'rgba(214, 40, 40, 0.72)';
+      ctx.strokeStyle = 'rgba(0, 245, 255, 0.72)';
       ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(x0, scanY); ctx.lineTo(x0 + size, scanY);
-      ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x0, scanY); ctx.lineTo(x0 + size, scanY); ctx.stroke();
     }
 
     ctx.restore();

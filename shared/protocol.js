@@ -64,8 +64,8 @@ export const WEAPONS = {
     recoilKick: 0.16,
     range: 75,
     auto: true,
-    color: '#2b9eb3',
-    muzzleColor: [0.32, 0.86, 0.96],
+    color: '#00f0ff',
+    muzzleColor: [0.15, 0.96, 1.0],
     adsZoom: 54,
     sfx: 'pulse_rifle',
   },
@@ -73,7 +73,7 @@ export const WEAPONS = {
     id: 'shotgun',
     slot: 2,
     name: 'M880 BREACHER',
-    category: 'SPREAD BLUNDERBUSS',
+    category: 'PLASMA SCATTERCANNON',
     cost: 700,
     unlockedByDefault: false,
     damage: 21,
@@ -89,8 +89,8 @@ export const WEAPONS = {
     recoilKick: 0.42,
     range: 28,
     auto: false,
-    color: '#d62828',
-    muzzleColor: [1.0, 0.45, 0.18],
+    color: '#ff5e1a',
+    muzzleColor: [1.0, 0.46, 0.12],
     adsZoom: 60,
     sfx: 'shotgun',
   },
@@ -98,7 +98,7 @@ export const WEAPONS = {
     id: 'smg',
     slot: 3,
     name: 'KR-9 VECTOR',
-    category: 'TOMMY RATTLER',
+    category: 'VOID NEEDLER SMG',
     cost: 900,
     unlockedByDefault: false,
     damage: 21,
@@ -114,8 +114,8 @@ export const WEAPONS = {
     recoilKick: 0.12,
     range: 55,
     auto: true,
-    color: '#3a9d5d',
-    muzzleColor: [0.55, 0.95, 0.45],
+    color: '#e040fb',
+    muzzleColor: [0.95, 0.25, 1.0],
     adsZoom: 58,
     sfx: 'smg',
   },
@@ -123,7 +123,7 @@ export const WEAPONS = {
     id: 'railgun',
     slot: 4,
     name: 'X-99 RAIL',
-    category: 'CHARGE CANNON',
+    category: 'SOLAR OBLITERATOR',
     cost: 1350,
     unlockedByDefault: false,
     damage: 125,
@@ -140,8 +140,8 @@ export const WEAPONS = {
     range: 110,
     auto: false,
     piercing: true,
-    color: '#e09f1f',
-    muzzleColor: [1.0, 0.85, 0.24],
+    color: '#ffd700',
+    muzzleColor: [1.0, 0.88, 0.18],
     adsZoom: 38,
     sfx: 'railgun',
   },
@@ -248,14 +248,14 @@ export const ALIEN_TYPES = {
     id: 'skitter',
     name: 'SKITTERFIEND',
     hp: 62,
-    speed: 5.04,
+    speed: 4.28,
     damage: 14,
     attackRange: 2.0,
     attackCooldown: 0.78,
     radius: 0.55,
     height: 1.65,
     score: 100,
-    bloodColor: '#d40028',
+    bloodColor: '#e00028',
     ichorColor: '#9eff00',
     headRatio: 0.68,
     scale: 1.0,
@@ -264,15 +264,15 @@ export const ALIEN_TYPES = {
     id: 'mauler',
     name: 'GORE-MAULER',
     hp: 170,
-    speed: 3.28,
+    speed: 2.79,
     damage: 26,
     attackRange: 2.4,
     attackCooldown: 1.15,
     radius: 0.78,
     height: 2.35,
     score: 175,
-    bloodColor: '#cc001e',
-    ichorColor: '#ff006a',
+    bloodColor: '#d90020',
+    ichorColor: '#ff007f',
     headRatio: 0.72,
     scale: 1.35,
   },
@@ -280,14 +280,14 @@ export const ALIEN_TYPES = {
     id: 'spitter',
     name: 'BILE-SPITTER',
     hp: 95,
-    speed: 3.68,
+    speed: 3.13,
     damage: 17,
     attackRange: 17.5,
     attackCooldown: 2.1,
     radius: 0.62,
     height: 2.05,
     score: 150,
-    bloodColor: '#b80028',
+    bloodColor: '#c80028',
     ichorColor: '#76ff03',
     headRatio: 0.72,
     ranged: true,
@@ -297,15 +297,15 @@ export const ALIEN_TYPES = {
     id: 'tyrant',
     name: 'APEX XENO-TYRANT',
     hp: 680,
-    speed: 3.52,
+    speed: 2.99,
     damage: 38,
     attackRange: 3.1,
     attackCooldown: 1.25,
     radius: 1.05,
     height: 3.4,
     score: 500,
-    bloodColor: '#e60026',
-    ichorColor: '#ff5e00',
+    bloodColor: '#ff0033',
+    ichorColor: '#ff6a00',
     headRatio: 0.74,
     boss: true,
     scale: 1.85,
@@ -314,7 +314,7 @@ export const ALIEN_TYPES = {
     id: 'crawler',
     name: 'XENO-MITE',
     hp: 34,
-    speed: 5.45,
+    speed: 4.63,
     damage: 9,
     attackRange: 1.85,
     attackCooldown: 0.72,
@@ -322,7 +322,7 @@ export const ALIEN_TYPES = {
     height: 0.72,
     widthRatio: 1.45,
     score: 100,
-    bloodColor: '#d40028',
+    bloodColor: '#e00028',
     ichorColor: '#66ff00',
     headRatio: 0.54,
     crawler: true,
@@ -332,7 +332,7 @@ export const ALIEN_TYPES = {
     id: 'wasp',
     name: 'PLASMA WASP',
     hp: 38,
-    speed: 5.75,
+    speed: 4.89,
     damage: 11,
     attackRange: 2.35,
     attackCooldown: 0.88,
@@ -340,7 +340,7 @@ export const ALIEN_TYPES = {
     height: 0.84,
     widthRatio: 1.42,
     score: 100,
-    bloodColor: '#ff0077',
+    bloodColor: '#ff0066',
     ichorColor: '#00f5ff',
     headRatio: 0.56,
     flying: true,
@@ -349,80 +349,70 @@ export const ALIEN_TYPES = {
   },
 };
 
-// Walkable 3D Arena: OUTPOST NEON-9
+// Walkable 3D Arena: ASTRAL CITADEL (Paint Fantasy)
 // Coordinates: x in [-24, 24], z in [-24, 24], y >= 0
 export const MAP_CONFIG = {
-  name: 'INKWELL OUTPOST',
+  name: 'ASTRAL CITADEL',
   halfSize: 24,
   wallHeight: 6.8,
   playerSpawn: { x: 0, y: 0, z: 16.5, yaw: 0 },
   armoryKiosk: { x: 0, y: 0, z: 21.2, radius: 3.2 },
   spawnPortals: [
-    { x: -19.5, y: 0, z: -19.5, label: 'INKWELL NORTH-WEST' },
-    { x: 19.5, y: 0, z: -19.5, label: 'INKWELL NORTH-EAST' },
-    { x: -20.5, y: 0, z: 4.5, label: 'INKWELL WEST' },
-    { x: 20.5, y: 0, z: 4.5, label: 'INKWELL EAST' },
-    { x: 0, y: 2.0, z: -20.0, label: 'INKWELL OVERWATCH' },
+    { x: -19.5, y: 0, z: -19.5, label: 'RIFT NORTH-WEST' },
+    { x: 19.5, y: 0, z: -19.5, label: 'RIFT NORTH-EAST' },
+    { x: -20.5, y: 0, z: 4.5, label: 'RIFT WEST' },
+    { x: 20.5, y: 0, z: 4.5, label: 'RIFT EAST' },
+    { x: 0, y: 2.0, z: -20.0, label: 'RIFT OVERWATCH' },
   ],
-  // Solid AABB boxes: { x, z, w, d, y0, y1, tex, tint }
-  // Centered at (x, z) with width w (X) and depth d (Z), vertical span [y0, y1]
   boxes: [
-    // Perimeter Vintage Carnival / Studio Walls
-    { x: 0, z: -24.5, w: 50, d: 1, y0: 0, y1: 6.8, tex: 'wall', tint: [0.96, 0.90, 0.76] },
-    { x: 0, z: 24.5, w: 50, d: 1, y0: 0, y1: 6.8, tex: 'wall', tint: [0.95, 0.86, 0.72] },
-    { x: -24.5, z: 0, w: 1, d: 50, y0: 0, y1: 6.8, tex: 'wall', tint: [0.94, 0.88, 0.74] },
-    { x: 24.5, z: 0, w: 1, d: 50, y0: 0, y1: 6.8, tex: 'wall', tint: [0.92, 0.90, 0.78] },
+    // Perimeter Painted Citadel Walls (vibrant twilight amethyst, sapphire, gold & emerald!)
+    { x: 0, z: -24.5, w: 50, d: 1, y0: 0, y1: 6.8, tex: 'wall', tint: [0.68, 0.86, 1.0] },
+    { x: 0, z: 24.5, w: 50, d: 1, y0: 0, y1: 6.8, tex: 'wall', tint: [1.0, 0.72, 0.92] },
+    { x: -24.5, z: 0, w: 1, d: 50, y0: 0, y1: 6.8, tex: 'wall', tint: [1.0, 0.84, 0.62] },
+    { x: 24.5, z: 0, w: 1, d: 50, y0: 0, y1: 6.8, tex: 'wall', tint: [0.65, 1.0, 0.86] },
 
-    // Elevated North Stage Deck (walkable at y=2.0 via ramps!)
-    { x: 0, z: -17.5, w: 18, d: 7, y0: 0, y1: 2.0, tex: 'platform', tint: [0.96, 0.88, 0.72] },
-    // Low safety cover rail on Overwatch Deck (walk around or crouch behind)
-    { x: -4.8, z: -14.3, w: 4.2, d: 0.6, y0: 2.0, y1: 3.05, tex: 'crate', tint: [0.98, 0.88, 0.68] },
-    { x: 4.8, z: -14.3, w: 4.2, d: 0.6, y0: 2.0, y1: 3.05, tex: 'crate', tint: [0.98, 0.88, 0.68] },
+    // Elevated North Arcane Dais
+    { x: 0, z: -17.5, w: 18, d: 7, y0: 0, y1: 2.0, tex: 'platform', tint: [0.76, 0.88, 1.0] },
+    { x: -4.8, z: -14.3, w: 4.2, d: 0.6, y0: 2.0, y1: 3.05, tex: 'crate', tint: [1.0, 0.88, 0.62] },
+    { x: 4.8, z: -14.3, w: 4.2, d: 0.6, y0: 2.0, y1: 3.05, tex: 'crate', tint: [1.0, 0.88, 0.62] },
 
-    // Central Theater Striped Pillars (4 symmetric vintage carnival columns)
-    { x: -5.5, z: -3.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.98, 0.88, 0.76] },
-    { x: 5.5, z: -3.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.92, 0.94, 0.84] },
-    { x: -5.5, z: 6.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.98, 0.90, 0.72] },
-    { x: 5.5, z: 6.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.90, 0.92, 0.82] },
+    // Central Crystal Pillars (vibrant painted fantasy jewel hues!)
+    { x: -5.5, z: -3.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.35, 0.95, 1.0] },
+    { x: 5.5, z: -3.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [1.0, 0.42, 0.88] },
+    { x: -5.5, z: 6.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [1.0, 0.78, 0.25] },
+    { x: 5.5, z: 6.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.38, 1.0, 0.62] },
 
-    // Central Stage Pedestal (jumpable!)
-    { x: 0, z: 1.5, w: 3.2, d: 3.2, y0: 0, y1: 1.05, tex: 'platform', tint: [0.98, 0.84, 0.64] },
+    // Central Astral Altar Pedestal
+    { x: 0, z: 1.5, w: 3.2, d: 3.2, y0: 0, y1: 1.05, tex: 'platform', tint: [1.0, 0.72, 0.96] },
 
-    // Tactical Low Cover Crates in Central Plaza
-    { x: 0, z: -6.5, w: 4.8, d: 0.9, y0: 0, y1: 1.15, tex: 'crate', tint: [0.98, 0.88, 0.70] },
-    { x: 0, z: 9.8, w: 4.8, d: 0.9, y0: 0, y1: 1.15, tex: 'crate', tint: [0.94, 0.90, 0.78] },
-    { x: -9.5, z: 1.5, w: 1.0, d: 4.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.98, 0.84, 0.72] },
-    { x: 9.5, z: 1.5, w: 1.0, d: 4.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.92, 0.92, 0.76] },
+    // Tactical Painted Relic Chests / Cover Barriers
+    { x: 0, z: -6.5, w: 4.8, d: 0.9, y0: 0, y1: 1.15, tex: 'crate', tint: [1.0, 0.84, 0.56] },
+    { x: 0, z: 9.8, w: 4.8, d: 0.9, y0: 0, y1: 1.15, tex: 'crate', tint: [0.70, 0.92, 1.0] },
+    { x: -9.5, z: 1.5, w: 1.0, d: 4.4, y0: 0, y1: 1.25, tex: 'crate', tint: [1.0, 0.70, 0.84] },
+    { x: 9.5, z: 1.5, w: 1.0, d: 4.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.68, 1.0, 0.82] },
 
-    // West Flank Studio Walls (openings at north & south for looping routes)
-    { x: -15.5, z: -6.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.96, 0.86, 0.70] },
-    { x: -15.5, z: 10.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.94, 0.84, 0.72] },
-    // West Climbable Crate Stack
-    { x: -19.2, z: -2.0, w: 2.4, d: 2.4, y0: 0, y1: 1.0, tex: 'crate', tint: [0.98, 0.90, 0.70] },
-    { x: -19.2, z: 13.5, w: 2.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.94, 0.88, 0.74] },
+    // West Flank Citadel Walls & Relic Stacks
+    { x: -15.5, z: -6.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [1.0, 0.78, 0.58] },
+    { x: -15.5, z: 10.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.95, 0.68, 0.96] },
+    { x: -19.2, z: -2.0, w: 2.4, d: 2.4, y0: 0, y1: 1.0, tex: 'crate', tint: [1.0, 0.88, 0.56] },
+    { x: -19.2, z: 13.5, w: 2.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.68, 0.94, 1.0] },
 
-    // East Flank Studio Walls
-    { x: 15.5, z: -6.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.90, 0.92, 0.80] },
-    { x: 15.5, z: 10.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.92, 0.90, 0.76] },
-    // East Climbable Crate Stack
-    { x: 19.2, z: -2.0, w: 2.4, d: 2.4, y0: 0, y1: 1.0, tex: 'crate', tint: [0.98, 0.86, 0.74] },
-    { x: 19.2, z: 13.5, w: 2.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.98, 0.90, 0.72] },
+    // East Flank Citadel Walls & Relic Stacks
+    { x: 15.5, z: -6.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.64, 0.92, 1.0] },
+    { x: 15.5, z: 10.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.68, 1.0, 0.76] },
+    { x: 19.2, z: -2.0, w: 2.4, d: 2.4, y0: 0, y1: 1.0, tex: 'crate', tint: [1.0, 0.72, 0.88] },
+    { x: 19.2, z: 13.5, w: 2.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [1.0, 0.86, 0.58] },
 
-    // South Porkrind's Armory Booth (Press E nearby or B anywhere)
-    { x: 0, z: 22.4, w: 3.4, d: 1.6, y0: 0, y1: 2.9, tex: 'armory', tint: [1.0, 0.96, 0.88] },
+    // South Arcane Forge Armory Shrine
+    { x: 0, z: 22.4, w: 3.4, d: 1.6, y0: 0, y1: 2.9, tex: 'armory', tint: [1.0, 0.94, 0.78] },
 
-    // Decorative Overhead Carnival Arches (high up so you walk underneath!)
-    { x: 0, z: -3.5, w: 13.2, d: 1.2, y0: 5.3, y1: 6.2, tex: 'pillar', tint: [0.98, 0.90, 0.76] },
-    { x: 0, z: 6.5, w: 13.2, d: 1.2, y0: 5.3, y1: 6.2, tex: 'pillar', tint: [0.98, 0.88, 0.74] },
+    // Decorative Overhead Enchanted Arches
+    { x: 0, z: -3.5, w: 13.2, d: 1.2, y0: 5.3, y1: 6.2, tex: 'pillar', tint: [0.42, 0.94, 1.0] },
+    { x: 0, z: 6.5, w: 13.2, d: 1.2, y0: 5.3, y1: 6.2, tex: 'pillar', tint: [1.0, 0.45, 0.88] },
   ],
-  // Walkable Sloped Ramps leading up to the North Overwatch Deck (y: 0 -> 2.0)
-  // { x0, x1, z0, z1, axis: 'x'|'z', dir: 1|-1, yLow, yHigh }
-  // When dir === 1 along axis 'x', height goes from yLow at x0 to yHigh at x1.
   ramps: [
-    // Left ramp: goes from x=-15 (y=0) up to x=-9 (y=2.0)
-    { x0: -15.0, x1: -9.0, z0: -19.8, z1: -15.2, axis: 'x', dir: 1, yLow: 0, yHigh: 2.0, tint: [0.96, 0.90, 0.76] },
-    // Right ramp: goes from x=15 (y=0) up to x=9 (y=2.0)
-    { x0: 9.0, x1: 15.0, z0: -19.8, z1: -15.2, axis: 'x', dir: -1, yLow: 0, yHigh: 2.0, tint: [0.96, 0.90, 0.76] },
+    { x0: -15.0, x1: -9.0, z0: -19.8, z1: -15.2, axis: 'x', dir: 1, yLow: 0, yHigh: 2.0, tint: [0.45, 0.96, 0.92] },
+    { x0: 9.0, x1: 15.0, z0: -19.8, z1: -15.2, axis: 'x', dir: -1, yLow: 0, yHigh: 2.0, tint: [1.0, 0.52, 0.88] },
   ],
 };
 
