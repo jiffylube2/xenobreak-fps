@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>XENOBREAK: Neon Carnage — Vibrant 3D Alien FPS</title>
-  <meta name="description" content="Vibrant neon 3D arcade FPS with thunderous stereo reverb audio, flying Plasma Wasps & crawling Xeno-Mites, arterial blood splatters, auto-reload, MAX AMMO drops, iPhone touch controls, and WebSocket multiplayer." />
-  <meta name="theme-color" content="#0d1024" />
+  <title>XENOBREAK: Inkwell Carnage — 1930s Cartoon 3D FPS</title>
+  <meta name="description" content="1930s rubber-hose cartoon 3D FPS inspired by Cuphead — hand-inked watercolor arena, pie-cut cartoon monsters, gloved finger-gun weapons, 35mm film grain, MAX AMMO drops, touch controls, and multiplayer." />
+  <meta name="theme-color" content="#f4b942" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -20,29 +20,29 @@
     <canvas id="gl-canvas"></canvas>
     <canvas id="hud-canvas"></canvas>
 
-    <!-- CLEAN MINIMAL TACTICAL HUD (No left-side kill feed clutter) -->
+    <!-- VINTAGE 1930s CARTOON HUD OVERLAY -->
     <div id="hud-overlay" class="hidden">
       <div class="hud-top-right">
         <div id="hud-room-badge" class="hidden">ONLINE</div>
         <div class="hud-top-row">
           <div class="hud-stats-bar">
             <span class="stat-chip stat-score" id="hud-score">500</span>
-            <span class="stat-sep">/</span>
+            <span class="stat-sep">★</span>
             <span class="stat-chip stat-wave" id="hud-wave">W1</span>
-            <span class="stat-sep">/</span>
+            <span class="stat-sep">★</span>
             <span class="stat-chip stat-kills" id="hud-kills">0</span>
             <span class="stat-chip stat-streak hidden" id="hud-streak">0</span>
           </div>
           <div class="hud-actions">
-            <button id="btn-open-armory-hud" class="hud-btn hud-icon-btn" title="Armory & Upgrades [B]" aria-label="Armory">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square">
+            <button id="btn-open-armory-hud" class="hud-btn hud-icon-btn" title="Porkrind's Armory [B]" aria-label="Armory">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
                 <path d="M12 2L4 6v6c0 5.5 3.4 9.6 8 10 4.6-.4 8-4.5 8-10V6l-8-4z"/>
                 <path d="M12 8v8M8 12h8"/>
               </svg>
-              <span>ARMORY</span>
+              <span>SHOP</span>
             </button>
             <button id="btn-toggle-touch" class="hud-btn hud-icon-btn" title="Toggle Touch Controls" aria-label="Touch Controls">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
                 <rect x="2" y="6" width="20" height="12" rx="3"/>
                 <path d="M6 12h4M8 10v4"/>
                 <circle cx="15.5" cy="11" r="1" fill="currentColor"/>
@@ -50,11 +50,11 @@
               </svg>
             </button>
             <button id="btn-mute" class="hud-btn hud-icon-btn" title="Toggle Audio" aria-label="Audio">
-              <svg id="icon-audio-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <svg id="icon-audio-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
                 <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>
               </svg>
-              <svg id="icon-audio-off" class="hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <svg id="icon-audio-off" class="hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
                 <line x1="23" y1="9" x2="17" y2="15"/>
                 <line x1="17" y1="9" x2="23" y2="15"/>
@@ -66,11 +66,11 @@
 
       <div id="medal-banner" class="hidden"></div>
       <div id="max-ammo-popup" class="hidden">
-        <div class="max-ammo-kicker">SUPPLY DROP ACQUIRED</div>
+        <div class="max-ammo-kicker">★ SPECIAL DELIVERY ★</div>
         <div class="max-ammo-title">MAX AMMO!</div>
-        <div class="max-ammo-sub">WEAPONS &amp; FRAGS RESTOCKED</div>
+        <div class="max-ammo-sub">ALL PEASHOOTERS &amp; BOMBS RESTOCKED!</div>
       </div>
-      <div id="kiosk-prompt" class="hidden">ARMORY TERMINAL READY [E] / [B]</div>
+      <div id="kiosk-prompt" class="hidden">★ INKWELL SHOP READY [E] / [B] ★</div>
 
       <div class="hud-bottom-left">
         <div id="hud-perks"></div>
@@ -91,34 +91,33 @@
             <span id="hud-ammo-mag">30</span>
             <span id="hud-ammo-res">/ 180</span>
           </div>
-          <div class="ammo-sub" id="hud-grenades">FRAGS 3</div>
+          <div class="ammo-sub" id="hud-grenades">BOMBS 3</div>
         </div>
       </div>
 
-      <!-- CLEAN MATURE TACTICAL DUAL-THUMB TOUCH CONTROLS -->
+      <!-- VINTAGE CARTOON DUAL-THUMB TOUCH CONTROLS -->
       <div id="touch-controls" class="hidden">
         <div id="touch-move-zone" aria-label="Move Joystick">
           <div id="joy-base" class="joy-base">
-            <div id="joy-sprint-badge" class="joy-sprint-badge">SPRINT</div>
+            <div id="joy-sprint-badge" class="joy-sprint-badge">DASH</div>
             <div id="joy-knob" class="joy-knob"></div>
           </div>
         </div>
         <div id="touch-look-zone" aria-label="Aim Area"></div>
 
-        <!-- Custom Mature Military Vector SVG Action Buttons -->
         <div class="touch-actions-right">
           <button id="tb-fire" class="tb-btn tb-fire" type="button" aria-label="Fire">
-            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.4">
               <circle cx="12" cy="12" r="7"/>
               <line x1="12" y1="2" x2="12" y2="6"/>
               <line x1="12" y1="18" x2="12" y2="22"/>
               <line x1="2" y1="12" x2="6" y2="12"/>
               <line x1="18" y1="12" x2="22" y2="12"/>
-              <circle cx="12" cy="12" r="2" fill="currentColor"/>
+              <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
             </svg>
           </button>
           <button id="tb-ads" class="tb-btn tb-ads" type="button" aria-label="Aim Down Sights">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4">
               <circle cx="12" cy="12" r="8"/>
               <circle cx="12" cy="12" r="3"/>
               <line x1="12" y1="1" x2="12" y2="5"/>
@@ -128,115 +127,166 @@
             </svg>
           </button>
           <button id="tb-jump" class="tb-btn tb-jump" type="button" aria-label="Jump">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="square">
+            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
               <polyline points="6 15 12 9 18 15"/>
               <line x1="6" y1="19" x2="18" y2="19"/>
             </svg>
           </button>
           <button id="tb-slide" class="tb-btn tb-slide" type="button" aria-label="Slide">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
               <polyline points="5 7 12 14 19 7"/>
               <line x1="4" y1="18" x2="20" y2="18"/>
             </svg>
           </button>
           <button id="tb-reload" class="tb-btn tb-reload" type="button" aria-label="Reload">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
               <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
               <polyline points="21 3 21 9 15 9"/>
             </svg>
           </button>
-          <button id="tb-melee" class="tb-btn tb-melee" type="button" aria-label="Knife Melee">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square">
+          <button id="tb-melee" class="tb-btn tb-melee" type="button" aria-label="Punch Melee">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
               <path d="M20 4L9 15"/>
               <path d="M20 4l-3 9-8 2"/>
               <line x1="6" y1="12" x2="12" y2="18"/>
               <line x1="4" y1="20" x2="8" y2="16"/>
             </svg>
           </button>
-          <button id="tb-frag" class="tb-btn tb-frag" type="button" aria-label="Frag Grenade">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
-              <ellipse cx="12" cy="14" rx="6" ry="7"/>
-              <path d="M9 7V4h6v3"/>
-              <path d="M15 5h3l1 3"/>
-              <line x1="6" y1="14" x2="18" y2="14"/>
-              <line x1="12" y1="7" x2="12" y2="21"/>
+          <button id="tb-frag" class="tb-btn tb-frag" type="button" aria-label="Cartoon Bomb">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="14" r="6"/>
+              <path d="M14 8l2-3 3 1"/>
+              <circle cx="20" cy="6" r="1.5" fill="currentColor"/>
             </svg>
           </button>
           <button id="tb-swap" class="tb-btn tb-swap" type="button" aria-label="Swap Weapon">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
               <polyline points="16 3 21 8 16 13"/>
               <line x1="3" y1="8" x2="21" y2="8"/>
               <polyline points="8 21 3 16 8 11"/>
               <line x1="21" y1="16" x2="3" y2="16"/>
             </svg>
           </button>
-          <button id="tb-streak" class="tb-btn tb-streak hidden" type="button" aria-label="Deploy Killstreak">STREAK</button>
+          <button id="tb-streak" class="tb-btn tb-streak hidden" type="button" aria-label="Deploy Super Art">SUPER</button>
         </div>
 
         <div id="rotate-banner" class="hidden"></div>
       </div>
     </div>
 
-    <!-- START & MULTIPLAYER LOBBY OVERLAY -->
-    <section id="menu-overlay" class="modal-overlay">
-      <div class="panel-card">
-        <div class="brand-eyebrow">OUTPOST NEON-9 • VIBRANT 3D ALIEN FPS • v3.3 SWARM</div>
-        <h1 class="brand-title">XENO<span>BREAK</span>: NEON CARNAGE</h1>
-        <p class="brand-sub">
-          Vibrant cyber-neon 3D shooter with thunderous reverberant audio, airborne Plasma Wasps &amp; scuttling Xeno-Mites,
-          luminous reactor corridors, auto-reload, MAX AMMO supply drops, iPhone touch controls, and multiplayer.
+    <!-- CUPHEAD-STYLE 1930s ANIMATED HOME SCREEN & MULTIPLAYER MARQUEE -->
+    <section id="menu-overlay" class="modal-overlay home-screen-overlay">
+      <div class="sunburst-bg" aria-hidden="true"></div>
+      <div class="film-frame-vignette" aria-hidden="true"></div>
+
+      <div class="panel-card home-card">
+        <div class="home-marquee-header">
+          <!-- Left bouncing 1930s Cup-Hero Mascot SVG -->
+          <div class="mascot-wrap mascot-left" aria-hidden="true">
+            <svg viewBox="0 0 120 120" width="84" height="84">
+              <!-- Bendy Red-White Straw -->
+              <path d="M74 34 L82 12 L102 10" fill="none" stroke="#1a120b" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M74 34 L82 12 L102 10" fill="none" stroke="#d62828" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+              <!-- Cup Handle -->
+              <path d="M32 54 C14 54 14 82 32 82" fill="none" stroke="#1a120b" stroke-width="8" stroke-linecap="round"/>
+              <path d="M32 54 C18 54 18 82 32 82" fill="none" stroke="#fffaf0" stroke-width="3.5" stroke-linecap="round"/>
+              <!-- Cup Head -->
+              <path d="M30 34 H92 V74 C92 96 76 106 61 106 C46 106 30 96 30 74 Z" fill="#fffaf0" stroke="#1a120b" stroke-width="5.5" stroke-linejoin="round"/>
+              <!-- Pie-Cut Cartoon Eyes -->
+              <ellipse cx="52" cy="60" rx="11" ry="15" fill="#ffffff" stroke="#1a120b" stroke-width="3.5"/>
+              <path d="M55 60 L61 55 A6 7 0 1 0 61 65 Z" fill="#1a120b"/>
+              <ellipse cx="74" cy="60" rx="11" ry="15" fill="#ffffff" stroke="#1a120b" stroke-width="3.5"/>
+              <path d="M77 60 L83 55 A6 7 0 1 0 83 65 Z" fill="#1a120b"/>
+              <!-- Red Nose & Big Smile -->
+              <ellipse cx="64" cy="70" rx="7" ry="5" fill="#d62828" stroke="#1a120b" stroke-width="2.5"/>
+              <path d="M46 82 Q62 96 80 82" fill="none" stroke="#1a120b" stroke-width="4" stroke-linecap="round"/>
+            </svg>
+          </div>
+
+          <div class="home-title-block">
+            <div class="studio-ribbon">★ INKWELL STUDIO PRESENTS ★ REEL 9 ★</div>
+            <h1 class="brand-title">XENO<span>BREAK</span></h1>
+            <div class="brand-subtitle-ribbon">DON'T DEAL WITH THE XENO-DEVIL!</div>
+          </div>
+
+          <!-- Right bouncing 1930s Devil-Imp Mascot SVG -->
+          <div class="mascot-wrap mascot-right" aria-hidden="true">
+            <svg viewBox="0 0 120 120" width="84" height="84">
+              <!-- Devil Horns -->
+              <path d="M38 42 Q20 26 26 10 Q42 22 48 34 Z" fill="#f6ebd2" stroke="#1a120b" stroke-width="4.5" stroke-linejoin="round"/>
+              <path d="M82 42 Q100 26 94 10 Q78 22 72 34 Z" fill="#f6ebd2" stroke="#1a120b" stroke-width="4.5" stroke-linejoin="round"/>
+              <!-- Devil Head -->
+              <circle cx="60" cy="64" r="34" fill="#241b16" stroke="#1a120b" stroke-width="5"/>
+              <!-- Cream Face Mask -->
+              <ellipse cx="60" cy="72" rx="26" ry="20" fill="#f6ebd2"/>
+              <!-- Angry Pie-Cut Eyes -->
+              <ellipse cx="48" cy="58" rx="10" ry="13" fill="#fffaf0" stroke="#1a120b" stroke-width="3.5"/>
+              <path d="M48 58 L54 54 A5 6 0 1 0 54 63 Z" fill="#1a120b"/>
+              <ellipse cx="72" cy="58" rx="10" ry="13" fill="#fffaf0" stroke="#1a120b" stroke-width="3.5"/>
+              <path d="M72 58 L66 54 A5 6 0 1 1 66 63 Z" fill="#1a120b"/>
+              <line x1="36" y1="44" x2="57" y2="51" stroke="#1a120b" stroke-width="4.5" stroke-linecap="round"/>
+              <line x1="84" y1="44" x2="63" y2="51" stroke="#1a120b" stroke-width="4.5" stroke-linecap="round"/>
+              <!-- Piano-Key Grin -->
+              <ellipse cx="60" cy="80" rx="19" ry="9" fill="#d62828" stroke="#1a120b" stroke-width="3.5"/>
+              <rect x="44" y="72" width="32" height="7" fill="#fffaf0" stroke="#1a120b" stroke-width="2.2"/>
+            </svg>
+          </div>
+        </div>
+
+        <p class="brand-sub home-tagline">
+          Hand-inked 1930s rubber-hose 3D shooter! Blast Buzz-Bombers, Wind-Up Beetles, Ink-Imps, Circus Brutes, and the King Devil-Boss across sunlit Inkwell Arena.
         </p>
 
         <div id="ios-install-tip" class="ios-tip hidden">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" style="flex-shrink:0;">
             <path d="M12 3v12M8 7l4-4 4 4"/>
             <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
           </svg>
-          <span><strong>iPhone Home Screen:</strong> Tap Safari's <strong>Share</strong> button → <strong>"Add to Home Screen"</strong> for fullscreen horizontal play.</span>
+          <span><strong>iPhone Home Screen:</strong> Tap Safari's <strong>Share</strong> button → <strong>"Add to Home Screen"</strong> for fullscreen play.</span>
         </div>
 
         <div class="menu-grid">
           <div class="menu-box">
-            <h2>SOLO ALIEN SWARM BREACH</h2>
-            <p class="brand-sub" style="margin:0 0 14px;font-size:13px;">
-              Blast waves of flying Plasma Wasps, crawling Xeno-Mites, Skitterfiends, Gore-Maulers, Bile-Spitters, and Apex Xeno-Tyrants!
+            <h2>★ SOLO CARTOON BRAWL ★</h2>
+            <p class="brand-sub" style="margin:0 0 12px;font-size:13px;">
+              A brawl is surely brewing! Grab your Peashooter, Brass Blunderbuss &amp; Charge Cannon and survive the Inkwell waves!
             </p>
-            <button id="btn-solo-play" class="btn-primary">DEPLOY TO OUTPOST NEON-9</button>
+            <button id="btn-solo-play" class="btn-primary">★ PRESS START TO BRAWL! ★</button>
 
             <div class="controls-list">
-              <div><kbd>WASD</kbd> / Left Stick: Move</div>
-              <div><kbd>LMB</kbd> / Reticle: Fire</div>
-              <div><kbd>RMB</kbd> / Optic: ADS</div>
-              <div><kbd>SHIFT</kbd> / Outer Stick: Sprint</div>
-              <div><kbd>C</kbd> / Slide: Power Slide</div>
-              <div><kbd>SPACE</kbd> / Jump: Climb</div>
-              <div><kbd>R</kbd> Auto-Reload · <kbd>1-4</kbd> Swap</div>
-              <div><kbd>V</kbd> Knife · <kbd>G</kbd> Frag</div>
-              <div><kbd>Q</kbd> Killstreak</div>
-              <div><kbd>B</kbd> Armory Upgrades</div>
+              <div><kbd>WASD</kbd> / Stick: Move</div>
+              <div><kbd>LMB</kbd> / Reticle: Shoot</div>
+              <div><kbd>RMB</kbd> / Optic: Aim</div>
+              <div><kbd>SHIFT</kbd> / Stick: Dash</div>
+              <div><kbd>C</kbd> / Slide: Duck-Slide</div>
+              <div><kbd>SPACE</kbd> / Jump: Hop</div>
+              <div><kbd>R</kbd> Reload · <kbd>1-4</kbd> Swap</div>
+              <div><kbd>V</kbd> Punch · <kbd>G</kbd> Bomb</div>
+              <div><kbd>Q</kbd> Super Art</div>
+              <div><kbd>B</kbd> Inkwell Shop</div>
             </div>
           </div>
 
           <div class="menu-box">
-            <h2>LAUNCHABLE MULTIPLAYER LOBBY</h2>
+            <h2>★ CO-OP &amp; VERSUS MARQUEE ★</h2>
             <div class="field-row">
-              <input id="callsign-input" class="field-input" placeholder="Callsign" maxlength="18" />
+              <input id="callsign-input" class="field-input" placeholder="Toon Callsign" maxlength="18" />
             </div>
             <div class="field-row">
               <input id="server-url-input" class="field-input" placeholder="ws://localhost:8080" />
               <button id="btn-mp-connect" class="btn-secondary" style="white-space:nowrap;">CONNECT</button>
             </div>
-            <div id="mp-status">Connect to a running XENOBREAK server to create or join rooms.</div>
+            <div id="mp-status">Connect to a running Inkwell server to create or join rooms.</div>
 
             <div id="mp-lobby-controls" class="hidden">
               <div class="field-row">
                 <select id="mp-mode-select" class="field-select">
-                  <option value="coop">CO-OP HORDE (Humans vs. Alien Swarm)</option>
-                  <option value="versus">VERSUS PVP (Humans vs. Aliens)</option>
+                  <option value="coop">CO-OP HORDE (Cup-Heroes vs. Toon Swarm)</option>
+                  <option value="versus">VERSUS PVP (Heroes vs. Imps)</option>
                 </select>
                 <select id="mp-team-select" class="field-select" style="max-width:128px;">
-                  <option value="human">HUMAN</option>
-                  <option value="alien">ALIEN</option>
+                  <option value="human">HERO</option>
+                  <option value="alien">IMP</option>
                 </select>
               </div>
               <div class="field-row">
@@ -251,13 +301,13 @@
       </div>
     </section>
 
-    <!-- TACTICAL ARMORY & UPGRADE SHOP -->
+    <!-- INKWELL ARMORY & CHARMS SHOP -->
     <section id="armory-overlay" class="modal-overlay hidden">
       <div class="panel-card">
         <div class="armory-header">
           <div>
-            <div class="brand-eyebrow">SECTOR 09 BLACKSITE TERMINAL</div>
-            <h2 style="font-size:22px;font-weight:900;letter-spacing:0.08em;">ARMORY &amp; UPGRADES</h2>
+            <div class="brand-eyebrow">★ WELCOME TO INKWELL EMPORIUM ★</div>
+            <h2 style="font-size:24px;font-weight:900;letter-spacing:0.06em;color:#1a120b;">ARMORY &amp; CHARMS</h2>
           </div>
           <div style="display:flex;align-items:center;gap:14px;">
             <span id="armory-points">500 PTS</span>
@@ -265,23 +315,23 @@
           </div>
         </div>
 
-        <div class="armory-section-title">ARSENAL WEAPONS</div>
+        <div class="armory-section-title">★ CARTOON SHOTS &amp; WEAPONS ★</div>
         <div id="armory-weapons" class="shop-grid"></div>
 
-        <div class="armory-section-title">TACTICAL UPGRADES &amp; PERKS</div>
+        <div class="armory-section-title">★ CHARMS &amp; TONICS ★</div>
         <div id="armory-upgrades" class="shop-grid"></div>
       </div>
     </section>
 
-    <!-- GAME OVER OVERLAY -->
+    <!-- CUPHEAD-STYLE GAME OVER FILM CARD -->
     <section id="gameover-overlay" class="modal-overlay hidden">
       <div class="panel-card" style="max-width:460px;text-align:center;">
-        <div class="brand-eyebrow" style="color:#d32f2f;">OPERATOR KIA</div>
-        <h2 class="brand-title" style="font-size:34px;">CONTAINMENT <span>LOST</span></h2>
+        <div class="brand-eyebrow" style="color:#d62828;">★ REEL OVER ★</div>
+        <h2 class="brand-title" style="font-size:38px;">YOU <span>DIED!</span></h2>
         <div id="go-stats"></div>
         <div style="display:flex;gap:10px;">
-          <button id="btn-restart" class="btn-primary">REDEPLOY</button>
-          <button id="btn-back-menu" class="btn-secondary">LOBBY</button>
+          <button id="btn-restart" class="btn-primary">RETRY BRAWL</button>
+          <button id="btn-back-menu" class="btn-secondary">TITLE SCREEN</button>
         </div>
       </div>
     </section>

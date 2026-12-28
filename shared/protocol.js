@@ -64,8 +64,8 @@ export const WEAPONS = {
     recoilKick: 0.16,
     range: 75,
     auto: true,
-    color: '#00f0ff',
-    muzzleColor: [0.1, 0.95, 1.0],
+    color: '#2b9eb3',
+    muzzleColor: [0.32, 0.86, 0.96],
     adsZoom: 54,
     sfx: 'pulse_rifle',
   },
@@ -73,7 +73,7 @@ export const WEAPONS = {
     id: 'shotgun',
     slot: 2,
     name: 'M880 BREACHER',
-    category: 'PUMP SHOTGUN',
+    category: 'SPREAD BLUNDERBUSS',
     cost: 700,
     unlockedByDefault: false,
     damage: 21,
@@ -89,8 +89,8 @@ export const WEAPONS = {
     recoilKick: 0.42,
     range: 28,
     auto: false,
-    color: '#ff6a00',
-    muzzleColor: [1.0, 0.52, 0.1],
+    color: '#d62828',
+    muzzleColor: [1.0, 0.45, 0.18],
     adsZoom: 60,
     sfx: 'shotgun',
   },
@@ -98,7 +98,7 @@ export const WEAPONS = {
     id: 'smg',
     slot: 3,
     name: 'KR-9 VECTOR',
-    category: 'NEON SMG',
+    category: 'TOMMY RATTLER',
     cost: 900,
     unlockedByDefault: false,
     damage: 21,
@@ -114,8 +114,8 @@ export const WEAPONS = {
     recoilKick: 0.12,
     range: 55,
     auto: true,
-    color: '#ff2a9d',
-    muzzleColor: [1.0, 0.2, 0.72],
+    color: '#3a9d5d',
+    muzzleColor: [0.55, 0.95, 0.45],
     adsZoom: 58,
     sfx: 'smg',
   },
@@ -123,7 +123,7 @@ export const WEAPONS = {
     id: 'railgun',
     slot: 4,
     name: 'X-99 RAIL',
-    category: 'PLASMA MARKSMAN',
+    category: 'CHARGE CANNON',
     cost: 1350,
     unlockedByDefault: false,
     damage: 125,
@@ -140,8 +140,8 @@ export const WEAPONS = {
     range: 110,
     auto: false,
     piercing: true,
-    color: '#ffe600',
-    muzzleColor: [1.0, 0.92, 0.12],
+    color: '#e09f1f',
+    muzzleColor: [1.0, 0.85, 0.24],
     adsZoom: 38,
     sfx: 'railgun',
   },
@@ -352,77 +352,77 @@ export const ALIEN_TYPES = {
 // Walkable 3D Arena: OUTPOST NEON-9
 // Coordinates: x in [-24, 24], z in [-24, 24], y >= 0
 export const MAP_CONFIG = {
-  name: 'OUTPOST NEON-9',
+  name: 'INKWELL OUTPOST',
   halfSize: 24,
   wallHeight: 6.8,
   playerSpawn: { x: 0, y: 0, z: 16.5, yaw: 0 },
   armoryKiosk: { x: 0, y: 0, z: 21.2, radius: 3.2 },
   spawnPortals: [
-    { x: -19.5, y: 0, z: -19.5, label: 'BREACH NORTH-WEST' },
-    { x: 19.5, y: 0, z: -19.5, label: 'BREACH NORTH-EAST' },
-    { x: -20.5, y: 0, z: 4.5, label: 'BREACH WEST' },
-    { x: 20.5, y: 0, z: 4.5, label: 'BREACH EAST' },
-    { x: 0, y: 2.0, z: -20.0, label: 'BREACH OVERWATCH' },
+    { x: -19.5, y: 0, z: -19.5, label: 'INKWELL NORTH-WEST' },
+    { x: 19.5, y: 0, z: -19.5, label: 'INKWELL NORTH-EAST' },
+    { x: -20.5, y: 0, z: 4.5, label: 'INKWELL WEST' },
+    { x: 20.5, y: 0, z: 4.5, label: 'INKWELL EAST' },
+    { x: 0, y: 2.0, z: -20.0, label: 'INKWELL OVERWATCH' },
   ],
   // Solid AABB boxes: { x, z, w, d, y0, y1, tex, tint }
   // Centered at (x, z) with width w (X) and depth d (Z), vertical span [y0, y1]
   boxes: [
-    // Perimeter Neon Walls
-    { x: 0, z: -24.5, w: 50, d: 1, y0: 0, y1: 6.8, tex: 'wall', tint: [0.22, 0.78, 1.0] },
-    { x: 0, z: 24.5, w: 50, d: 1, y0: 0, y1: 6.8, tex: 'wall', tint: [1.0, 0.25, 0.65] },
-    { x: -24.5, z: 0, w: 1, d: 50, y0: 0, y1: 6.8, tex: 'wall', tint: [1.0, 0.55, 0.12] },
-    { x: 24.5, z: 0, w: 1, d: 50, y0: 0, y1: 6.8, tex: 'wall', tint: [0.15, 0.95, 0.75] },
+    // Perimeter Vintage Carnival / Studio Walls
+    { x: 0, z: -24.5, w: 50, d: 1, y0: 0, y1: 6.8, tex: 'wall', tint: [0.96, 0.90, 0.76] },
+    { x: 0, z: 24.5, w: 50, d: 1, y0: 0, y1: 6.8, tex: 'wall', tint: [0.95, 0.86, 0.72] },
+    { x: -24.5, z: 0, w: 1, d: 50, y0: 0, y1: 6.8, tex: 'wall', tint: [0.94, 0.88, 0.74] },
+    { x: 24.5, z: 0, w: 1, d: 50, y0: 0, y1: 6.8, tex: 'wall', tint: [0.92, 0.90, 0.78] },
 
-    // Elevated North Overwatch Deck (walkable at y=2.0 via ramps!)
-    { x: 0, z: -17.5, w: 18, d: 7, y0: 0, y1: 2.0, tex: 'platform', tint: [0.18, 0.88, 1.0] },
+    // Elevated North Stage Deck (walkable at y=2.0 via ramps!)
+    { x: 0, z: -17.5, w: 18, d: 7, y0: 0, y1: 2.0, tex: 'platform', tint: [0.96, 0.88, 0.72] },
     // Low safety cover rail on Overwatch Deck (walk around or crouch behind)
-    { x: -4.8, z: -14.3, w: 4.2, d: 0.6, y0: 2.0, y1: 3.05, tex: 'crate', tint: [1.0, 0.72, 0.1] },
-    { x: 4.8, z: -14.3, w: 4.2, d: 0.6, y0: 2.0, y1: 3.05, tex: 'crate', tint: [1.0, 0.72, 0.1] },
+    { x: -4.8, z: -14.3, w: 4.2, d: 0.6, y0: 2.0, y1: 3.05, tex: 'crate', tint: [0.98, 0.88, 0.68] },
+    { x: 4.8, z: -14.3, w: 4.2, d: 0.6, y0: 2.0, y1: 3.05, tex: 'crate', tint: [0.98, 0.88, 0.68] },
 
-    // Central Reactor Neon Pillars (4 symmetric vibrant pillars)
-    { x: -5.5, z: -3.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.0, 0.95, 1.0] },
-    { x: 5.5, z: -3.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [1.0, 0.18, 0.62] },
-    { x: -5.5, z: 6.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [1.0, 0.52, 0.08] },
-    { x: 5.5, z: 6.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.45, 1.0, 0.15] },
+    // Central Theater Striped Pillars (4 symmetric vintage carnival columns)
+    { x: -5.5, z: -3.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.98, 0.88, 0.76] },
+    { x: 5.5, z: -3.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.92, 0.94, 0.84] },
+    { x: -5.5, z: 6.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.98, 0.90, 0.72] },
+    { x: 5.5, z: 6.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.90, 0.92, 0.82] },
 
-    // Central Reactor Core Pedestal (jumpable!)
-    { x: 0, z: 1.5, w: 3.2, d: 3.2, y0: 0, y1: 1.05, tex: 'platform', tint: [1.0, 0.2, 0.85] },
+    // Central Stage Pedestal (jumpable!)
+    { x: 0, z: 1.5, w: 3.2, d: 3.2, y0: 0, y1: 1.05, tex: 'platform', tint: [0.98, 0.84, 0.64] },
 
-    // Tactical Low Cover Barriers in Central Plaza
-    { x: 0, z: -6.5, w: 4.8, d: 0.9, y0: 0, y1: 1.15, tex: 'crate', tint: [1.0, 0.62, 0.08] },
-    { x: 0, z: 9.8, w: 4.8, d: 0.9, y0: 0, y1: 1.15, tex: 'crate', tint: [0.05, 0.9, 1.0] },
-    { x: -9.5, z: 1.5, w: 1.0, d: 4.4, y0: 0, y1: 1.25, tex: 'crate', tint: [1.0, 0.22, 0.55] },
-    { x: 9.5, z: 1.5, w: 1.0, d: 4.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.2, 1.0, 0.6] },
+    // Tactical Low Cover Crates in Central Plaza
+    { x: 0, z: -6.5, w: 4.8, d: 0.9, y0: 0, y1: 1.15, tex: 'crate', tint: [0.98, 0.88, 0.70] },
+    { x: 0, z: 9.8, w: 4.8, d: 0.9, y0: 0, y1: 1.15, tex: 'crate', tint: [0.94, 0.90, 0.78] },
+    { x: -9.5, z: 1.5, w: 1.0, d: 4.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.98, 0.84, 0.72] },
+    { x: 9.5, z: 1.5, w: 1.0, d: 4.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.92, 0.92, 0.76] },
 
-    // West Flank Bunker Walls (openings at north & south for looping routes)
-    { x: -15.5, z: -6.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [1.0, 0.45, 0.1] },
-    { x: -15.5, z: 10.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.95, 0.15, 0.65] },
+    // West Flank Studio Walls (openings at north & south for looping routes)
+    { x: -15.5, z: -6.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.96, 0.86, 0.70] },
+    { x: -15.5, z: 10.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.94, 0.84, 0.72] },
     // West Climbable Crate Stack
-    { x: -19.2, z: -2.0, w: 2.4, d: 2.4, y0: 0, y1: 1.0, tex: 'crate', tint: [1.0, 0.85, 0.1] },
-    { x: -19.2, z: 13.5, w: 2.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.1, 0.95, 1.0] },
+    { x: -19.2, z: -2.0, w: 2.4, d: 2.4, y0: 0, y1: 1.0, tex: 'crate', tint: [0.98, 0.90, 0.70] },
+    { x: -19.2, z: 13.5, w: 2.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.94, 0.88, 0.74] },
 
-    // East Flank Bunker Walls
-    { x: 15.5, z: -6.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.1, 0.92, 1.0] },
-    { x: 15.5, z: 10.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.5, 1.0, 0.2] },
+    // East Flank Studio Walls
+    { x: 15.5, z: -6.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.90, 0.92, 0.80] },
+    { x: 15.5, z: 10.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.92, 0.90, 0.76] },
     // East Climbable Crate Stack
-    { x: 19.2, z: -2.0, w: 2.4, d: 2.4, y0: 0, y1: 1.0, tex: 'crate', tint: [1.0, 0.3, 0.65] },
-    { x: 19.2, z: 13.5, w: 2.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [1.0, 0.75, 0.1] },
+    { x: 19.2, z: -2.0, w: 2.4, d: 2.4, y0: 0, y1: 1.0, tex: 'crate', tint: [0.98, 0.86, 0.74] },
+    { x: 19.2, z: 13.5, w: 2.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.98, 0.90, 0.72] },
 
-    // South Armory Kiosk Terminal (Press E nearby or B anywhere)
-    { x: 0, z: 22.4, w: 3.4, d: 1.6, y0: 0, y1: 2.9, tex: 'armory', tint: [1.0, 0.88, 0.2] },
+    // South Porkrind's Armory Booth (Press E nearby or B anywhere)
+    { x: 0, z: 22.4, w: 3.4, d: 1.6, y0: 0, y1: 2.9, tex: 'armory', tint: [1.0, 0.96, 0.88] },
 
-    // Decorative Overhead Neon Bridges / Arches (high up so you walk underneath!)
-    { x: 0, z: -3.5, w: 13.2, d: 1.2, y0: 5.3, y1: 6.2, tex: 'pillar', tint: [0.0, 0.95, 1.0] },
-    { x: 0, z: 6.5, w: 13.2, d: 1.2, y0: 5.3, y1: 6.2, tex: 'pillar', tint: [1.0, 0.25, 0.7] },
+    // Decorative Overhead Carnival Arches (high up so you walk underneath!)
+    { x: 0, z: -3.5, w: 13.2, d: 1.2, y0: 5.3, y1: 6.2, tex: 'pillar', tint: [0.98, 0.90, 0.76] },
+    { x: 0, z: 6.5, w: 13.2, d: 1.2, y0: 5.3, y1: 6.2, tex: 'pillar', tint: [0.98, 0.88, 0.74] },
   ],
   // Walkable Sloped Ramps leading up to the North Overwatch Deck (y: 0 -> 2.0)
   // { x0, x1, z0, z1, axis: 'x'|'z', dir: 1|-1, yLow, yHigh }
   // When dir === 1 along axis 'x', height goes from yLow at x0 to yHigh at x1.
   ramps: [
     // Left ramp: goes from x=-15 (y=0) up to x=-9 (y=2.0)
-    { x0: -15.0, x1: -9.0, z0: -19.8, z1: -15.2, axis: 'x', dir: 1, yLow: 0, yHigh: 2.0, tint: [0.0, 0.95, 0.85] },
+    { x0: -15.0, x1: -9.0, z0: -19.8, z1: -15.2, axis: 'x', dir: 1, yLow: 0, yHigh: 2.0, tint: [0.96, 0.90, 0.76] },
     // Right ramp: goes from x=15 (y=0) up to x=9 (y=2.0)
-    { x0: 9.0, x1: 15.0, z0: -19.8, z1: -15.2, axis: 'x', dir: -1, yLow: 0, yHigh: 2.0, tint: [1.0, 0.35, 0.8] },
+    { x0: 9.0, x1: 15.0, z0: -19.8, z1: -15.2, axis: 'x', dir: -1, yLow: 0, yHigh: 2.0, tint: [0.96, 0.90, 0.76] },
   ],
 };
 

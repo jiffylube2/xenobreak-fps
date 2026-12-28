@@ -1,5 +1,5 @@
-// Offline-capable Auto-Updating Service Worker for XENOBREAK: Neon Carnage iPhone PWA
-const CACHE_NAME = 'xenobreak-pwa-v7';
+// Offline-capable Auto-Updating Service Worker for XENOBREAK: Inkwell Carnage iPhone PWA
+const CACHE_NAME = 'xenobreak-pwa-v8';
 const ASSETS = [
   './',
   './index.html',

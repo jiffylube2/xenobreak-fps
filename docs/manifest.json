@@ -1,13 +1,13 @@
 {
-  "name": "XENOBREAK: Neon Carnage",
+  "name": "XENOBREAK: Inkwell Carnage",
   "short_name": "XENOBREAK",
-  "description": "Vibrant 3D Humans vs. Aliens arcade FPS with Call of Duty mechanics, gore, distinct upgrade SFX, and WebSocket multiplayer.",
+  "description": "1930s rubber-hose Cuphead-style 3D cartoon FPS with animated sunburst home screen, hand-inked arena, gloved weapons, and WebSocket multiplayer.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
   "orientation": "landscape",
-  "background_color": "#0b0e18",
-  "theme_color": "#0b0e18",
+  "background_color": "#f4b942",
+  "theme_color": "#f4b942",
   "categories": ["games", "action"],
   "icons": [
     {

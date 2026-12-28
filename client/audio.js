@@ -159,7 +159,7 @@ export class SoundEngine {
     }
   }
 
-  // Pulsing vibrant cyber-reactor ambient bed (richer harmonic energy without drowning SFX)
+  // Warm 1930s vintage theater projector hum + subtle vinyl crackle ambient bed
   startAmbientHorror() {
     this.unlock();
     if (!this.ctx || this.ambientNodes) return;
@@ -167,62 +167,46 @@ export class SoundEngine {
 
     const ambGain = this.ctx.createGain();
     ambGain.gain.setValueAtTime(0.0001, t);
-    ambGain.gain.linearRampToValueAtTime(0.18, t + 1.8);
+    ambGain.gain.linearRampToValueAtTime(0.11, t + 1.4);
     ambGain.connect(this.sfxBus);
 
-    // Rich detuned synth bass drone + fifth harmonic reactor hum
+    // Warm upright-bass / cinema room tone (subtle, cozy 1930s theater vibe)
     const osc1 = this.ctx.createOscillator();
-    osc1.type = 'sawtooth';
-    osc1.frequency.value = 41.2; // Low E1
+    osc1.type = 'triangle';
+    osc1.frequency.value = 55.0; // Warm A1
 
     const osc2 = this.ctx.createOscillator();
-    osc2.type = 'triangle';
-    osc2.frequency.value = 41.55;
-
-    const osc3 = this.ctx.createOscillator();
-    osc3.type = 'sine';
-    osc3.frequency.value = 82.4; // Octave warmth
+    osc2.type = 'sine';
+    osc2.frequency.value = 110.0; // Octave warmth
 
     const droneFilter = this.ctx.createBiquadFilter();
     droneFilter.type = 'lowpass';
-    droneFilter.frequency.value = 145;
-    droneFilter.Q.value = 3.2;
-
-    const lfo = this.ctx.createOscillator();
-    lfo.type = 'sine';
-    lfo.frequency.value = 0.22;
-    const lfoGain = this.ctx.createGain();
-    lfoGain.gain.value = 55;
-    lfo.connect(lfoGain);
-    lfoGain.connect(droneFilter.frequency);
+    droneFilter.frequency.value = 180;
 
     osc1.connect(droneFilter);
     osc2.connect(droneFilter);
-    osc3.connect(droneFilter);
     droneFilter.connect(ambGain);
 
-    // Electric neon reactor air hum
-    const wind = this.ctx.createBufferSource();
-    wind.buffer = this.noiseBuffer;
-    wind.loop = true;
-    const windFilter = this.ctx.createBiquadFilter();
-    windFilter.type = 'bandpass';
-    windFilter.frequency.value = 480;
-    windFilter.Q.value = 4.0;
-    const windGain = this.ctx.createGain();
-    windGain.gain.value = 0.14;
-    wind.connect(windFilter);
-    windFilter.connect(windGain);
-    windGain.connect(ambGain);
+    // Subtle vintage 1930s 35mm film-projector & shellac record hiss
+    const hiss = this.ctx.createBufferSource();
+    hiss.buffer = this.noiseBuffer;
+    hiss.loop = true;
+    const hissFilter = this.ctx.createBiquadFilter();
+    hissFilter.type = 'bandpass';
+    hissFilter.frequency.value = 1800;
+    hissFilter.Q.value = 1.6;
+    const hissGain = this.ctx.createGain();
+    hissGain.gain.value = 0.08;
+    hiss.connect(hissFilter);
+    hissFilter.connect(hissGain);
+    hissGain.connect(ambGain);
 
     osc1.start(t);
     osc2.start(t);
-    osc3.start(t);
-    lfo.start(t);
-    wind.start(t);
+    hiss.start(t);
 
     this.ambientGain = ambGain;
-    this.ambientNodes = [osc1, osc2, osc3, lfo, wind];
+    this.ambientNodes = [osc1, osc2, hiss];
   }
 
   stopAmbientHorror() {

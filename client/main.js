@@ -887,9 +887,9 @@ export class XenobreakGame {
     if (isBoss) this._spawnSoloAlien('tyrant');
     this.audio.playWaveStart(isBoss);
     this._showMedal(
-      isBoss ? `⚠ BOSS WAVE ${waveNum}` : `WAVE ${waveNum}`,
-      isBoss ? 'APEX XENO-TYRANT BREACHED THE ARENA!' : 'HUMANS VS. ALIENS — ELIMINATE THE SWARM',
-      isBoss ? '#ff1744' : '#00f5ff'
+      isBoss ? `★ BOSS REEL ${waveNum}: KING DEVIL! ★` : `REEL ${waveNum} — A BRAWL IS SURELY BREWING!`,
+      isBoss ? 'GOOD DAY FOR A SWELL BATTLE — WATCH OUT!' : 'NOW GO! WALLOP THE INKWELL SWARM!',
+      isBoss ? '#d62828' : '#f4b942'
     );
   }
 
@@ -1411,18 +1411,18 @@ export class XenobreakGame {
     this.audio.playKillstreak(ks.id);
     if (ks.id === 'uav') {
       this.uavTimer = ks.duration;
-      this._showMedal('UAV RADAR ONLINE', 'ALL ALIENS HIGHLIGHTED THROUGH WALLS', '#00f5ff');
+      this._showMedal('★ SUPER ART I: SPY-GLASS RADAR ★', 'ALL TOON FOES SPOTTED THROUGH WALLS!', '#3b8ea5');
     } else if (ks.id === 'overdrive') {
       this.overdriveTimer = ks.duration;
       this.player.hp = this.player.maxHp;
-      this._showMedal('NEON OVERDRIVE ENGAGED', '1.45x FIRE RATE • HYPER SPEED • FULL HEAL', '#ff2a9d');
+      this._showMedal('★ SUPER ART II: GOLDEN OVERDRIVE ★', '1.45x FIRE RATE • HYPER DASH • FULL HEAL!', '#f4b942');
     } else if (ks.id === 'orbital') {
       const sx = this.player.x - Math.sin(this.camera.yaw) * 11;
       const sz = this.player.z - Math.cos(this.camera.yaw) * 11;
       this.renderer.addOrbitalBeam(sx, sz);
-      this.renderer.spawnExplosion(sx, 0.5, sz, [1.0, 0.9, 0.15]);
+      this.renderer.spawnExplosion(sx, 0.5, sz, [0.96, 0.72, 0.25]);
       this.screenShake = 0.7;
-      this._showMedal('ORBITAL PLASMA STRIKE!', 'TOTAL XENO ANNIHILATION!', '#ffe600');
+      this._showMedal('★ SUPER ART III: KNOCKOUT BLAST! ★', 'WALLOPED THE WHOLE INKWELL SWARM!', '#d62828');
       this.claimedStreaks.clear();
       this.player.streak = 0;
 
