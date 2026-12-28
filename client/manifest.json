@@ -1,13 +1,13 @@
 {
-  "name": "XENOBREAK: Arcane Carnage",
+  "name": "XENOBREAK",
   "short_name": "XENOBREAK",
-  "description": "Vibrant Paint-Fantasy 3D Alien FPS with bigger alien guns, scary horror music, varied monster screams & blood, and 1-per-round Max Health, Max Ammo & Nuke drops.",
+  "description": "3D Sci-Fi Horror FPS with articulated 3D enemies, realistic lighting, alien weaponry, and iPhone touch controls.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",
   "orientation": "landscape",
-  "background_color": "#1a0d36",
-  "theme_color": "#1a0d36",
+  "background_color": "#0b0f15",
+  "theme_color": "#0b0f15",
   "categories": ["games", "action"],
   "icons": [
     {

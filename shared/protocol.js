@@ -352,67 +352,67 @@ export const ALIEN_TYPES = {
 // Walkable 3D Arena: ASTRAL CITADEL (Paint Fantasy)
 // Coordinates: x in [-24, 24], z in [-24, 24], y >= 0
 export const MAP_CONFIG = {
-  name: 'ASTRAL CITADEL',
+  name: 'SECTOR 09',
   halfSize: 24,
   wallHeight: 6.8,
   playerSpawn: { x: 0, y: 0, z: 16.5, yaw: 0 },
   armoryKiosk: { x: 0, y: 0, z: 21.2, radius: 3.2 },
   spawnPortals: [
-    { x: -19.5, y: 0, z: -19.5, label: 'RIFT NORTH-WEST' },
-    { x: 19.5, y: 0, z: -19.5, label: 'RIFT NORTH-EAST' },
-    { x: -20.5, y: 0, z: 4.5, label: 'RIFT WEST' },
-    { x: 20.5, y: 0, z: 4.5, label: 'RIFT EAST' },
-    { x: 0, y: 2.0, z: -20.0, label: 'RIFT OVERWATCH' },
+    { x: -19.5, y: 0, z: -19.5, label: 'BREACH NORTH-WEST' },
+    { x: 19.5, y: 0, z: -19.5, label: 'BREACH NORTH-EAST' },
+    { x: -20.5, y: 0, z: 4.5, label: 'BREACH WEST' },
+    { x: 20.5, y: 0, z: 4.5, label: 'BREACH EAST' },
+    { x: 0, y: 2.0, z: -20.0, label: 'BREACH OVERWATCH' },
   ],
   boxes: [
-    // Perimeter Painted Citadel Walls (vibrant twilight amethyst, sapphire, gold & emerald!)
-    { x: 0, z: -24.5, w: 50, d: 1, y0: 0, y1: 6.8, tex: 'wall', tint: [0.68, 0.86, 1.0] },
-    { x: 0, z: 24.5, w: 50, d: 1, y0: 0, y1: 6.8, tex: 'wall', tint: [1.0, 0.72, 0.92] },
-    { x: -24.5, z: 0, w: 1, d: 50, y0: 0, y1: 6.8, tex: 'wall', tint: [1.0, 0.84, 0.62] },
-    { x: 24.5, z: 0, w: 1, d: 50, y0: 0, y1: 6.8, tex: 'wall', tint: [0.65, 1.0, 0.86] },
+    // Perimeter Industrial Concrete & Steel Bunker Walls
+    { x: 0, z: -24.5, w: 50, d: 1, y0: 0, y1: 6.8, tex: 'wall', tint: [0.88, 0.91, 0.94] },
+    { x: 0, z: 24.5, w: 50, d: 1, y0: 0, y1: 6.8, tex: 'wall', tint: [0.86, 0.89, 0.92] },
+    { x: -24.5, z: 0, w: 1, d: 50, y0: 0, y1: 6.8, tex: 'wall', tint: [0.89, 0.88, 0.86] },
+    { x: 24.5, z: 0, w: 1, d: 50, y0: 0, y1: 6.8, tex: 'wall', tint: [0.86, 0.90, 0.91] },
 
-    // Elevated North Arcane Dais
-    { x: 0, z: -17.5, w: 18, d: 7, y0: 0, y1: 2.0, tex: 'platform', tint: [0.76, 0.88, 1.0] },
-    { x: -4.8, z: -14.3, w: 4.2, d: 0.6, y0: 2.0, y1: 3.05, tex: 'crate', tint: [1.0, 0.88, 0.62] },
-    { x: 4.8, z: -14.3, w: 4.2, d: 0.6, y0: 2.0, y1: 3.05, tex: 'crate', tint: [1.0, 0.88, 0.62] },
+    // Elevated North Steel Overwatch Deck
+    { x: 0, z: -17.5, w: 18, d: 7, y0: 0, y1: 2.0, tex: 'platform', tint: [0.85, 0.88, 0.91] },
+    { x: -4.8, z: -14.3, w: 4.2, d: 0.6, y0: 2.0, y1: 3.05, tex: 'crate', tint: [0.90, 0.88, 0.82] },
+    { x: 4.8, z: -14.3, w: 4.2, d: 0.6, y0: 2.0, y1: 3.05, tex: 'crate', tint: [0.90, 0.88, 0.82] },
 
-    // Central Crystal Pillars (vibrant painted fantasy jewel hues!)
-    { x: -5.5, z: -3.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.35, 0.95, 1.0] },
-    { x: 5.5, z: -3.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [1.0, 0.42, 0.88] },
-    { x: -5.5, z: 6.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [1.0, 0.78, 0.25] },
-    { x: 5.5, z: 6.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.38, 1.0, 0.62] },
+    // Central Containment Reinforced Pillars
+    { x: -5.5, z: -3.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.88, 0.91, 0.94] },
+    { x: 5.5, z: -3.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.88, 0.91, 0.94] },
+    { x: -5.5, z: 6.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.88, 0.91, 0.94] },
+    { x: 5.5, z: 6.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.88, 0.91, 0.94] },
 
-    // Central Astral Altar Pedestal
-    { x: 0, z: 1.5, w: 3.2, d: 3.2, y0: 0, y1: 1.05, tex: 'platform', tint: [1.0, 0.72, 0.96] },
+    // Central Containment Core Pedestal
+    { x: 0, z: 1.5, w: 3.2, d: 3.2, y0: 0, y1: 1.05, tex: 'platform', tint: [0.84, 0.87, 0.90] },
 
-    // Tactical Painted Relic Chests / Cover Barriers
-    { x: 0, z: -6.5, w: 4.8, d: 0.9, y0: 0, y1: 1.15, tex: 'crate', tint: [1.0, 0.84, 0.56] },
-    { x: 0, z: 9.8, w: 4.8, d: 0.9, y0: 0, y1: 1.15, tex: 'crate', tint: [0.70, 0.92, 1.0] },
-    { x: -9.5, z: 1.5, w: 1.0, d: 4.4, y0: 0, y1: 1.25, tex: 'crate', tint: [1.0, 0.70, 0.84] },
-    { x: 9.5, z: 1.5, w: 1.0, d: 4.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.68, 1.0, 0.82] },
+    // Tactical Military Supply Crates
+    { x: 0, z: -6.5, w: 4.8, d: 0.9, y0: 0, y1: 1.15, tex: 'crate', tint: [0.88, 0.87, 0.82] },
+    { x: 0, z: 9.8, w: 4.8, d: 0.9, y0: 0, y1: 1.15, tex: 'crate', tint: [0.86, 0.88, 0.86] },
+    { x: -9.5, z: 1.5, w: 1.0, d: 4.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.89, 0.86, 0.82] },
+    { x: 9.5, z: 1.5, w: 1.0, d: 4.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.86, 0.88, 0.84] },
 
-    // West Flank Citadel Walls & Relic Stacks
-    { x: -15.5, z: -6.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [1.0, 0.78, 0.58] },
-    { x: -15.5, z: 10.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.95, 0.68, 0.96] },
-    { x: -19.2, z: -2.0, w: 2.4, d: 2.4, y0: 0, y1: 1.0, tex: 'crate', tint: [1.0, 0.88, 0.56] },
-    { x: -19.2, z: 13.5, w: 2.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.68, 0.94, 1.0] },
+    // West Flank Bunker Walls & Crates
+    { x: -15.5, z: -6.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.87, 0.89, 0.91] },
+    { x: -15.5, z: 10.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.87, 0.89, 0.91] },
+    { x: -19.2, z: -2.0, w: 2.4, d: 2.4, y0: 0, y1: 1.0, tex: 'crate', tint: [0.88, 0.86, 0.80] },
+    { x: -19.2, z: 13.5, w: 2.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.88, 0.86, 0.80] },
 
-    // East Flank Citadel Walls & Relic Stacks
-    { x: 15.5, z: -6.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.64, 0.92, 1.0] },
-    { x: 15.5, z: 10.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.68, 1.0, 0.76] },
-    { x: 19.2, z: -2.0, w: 2.4, d: 2.4, y0: 0, y1: 1.0, tex: 'crate', tint: [1.0, 0.72, 0.88] },
-    { x: 19.2, z: 13.5, w: 2.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [1.0, 0.86, 0.58] },
+    // East Flank Bunker Walls & Crates
+    { x: 15.5, z: -6.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.87, 0.89, 0.91] },
+    { x: 15.5, z: 10.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.87, 0.89, 0.91] },
+    { x: 19.2, z: -2.0, w: 2.4, d: 2.4, y0: 0, y1: 1.0, tex: 'crate', tint: [0.88, 0.86, 0.80] },
+    { x: 19.2, z: 13.5, w: 2.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.88, 0.86, 0.80] },
 
-    // South Arcane Forge Armory Shrine
-    { x: 0, z: 22.4, w: 3.4, d: 1.6, y0: 0, y1: 2.9, tex: 'armory', tint: [1.0, 0.94, 0.78] },
+    // South Armory Terminal
+    { x: 0, z: 22.4, w: 3.4, d: 1.6, y0: 0, y1: 2.9, tex: 'armory', tint: [0.95, 0.95, 0.95] },
 
-    // Decorative Overhead Enchanted Arches
-    { x: 0, z: -3.5, w: 13.2, d: 1.2, y0: 5.3, y1: 6.2, tex: 'pillar', tint: [0.42, 0.94, 1.0] },
-    { x: 0, z: 6.5, w: 13.2, d: 1.2, y0: 5.3, y1: 6.2, tex: 'pillar', tint: [1.0, 0.45, 0.88] },
+    // Overhead Steel Catwalk Girders
+    { x: 0, z: -3.5, w: 13.2, d: 1.2, y0: 5.3, y1: 6.2, tex: 'pillar', tint: [0.86, 0.89, 0.92] },
+    { x: 0, z: 6.5, w: 13.2, d: 1.2, y0: 5.3, y1: 6.2, tex: 'pillar', tint: [0.86, 0.89, 0.92] },
   ],
   ramps: [
-    { x0: -15.0, x1: -9.0, z0: -19.8, z1: -15.2, axis: 'x', dir: 1, yLow: 0, yHigh: 2.0, tint: [0.45, 0.96, 0.92] },
-    { x0: 9.0, x1: 15.0, z0: -19.8, z1: -15.2, axis: 'x', dir: -1, yLow: 0, yHigh: 2.0, tint: [1.0, 0.52, 0.88] },
+    { x0: -15.0, x1: -9.0, z0: -19.8, z1: -15.2, axis: 'x', dir: 1, yLow: 0, yHigh: 2.0, tint: [0.86, 0.89, 0.92] },
+    { x0: 9.0, x1: 15.0, z0: -19.8, z1: -15.2, axis: 'x', dir: -1, yLow: 0, yHigh: 2.0, tint: [0.86, 0.89, 0.92] },
   ],
 };
 

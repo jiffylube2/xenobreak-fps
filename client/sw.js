@@ -1,5 +1,5 @@
-// Offline-capable Auto-Updating Service Worker for XENOBREAK: Arcane Carnage iPhone PWA
-const CACHE_NAME = 'xenobreak-pwa-v9';
+// Offline-capable Auto-Updating Service Worker for XENOBREAK iPhone PWA
+const CACHE_NAME = 'xenobreak-pwa-v10';
 const ASSETS = [
   './',
   './index.html',

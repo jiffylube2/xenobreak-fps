@@ -894,9 +894,9 @@ export class XenobreakGame {
     if (isBoss) this._spawnSoloAlien('tyrant');
     this.audio.playWaveStart(isBoss);
     this._showMedal(
-      isBoss ? `✦ BOSS WAVE ${waveNum}: APEX TYRANT ✦` : `✦ WAVE ${waveNum}: ARCANE BREACH ✦`,
-      isBoss ? 'THE TITAN HAS AWAKENED — UNLEASH EVERYTHING!' : 'SLAY THE ASTRAL HORDE — 1 RELIC DROP THIS ROUND!',
-      isBoss ? '#ff1744' : '#00f5ff'
+      isBoss ? `BOSS WAVE ${waveNum}: APEX TYRANT` : `WAVE ${waveNum}`,
+      isBoss ? 'CLASS-V HOSTILE DETECTED — ENGAGE!' : 'HOSTILE BREACH DETECTED — 1 SUPPLY DROP THIS ROUND',
+      isBoss ? '#ef4444' : '#e2e8f0'
     );
   }
 
@@ -1034,11 +1034,11 @@ export class XenobreakGame {
     this.killsSinceAmmoDrop = 0;
     this.audio.playMaxAmmoDrop();
     const msg = kind === 'max_health'
-      ? '♥ MAX HEALTH RELIC DROPPED — WALK OVER TO HEAL!'
+      ? '+ MAX HEALTH DROPPED — WALK OVER TO HEAL!'
       : kind === 'nuke'
-      ? '☢ NUKE BOMB DROPPED — WALK OVER TO OBLITERATE ALL FOES!'
-      : '✦ MAX AMMO CRATE DROPPED — WALK OVER TO COLLECT!';
-    const col = kind === 'max_health' ? '#39ff88' : kind === 'nuke' ? '#ff6d00' : '#ffd54f';
+      ? '☢ NUKE BOMB DROPPED — WALK OVER TO DETONATE!'
+      : 'MAX AMMO CRATE DROPPED — WALK OVER TO COLLECT!';
+    const col = kind === 'max_health' ? '#22c55e' : kind === 'nuke' ? '#f97316' : '#eab308';
     this._pushKillFeed(msg, col);
   }
 
@@ -1046,7 +1046,7 @@ export class XenobreakGame {
     this.spawnPowerupDrop(x, y, z, 'max_ammo');
   }
 
-  _showPowerupBanner(kicker, title, sub, accentColor = '#ffd54f') {
+  _showPowerupBanner(kicker, title, sub, accentColor = '#eab308') {
     this.maxAmmoPopupTimer = 2.6;
     const el = document.getElementById('max-ammo-popup');
     if (el) {
@@ -1069,17 +1069,17 @@ export class XenobreakGame {
       this.player.hp = this.player.maxHp;
       this.audio.playMaxHealthPickup();
       this.healthFlash = 1.0;
-      this._showPowerupBanner('VITALITY RELIC ACQUIRED', 'MAX HEALTH!', '100% HEALTH FULLY RESTORED', '#39ff88');
+      this._showPowerupBanner('SUPPLY DROP ACQUIRED', 'MAX HEALTH!', '100% HEALTH FULLY RESTORED', '#22c55e');
       this.scorePopups.push({
         pointsText: 'MAX HEALTH!',
-        label: 'FULL VITALITY RESTORED',
-        color: '#39ff88',
+        label: 'HEALTH RESTORED',
+        color: '#22c55e',
         life: 1.8,
         maxLife: 1.8,
         offsetX: 0,
         offsetY: -14,
       });
-      this._pushKillFeed('♥ MAX HEALTH! FULL HP RESTORED', '#39ff88');
+      this._pushKillFeed('+ MAX HEALTH! FULL HP RESTORED', '#22c55e');
       this._refreshHUD();
       return;
     }
@@ -1089,20 +1089,20 @@ export class XenobreakGame {
       this.nukeFlash = 1.0;
       this.screenShake = 0.95;
       this.renderer.setDynamicLight(this.player.x, 6.0, this.player.z, [1.0, 0.85, 0.3], 22.0);
-      this._showPowerupBanner('NUCLEAR ANNIHILATION', 'KABOOM! NUKE!', 'ALL ENEMIES VAPORIZED • +400 BONUS', '#ff6d00');
+      this._showPowerupBanner('TACTICAL NUKE DETONATED', 'NUKE!', 'ALL HOSTILES VAPORIZED • +400 BONUS', '#f97316');
       this.player.score += 400;
       this.player.totalScore += 400;
       this.scorePopups.push({
         pointsText: '+400 NUKE!',
-        label: 'TOTAL ANNIHILATION!',
-        color: '#ff6d00',
+        label: 'HOSTILES ELIMINATED',
+        color: '#f97316',
         life: 2.2,
         maxLife: 2.2,
         offsetX: 0,
         offsetY: -18,
       });
 
-      // Obliterate every active enemy on the map with flashy explosions, blood & screams!
+      // Obliterate every active enemy on the map with explosions, blood & screams
       const doomed = [...this.aliens];
       for (const a of doomed) {
         this.renderer.spawnExplosion(a.x, a.y + a.height * 0.5, a.z, [1.0, 0.55, 0.12]);
@@ -1112,15 +1112,15 @@ export class XenobreakGame {
         this.player.kills += 1;
       }
       this.aliens = [];
-      this._pushKillFeed('☢ NUKE BOMB DETONATED! ALL FOES VAPORIZED (+400)', '#ff6d00');
+      this._pushKillFeed('☢ NUKE DETONATED! ALL HOSTILES VAPORIZED (+400)', '#f97316');
       this._refreshHUD();
       return;
     }
 
-    this.triggerMaxAmmoPopup('RELIC DROP ACQUIRED');
+    this.triggerMaxAmmoPopup('SUPPLY DROP ACQUIRED');
   }
 
-  triggerMaxAmmoPopup(kicker = 'RELIC DROP ACQUIRED') {
+  triggerMaxAmmoPopup(kicker = 'SUPPLY DROP ACQUIRED') {
     this._refillAllAmmo();
     this.audio.playMaxAmmoPickup();
     this.maxAmmoFlash = 1.0;

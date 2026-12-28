@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>XENOBREAK: Arcane Carnage — Paint Fantasy 3D Alien FPS</title>
-  <meta name="description" content="Vibrant Paint-Fantasy 3D Alien FPS with massive glowing alien weapons, scary dark-fantasy music, varied monster screams & blood splatters, 1-per-round Max Health / Max Ammo / Nuke drops, iPhone touch controls, and multiplayer." />
-  <meta name="theme-color" content="#1a0d36" />
+  <title>XENOBREAK</title>
+  <meta name="description" content="XENOBREAK — 3D Sci-Fi Horror FPS with articulated 3D enemies, realistic industrial lighting, alien weaponry, iPhone touch controls, and multiplayer." />
+  <meta name="theme-color" content="#0b0f15" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -31,15 +31,15 @@ html, body {
   overflow: hidden;
   overscroll-behavior: none;
   touch-action: none;
-  background: #14092a;
-  color: #fff7e6;
-  font-family: Georgia, 'Palatino Linotype', 'Book Antiqua', serif;
-  --gold: #ffd54f;
-  --aqua: #00f5ff;
-  --magenta: #ff2a9d;
-  --emerald: #39ff88;
-  --crimson: #ff1744;
-  --obsidian: rgba(20, 10, 44, 0.88);
+  background: #0b0f15;
+  color: #e2e8f0;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif;
+  --accent: #dc2626;
+  --amber: #eab308;
+  --ice: #7dd3fc;
+  --emerald: #22c55e;
+  --surface: rgba(12, 16, 22, 0.84);
+  --border: rgba(148, 163, 184, 0.28);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
   --safe-bottom: env(safe-area-inset-bottom, 0px);
@@ -72,7 +72,7 @@ body.force-landscape #game-root {
 body.force-landscape .joy-base { width: 98px; height: 98px; }
 body.force-landscape .joy-knob { width: 42px; height: 42px; margin-left: -21px; margin-top: -21px; }
 body.force-landscape .touch-actions-right { transform: scale(0.84); transform-origin: bottom right; }
-body.force-landscape .menu-grid { grid-template-columns: 1.05fr 1fr; }
+body.force-landscape .menu-grid { grid-template-columns: 1fr 1fr; }
 
 #gl-canvas, #hud-canvas {
   position: absolute;
@@ -86,7 +86,7 @@ body.force-landscape .menu-grid { grid-template-columns: 1.05fr 1fr; }
 #hud-canvas { cursor: crosshair; }
 .hidden { display: none !important; }
 
-/* ===== FLASHY PAINT-FANTASY HUD OVERLAY ===== */
+/* ===== TACTICAL HUD OVERLAY ===== */
 #hud-overlay {
   position: absolute;
   inset: 0;
@@ -110,38 +110,36 @@ body.force-landscape .menu-grid { grid-template-columns: 1.05fr 1fr; }
 .hud-stats-bar {
   display: flex;
   align-items: center;
-  gap: 7px;
-  background: var(--obsidian);
-  border: 2px solid var(--gold);
-  border-radius: 10px;
+  gap: 8px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
   padding: 5px 12px;
   backdrop-filter: blur(8px);
-  box-shadow: 0 0 22px rgba(255, 213, 79, 0.28), 0 4px 16px rgba(0, 0, 0, 0.65);
 }
 
-.stat-sep { color: rgba(255, 213, 79, 0.55); font-size: 10px; }
-.stat-chip { font-size: 13px; font-weight: 900; letter-spacing: 0.05em; font-variant-numeric: tabular-nums; }
-.stat-score { color: var(--gold); font-size: 15px; text-shadow: 0 0 12px rgba(255, 213, 79, 0.65); }
-.stat-wave { color: var(--aqua); text-shadow: 0 0 12px rgba(0, 245, 255, 0.6); }
-.stat-kills { color: var(--magenta); text-shadow: 0 0 12px rgba(255, 42, 157, 0.6); }
-.stat-streak { color: var(--emerald); text-shadow: 0 0 12px rgba(57, 255, 136, 0.6); }
+.stat-sep { color: rgba(148, 163, 184, 0.4); font-size: 11px; }
+.stat-chip { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.stat-score { color: var(--amber); font-size: 14px; }
+.stat-wave { color: #e2e8f0; }
+.stat-kills { color: #f87171; }
+.stat-streak { color: var(--emerald); }
 
 .hud-actions { display: flex; gap: 5px; pointer-events: auto; }
 
 .hud-btn {
-  background: var(--obsidian);
-  color: #fff7e6;
-  border: 2px solid rgba(255, 213, 79, 0.72);
-  border-radius: 9px;
+  background: var(--surface);
+  color: #e2e8f0;
+  border: 1px solid var(--border);
+  border-radius: 6px;
   padding: 5px 9px;
-  font-family: Georgia, serif;
+  font-family: inherit;
   font-size: 11px;
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: 0.06em;
   cursor: pointer;
   touch-action: manipulation;
-  box-shadow: 0 0 14px rgba(155, 70, 255, 0.35);
-  transition: transform 0.12s ease, background 0.14s ease, box-shadow 0.14s ease;
+  transition: background 0.14s ease, border-color 0.14s ease, transform 0.1s ease;
 }
 
 .hud-icon-btn {
@@ -154,20 +152,19 @@ body.force-landscape .menu-grid { grid-template-columns: 1.05fr 1fr; }
 }
 
 .hud-btn:hover, .hud-btn:active {
-  background: rgba(255, 42, 157, 0.42);
-  border-color: var(--gold);
-  box-shadow: 0 0 20px rgba(255, 42, 157, 0.65);
-  transform: scale(0.96);
+  background: rgba(220, 38, 38, 0.32);
+  border-color: rgba(248, 113, 113, 0.65);
+  transform: scale(0.97);
 }
 
 #hud-room-badge {
-  background: rgba(0, 245, 255, 0.18);
-  border: 1.5px solid var(--aqua);
-  color: var(--aqua);
-  padding: 2px 9px;
-  border-radius: 6px;
+  background: rgba(56, 189, 248, 0.15);
+  border: 1px solid rgba(125, 211, 252, 0.5);
+  color: var(--ice);
+  padding: 2px 8px;
+  border-radius: 4px;
   font-size: 10px;
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: 0.08em;
 }
 
@@ -178,81 +175,80 @@ body.force-landscape .menu-grid { grid-template-columns: 1.05fr 1fr; }
   left: 50%;
   transform: translateX(-50%);
   text-align: center;
-  background: linear-gradient(180deg, rgba(32, 14, 68, 0.95), rgba(16, 8, 36, 0.88));
-  border: 2px solid var(--gold);
-  padding: 9px 26px;
-  border-radius: 12px;
-  box-shadow: 0 0 32px rgba(255, 213, 79, 0.38), 0 12px 32px rgba(0, 0, 0, 0.7);
-  animation: popIn 0.24s cubic-bezier(0.2, 1.4, 0.4, 1);
+  background: rgba(11, 15, 21, 0.9);
+  border: 1px solid rgba(148, 163, 184, 0.35);
+  border-top: 2px solid var(--accent);
+  padding: 9px 24px;
+  border-radius: 6px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+  animation: popIn 0.22s ease-out;
   max-width: 76vw;
   z-index: 24;
 }
 
 @keyframes popIn {
-  from { transform: translateX(-50%) scale(0.8); opacity: 0; }
+  from { transform: translateX(-50%) scale(0.92); opacity: 0; }
   to { transform: translateX(-50%) scale(1); opacity: 1; }
 }
 
 .medal-title {
-  font-size: 19px;
-  font-weight: 900;
-  letter-spacing: 0.09em;
+  font-size: 18px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
-  text-shadow: 0 0 16px currentColor;
 }
 
 .medal-sub {
-  font-size: 11.5px;
-  font-weight: 700;
-  color: #f3e5ff;
+  font-size: 11px;
+  font-weight: 600;
+  color: #cbd5e1;
   letter-spacing: 0.06em;
   margin-top: 2px;
 }
 
-/* Dramatic Power-Up Drop Pop-Up (MAX AMMO / MAX HEALTH / NUKE!) */
+/* Power-Up Drop Pop-Up (MAX AMMO / MAX HEALTH / NUKE!) */
 #max-ammo-popup {
   position: absolute;
   top: 28%;
   left: 50%;
   transform: translate(-50%, -50%);
   text-align: center;
-  padding: 16px 38px;
-  border-radius: 14px;
-  background: linear-gradient(180deg, rgba(38, 16, 72, 0.96), rgba(16, 7, 32, 0.92));
-  border: 3px solid var(--gold);
-  box-shadow: 0 0 48px rgba(255, 213, 79, 0.55), 0 16px 40px rgba(0, 0, 0, 0.85);
-  animation: maxAmmoBlast 0.28s cubic-bezier(0.2, 1.4, 0.4, 1);
+  padding: 14px 34px;
+  border-radius: 8px;
+  background: rgba(10, 14, 20, 0.92);
+  border: 2px solid var(--amber);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.8);
+  animation: maxAmmoBlast 0.24s ease-out;
   z-index: 28;
   pointer-events: none;
 }
 
 @keyframes maxAmmoBlast {
-  from { transform: translate(-50%, -50%) scale(0.55); opacity: 0; }
+  from { transform: translate(-50%, -50%) scale(0.75); opacity: 0; }
   to { transform: translate(-50%, -50%) scale(1); opacity: 1; }
 }
 
 .max-ammo-kicker {
   font-size: 11px;
-  font-weight: 900;
-  letter-spacing: 0.22em;
-  color: var(--gold);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: var(--amber);
 }
 
 .max-ammo-title {
-  font-size: clamp(30px, 5vw, 48px);
+  font-size: clamp(28px, 4.5vw, 44px);
   font-weight: 900;
-  letter-spacing: 0.1em;
+  letter-spacing: 0.08em;
   color: #ffffff;
-  text-shadow: 0 0 24px rgba(255, 213, 79, 0.95), 0 4px 12px rgba(0, 0, 0, 0.95);
   line-height: 1.05;
   margin-top: 3px;
 }
 
 .max-ammo-sub {
   font-size: 11.5px;
-  font-weight: 800;
-  letter-spacing: 0.1em;
-  color: #ffe082;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: #cbd5e1;
   margin-top: 4px;
 }
 
@@ -267,13 +263,13 @@ body.force-landscape .menu-grid { grid-template-columns: 1.05fr 1fr; }
 }
 
 .kf-line {
-  background: var(--obsidian);
-  border-left: 3px solid var(--gold);
+  background: var(--surface);
+  border-left: 2px solid var(--accent);
   padding: 4px 10px;
-  border-radius: 5px;
+  border-radius: 4px;
   font-size: 11.5px;
-  font-weight: 700;
-  color: #fff7e6;
+  font-weight: 600;
+  color: #e2e8f0;
 }
 
 #kiosk-prompt {
@@ -281,15 +277,14 @@ body.force-landscape .menu-grid { grid-template-columns: 1.05fr 1fr; }
   bottom: 148px;
   left: 50%;
   transform: translateX(-50%);
-  background: var(--obsidian);
-  border: 2px solid var(--gold);
-  color: var(--gold);
-  padding: 7px 18px;
-  border-radius: 9px;
+  background: var(--surface);
+  border: 1px solid rgba(234, 179, 8, 0.55);
+  color: var(--amber);
+  padding: 7px 16px;
+  border-radius: 6px;
   font-size: 12px;
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: 0.08em;
-  box-shadow: 0 0 20px rgba(255, 213, 79, 0.35);
 }
 
 /* Bottom Left Health & Perks */
@@ -310,23 +305,22 @@ body.force-landscape .menu-grid { grid-template-columns: 1.05fr 1fr; }
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  background: var(--obsidian);
-  border: 1.5px solid var(--gold);
-  border-radius: 6px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 4px;
   padding: 3px 6px;
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 700;
 }
 
 .perk-tag-inline { display: inline-flex; align-items: center; gap: 5px; }
 
 .hp-panel {
-  background: var(--obsidian);
-  border: 2px solid var(--gold);
-  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
   padding: 7px 11px;
   backdrop-filter: blur(6px);
-  box-shadow: 0 0 20px rgba(57, 255, 136, 0.22);
 }
 
 .hp-header {
@@ -335,27 +329,26 @@ body.force-landscape .menu-grid { grid-template-columns: 1.05fr 1fr; }
   align-items: center;
   gap: 10px;
   font-size: 12px;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: 0.08em;
-  margin-bottom: 4px;
-  color: #fff7e6;
+  margin-bottom: 5px;
+  color: #f1f5f9;
 }
 
-.hp-label { color: var(--emerald); text-shadow: 0 0 10px rgba(57, 255, 136, 0.6); }
+.hp-label { color: #94a3b8; }
 
 .hp-track {
   width: 100%;
-  height: 8px;
-  background: rgba(255, 255, 255, 0.14);
-  border-radius: 99px;
+  height: 7px;
+  background: rgba(255, 255, 255, 0.12);
+  border-radius: 3px;
   overflow: hidden;
 }
 
 #hud-hp-fill {
   height: 100%;
   width: 100%;
-  background: linear-gradient(90deg, #00f5ff, #39ff88);
-  box-shadow: 0 0 14px rgba(57, 255, 136, 0.7);
+  background: linear-gradient(90deg, #16a34a, #22c55e);
   transition: width 0.12s ease;
 }
 
@@ -372,15 +365,14 @@ body.force-landscape .menu-grid { grid-template-columns: 1.05fr 1fr; }
 }
 
 #hud-killstreak {
-  background: linear-gradient(90deg, #ff2a9d, #ff7b00);
-  border: 2px solid var(--gold);
+  background: linear-gradient(90deg, #b91c1c, #ea580c);
+  border: 1px solid rgba(254, 215, 170, 0.5);
   color: #ffffff;
   padding: 6px 12px;
-  border-radius: 9px;
+  border-radius: 6px;
   font-size: 11px;
-  font-weight: 900;
+  font-weight: 800;
   letter-spacing: 0.08em;
-  box-shadow: 0 0 22px rgba(255, 42, 157, 0.55);
   animation: pulseGlow 0.9s infinite alternate;
   pointer-events: auto;
   cursor: pointer;
@@ -388,26 +380,24 @@ body.force-landscape .menu-grid { grid-template-columns: 1.05fr 1fr; }
 
 @keyframes pulseGlow {
   from { transform: scale(1); }
-  to { transform: scale(1.05); }
+  to { transform: scale(1.04); }
 }
 
 .ammo-panel {
-  background: var(--obsidian);
-  border: 2px solid var(--gold);
-  border-radius: 10px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 6px;
   padding: 7px 12px;
   text-align: right;
   min-width: 152px;
   backdrop-filter: blur(6px);
-  box-shadow: 0 0 20px rgba(255, 42, 157, 0.25);
 }
 
 #hud-weapon-name {
   font-size: 11px;
-  font-weight: 900;
+  font-weight: 700;
   letter-spacing: 0.1em;
-  color: var(--aqua);
-  text-shadow: 0 0 10px rgba(0, 245, 255, 0.6);
+  color: #94a3b8;
   margin-bottom: 1px;
 }
 
@@ -421,14 +411,13 @@ body.force-landscape .menu-grid { grid-template-columns: 1.05fr 1fr; }
 
 #hud-ammo-mag {
   font-size: 27px;
-  font-weight: 900;
+  font-weight: 800;
   line-height: 1;
-  color: #ffffff;
-  text-shadow: 0 0 12px rgba(255, 255, 255, 0.45);
+  color: #f8fafc;
 }
 
-#hud-ammo-res { font-size: 13px; font-weight: 700; color: #d5b8ff; }
-.ammo-sub { margin-top: 2px; font-size: 10px; font-weight: 900; color: var(--gold); letter-spacing: 0.07em; }
+#hud-ammo-res { font-size: 13px; font-weight: 600; color: #94a3b8; }
+.ammo-sub { margin-top: 2px; font-size: 10px; font-weight: 700; color: var(--amber); letter-spacing: 0.08em; }
 
 /* ===== TOUCH CONTROLS ===== */
 #touch-controls { position: absolute; inset: 0; z-index: 20; pointer-events: none; }
@@ -448,8 +437,8 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   bottom: max(18px, calc(var(--safe-bottom) + 12px));
   width: 108px; height: 108px;
   border-radius: 50%;
-  background: rgba(24, 10, 52, 0.45);
-  border: 2px solid rgba(255, 213, 79, 0.65);
+  background: rgba(12, 16, 22, 0.45);
+  border: 1.5px solid rgba(203, 213, 225, 0.4);
   pointer-events: none;
 }
 
@@ -457,13 +446,13 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   position: absolute; left: 50%; top: 50%;
   width: 44px; height: 44px; margin-left: -22px; margin-top: -22px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #fff0a0, #ff2a9d);
+  background: rgba(226, 232, 240, 0.82);
   border: 2px solid #ffffff;
 }
 
 .joy-sprint-badge {
   position: absolute; top: -20px; left: 50%; transform: translateX(-50%);
-  font-size: 9.5px; font-weight: 900; letter-spacing: 0.14em; color: var(--gold); opacity: 0.4;
+  font-size: 9.5px; font-weight: 800; letter-spacing: 0.14em; color: var(--amber); opacity: 0.4;
 }
 .joy-sprint-badge.active { opacity: 1; }
 
@@ -476,141 +465,80 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
 
 .tb-btn {
   position: absolute; border-radius: 50%;
-  border: 2px solid rgba(255, 213, 79, 0.65);
-  background: rgba(22, 10, 48, 0.68);
-  color: #fff7e6; font-weight: 900; font-size: 10.5px;
+  border: 1.5px solid rgba(203, 213, 225, 0.4);
+  background: rgba(12, 16, 22, 0.68);
+  color: #e2e8f0; font-weight: 800; font-size: 10.5px;
   display: flex; align-items: center; justify-content: center;
   pointer-events: auto; touch-action: none; backdrop-filter: blur(4px);
 }
-.tb-btn:active, .tb-btn.active { transform: scale(0.92); border-color: #ffffff; background: rgba(255, 42, 157, 0.55); }
-.tb-fire { right: 6px; bottom: 28px; width: 76px; height: 76px; background: radial-gradient(circle at 35% 30%, #ff2a9d, #9c0038); border-color: var(--gold); box-shadow: 0 0 20px rgba(255, 42, 157, 0.55); }
-.tb-ads { right: 94px; bottom: 78px; width: 50px; height: 50px; color: var(--aqua); }
-.tb-ads.active { background: rgba(0, 245, 255, 0.35); color: #ffffff; }
+.tb-btn:active, .tb-btn.active { transform: scale(0.92); border-color: #ffffff; background: rgba(220, 38, 38, 0.55); }
+.tb-fire { right: 6px; bottom: 28px; width: 76px; height: 76px; background: rgba(185, 28, 28, 0.85); border-color: rgba(252, 165, 165, 0.75); }
+.tb-ads { right: 94px; bottom: 78px; width: 50px; height: 50px; color: var(--ice); }
+.tb-ads.active { background: rgba(56, 189, 248, 0.35); color: #ffffff; }
 .tb-jump { right: 92px; bottom: 16px; width: 50px; height: 50px; }
 .tb-slide { right: 150px; bottom: 16px; width: 46px; height: 46px; }
-.tb-reload { right: 14px; bottom: 118px; width: 46px; height: 46px; color: var(--gold); }
-.tb-swap { right: 72px; bottom: 136px; width: 44px; height: 44px; color: var(--aqua); }
-.tb-melee { right: 150px; bottom: 72px; width: 44px; height: 44px; color: #ff6b8b; }
-.tb-frag { right: 128px; bottom: 126px; width: 44px; height: 44px; color: var(--gold); }
-.tb-streak { right: 184px; bottom: 134px; width: 56px; height: 38px; border-radius: 8px; border-color: var(--gold); background: rgba(255, 42, 157, 0.35); color: var(--gold); animation: pulseGlow 0.9s infinite alternate; }
+.tb-reload { right: 14px; bottom: 118px; width: 46px; height: 46px; color: var(--amber); }
+.tb-swap { right: 72px; bottom: 136px; width: 44px; height: 44px; color: var(--ice); }
+.tb-melee { right: 150px; bottom: 72px; width: 44px; height: 44px; color: #f87171; }
+.tb-frag { right: 128px; bottom: 126px; width: 44px; height: 44px; color: var(--amber); }
+.tb-streak { right: 184px; bottom: 134px; width: 56px; height: 38px; border-radius: 6px; border-color: var(--amber); background: rgba(234, 88, 12, 0.35); color: var(--amber); animation: pulseGlow 0.9s infinite alternate; }
 
 .ios-tip {
-  margin-top: 10px; padding: 8px 12px; border-radius: 9px;
-  background: rgba(0, 245, 255, 0.14); border: 1.5px solid rgba(0, 245, 255, 0.52);
-  color: #e6f7ff; font-size: 12px; line-height: 1.4; display: flex; align-items: center; gap: 8px;
+  margin: 0 auto 14px; padding: 7px 12px; border-radius: 6px;
+  background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(125, 211, 252, 0.35);
+  color: #cbd5e1; font-size: 12px; line-height: 1.4; display: flex; align-items: center; justify-content: center; gap: 8px;
 }
 
-/* ===== FLASHY PAINT-FANTASY ANIMATED HOME SCREEN & MODALS ===== */
+/* ===== SIMPLIFIED REALISTIC HOME SCREEN & MODALS ===== */
 .modal-overlay {
   position: absolute; inset: 0; z-index: 30;
   display: flex; align-items: center; justify-content: center;
   padding: max(12px, var(--safe-top)) max(12px, var(--safe-right)) max(12px, var(--safe-bottom)) max(12px, var(--safe-left));
-  background: rgba(12, 5, 28, 0.78);
-  backdrop-filter: blur(7px);
+  background: rgba(7, 10, 15, 0.62);
+  backdrop-filter: blur(4px);
   touch-action: pan-x pan-y;
   overflow: hidden;
 }
 
 .home-screen-overlay {
-  background: radial-gradient(circle at 50% 35%, #3b1678 0%, #1d0a42 52%, #0c041e 100%);
-}
-
-.aurora-rays-bg {
-  position: absolute;
-  inset: -60vmax;
-  background: repeating-conic-gradient(
-    from 0deg,
-    rgba(255, 42, 157, 0.14) 0deg 14deg,
-    rgba(0, 245, 255, 0.10) 14deg 28deg,
-    rgba(255, 213, 79, 0.10) 28deg 42deg
-  );
-  animation: spinAurora 42s linear infinite;
-  z-index: 0;
-  pointer-events: none;
-}
-
-@keyframes spinAurora {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-.fantasy-vignette {
-  position: absolute; inset: 0;
-  background: radial-gradient(circle at center, rgba(0,0,0,0) 45%, rgba(8, 2, 20, 0.72) 100%);
-  z-index: 1; pointer-events: none;
+  background: radial-gradient(circle at 50% 40%, rgba(10, 14, 20, 0.42) 0%, rgba(6, 9, 14, 0.84) 100%);
+  backdrop-filter: blur(2px);
 }
 
 .panel-card {
   position: relative; z-index: 2;
-  width: min(880px, 100%); max-height: 92%;
+  width: min(720px, 100%); max-height: 92%;
   overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;
-  background: linear-gradient(155deg, rgba(34, 15, 72, 0.96), rgba(16, 7, 36, 0.98));
-  border: 2.5px solid var(--gold);
-  border-radius: 16px;
-  padding: 20px 24px;
-  box-shadow: 0 0 55px rgba(255, 42, 157, 0.30), 0 0 28px rgba(0, 245, 255, 0.22), 0 24px 70px rgba(0, 0, 0, 0.88);
+  background: rgba(12, 16, 23, 0.88);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 10px;
+  padding: 24px 26px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
 }
 
-.home-marquee-header {
-  display: flex; align-items: center; justify-content: center; gap: 18px; text-align: center;
-}
-
-.home-title-block { flex: 1; min-width: 0; }
-
-.crest-emblem {
-  flex-shrink: 0;
-  filter: drop-shadow(0 0 18px rgba(0, 245, 255, 0.55));
-  animation: floatCrest 2.2s ease-in-out infinite alternate;
-}
-.crest-right {
-  filter: drop-shadow(0 0 18px rgba(255, 23, 68, 0.65));
-  animation-delay: 0.7s;
-}
-
-@keyframes floatCrest {
-  from { transform: translateY(0) scale(1); }
-  to { transform: translateY(-7px) scale(1.05); }
-}
-
-.studio-ribbon {
-  display: inline-block;
-  background: linear-gradient(90deg, rgba(0, 245, 255, 0.18), rgba(255, 42, 157, 0.24));
-  border: 1.5px solid var(--gold);
-  color: var(--gold);
-  font-size: 11px; font-weight: 900; letter-spacing: 0.18em;
-  padding: 4px 14px; border-radius: 99px;
+.home-header {
+  text-align: center;
+  margin-bottom: 18px;
 }
 
 .brand-eyebrow {
-  font-size: 11.5px; font-weight: 900; letter-spacing: 0.18em;
-  color: var(--aqua); text-transform: uppercase;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.18em;
+  color: #94a3b8; text-transform: uppercase;
 }
 
 .brand-title {
-  font-size: clamp(32px, 6vw, 56px); font-weight: 900; letter-spacing: 0.08em;
-  line-height: 1.04; margin-top: 6px;
-  color: #ffffff;
-  text-shadow: 0 0 28px rgba(0, 245, 255, 0.65), 0 4px 22px rgba(255, 42, 157, 0.75);
-}
-.brand-title span { color: var(--gold); text-shadow: 0 0 26px rgba(255, 213, 79, 0.85); }
-
-.brand-subtitle-ribbon {
-  display: inline-block; margin-top: 6px;
-  background: linear-gradient(90deg, #ff1744, #ff2a9d, #ff6a00);
-  color: #ffffff; border: 1.5px solid var(--gold); border-radius: 7px;
-  padding: 3px 15px; font-size: 11.5px; font-weight: 900; letter-spacing: 0.14em;
-  box-shadow: 0 0 20px rgba(255, 42, 157, 0.55);
+  font-size: clamp(34px, 6vw, 54px);
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  line-height: 1.05;
+  color: #f8fafc;
+  text-shadow: 0 4px 24px rgba(0, 0, 0, 0.85);
 }
 
-.brand-sub { margin-top: 8px; font-size: 13.5px; color: #e2d4ff; line-height: 1.45; }
-.home-tagline { text-align: center; max-width: 700px; margin: 10px auto 0; }
-.home-tagline strong { color: var(--gold); }
+.menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 
-.menu-grid { display: grid; grid-template-columns: 1.08fr 1fr; gap: 16px; margin-top: 16px; }
-
-@media (max-width: 720px) {
+@media (max-width: 680px) {
   .menu-grid { grid-template-columns: 1fr; }
-  .crest-emblem svg { width: 54px; height: 54px; }
   .hud-stats-bar { padding: 5px 9px; gap: 7px; }
   .stat-chip { font-size: 11.5px; }
 }
@@ -623,77 +551,79 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
 }
 
 .menu-box {
-  background: rgba(24, 12, 54, 0.68);
-  border: 1.5px solid rgba(255, 213, 79, 0.42);
-  border-radius: 12px; padding: 15px;
-  box-shadow: inset 0 0 24px rgba(130, 50, 255, 0.14);
+  background: rgba(18, 24, 33, 0.72);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  border-radius: 8px;
+  padding: 16px;
 }
 
 .menu-box h2 {
-  font-size: 13.5px; font-weight: 900; letter-spacing: 0.12em;
-  color: var(--gold); text-shadow: 0 0 12px rgba(255, 213, 79, 0.5);
-  margin-bottom: 10px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #94a3b8;
+  margin-bottom: 12px;
 }
 
 .btn-primary {
-  width: 100%; padding: 14px 18px;
-  border: 2px solid var(--gold); border-radius: 11px;
-  background: linear-gradient(90deg, #ff1744, #ff2a9d, #ff7b00);
-  color: #ffffff; font-family: Georgia, serif; font-size: 16px; font-weight: 900; letter-spacing: 0.1em;
+  width: 100%; padding: 13px 18px;
+  border: 1px solid rgba(248, 113, 113, 0.55); border-radius: 6px;
+  background: linear-gradient(180deg, #dc2626, #991b1b);
+  color: #ffffff; font-family: inherit; font-size: 15px; font-weight: 800; letter-spacing: 0.14em;
   cursor: pointer; touch-action: manipulation;
-  box-shadow: 0 0 32px rgba(255, 42, 157, 0.65);
-  transition: transform 0.12s ease, filter 0.14s ease, box-shadow 0.14s ease;
+  box-shadow: 0 4px 18px rgba(185, 28, 28, 0.4);
+  transition: transform 0.1s ease, filter 0.14s ease;
 }
-.btn-primary:hover { filter: brightness(1.16); transform: translateY(-1px); box-shadow: 0 0 40px rgba(255, 213, 79, 0.65); }
+.btn-primary:hover { filter: brightness(1.12); transform: translateY(-1px); }
 
 .btn-secondary {
-  padding: 9px 14px; border-radius: 8px;
-  border: 1.5px solid var(--aqua); background: rgba(0, 245, 255, 0.16);
-  color: #e8fcff; font-family: Georgia, serif; font-size: 12px; font-weight: 900; letter-spacing: 0.08em;
+  padding: 9px 14px; border-radius: 6px;
+  border: 1px solid rgba(148, 163, 184, 0.35); background: rgba(30, 41, 59, 0.85);
+  color: #e2e8f0; font-family: inherit; font-size: 12px; font-weight: 700; letter-spacing: 0.08em;
   cursor: pointer; touch-action: manipulation;
 }
-.btn-secondary:hover { background: rgba(255, 42, 157, 0.34); border-color: var(--gold); }
+.btn-secondary:hover { background: rgba(51, 65, 85, 0.95); border-color: rgba(226, 232, 240, 0.55); }
 
-.btn-mini { padding: 5px 10px; border-radius: 6px; border: 1.5px solid var(--emerald); background: rgba(57, 255, 136, 0.18); color: var(--emerald); font-size: 11px; font-weight: 800; cursor: pointer; }
+.btn-mini { padding: 5px 10px; border-radius: 5px; border: 1px solid var(--emerald); background: rgba(34, 197, 94, 0.16); color: var(--emerald); font-size: 11px; font-weight: 700; cursor: pointer; }
 .field-row { display: flex; gap: 8px; margin-bottom: 9px; }
 .field-input, .field-select {
-  width: 100%; background: rgba(10, 5, 26, 0.92); border: 1.5px solid rgba(255, 213, 79, 0.35);
-  border-radius: 8px; padding: 8px 10px; color: #ffffff; font-family: Georgia, serif; font-size: 14px; font-weight: 600;
+  width: 100%; background: rgba(9, 13, 19, 0.92); border: 1px solid rgba(148, 163, 184, 0.28);
+  border-radius: 6px; padding: 8px 10px; color: #f1f5f9; font-family: inherit; font-size: 13.5px; font-weight: 500;
   user-select: text; -webkit-user-select: text;
 }
 
-.controls-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 10px; margin-top: 12px; font-size: 11.5px; color: #dcd0ff; }
+.controls-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 10px; margin-top: 14px; font-size: 11.5px; color: #94a3b8; }
 .controls-list kbd {
-  display: inline-block; background: rgba(0, 245, 255, 0.16); border: 1px solid rgba(0, 245, 255, 0.55);
-  color: var(--aqua); border-radius: 4px; padding: 1px 5px; font-size: 10.5px; font-weight: 800; margin-right: 3px;
+  display: inline-block; background: rgba(30, 41, 59, 0.9); border: 1px solid rgba(148, 163, 184, 0.35);
+  color: #e2e8f0; border-radius: 4px; padding: 1px 5px; font-size: 10.5px; font-weight: 700; margin-right: 4px;
 }
 
-#mp-status { font-size: 12px; font-weight: 700; min-height: 18px; margin: 6px 0 8px; color: #c4b0f0; }
+#mp-status { font-size: 12px; font-weight: 500; min-height: 18px; margin: 6px 0 8px; color: #94a3b8; }
 #mp-room-list { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; max-height: 120px; overflow-y: auto; }
-.room-row { display: flex; justify-content: space-between; align-items: center; background: rgba(14, 7, 32, 0.8); border: 1px solid rgba(255, 213, 79, 0.25); border-radius: 8px; padding: 7px 10px; font-size: 12px; }
-.room-tag { color: var(--aqua); margin-left: 6px; font-size: 11px; }
-.room-empty { font-size: 12px; color: #b29fe0; font-style: italic; }
+.room-row { display: flex; justify-content: space-between; align-items: center; background: rgba(12, 16, 24, 0.85); border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 6px; padding: 7px 10px; font-size: 12px; }
+.room-tag { color: var(--ice); margin-left: 6px; font-size: 11px; }
+.room-empty { font-size: 12px; color: #64748b; font-style: italic; }
 
 /* ARMORY SHOP */
-.armory-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding-bottom: 14px; border-bottom: 1.5px solid rgba(255, 213, 79, 0.3); }
-#armory-points { font-size: 23px; font-weight: 900; color: var(--gold); text-shadow: 0 0 14px rgba(255, 213, 79, 0.65); }
-.armory-section-title { margin: 14px 0 9px; font-size: 12.5px; font-weight: 900; letter-spacing: 0.14em; color: var(--aqua); }
+.armory-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; padding-bottom: 14px; border-bottom: 1px solid rgba(148, 163, 184, 0.22); }
+#armory-points { font-size: 22px; font-weight: 800; color: var(--amber); }
+.armory-section-title { margin: 14px 0 9px; font-size: 12px; font-weight: 800; letter-spacing: 0.14em; color: #94a3b8; }
 .shop-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 9px; }
 .shop-card {
-  text-align: left; background: rgba(255, 255, 255, 0.06); border: 1.5px solid rgba(255, 213, 79, 0.3);
-  border-radius: 10px; padding: 10px 11px; color: #ffffff; font-family: Georgia, serif; cursor: pointer; touch-action: manipulation;
-  transition: transform 0.12s ease, border-color 0.14s ease, background 0.14s ease;
+  text-align: left; background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: 7px; padding: 10px 11px; color: #f1f5f9; font-family: inherit; cursor: pointer; touch-action: manipulation;
+  transition: transform 0.1s ease, border-color 0.14s ease, background 0.14s ease;
 }
-.shop-card:hover, .shop-card:active { border-color: var(--gold); background: rgba(255, 213, 79, 0.14); transform: translateY(-1px); }
-.shop-card.equipped, .shop-card.maxed { border-color: var(--emerald); background: rgba(57, 255, 136, 0.14); }
-.shop-card.locked { opacity: 0.58; }
-.shop-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 800; margin-bottom: 4px; }
-.shop-price { color: var(--gold); }
-.shop-name { font-size: 13.5px; font-weight: 900; margin-bottom: 4px; }
-.oc-stars { color: var(--magenta); }
-.shop-desc { font-size: 11.5px; color: #d8c8ff; line-height: 1.35; }
-#go-stats { display: grid; gap: 8px; margin: 18px 0; font-size: 15px; color: #f0e6ff; }
-#go-stats strong { color: var(--gold); }
+.shop-card:hover, .shop-card:active { border-color: rgba(234, 179, 8, 0.7); background: rgba(234, 179, 8, 0.08); transform: translateY(-1px); }
+.shop-card.equipped, .shop-card.maxed { border-color: var(--emerald); background: rgba(34, 197, 94, 0.12); }
+.shop-card.locked { opacity: 0.55; }
+.shop-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; margin-bottom: 4px; }
+.shop-price { color: var(--amber); }
+.shop-name { font-size: 13.5px; font-weight: 800; margin-bottom: 4px; }
+.oc-stars { color: #f87171; }
+.shop-desc { font-size: 11.5px; color: #94a3b8; line-height: 1.35; }
+#go-stats { display: grid; gap: 8px; margin: 18px 0; font-size: 15px; color: #cbd5e1; }
+#go-stats strong { color: var(--amber); }
 
 </style>
 </head>
@@ -702,29 +632,29 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
     <canvas id="gl-canvas"></canvas>
     <canvas id="hud-canvas"></canvas>
 
-    <!-- FLASHY GILDED PAINT-FANTASY HUD OVERLAY -->
+    <!-- TACTICAL HUD OVERLAY -->
     <div id="hud-overlay" class="hidden">
       <div class="hud-top-right">
         <div id="hud-room-badge" class="hidden">ONLINE</div>
         <div class="hud-top-row">
           <div class="hud-stats-bar">
             <span class="stat-chip stat-score" id="hud-score">500</span>
-            <span class="stat-sep">✦</span>
+            <span class="stat-sep">/</span>
             <span class="stat-chip stat-wave" id="hud-wave">W1</span>
-            <span class="stat-sep">✦</span>
+            <span class="stat-sep">/</span>
             <span class="stat-chip stat-kills" id="hud-kills">0</span>
             <span class="stat-chip stat-streak hidden" id="hud-streak">0</span>
           </div>
           <div class="hud-actions">
-            <button id="btn-open-armory-hud" class="hud-btn hud-icon-btn" title="Arcane Forge Armory [B]" aria-label="Armory">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <button id="btn-open-armory-hud" class="hud-btn hud-icon-btn" title="Armory [B]" aria-label="Armory">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                 <path d="M12 2L4 6v6c0 5.5 3.4 9.6 8 10 4.6-.4 8-4.5 8-10V6l-8-4z"/>
                 <path d="M12 8v8M8 12h8"/>
               </svg>
-              <span>FORGE</span>
+              <span>ARMORY</span>
             </button>
             <button id="btn-toggle-touch" class="hud-btn hud-icon-btn" title="Toggle Touch Controls" aria-label="Touch Controls">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="2" y="6" width="20" height="12" rx="3"/>
                 <path d="M6 12h4M8 10v4"/>
                 <circle cx="15.5" cy="11" r="1" fill="currentColor"/>
@@ -732,11 +662,11 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
               </svg>
             </button>
             <button id="btn-mute" class="hud-btn hud-icon-btn" title="Toggle Audio" aria-label="Audio">
-              <svg id="icon-audio-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <svg id="icon-audio-on" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
                 <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>
               </svg>
-              <svg id="icon-audio-off" class="hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <svg id="icon-audio-off" class="hidden" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
                 <line x1="23" y1="9" x2="17" y2="15"/>
                 <line x1="17" y1="9" x2="23" y2="15"/>
@@ -748,11 +678,11 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
 
       <div id="medal-banner" class="hidden"></div>
       <div id="max-ammo-popup" class="hidden">
-        <div class="max-ammo-kicker">✦ RELIC DROP ACQUIRED ✦</div>
+        <div class="max-ammo-kicker">SUPPLY DROP ACQUIRED</div>
         <div class="max-ammo-title">MAX AMMO!</div>
-        <div class="max-ammo-sub">ALL ALIEN WEAPONS &amp; FRAGS RESTOCKED</div>
+        <div class="max-ammo-sub">ALL WEAPONS &amp; FRAGS RESTOCKED</div>
       </div>
-      <div id="kiosk-prompt" class="hidden">✦ ARCANE FORGE READY [E] / [B] ✦</div>
+      <div id="kiosk-prompt" class="hidden">ARMORY TERMINAL READY [E] / [B]</div>
 
       <div class="hud-bottom-left">
         <div id="hud-perks"></div>
@@ -856,73 +786,42 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
       </div>
     </div>
 
-    <!-- FLASHY PAINT-FANTASY ANIMATED HOME SCREEN -->
+    <!-- SIMPLIFIED HOME SCREEN -->
     <section id="menu-overlay" class="modal-overlay home-screen-overlay">
-      <div class="aurora-rays-bg" aria-hidden="true"></div>
-      <div class="fantasy-vignette" aria-hidden="true"></div>
-
       <div class="panel-card home-card">
-        <div class="home-marquee-header">
-          <div class="crest-emblem crest-left" aria-hidden="true">
-            <svg viewBox="0 0 100 100" width="76" height="76">
-              <polygon points="50,6 84,32 72,88 28,88 16,32" fill="#2d145c" stroke="#ffd700" stroke-width="4"/>
-              <polygon points="50,18 68,50 50,82 32,50" fill="#00f5ff" stroke="#ffffff" stroke-width="2.5"/>
-              <circle cx="50" cy="50" r="10" fill="#ffffff"/>
-            </svg>
-          </div>
-
-          <div class="home-title-block">
-            <div class="studio-ribbon">✦ ASTRAL CITADEL • PAINT FANTASY 3D FPS ✦</div>
-            <h1 class="brand-title">XENO<span>BREAK</span></h1>
-            <div class="brand-subtitle-ribbon">ARCANE CARNAGE • BLOOD &amp; SCREAMS EDITION</div>
-          </div>
-
-          <div class="crest-emblem crest-right" aria-hidden="true">
-            <svg viewBox="0 0 100 100" width="76" height="76">
-              <polygon points="50,6 84,32 72,88 28,88 16,32" fill="#3a0d2e" stroke="#ffd700" stroke-width="4"/>
-              <path d="M50 22 C70 22 76 46 66 64 L50 82 L34 64 C24 46 30 22 50 22 Z" fill="#ff1744" stroke="#ffd700" stroke-width="2.5"/>
-              <circle cx="40" cy="46" r="5" fill="#ffd700"/>
-              <circle cx="60" cy="46" r="5" fill="#ffd700"/>
-            </svg>
-          </div>
+        <div class="home-header">
+          <h1 class="brand-title">XENOBREAK</h1>
         </div>
 
-        <p class="brand-sub home-tagline">
-          Wield colossal glowing alien weapons across a hand-painted dark-fantasy citadel! Scary horror music, varied monster screams, arterial blood splatters, and 1-per-round <strong>Max Health</strong>, <strong>Max Ammo</strong> &amp; <strong>Nuke Bomb</strong> drops!
-        </p>
-
         <div id="ios-install-tip" class="ios-tip hidden">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;">
             <path d="M12 3v12M8 7l4-4 4 4"/>
             <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
           </svg>
-          <span><strong>iPhone Home Screen:</strong> Tap Safari's <strong>Share</strong> button → <strong>"Add to Home Screen"</strong> for fullscreen play.</span>
+          <span><strong>iPhone:</strong> Tap <strong>Share</strong> → <strong>Add to Home Screen</strong> for fullscreen.</span>
         </div>
 
         <div class="menu-grid">
           <div class="menu-box">
-            <h2>✦ SOLO ASTRAL BREACH ✦</h2>
-            <p class="brand-sub" style="margin:0 0 12px;font-size:13px;">
-              Face slower, deadlier painted monsters with varied blood-curdling screams. Grab 1 legendary drop per round: Max Health, Max Ammo, or Nuke!
-            </p>
-            <button id="btn-solo-play" class="btn-primary">✦ ENTER ASTRAL CITADEL ✦</button>
+            <h2>SOLO</h2>
+            <button id="btn-solo-play" class="btn-primary">PLAY</button>
 
             <div class="controls-list">
-              <div><kbd>WASD</kbd> / Stick: Move</div>
-              <div><kbd>LMB</kbd> / Reticle: Fire</div>
-              <div><kbd>RMB</kbd> / Optic: ADS</div>
-              <div><kbd>SHIFT</kbd> / Stick: Sprint</div>
-              <div><kbd>C</kbd> / Slide: Slide</div>
-              <div><kbd>SPACE</kbd> / Jump: Jump</div>
+              <div><kbd>WASD</kbd> Move</div>
+              <div><kbd>LMB</kbd> Fire</div>
+              <div><kbd>RMB</kbd> Aim</div>
+              <div><kbd>SHIFT</kbd> Sprint</div>
+              <div><kbd>C</kbd> Slide</div>
+              <div><kbd>SPACE</kbd> Jump</div>
               <div><kbd>R</kbd> Reload · <kbd>1-4</kbd> Swap</div>
-              <div><kbd>V</kbd> Blade · <kbd>G</kbd> Frag</div>
+              <div><kbd>V</kbd> Melee · <kbd>G</kbd> Frag</div>
               <div><kbd>Q</kbd> Killstreak</div>
-              <div><kbd>B</kbd> Arcane Forge</div>
+              <div><kbd>B</kbd> Armory</div>
             </div>
           </div>
 
           <div class="menu-box">
-            <h2>✦ MULTIPLAYER REALM LOBBY ✦</h2>
+            <h2>MULTIPLAYER</h2>
             <div class="field-row">
               <input id="callsign-input" class="field-input" placeholder="Callsign" maxlength="18" />
             </div>
@@ -930,22 +829,22 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
               <input id="server-url-input" class="field-input" placeholder="ws://localhost:8080" />
               <button id="btn-mp-connect" class="btn-secondary" style="white-space:nowrap;">CONNECT</button>
             </div>
-            <div id="mp-status">Connect to a running XENOBREAK server to create or join rooms.</div>
+            <div id="mp-status">Connect to a server to create or join rooms.</div>
 
             <div id="mp-lobby-controls" class="hidden">
               <div class="field-row">
                 <select id="mp-mode-select" class="field-select">
-                  <option value="coop">CO-OP HORDE (Vanguard vs. Alien Swarm)</option>
-                  <option value="versus">VERSUS PVP (Humans vs. Aliens)</option>
+                  <option value="coop">CO-OP HORDE</option>
+                  <option value="versus">VERSUS PVP</option>
                 </select>
-                <select id="mp-team-select" class="field-select" style="max-width:128px;">
+                <select id="mp-team-select" class="field-select" style="max-width:120px;">
                   <option value="human">HUMAN</option>
                   <option value="alien">ALIEN</option>
                 </select>
               </div>
               <div class="field-row">
-                <button id="btn-mp-create" class="btn-secondary" style="flex:1;">+ CREATE ROOM</button>
-                <input id="room-code-input" class="field-input" placeholder="CODE" maxlength="6" style="max-width:96px;text-transform:uppercase;" />
+                <button id="btn-mp-create" class="btn-secondary" style="flex:1;">+ CREATE</button>
+                <input id="room-code-input" class="field-input" placeholder="CODE" maxlength="6" style="max-width:92px;text-transform:uppercase;" />
                 <button id="btn-mp-join" class="btn-secondary">JOIN</button>
               </div>
               <div id="mp-room-list"></div>
@@ -955,13 +854,13 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
       </div>
     </section>
 
-    <!-- ARCANE FORGE & ALIEN ARMORY -->
+    <!-- ARMORY TERMINAL -->
     <section id="armory-overlay" class="modal-overlay hidden">
       <div class="panel-card">
         <div class="armory-header">
           <div>
-            <div class="brand-eyebrow">✦ ASTRAL CITADEL FORGE ✦</div>
-            <h2 style="font-size:24px;font-weight:900;letter-spacing:0.06em;color:#fff8e1;">ALIEN ARMORY &amp; RELICS</h2>
+            <div class="brand-eyebrow">SECTOR 09 // ORDNANCE</div>
+            <h2 style="font-size:22px;font-weight:800;letter-spacing:0.06em;color:#f1f5f9;">ARMORY</h2>
           </div>
           <div style="display:flex;align-items:center;gap:14px;">
             <span id="armory-points">500 PTS</span>
@@ -969,23 +868,23 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
           </div>
         </div>
 
-        <div class="armory-section-title">✦ ALIEN ARSENAL ✦</div>
+        <div class="armory-section-title">WEAPONS</div>
         <div id="armory-weapons" class="shop-grid"></div>
 
-        <div class="armory-section-title">✦ ARCANE UPGRADES &amp; PERKS ✦</div>
+        <div class="armory-section-title">UPGRADES &amp; PERKS</div>
         <div id="armory-upgrades" class="shop-grid"></div>
       </div>
     </section>
 
     <!-- GAME OVER OVERLAY -->
     <section id="gameover-overlay" class="modal-overlay hidden">
-      <div class="panel-card" style="max-width:460px;text-align:center;">
-        <div class="brand-eyebrow" style="color:#ff3860;">✦ VANGUARD FALLEN ✦</div>
-        <h2 class="brand-title" style="font-size:38px;">CITADEL <span>LOST</span></h2>
+      <div class="panel-card" style="max-width:420px;text-align:center;">
+        <div class="brand-eyebrow" style="color:#ef4444;">KILLED IN ACTION</div>
+        <h2 class="brand-title" style="font-size:34px;margin-top:4px;">MISSION FAILED</h2>
         <div id="go-stats"></div>
         <div style="display:flex;gap:10px;">
-          <button id="btn-restart" class="btn-primary">REDEPLOY</button>
-          <button id="btn-back-menu" class="btn-secondary">LOBBY</button>
+          <button id="btn-restart" class="btn-primary">RETRY</button>
+          <button id="btn-back-menu" class="btn-secondary">MENU</button>
         </div>
       </div>
     </section>
@@ -1340,67 +1239,67 @@ const ALIEN_TYPES = {
 // Walkable 3D Arena: ASTRAL CITADEL (Paint Fantasy)
 // Coordinates: x in [-24, 24], z in [-24, 24], y >= 0
 const MAP_CONFIG = {
-  name: 'ASTRAL CITADEL',
+  name: 'SECTOR 09',
   halfSize: 24,
   wallHeight: 6.8,
   playerSpawn: { x: 0, y: 0, z: 16.5, yaw: 0 },
   armoryKiosk: { x: 0, y: 0, z: 21.2, radius: 3.2 },
   spawnPortals: [
-    { x: -19.5, y: 0, z: -19.5, label: 'RIFT NORTH-WEST' },
-    { x: 19.5, y: 0, z: -19.5, label: 'RIFT NORTH-EAST' },
-    { x: -20.5, y: 0, z: 4.5, label: 'RIFT WEST' },
-    { x: 20.5, y: 0, z: 4.5, label: 'RIFT EAST' },
-    { x: 0, y: 2.0, z: -20.0, label: 'RIFT OVERWATCH' },
+    { x: -19.5, y: 0, z: -19.5, label: 'BREACH NORTH-WEST' },
+    { x: 19.5, y: 0, z: -19.5, label: 'BREACH NORTH-EAST' },
+    { x: -20.5, y: 0, z: 4.5, label: 'BREACH WEST' },
+    { x: 20.5, y: 0, z: 4.5, label: 'BREACH EAST' },
+    { x: 0, y: 2.0, z: -20.0, label: 'BREACH OVERWATCH' },
   ],
   boxes: [
-    // Perimeter Painted Citadel Walls (vibrant twilight amethyst, sapphire, gold & emerald!)
-    { x: 0, z: -24.5, w: 50, d: 1, y0: 0, y1: 6.8, tex: 'wall', tint: [0.68, 0.86, 1.0] },
-    { x: 0, z: 24.5, w: 50, d: 1, y0: 0, y1: 6.8, tex: 'wall', tint: [1.0, 0.72, 0.92] },
-    { x: -24.5, z: 0, w: 1, d: 50, y0: 0, y1: 6.8, tex: 'wall', tint: [1.0, 0.84, 0.62] },
-    { x: 24.5, z: 0, w: 1, d: 50, y0: 0, y1: 6.8, tex: 'wall', tint: [0.65, 1.0, 0.86] },
+    // Perimeter Industrial Concrete & Steel Bunker Walls
+    { x: 0, z: -24.5, w: 50, d: 1, y0: 0, y1: 6.8, tex: 'wall', tint: [0.88, 0.91, 0.94] },
+    { x: 0, z: 24.5, w: 50, d: 1, y0: 0, y1: 6.8, tex: 'wall', tint: [0.86, 0.89, 0.92] },
+    { x: -24.5, z: 0, w: 1, d: 50, y0: 0, y1: 6.8, tex: 'wall', tint: [0.89, 0.88, 0.86] },
+    { x: 24.5, z: 0, w: 1, d: 50, y0: 0, y1: 6.8, tex: 'wall', tint: [0.86, 0.90, 0.91] },
 
-    // Elevated North Arcane Dais
-    { x: 0, z: -17.5, w: 18, d: 7, y0: 0, y1: 2.0, tex: 'platform', tint: [0.76, 0.88, 1.0] },
-    { x: -4.8, z: -14.3, w: 4.2, d: 0.6, y0: 2.0, y1: 3.05, tex: 'crate', tint: [1.0, 0.88, 0.62] },
-    { x: 4.8, z: -14.3, w: 4.2, d: 0.6, y0: 2.0, y1: 3.05, tex: 'crate', tint: [1.0, 0.88, 0.62] },
+    // Elevated North Steel Overwatch Deck
+    { x: 0, z: -17.5, w: 18, d: 7, y0: 0, y1: 2.0, tex: 'platform', tint: [0.85, 0.88, 0.91] },
+    { x: -4.8, z: -14.3, w: 4.2, d: 0.6, y0: 2.0, y1: 3.05, tex: 'crate', tint: [0.90, 0.88, 0.82] },
+    { x: 4.8, z: -14.3, w: 4.2, d: 0.6, y0: 2.0, y1: 3.05, tex: 'crate', tint: [0.90, 0.88, 0.82] },
 
-    // Central Crystal Pillars (vibrant painted fantasy jewel hues!)
-    { x: -5.5, z: -3.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.35, 0.95, 1.0] },
-    { x: 5.5, z: -3.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [1.0, 0.42, 0.88] },
-    { x: -5.5, z: 6.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [1.0, 0.78, 0.25] },
-    { x: 5.5, z: 6.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.38, 1.0, 0.62] },
+    // Central Containment Reinforced Pillars
+    { x: -5.5, z: -3.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.88, 0.91, 0.94] },
+    { x: 5.5, z: -3.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.88, 0.91, 0.94] },
+    { x: -5.5, z: 6.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.88, 0.91, 0.94] },
+    { x: 5.5, z: 6.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.88, 0.91, 0.94] },
 
-    // Central Astral Altar Pedestal
-    { x: 0, z: 1.5, w: 3.2, d: 3.2, y0: 0, y1: 1.05, tex: 'platform', tint: [1.0, 0.72, 0.96] },
+    // Central Containment Core Pedestal
+    { x: 0, z: 1.5, w: 3.2, d: 3.2, y0: 0, y1: 1.05, tex: 'platform', tint: [0.84, 0.87, 0.90] },
 
-    // Tactical Painted Relic Chests / Cover Barriers
-    { x: 0, z: -6.5, w: 4.8, d: 0.9, y0: 0, y1: 1.15, tex: 'crate', tint: [1.0, 0.84, 0.56] },
-    { x: 0, z: 9.8, w: 4.8, d: 0.9, y0: 0, y1: 1.15, tex: 'crate', tint: [0.70, 0.92, 1.0] },
-    { x: -9.5, z: 1.5, w: 1.0, d: 4.4, y0: 0, y1: 1.25, tex: 'crate', tint: [1.0, 0.70, 0.84] },
-    { x: 9.5, z: 1.5, w: 1.0, d: 4.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.68, 1.0, 0.82] },
+    // Tactical Military Supply Crates
+    { x: 0, z: -6.5, w: 4.8, d: 0.9, y0: 0, y1: 1.15, tex: 'crate', tint: [0.88, 0.87, 0.82] },
+    { x: 0, z: 9.8, w: 4.8, d: 0.9, y0: 0, y1: 1.15, tex: 'crate', tint: [0.86, 0.88, 0.86] },
+    { x: -9.5, z: 1.5, w: 1.0, d: 4.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.89, 0.86, 0.82] },
+    { x: 9.5, z: 1.5, w: 1.0, d: 4.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.86, 0.88, 0.84] },
 
-    // West Flank Citadel Walls & Relic Stacks
-    { x: -15.5, z: -6.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [1.0, 0.78, 0.58] },
-    { x: -15.5, z: 10.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.95, 0.68, 0.96] },
-    { x: -19.2, z: -2.0, w: 2.4, d: 2.4, y0: 0, y1: 1.0, tex: 'crate', tint: [1.0, 0.88, 0.56] },
-    { x: -19.2, z: 13.5, w: 2.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.68, 0.94, 1.0] },
+    // West Flank Bunker Walls & Crates
+    { x: -15.5, z: -6.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.87, 0.89, 0.91] },
+    { x: -15.5, z: 10.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.87, 0.89, 0.91] },
+    { x: -19.2, z: -2.0, w: 2.4, d: 2.4, y0: 0, y1: 1.0, tex: 'crate', tint: [0.88, 0.86, 0.80] },
+    { x: -19.2, z: 13.5, w: 2.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.88, 0.86, 0.80] },
 
-    // East Flank Citadel Walls & Relic Stacks
-    { x: 15.5, z: -6.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.64, 0.92, 1.0] },
-    { x: 15.5, z: 10.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.68, 1.0, 0.76] },
-    { x: 19.2, z: -2.0, w: 2.4, d: 2.4, y0: 0, y1: 1.0, tex: 'crate', tint: [1.0, 0.72, 0.88] },
-    { x: 19.2, z: 13.5, w: 2.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [1.0, 0.86, 0.58] },
+    // East Flank Bunker Walls & Crates
+    { x: 15.5, z: -6.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.87, 0.89, 0.91] },
+    { x: 15.5, z: 10.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.87, 0.89, 0.91] },
+    { x: 19.2, z: -2.0, w: 2.4, d: 2.4, y0: 0, y1: 1.0, tex: 'crate', tint: [0.88, 0.86, 0.80] },
+    { x: 19.2, z: 13.5, w: 2.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.88, 0.86, 0.80] },
 
-    // South Arcane Forge Armory Shrine
-    { x: 0, z: 22.4, w: 3.4, d: 1.6, y0: 0, y1: 2.9, tex: 'armory', tint: [1.0, 0.94, 0.78] },
+    // South Armory Terminal
+    { x: 0, z: 22.4, w: 3.4, d: 1.6, y0: 0, y1: 2.9, tex: 'armory', tint: [0.95, 0.95, 0.95] },
 
-    // Decorative Overhead Enchanted Arches
-    { x: 0, z: -3.5, w: 13.2, d: 1.2, y0: 5.3, y1: 6.2, tex: 'pillar', tint: [0.42, 0.94, 1.0] },
-    { x: 0, z: 6.5, w: 13.2, d: 1.2, y0: 5.3, y1: 6.2, tex: 'pillar', tint: [1.0, 0.45, 0.88] },
+    // Overhead Steel Catwalk Girders
+    { x: 0, z: -3.5, w: 13.2, d: 1.2, y0: 5.3, y1: 6.2, tex: 'pillar', tint: [0.86, 0.89, 0.92] },
+    { x: 0, z: 6.5, w: 13.2, d: 1.2, y0: 5.3, y1: 6.2, tex: 'pillar', tint: [0.86, 0.89, 0.92] },
   ],
   ramps: [
-    { x0: -15.0, x1: -9.0, z0: -19.8, z1: -15.2, axis: 'x', dir: 1, yLow: 0, yHigh: 2.0, tint: [0.45, 0.96, 0.92] },
-    { x0: 9.0, x1: 15.0, z0: -19.8, z1: -15.2, axis: 'x', dir: -1, yLow: 0, yHigh: 2.0, tint: [1.0, 0.52, 0.88] },
+    { x0: -15.0, x1: -9.0, z0: -19.8, z1: -15.2, axis: 'x', dir: 1, yLow: 0, yHigh: 2.0, tint: [0.86, 0.89, 0.92] },
+    { x0: 9.0, x1: 15.0, z0: -19.8, z1: -15.2, axis: 'x', dir: -1, yLow: 0, yHigh: 2.0, tint: [0.86, 0.89, 0.92] },
   ],
 };
 
@@ -2502,9 +2401,9 @@ class SoundEngine {
 
 
 // ===== client/textures.js =====
-// 512x512 Vibrant Paint-Fantasy Oil/Gouache Procedural Textures, Glossy Arterial Blood Decals,
-// 3 Iconic Power-Up Drops (MAX AMMO, MAX HEALTH, NUKE BOMB), & Painted Fantasy Alien Monsters.
-// Zero external image URLs — rich painterly brushstrokes & flashy pop uploaded to WebGL with mipmaps.
+// 512x512 Realistic Industrial Military-Horror Procedural Textures, Glossy Arterial Blood Decals,
+// & 3 Power-Up Drops (MAX AMMO, MAX HEALTH, NUKE BOMB).
+// Zero external image URLs — weathered steel, damp concrete, grime, and specular detail uploaded to WebGL with mipmaps.
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -2513,26 +2412,50 @@ function makeCanvas(w, h) {
   return { canvas: c, ctx: c.getContext('2d') };
 }
 
-// Visible angled oil/gouache painterly brushstrokes + luminous impasto highlights
-function applyPainterlyBrushstrokes(ctx, w, h, seed = 1, palette = ['rgba(120,70,220,0.14)', 'rgba(0,220,255,0.10)', 'rgba(255,210,100,0.10)'], count = 240) {
+// Realistic surface grain, rust/grime streaks, and micro-scratches
+function applyWeathering(ctx, w, h, seed = 1, grimeCount = 220, dripCount = 18) {
   let s = seed * 9301 + 49297;
   const rand = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
 
   ctx.save();
-  for (let i = 0; i < count; i++) {
+  // Fine surface grain & dirt speckles
+  for (let i = 0; i < grimeCount; i++) {
     const x = rand() * w;
     const y = rand() * h;
-    const len = 18 + rand() * 58;
-    const thick = 4 + rand() * 14;
-    const ang = (rand() - 0.5) * 1.1;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(ang);
-    ctx.fillStyle = palette[Math.floor(rand() * palette.length)];
+    const r = 1 + rand() * 5.5;
+    const dark = rand() > 0.35;
+    ctx.fillStyle = dark
+      ? `rgba(8, 10, 14, ${0.06 + rand() * 0.14})`
+      : `rgba(175, 185, 198, ${0.03 + rand() * 0.08})`;
     ctx.beginPath();
-    ctx.ellipse(0, 0, len * 0.5, thick * 0.5, 0, 0, Math.PI * 2);
+    ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
-    ctx.restore();
+  }
+  // Vertical condensation / rust / oil streaks
+  for (let i = 0; i < dripCount; i++) {
+    const x = rand() * w;
+    const y = rand() * h * 0.7;
+    const len = 32 + rand() * 140;
+    const rw = 2 + rand() * 7;
+    const isRust = rand() > 0.55;
+    const g = ctx.createLinearGradient(x, y, x, y + len);
+    g.addColorStop(0, isRust ? 'rgba(92, 42, 18, 0.22)' : 'rgba(10, 13, 18, 0.26)');
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, y, rw, len);
+  }
+  // Micro metallic scratches
+  ctx.strokeStyle = 'rgba(210, 222, 236, 0.09)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 34; i++) {
+    const x = rand() * w;
+    const y = rand() * h;
+    const a = (rand() - 0.5) * 1.4;
+    const l = 10 + rand() * 34;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+    ctx.stroke();
   }
   ctx.restore();
 }
@@ -2565,312 +2488,371 @@ function createArenaTextures() {
   };
 }
 
-// Hand-Painted Enchanted Fantasy Citadel Stone Wall with Glowing Arcane Runes & Gold Trim
+// Weathered Brushed-Steel Blacksite Bulkhead Wall with Rivets & Worn Hazard Dado
 function createFacilityWallHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
   const g = ctx.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0, '#362666');
-  g.addColorStop(0.5, '#261b4d');
-  g.addColorStop(1, '#191136');
+  g.addColorStop(0, '#3a424c');
+  g.addColorStop(0.45, '#2d343d');
+  g.addColorStop(0.85, '#222830');
+  g.addColorStop(1, '#181c22');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Hand-painted carved stone blocks with impasto edge highlights
-  const rows = [0, 88, 176, 286, 396];
-  const heights = [88, 88, 110, 110, 116];
-  for (let r = 0; r < rows.length; r++) {
-    const y = rows[r];
-    const h = heights[r];
-    const bw = 128;
-    const off = (r % 2) * 64;
-    for (let x = -64; x < 576; x += bw) {
-      const bx = x + off;
-      const shade = ((r * 7 + Math.floor(x / bw) * 5) % 3);
-      ctx.fillStyle = shade === 0 ? '#3f2e78' : shade === 1 ? '#302260' : '#4a3588';
-      ctx.fillRect(bx + 4, y + 4, bw - 8, h - 8);
-      // Warm painterly top-left light catch
-      ctx.fillStyle = 'rgba(180, 150, 255, 0.22)';
-      ctx.fillRect(bx + 6, y + 6, bw - 12, 10);
-      ctx.strokeStyle = '#120a24';
-      ctx.lineWidth = 6;
-      ctx.strokeRect(bx + 2, y + 2, bw - 4, h - 4);
+  // Brushed horizontal steel grain
+  for (let y = 0; y < 512; y += 3) {
+    ctx.fillStyle = (y % 6 === 0) ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.04)';
+    ctx.fillRect(0, y, 512, 1.5);
+  }
+
+  // Heavy recessed armored bulkhead panels
+  for (let col = 0; col < 4; col++) {
+    const x = col * 128;
+    ctx.fillStyle = col % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.04)';
+    ctx.fillRect(x + 4, 28, 120, 326);
+
+    ctx.strokeStyle = '#14181e';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(x + 2, 26, 124, 330);
+
+    // Subtle top bevel catch-light
+    ctx.fillStyle = 'rgba(200, 218, 236, 0.14)';
+    ctx.fillRect(x + 5, 29, 118, 3);
+
+    // Steel rivets along panel edges
+    for (let ry = 42; ry <= 340; ry += 42) {
+      for (const rx of [x + 12, x + 116]) {
+        ctx.fillStyle = '#14181f';
+        ctx.beginPath(); ctx.arc(rx + 1, ry + 1, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#5f6c7a';
+        ctx.beginPath(); ctx.arc(rx, ry, 2.6, 0, Math.PI * 2); ctx.fill();
+      }
     }
   }
 
-  // Ornate Gilded Fantasy Frieze Band across middle
-  ctx.fillStyle = '#1e123a';
-  ctx.fillRect(0, 212, 512, 68);
-  ctx.fillStyle = '#ffd54f';
-  ctx.fillRect(0, 208, 512, 10);
-  ctx.fillRect(0, 274, 512, 10);
+  // Upper conduit pipe rail
+  ctx.fillStyle = '#1c2128';
+  ctx.fillRect(0, 0, 512, 24);
+  ctx.fillStyle = '#4e5966';
+  ctx.fillRect(0, 18, 512, 4);
 
-  // Blazing self-illuminated arcane crystal rune sigils (tinted vividly per wall in shader!)
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 6;
-  ctx.lineCap = 'round';
-  for (let x = 44; x < 512; x += 96) {
-    ctx.beginPath();
-    ctx.moveTo(x, 226); ctx.lineTo(x + 22, 246); ctx.lineTo(x, 266); ctx.lineTo(x - 22, 246); ctx.closePath();
-    ctx.stroke();
-    ctx.fillStyle = '#e0ffff';
-    ctx.beginPath(); ctx.arc(x, 246, 7, 0, Math.PI * 2); ctx.fill();
+  // Recessed dark utility band + subtle muted amber/red emergency indicator strip
+  ctx.fillStyle = '#171b22';
+  ctx.fillRect(0, 356, 512, 34);
+  ctx.fillStyle = '#5c4b2e';
+  ctx.fillRect(0, 368, 512, 6);
+  ctx.fillStyle = '#b8862e';
+  for (let x = 24; x < 512; x += 128) {
+    ctx.fillRect(x, 368, 46, 6);
   }
 
-  // Luminous upper & lower crystal inlay trim
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 10, 512, 8);
-  ctx.fillRect(0, 494, 512, 8);
+  // Lower reinforced concrete dado + weathered yellow/black caution stripe
+  ctx.fillStyle = '#252a31';
+  ctx.fillRect(0, 390, 512, 122);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 394, 512, 26);
+  ctx.clip();
+  ctx.fillStyle = '#9a7a26';
+  ctx.fillRect(0, 394, 512, 26);
+  ctx.fillStyle = '#171a1f';
+  for (let x = -40; x < 560; x += 40) {
+    ctx.beginPath();
+    ctx.moveTo(x, 420); ctx.lineTo(x + 20, 420); ctx.lineTo(x + 36, 394); ctx.lineTo(x + 16, 394);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
 
-  applyPainterlyBrushstrokes(ctx, 512, 512, 11, [
-    'rgba(145, 92, 255, 0.16)',
-    'rgba(0, 235, 255, 0.11)',
-    'rgba(255, 195, 70, 0.10)',
-    'rgba(25, 10, 55, 0.20)',
-  ], 260);
+  applyWeathering(ctx, 512, 512, 11, 280, 26);
   return canvas;
 }
 
-// Luminous Hand-Painted Arcane Temple Flagstone Floor
+// Damp Poured Concrete Facility Floor with Expansion Joints & Subtle Puddles
 function createWetConcreteFloorHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = '#1d183b';
+  ctx.fillStyle = '#262b32';
   ctx.fillRect(0, 0, 512, 512);
 
+  // Concrete aggregate variation across 4x4 poured slabs
   for (let y = 0; y < 4; y++) {
     for (let x = 0; x < 4; x++) {
-      const alt = (x + y) % 2 === 0;
-      ctx.fillStyle = alt ? '#2e275c' : '#251e4a';
-      ctx.fillRect(x * 128 + 4, y * 128 + 4, 120, 120);
-      ctx.strokeStyle = 'rgba(255, 213, 79, 0.35)';
+      const shade = ((x * 3 + y * 5) % 3);
+      ctx.fillStyle = shade === 0 ? '#2b3139' : shade === 1 ? '#262c34' : '#30363f';
+      ctx.fillRect(x * 128 + 2, y * 128 + 2, 124, 124);
+      // Dark expansion seam
+      ctx.strokeStyle = '#15191f';
       ctx.lineWidth = 3;
-      ctx.strokeRect(x * 128 + 6, y * 128 + 6, 116, 116);
+      ctx.strokeRect(x * 128 + 1, y * 128 + 1, 126, 126);
+      // Faint edge wear
+      ctx.strokeStyle = 'rgba(180, 195, 210, 0.06)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x * 128 + 4, y * 128 + 4, 120, 120);
     }
   }
 
-  // Painted arcane magic circle inlay in center
-  const glow = ctx.createRadialGradient(256, 256, 14, 256, 256, 195);
-  glow.addColorStop(0, 'rgba(0, 240, 255, 0.34)');
-  glow.addColorStop(0.5, 'rgba(217, 70, 239, 0.18)');
-  glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, 512, 512);
+  // Subtle damp oil/water puddle sheen in center
+  const puddle = ctx.createRadialGradient(256, 256, 16, 256, 256, 175);
+  puddle.addColorStop(0, 'rgba(12, 16, 22, 0.42)');
+  puddle.addColorStop(0.55, 'rgba(18, 24, 32, 0.24)');
+  puddle.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = puddle;
+  ctx.beginPath(); ctx.ellipse(256, 256, 175, 130, 0.25, 0, Math.PI * 2); ctx.fill();
 
-  ctx.strokeStyle = 'rgba(255, 215, 80, 0.72)';
-  ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.arc(256, 256, 152, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = 'rgba(0, 245, 255, 0.62)';
+  // Faint faded tactical floor boundary line
+  ctx.strokeStyle = 'rgba(176, 140, 56, 0.26)';
   ctx.lineWidth = 4;
-  ctx.strokeRect(4, 4, 504, 504);
+  ctx.strokeRect(10, 10, 492, 492);
 
-  applyPainterlyBrushstrokes(ctx, 512, 512, 23, [
-    'rgba(0, 230, 255, 0.10)',
-    'rgba(210, 75, 255, 0.12)',
-    'rgba(255, 210, 90, 0.09)',
-  ], 220);
+  applyWeathering(ctx, 512, 512, 23, 360, 8);
   return canvas;
 }
 
-// Ornate Painted Fantasy Relic Chest / Barrier
+// Weathered Olive-Drab & Gunmetal Military Supply Crate / Barricade
 function createMilitaryBarricadeHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
   const bg = ctx.createLinearGradient(0, 0, 512, 512);
-  bg.addColorStop(0, '#5e3528');
-  bg.addColorStop(0.5, '#42221c');
-  bg.addColorStop(1, '#291212');
+  bg.addColorStop(0, '#464d3e');
+  bg.addColorStop(0.5, '#383f33');
+  bg.addColorStop(1, '#292e26');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Gilded bronze fantasy frame
-  ctx.strokeStyle = '#ffd54f';
-  ctx.lineWidth = 26;
-  ctx.strokeRect(16, 16, 480, 480);
-  ctx.strokeStyle = '#1b0d0a';
-  ctx.lineWidth = 7;
-  ctx.strokeRect(4, 4, 504, 504);
+  // Heavy steel perimeter frame
+  ctx.strokeStyle = '#252a30';
+  ctx.lineWidth = 30;
+  ctx.strokeRect(15, 15, 482, 482);
+  ctx.strokeStyle = '#14171c';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, 506, 506);
   ctx.strokeRect(30, 30, 452, 452);
 
-  // Diagonal gilded iron straps
-  ctx.strokeStyle = '#d49a2a';
-  ctx.lineWidth = 24;
+  // Horizontal corrugated armor ribs
+  for (let y = 66; y < 446; y += 54) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+    ctx.fillRect(36, y, 440, 16);
+    ctx.fillStyle = 'rgba(205, 215, 195, 0.11)';
+    ctx.fillRect(36, y + 16, 440, 4);
+  }
+
+  // Diagonal structural brace
+  ctx.strokeStyle = '#2c322b';
+  ctx.lineWidth = 22;
   ctx.beginPath();
-  ctx.moveTo(34, 34); ctx.lineTo(478, 478);
-  ctx.moveTo(478, 34); ctx.lineTo(34, 478);
+  ctx.moveTo(40, 40); ctx.lineTo(472, 472);
+  ctx.moveTo(472, 40); ctx.lineTo(40, 472);
   ctx.stroke();
 
-  // Glowing arcane diamond gem centerpiece
-  ctx.fillStyle = '#1a1030';
-  ctx.beginPath();
-  ctx.moveTo(256, 118); ctx.lineTo(394, 256); ctx.lineTo(256, 394); ctx.lineTo(118, 256);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = '#ffd54f';
-  ctx.lineWidth = 10;
-  ctx.stroke();
+  // Center stenciled tactical plate
+  ctx.fillStyle = '#22272c';
+  ctx.fillRect(154, 196, 204, 120);
+  ctx.strokeStyle = '#4e565e';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(154, 196, 204, 120);
 
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.moveTo(256, 168); ctx.lineTo(344, 256); ctx.lineTo(256, 344); ctx.lineTo(168, 256);
-  ctx.closePath();
-  ctx.fill();
+  ctx.fillStyle = 'rgba(210, 195, 145, 0.72)';
+  ctx.font = 'bold 28px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('SEC-09', 256, 246);
+  ctx.font = 'bold 18px monospace';
+  ctx.fillStyle = 'rgba(185, 130, 45, 0.78)';
+  ctx.fillText('ORDNANCE // 04', 256, 286);
 
-  applyPainterlyBrushstrokes(ctx, 512, 512, 31, [
-    'rgba(255, 200, 70, 0.14)',
-    'rgba(255, 90, 50, 0.10)',
-    'rgba(40, 12, 18, 0.18)',
-  ], 180);
+  // Corner steel bolts
+  for (const cx of [18, 494]) {
+    for (const cy of [18, 494]) {
+      ctx.fillStyle = '#5c6670';
+      ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  applyWeathering(ctx, 512, 512, 31, 240, 14);
   return canvas;
 }
 
-// Luminous Faceted Arcane Crystal Pillar
+// Reinforced Concrete & Steel Structural Containment Pillar
 function createContainmentPillarHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
   const g = ctx.createLinearGradient(0, 0, 512, 0);
-  g.addColorStop(0, '#1e1445');
-  g.addColorStop(0.25, '#462b8a');
-  g.addColorStop(0.5, '#2b1b5e');
-  g.addColorStop(0.75, '#462b8a');
-  g.addColorStop(1, '#1e1445');
+  g.addColorStop(0, '#22272e');
+  g.addColorStop(0.22, '#3a414a');
+  g.addColorStop(0.5, '#454d57');
+  g.addColorStop(0.78, '#383f48');
+  g.addColorStop(1, '#20252c');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Glowing vertical crystal veins (vibrantly tinted per pillar!)
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
-  ctx.fillRect(62, 0, 76, 512);
-  ctx.fillRect(374, 0, 76, 512);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(82, 0, 36, 512);
-  ctx.fillRect(394, 0, 36, 512);
-  ctx.fillRect(244, 0, 24, 512);
+  // Vertical steel I-beam flanges
+  ctx.fillStyle = '#1b2026';
+  ctx.fillRect(54, 0, 34, 512);
+  ctx.fillRect(424, 0, 34, 512);
+  ctx.fillStyle = 'rgba(210, 224, 240, 0.14)';
+  ctx.fillRect(88, 0, 6, 512);
+  ctx.fillRect(418, 0, 6, 512);
 
-  // Gilded fantasy pillar rings
+  // Bolted steel collar bands
   for (let y = 0; y < 512; y += 128) {
-    ctx.fillStyle = '#d49a2a';
+    ctx.fillStyle = '#252b33';
     ctx.fillRect(0, y, 512, 26);
-    ctx.fillStyle = '#fff5b0';
-    ctx.fillRect(0, y + 6, 512, 6);
-    ctx.strokeStyle = '#180d2e';
-    ctx.lineWidth = 4;
+    ctx.fillStyle = 'rgba(210, 225, 240, 0.16)';
+    ctx.fillRect(0, y + 2, 512, 3);
+    ctx.strokeStyle = '#12161b';
+    ctx.lineWidth = 3;
     ctx.strokeRect(0, y, 512, 26);
   }
 
-  applyPainterlyBrushstrokes(ctx, 512, 512, 43, [
-    'rgba(255, 255, 255, 0.12)',
-    'rgba(180, 100, 255, 0.16)',
-  ], 180);
+  // Worn yellow/black hazard collar near base
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 412, 512, 30);
+  ctx.clip();
+  ctx.fillStyle = '#9c7c28';
+  ctx.fillRect(0, 412, 512, 30);
+  ctx.fillStyle = '#16191e';
+  for (let x = -40; x < 560; x += 36) {
+    ctx.beginPath();
+    ctx.moveTo(x, 442); ctx.lineTo(x + 18, 442); ctx.lineTo(x + 34, 412); ctx.lineTo(x + 16, 412);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  applyWeathering(ctx, 512, 512, 43, 220, 22);
   return canvas;
 }
 
-// Painted Carved Temple Dais Platform
+// Industrial Diamond-Plate / Perforated Steel Catwalk Platform
 function createSteelGratePlatformHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = '#2d2357';
+  ctx.fillStyle = '#2c333b';
   ctx.fillRect(0, 0, 512, 512);
 
-  ctx.strokeStyle = '#ffd54f';
-  ctx.lineWidth = 18;
-  ctx.strokeRect(10, 10, 492, 492);
+  // Heavy bolted steel deck perimeter + muted caution border
+  ctx.strokeStyle = '#8f7228';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(9, 9, 494, 494);
+  ctx.strokeStyle = '#161a20';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(18, 18, 476, 476);
 
-  for (let y = 44; y < 468; y += 64) {
-    for (let x = 44; x < 468; x += 64) {
-      ctx.fillStyle = '#1a1238';
-      ctx.fillRect(x, y, 44, 44);
-      ctx.fillStyle = 'rgba(0, 240, 255, 0.35)';
-      ctx.fillRect(x + 10, y + 10, 24, 24);
-      ctx.strokeStyle = '#ffd54f';
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(x, y, 44, 44);
+  // Industrial steel grating grid + diamond tread highlights
+  for (let y = 32; y < 480; y += 32) {
+    for (let x = 32; x < 480; x += 32) {
+      ctx.fillStyle = '#181c22';
+      ctx.fillRect(x + 4, y + 4, 22, 22);
+      ctx.fillStyle = 'rgba(185, 200, 215, 0.16)';
+      ctx.fillRect(x + 2, y + 2, 26, 2);
+      ctx.fillRect(x + 2, y + 2, 2, 26);
     }
   }
-  applyPainterlyBrushstrokes(ctx, 512, 512, 51, ['rgba(0,240,255,0.10)', 'rgba(255,215,79,0.10)'], 160);
+  applyWeathering(ctx, 512, 512, 51, 180, 6);
   return canvas;
 }
 
-// Enchanted Glowing Rune Bridge Ramp
+// Anti-Slip Ribbed Steel Loading Ramp
 function createIndustrialRampHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = '#281d52';
+  ctx.fillStyle = '#2a3038';
   ctx.fillRect(0, 0, 512, 512);
 
-  for (let x = 36; x < 512; x += 96) {
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-    ctx.lineWidth = 30;
-    ctx.beginPath();
-    ctx.moveTo(x, 42); ctx.lineTo(x + 48, 256); ctx.lineTo(x, 470);
-    ctx.stroke();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 14;
-    ctx.stroke();
+  // Anti-slip metallic traction treads
+  for (let x = 20; x < 512; x += 36) {
+    ctx.fillStyle = '#1a1f25';
+    ctx.fillRect(x, 24, 14, 464);
+    ctx.fillStyle = 'rgba(200, 214, 228, 0.16)';
+    ctx.fillRect(x + 14, 24, 4, 464);
   }
-  ctx.fillStyle = '#ffd54f';
-  ctx.fillRect(0, 0, 512, 22);
-  ctx.fillRect(0, 490, 512, 22);
-  applyPainterlyBrushstrokes(ctx, 512, 512, 67, ['rgba(255,215,80,0.14)', 'rgba(180,90,255,0.14)'], 150);
+  // Caution steel edge rails
+  ctx.fillStyle = '#8c6f26';
+  ctx.fillRect(0, 0, 512, 20);
+  ctx.fillRect(0, 492, 512, 20);
+  ctx.fillStyle = '#15181e';
+  for (let x = 0; x < 512; x += 48) {
+    ctx.fillRect(x, 0, 22, 20);
+    ctx.fillRect(x + 24, 492, 22, 20);
+  }
+  applyWeathering(ctx, 512, 512, 67, 160, 10);
   return canvas;
 }
 
-// Arcane Forge & Relic Armory Shrine
+// Realistic Blacksite Military Armory Terminal
 function createBlacksiteArmoryHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = '#241545';
+  ctx.fillStyle = '#232830';
   ctx.fillRect(0, 0, 512, 512);
 
-  ctx.strokeStyle = '#ffd54f';
-  ctx.lineWidth = 20;
-  ctx.strokeRect(12, 12, 488, 488);
+  // Brushed gunmetal steel bezel
+  ctx.strokeStyle = '#47515c';
+  ctx.lineWidth = 18;
+  ctx.strokeRect(10, 10, 492, 492);
+  ctx.strokeStyle = '#12151a';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(20, 20, 472, 472);
 
-  const g = ctx.createLinearGradient(0, 48, 0, 350);
-  g.addColorStop(0, '#133a5c');
-  g.addColorStop(0.5, '#2b165e');
-  g.addColorStop(1, '#4a124a');
+  // Recessed tactical CRT screen
+  const g = ctx.createLinearGradient(0, 48, 0, 340);
+  g.addColorStop(0, '#0d1b18');
+  g.addColorStop(0.5, '#0a1514');
+  g.addColorStop(1, '#070f0f');
   ctx.fillStyle = g;
-  ctx.fillRect(42, 48, 428, 296);
-  ctx.strokeStyle = '#00f5ff';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(42, 48, 428, 296);
+  ctx.fillRect(44, 48, 424, 290);
+  ctx.strokeStyle = '#38464d';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(44, 48, 424, 290);
 
-  ctx.fillStyle = '#ffd54f';
-  ctx.font = '900 44px Georgia, serif';
+  // Subtle scanlines on terminal screen
+  ctx.fillStyle = 'rgba(0, 255, 180, 0.04)';
+  for (let y = 52; y < 334; y += 6) ctx.fillRect(48, y, 416, 2);
+
+  ctx.fillStyle = '#d4a238';
+  ctx.font = 'bold 40px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('ARCANE FORGE', 256, 134);
-  ctx.fillStyle = '#00f5ff';
-  ctx.font = '900 38px Georgia, serif';
-  ctx.fillText('ALIEN ARMORY', 256, 198);
-  ctx.fillStyle = '#fff8e1';
-  ctx.font = 'bold 24px Georgia, serif';
-  ctx.fillText('[E] / [B] WEAPONS & RELICS', 256, 276);
+  ctx.fillText('ARMORY // S-09', 256, 132);
+  ctx.fillStyle = '#7dd3fc';
+  ctx.font = 'bold 28px monospace';
+  ctx.fillText('TACTICAL ORDNANCE', 256, 192);
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = 'bold 22px monospace';
+  ctx.fillText('[E] / [B] WEAPONS & GEAR', 256, 272);
 
-  const cols = ['#ff2a9d', '#00f5ff', '#ffd700', '#39ff88'];
+  // Hardware status LEDs & ammo locker latches
+  const cols = ['#22c55e', '#eab308', '#38bdf8', '#ef4444'];
   for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = '#161a20';
+    ctx.fillRect(72 + i * 96, 378, 74, 68);
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(72 + i * 96, 378, 74, 68);
     ctx.fillStyle = cols[i];
-    ctx.beginPath(); ctx.arc(104 + i * 102, 412, 32, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(109 + i * 96, 412, 10, 0, Math.PI * 2); ctx.fill();
   }
+  applyWeathering(ctx, 512, 512, 79, 140, 8);
   return canvas;
 }
 
-// Blazing Painted Astral Rift Portal
+// Dark Visceral Containment Breach Portal (Crimson/Obsidian Bio-Rift)
 function createFleshBreachRiftHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
   ctx.clearRect(0, 0, 512, 512);
   const cx = 256, cy = 256;
 
-  const g = ctx.createRadialGradient(cx, cy, 16, cx, cy, 244);
-  g.addColorStop(0, 'rgba(255, 255, 230, 1.0)');
-  g.addColorStop(0.24, 'rgba(255, 42, 185, 0.96)');
-  g.addColorStop(0.55, 'rgba(130, 30, 255, 0.90)');
-  g.addColorStop(0.82, 'rgba(0, 225, 255, 0.52)');
+  const g = ctx.createRadialGradient(cx, cy, 12, cx, cy, 240);
+  g.addColorStop(0, 'rgba(255, 220, 180, 0.96)');
+  g.addColorStop(0.22, 'rgba(210, 28, 34, 0.94)');
+  g.addColorStop(0.55, 'rgba(92, 12, 18, 0.88)');
+  g.addColorStop(0.82, 'rgba(28, 8, 12, 0.54)');
   g.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(cx, cy, 244, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy, 240, 0, Math.PI * 2); ctx.fill();
 
   ctx.lineCap = 'round';
-  for (let i = 0; i < 22; i++) {
-    const a = (i / 22) * Math.PI * 2;
-    ctx.strokeStyle = i % 3 === 0 ? '#00f5ff' : i % 3 === 1 ? '#ff38b8' : '#ffd700';
-    ctx.lineWidth = 9 + (i % 3) * 4;
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2;
+    ctx.strokeStyle = i % 2 === 0 ? 'rgba(220, 38, 38, 0.72)' : 'rgba(120, 18, 22, 0.78)';
+    ctx.lineWidth = 7 + (i % 3) * 3;
     ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * 46, cy + Math.sin(a) * 46);
-    ctx.quadraticCurveTo(cx + Math.cos(a + 0.45) * 145, cy + Math.sin(a + 0.45) * 145, cx + Math.cos(a - 0.14) * 232, cy + Math.sin(a - 0.14) * 232);
+    ctx.moveTo(cx + Math.cos(a) * 44, cy + Math.sin(a) * 44);
+    ctx.quadraticCurveTo(cx + Math.cos(a + 0.4) * 140, cy + Math.sin(a + 0.4) * 140, cx + Math.cos(a - 0.14) * 224, cy + Math.sin(a - 0.14) * 224);
     ctx.stroke();
   }
   return canvas;
@@ -3646,6 +3628,33 @@ function mat4Multiply(a, b) {
   return out;
 }
 
+function mat4Model(x, y, z, yaw, scaleY, scaleXZ = scaleY, attackPitch = 0) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const cp = Math.cos(attackPitch), sp = Math.sin(attackPitch);
+  // Rotate Y (yaw) * Rotate X (attackPitch) * Scale * Translate
+  const out = new Float32Array(16);
+  out[0] = cy * scaleXZ;
+  out[1] = 0;
+  out[2] = -sy * scaleXZ;
+  out[3] = 0;
+
+  out[4] = sy * sp * scaleY;
+  out[5] = cp * scaleY;
+  out[6] = cy * sp * scaleY;
+  out[7] = 0;
+
+  out[8] = sy * cp * scaleXZ;
+  out[9] = -sp * scaleXZ;
+  out[10] = cy * cp * scaleXZ;
+  out[11] = 0;
+
+  out[12] = x;
+  out[13] = y;
+  out[14] = z;
+  out[15] = 1;
+  return out;
+}
+
 const WORLD_VS = `
   attribute vec3 aPos;
   attribute vec3 aNorm;
@@ -3688,57 +3697,166 @@ const WORLD_FS = `
     float dist = length(viewVec);
     vec3 V = viewVec / max(dist, 0.001);
 
-    // Rich flashy Paint-Fantasy lighting: golden sun-torch key + amethyst/aqua aurora rim bounce
-    float sunDot = max(dot(n, normalize(vec3(0.35, 0.88, 0.32))), 0.0);
-    float rimA = max(dot(n, normalize(vec3(-0.7, 0.35, -0.6))), 0.0);
-    float rimB = max(dot(n, normalize(vec3(0.75, 0.25, -0.5))), 0.0);
-    float pulse = 0.5 + 0.5 * sin(uTime * 3.4);
+    // Realistic industrial military facility lighting: cool overhead fluorescent + warm tungsten fill
+    float overhead = max(dot(n, normalize(vec3(0.25, 0.94, 0.22))), 0.0);
+    float rim = max(dot(n, normalize(vec3(-0.6, 0.3, -0.7))), 0.0);
+    vec3 light = vec3(0.28, 0.31, 0.35)
+               + vec3(0.56, 0.59, 0.62) * overhead
+               + vec3(0.14, 0.12, 0.10) * rim;
 
-    vec3 light = vec3(0.56, 0.52, 0.74)
-               + vec3(0.62, 0.56, 0.48) * sunDot
-               + vec3(0.34, 0.14, 0.46) * rimA
-               + vec3(0.14, 0.36, 0.44) * rimB;
+    // Subtle overhead warm sodium work-light at center arena
+    vec3 toCenter = vec3(0.0, 5.2, 1.5) - vWorldPos;
+    float cDist = length(toCenter);
+    float cAtt = 1.45 / (1.0 + cDist * cDist * 0.016);
+    light += vec3(0.95, 0.84, 0.68) * cAtt * (0.4 + 0.6 * max(dot(n, toCenter / max(cDist, 0.001)), 0.0));
 
-    // Pulsing Central Astral Crystal Altar point light at (0, 2.8, 1.5)
-    vec3 toCore = vec3(0.0, 2.8, 1.5) - vWorldPos;
-    float coreDist = length(toCore);
-    float coreAtt = 1.9 / (1.0 + coreDist * coreDist * 0.018);
-    vec3 coreCol = mix(vec3(0.10, 0.92, 1.0), vec3(1.0, 0.25, 0.82), pulse);
-    light += coreCol * coreAtt * (0.5 + 0.5 * max(dot(n, toCore / max(coreDist, 0.001)), 0.0));
-
-    // Crisp weapon headlamp + painterly glossy specular catch
+    // Realistic high-lumen weapon tactical flashlight + wet concrete/metal Blinn-Phong specular
     float cosAng = dot(-V, normalize(uCamDir));
-    float spot = smoothstep(0.50, 0.94, cosAng) / (1.0 + dist * dist * 0.0075);
-    float spec = pow(max(dot(n, V), 0.0), 14.0) * 0.45;
-    light += vec3(1.05, 0.98, 0.88) * spot * (0.65 + spec);
+    float spot = smoothstep(0.54, 0.95, cosAng) / (1.0 + dist * dist * 0.0068);
+    float ndotl = max(dot(n, V), 0.28);
+    float spec = pow(max(dot(n, V), 0.0), 22.0) * 0.52;
+    light += vec3(1.12, 1.09, 1.02) * spot * (ndotl + spec);
 
-    // Flashy dynamic gunfire / explosion / nuke light
+    // Dynamic gunfire muzzle flash / explosion / nuke point light
     if (uFlashIntensity > 0.01) {
       vec3 toL = uFlashPos - vWorldPos;
       float d = length(toL);
-      float att = uFlashIntensity / (1.0 + d * d * 0.036);
-      light += uFlashColor * att * 1.1;
+      float att = uFlashIntensity / (1.0 + d * d * 0.038);
+      vec3 L = toL / max(d, 0.001);
+      vec3 H = normalize(L + V);
+      float fSpec = pow(max(dot(n, H), 0.0), 20.0) * 0.45;
+      light += uFlashColor * att * (0.95 + fSpec);
     }
 
-    // Blazing self-illuminated crystal/rune trim pop!
-    float lum = dot(tex.rgb, vec3(0.3, 0.59, 0.11));
-    float glowMask = smoothstep(0.68, 0.94, lum);
-    vec3 tintedBase = tex.rgb * mix(vec3(1.0), vColor, 0.26);
-    vec3 col = tintedBase * light;
-    vec3 runeGlow = mix(vColor, vec3(1.0, 0.96, 0.82), 0.25) * (1.38 + 0.16 * pulse);
-    col = mix(col, runeGlow, glowMask * 0.85);
+    vec3 col = tex.rgb * vColor * light;
 
-    // Overdrive flashy golden-magenta surge
     if (uOverdrive > 0.01) {
-      col = mix(col, col * vec3(1.34, 0.92, 1.24), uOverdrive * 0.44);
+      col = mix(col, col * vec3(1.22, 0.94, 0.92), uOverdrive * 0.35);
     }
 
-    // Luminous twilight-amethyst fantasy horizon haze
-    float fog = clamp((dist - 24.0) / 56.0, 0.0, 0.44);
-    vec3 fogCol = vec3(0.14, 0.08, 0.28);
+    // Moody realistic industrial atmosphere haze
+    float fog = clamp((dist - 16.0) / 52.0, 0.0, 0.62);
+    vec3 fogCol = vec3(0.055, 0.068, 0.082);
     col = mix(col, fogCol, fog);
 
     gl_FragColor = vec4(col, tex.a);
+  }
+`;
+
+const MODEL_VS = `
+  attribute vec3 aPos;
+  attribute vec3 aNorm;
+  attribute vec3 aColor;
+  attribute float aPart;
+  uniform mat4 uMVP;
+  uniform mat4 uModel;
+  uniform float uAnimPhase;
+  uniform float uAttack;
+  uniform float uIsFlying;
+  varying vec3 vWorldPos;
+  varying vec3 vNorm;
+  varying vec3 vColor;
+  varying float vPart;
+  void main() {
+    vec3 p = aPos;
+    float s = sin(uAnimPhase);
+    // Real-time articulated 3D limb stride, wing flap & attack lunge!
+    if (aPart > 0.5 && aPart < 1.5) {
+      // Left limbs / left wing
+      if (uIsFlying > 0.5) {
+        p.y += s * abs(p.x) * 0.48;
+      } else {
+        p.z += s * 0.10;
+        p.y += max(0.0, s) * 0.05;
+      }
+    } else if (aPart > 1.5 && aPart < 2.5) {
+      // Right limbs / right wing
+      if (uIsFlying > 0.5) {
+        p.y += s * abs(p.x) * 0.48;
+      } else {
+        p.z -= s * 0.10;
+        p.y += max(0.0, -s) * 0.05;
+      }
+    } else if (aPart > 2.5 && aPart < 3.5) {
+      // Head / jaw lunge on attack
+      p.z += uAttack * 0.14;
+      p.y += sin(uAnimPhase * 2.0) * 0.025;
+    }
+
+    vec4 worldPos = uModel * vec4(p, 1.0);
+    vWorldPos = worldPos.xyz;
+    // Transform normal by upper 3x3 of model matrix
+    vNorm = normalize((uModel * vec4(aNorm, 0.0)).xyz);
+    vColor = aColor;
+    vPart = aPart;
+    gl_Position = uMVP * worldPos;
+  }
+`;
+
+const MODEL_FS = `
+  precision mediump float;
+  uniform vec3 uCamPos;
+  uniform vec3 uCamDir;
+  uniform vec3 uFlashPos;
+  uniform vec3 uFlashColor;
+  uniform float uFlashIntensity;
+  uniform float uFlashWhite;
+  uniform vec3 uOverrideColor;
+  uniform float uOverrideMix;
+  varying vec3 vWorldPos;
+  varying vec3 vNorm;
+  varying vec3 vColor;
+  varying float vPart;
+  void main() {
+    vec3 n = normalize(vNorm);
+    vec3 viewVec = uCamPos - vWorldPos;
+    float dist = length(viewVec);
+    vec3 V = viewVec / max(dist, 0.001);
+
+    // Self-illuminated predatory eyes, glowing venom sacs & tactical visors (aPart == 4.0)
+    if (vPart > 3.5) {
+      vec3 em = vColor * 1.45;
+      em = mix(em, vec3(1.0, 0.96, 0.85), uFlashWhite * 0.85);
+      em = mix(em, uOverrideColor, uOverrideMix);
+      float fogE = clamp((dist - 22.0) / 56.0, 0.0, 0.45);
+      em = mix(em, vec3(0.055, 0.068, 0.082), fogE);
+      gl_FragColor = vec4(em, 1.0);
+      return;
+    }
+
+    // Realistic wet-chitin & organic flesh PBR-style lighting (key + Fresnel rim + flashlight specular!)
+    vec3 keyDir = normalize(vec3(0.35, 0.85, 0.42));
+    float keyDiff = max(dot(n, keyDir), 0.0);
+    vec3 keyH = normalize(keyDir + V);
+    float keySpec = pow(max(dot(n, keyH), 0.0), 28.0) * 0.65;
+    float fresnel = pow(1.0 - max(dot(n, V), 0.0), 3.0) * 0.36;
+
+    vec3 light = vec3(0.24, 0.27, 0.31)
+               + vec3(0.68, 0.70, 0.72) * keyDiff
+               + vec3(0.42, 0.48, 0.54) * fresnel;
+
+    // Weapon tactical flashlight illuminating the 3D monster with wet specular sheen
+    float cosAng = dot(-V, normalize(uCamDir));
+    float spot = smoothstep(0.50, 0.95, cosAng) / (1.0 + dist * dist * 0.0062);
+    float spotDiff = max(dot(n, V), 0.22);
+    float spotSpec = pow(max(dot(n, V), 0.0), 32.0) * 0.85;
+    light += vec3(1.25, 1.22, 1.15) * spot * (spotDiff + spotSpec);
+
+    if (uFlashIntensity > 0.01) {
+      vec3 toL = uFlashPos - vWorldPos;
+      float d = length(toL);
+      float att = uFlashIntensity / (1.0 + d * d * 0.04);
+      light += uFlashColor * att * 0.9;
+    }
+
+    vec3 col = vColor * light + vec3(keySpec * 0.35);
+    col = mix(col, vec3(1.0, 0.92, 0.72), uFlashWhite * 0.85);
+    col = mix(col, uOverrideColor, uOverrideMix);
+
+    float fog = clamp((dist - 18.0) / 54.0, 0.0, 0.58);
+    col = mix(col, vec3(0.055, 0.068, 0.082), fog);
+
+    gl_FragColor = vec4(col, 1.0);
   }
 `;
 
@@ -3779,16 +3897,13 @@ const SPRITE_FS = `
     float cosAng = dot(fromCam / max(dist, 0.001), normalize(uCamDir));
     float spot = smoothstep(0.50, 0.94, cosAng) / (1.0 + dist * dist * 0.009);
 
-    // Super flashy high-pop sprite shading
-    float texLum = max(tex.r, max(tex.g, tex.b));
-    float shade = mix(0.92 + spot * 0.52, 1.35, smoothstep(0.58, 0.90, texLum) * 0.72);
-
-    vec3 col = tex.rgb * vColor.rgb * min(1.48, shade);
-    col = mix(col, vec3(1.0, 0.94, 0.48), uFlashWhite * 0.88);
+    float shade = 0.72 + spot * 0.52;
+    vec3 col = tex.rgb * vColor.rgb * min(1.38, shade);
+    col = mix(col, vec3(1.0, 0.92, 0.72), uFlashWhite * 0.85);
     col = mix(col, uOverrideColor, uOverrideMix);
 
-    float fog = clamp((dist - 26.0) / 58.0, 0.0, 0.40) * uFogStrength;
-    col = mix(col, vec3(0.14, 0.08, 0.28), fog);
+    float fog = clamp((dist - 20.0) / 54.0, 0.0, 0.55) * uFogStrength;
+    col = mix(col, vec3(0.055, 0.068, 0.082), fog);
 
     gl_FragColor = vec4(col, tex.a * vColor.a);
   }
@@ -3805,6 +3920,7 @@ class GameRenderer {
 
     this.textures = {};
     this.staticBatches = {};
+    this.entityMeshes = {};
     this.bloodDecals = [];
     this.particles = [];
     this.tracers = [];
@@ -3812,12 +3928,13 @@ class GameRenderer {
     this.visorBlood = [];
     this.shellCasings = [];
 
-    this.dynamicLight = { x: 0, y: 2, z: 0, color: [1, 0.55, 0.2], intensity: 0 };
+    this.dynamicLight = { x: 0, y: 2, z: 0, color: [1, 0.72, 0.35], intensity: 0 };
     this.time = 0;
 
     this._initGL();
     this._uploadTextures();
     this._buildStaticArena();
+    this._buildEntityModels();
     this.resize();
   }
 
@@ -3844,6 +3961,7 @@ class GameRenderer {
   _initGL() {
     const gl = this.gl;
     this.worldProg = this._createProgram(WORLD_VS, WORLD_FS);
+    this.modelProg = this._createProgram(MODEL_VS, MODEL_FS);
     this.spriteProg = this._createProgram(SPRITE_VS, SPRITE_FS);
 
     this.wLoc = {
@@ -3860,6 +3978,26 @@ class GameRenderer {
       uFlashIntensity: gl.getUniformLocation(this.worldProg, 'uFlashIntensity'),
       uOverdrive: gl.getUniformLocation(this.worldProg, 'uOverdrive'),
       uTime: gl.getUniformLocation(this.worldProg, 'uTime'),
+    };
+
+    this.mLoc = {
+      aPos: gl.getAttribLocation(this.modelProg, 'aPos'),
+      aNorm: gl.getAttribLocation(this.modelProg, 'aNorm'),
+      aColor: gl.getAttribLocation(this.modelProg, 'aColor'),
+      aPart: gl.getAttribLocation(this.modelProg, 'aPart'),
+      uMVP: gl.getUniformLocation(this.modelProg, 'uMVP'),
+      uModel: gl.getUniformLocation(this.modelProg, 'uModel'),
+      uAnimPhase: gl.getUniformLocation(this.modelProg, 'uAnimPhase'),
+      uAttack: gl.getUniformLocation(this.modelProg, 'uAttack'),
+      uIsFlying: gl.getUniformLocation(this.modelProg, 'uIsFlying'),
+      uCamPos: gl.getUniformLocation(this.modelProg, 'uCamPos'),
+      uCamDir: gl.getUniformLocation(this.modelProg, 'uCamDir'),
+      uFlashPos: gl.getUniformLocation(this.modelProg, 'uFlashPos'),
+      uFlashColor: gl.getUniformLocation(this.modelProg, 'uFlashColor'),
+      uFlashIntensity: gl.getUniformLocation(this.modelProg, 'uFlashIntensity'),
+      uFlashWhite: gl.getUniformLocation(this.modelProg, 'uFlashWhite'),
+      uOverrideColor: gl.getUniformLocation(this.modelProg, 'uOverrideColor'),
+      uOverrideMix: gl.getUniformLocation(this.modelProg, 'uOverrideMix'),
     };
 
     this.sLoc = {
@@ -3981,6 +4119,280 @@ class GameRenderer {
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
       this.staticBatches[texKey] = { vbo, count: verts.length / 11 };
     }
+  }
+
+  _buildEntityModels() {
+    const gl = this.gl;
+
+    // 3D Primitive Builders outputting [x,y,z, nx,ny,nz, r,g,b, partId] (10 floats/vert)
+    const addEllipsoid = (arr, cx, cy, cz, rx, ry, rz, col, part = 0, segs = 10, rings = 7) => {
+      const pushV = (x, y, z, nx, ny, nz) => {
+        arr.push(x, y, z, nx, ny, nz, col[0], col[1], col[2], part);
+      };
+      for (let r = 0; r < rings; r++) {
+        const phi0 = (r / rings) * Math.PI;
+        const phi1 = ((r + 1) / rings) * Math.PI;
+        for (let s = 0; s < segs; s++) {
+          const th0 = (s / segs) * Math.PI * 2;
+          const th1 = ((s + 1) / segs) * Math.PI * 2;
+          const pt = (phi, th) => {
+            const nx = Math.sin(phi) * Math.cos(th);
+            const ny = Math.cos(phi);
+            const nz = Math.sin(phi) * Math.sin(th);
+            return [cx + nx * rx, cy + ny * ry, cz + nz * rz, nx, ny, nz];
+          };
+          const p00 = pt(phi0, th0), p10 = pt(phi1, th0), p11 = pt(phi1, th1), p01 = pt(phi0, th1);
+          pushV(...p00); pushV(...p10); pushV(...p11);
+          pushV(...p00); pushV(...p11); pushV(...p01);
+        }
+      }
+    };
+
+    const addBox = (arr, cx, cy, cz, w, h, d, col, part = 0) => {
+      const x0 = cx - w * 0.5, x1 = cx + w * 0.5;
+      const y0 = cy - h * 0.5, y1 = cy + h * 0.5;
+      const z0 = cz - d * 0.5, z1 = cz + d * 0.5;
+      const quad = (p0, p1, p2, p3, n) => {
+        const pv = (p) => arr.push(p[0], p[1], p[2], n[0], n[1], n[2], col[0], col[1], col[2], part);
+        pv(p0); pv(p1); pv(p2); pv(p0); pv(p2); pv(p3);
+      };
+      quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]);
+      quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1]);
+      quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0]);
+      quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0]);
+      quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0]);
+      quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]);
+    };
+
+    // Connects 3D point A to point B with a volumetric 3D limb segment!
+    const addLimb = (arr, x0, y0, z0, x1, y1, z1, r0, r1, col, part = 0) => {
+      const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+      const len = Math.hypot(dx, dy, dz) || 0.001;
+      const ux = dx / len, uy = dy / len, uz = dz / len;
+      let px = -uz, py = 0, pz = ux;
+      if (Math.hypot(px, py, pz) < 0.01) { px = 1; py = 0; pz = 0; }
+      const plen = Math.hypot(px, py, pz);
+      px /= plen; py /= plen; pz /= plen;
+      const qx = uy * pz - uz * py;
+      const qy = uz * px - ux * pz;
+      const qz = ux * py - uy * px;
+      const sides = 6;
+      for (let i = 0; i < sides; i++) {
+        const a0 = (i / sides) * Math.PI * 2;
+        const a1 = ((i + 1) / sides) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0);
+        const c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const n0 = [px * c0 + qx * s0, py * c0 + qy * s0, pz * c0 + qz * s0];
+        const n1 = [px * c1 + qx * s1, py * c1 + qy * s1, pz * c1 + qz * s1];
+        const b0 = [x0 + n0[0] * r0, y0 + n0[1] * r0, z0 + n0[2] * r0];
+        const b1 = [x0 + n1[0] * r0, y0 + n1[1] * r0, z0 + n1[2] * r0];
+        const t1 = [x1 + n1[0] * r1, y1 + n1[1] * r1, z1 + n1[2] * r1];
+        const t0 = [x1 + n0[0] * r1, y1 + n0[1] * r1, z1 + n0[2] * r1];
+        const pv = (p, n) => arr.push(p[0], p[1], p[2], n[0], n[1], n[2], col[0], col[1], col[2], part);
+        pv(b0, n0); pv(b1, n1); pv(t1, n1);
+        pv(b0, n0); pv(t1, n1); pv(t0, n0);
+      }
+    };
+
+    const upload = (verts) => {
+      const vbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+      return { vbo, count: verts.length / 10 };
+    };
+
+    // 1. SKITTERFIEND: Realistic hunched xenomorph-stalker with bone ribs, curved skull & scythe arms
+    {
+      const v = [];
+      const flesh = [0.42, 0.34, 0.32];
+      const darkChitin = [0.16, 0.14, 0.16];
+      const bone = [0.76, 0.70, 0.58];
+      const blood = [0.58, 0.05, 0.08];
+      const eye = [1.0, 0.16, 0.14];
+      // Torso + exposed bloody ribcage
+      addEllipsoid(v, 0, 0.54, 0, 0.18, 0.22, 0.15, flesh, 0);
+      addEllipsoid(v, 0, 0.52, 0.06, 0.12, 0.14, 0.10, blood, 0);
+      for (let i = 0; i < 4; i++) addBox(v, 0, 0.44 + i * 0.055, 0.12, 0.24, 0.02, 0.04, bone, 0);
+      // Elongated xenomorph skull + open jaw + glowing eyes
+      addEllipsoid(v, 0, 0.82, 0.05, 0.14, 0.15, 0.22, darkChitin, 3);
+      addEllipsoid(v, 0, 0.73, 0.16, 0.09, 0.05, 0.10, blood, 3);
+      addEllipsoid(v, -0.07, 0.84, 0.20, 0.032, 0.025, 0.025, eye, 4);
+      addEllipsoid(v, 0.07, 0.84, 0.20, 0.032, 0.025, 0.025, eye, 4);
+      addEllipsoid(v, 0, 0.89, 0.20, 0.022, 0.022, 0.022, [1.0, 0.7, 0.15], 4);
+      // Articulated legs
+      addLimb(v, -0.12, 0.42, 0, -0.24, 0.24, -0.06, 0.055, 0.04, darkChitin, 1);
+      addLimb(v, -0.24, 0.24, -0.06, -0.18, 0.0, 0.04, 0.04, 0.025, bone, 1);
+      addLimb(v, 0.12, 0.42, 0, 0.24, 0.24, -0.06, 0.055, 0.04, darkChitin, 2);
+      addLimb(v, 0.24, 0.24, -0.06, 0.18, 0.0, 0.04, 0.04, 0.025, bone, 2);
+      // Scythe forelimbs
+      addLimb(v, -0.16, 0.66, 0.02, -0.34, 0.58, 0.18, 0.045, 0.03, flesh, 1);
+      addLimb(v, -0.34, 0.58, 0.18, -0.22, 0.46, 0.42, 0.03, 0.01, bone, 1);
+      addLimb(v, 0.16, 0.66, 0.02, 0.34, 0.58, 0.18, 0.045, 0.03, flesh, 2);
+      addLimb(v, 0.34, 0.58, 0.18, 0.22, 0.46, 0.42, 0.03, 0.01, bone, 2);
+      this.entityMeshes.skitter = upload(v);
+    }
+
+    // 2. GORE-MAULER: Hulking muscular flesh-behemoth with dorsal spikes & massive cleaver arms
+    {
+      const v = [];
+      const flesh = [0.46, 0.18, 0.18];
+      const dark = [0.22, 0.10, 0.11];
+      const bone = [0.80, 0.74, 0.62];
+      // Massive hunched torso + dorsal bone spikes
+      addEllipsoid(v, 0, 0.54, 0, 0.32, 0.28, 0.26, flesh, 0);
+      addEllipsoid(v, 0, 0.68, -0.08, 0.26, 0.16, 0.20, dark, 0);
+      for (let i = -1; i <= 1; i++) addLimb(v, i * 0.12, 0.76, -0.10, i * 0.16, 0.94, -0.22, 0.04, 0.01, bone, 0);
+      // Sunken armored head + glowing orange eyes
+      addEllipsoid(v, 0, 0.78, 0.14, 0.17, 0.15, 0.16, dark, 3);
+      addEllipsoid(v, -0.07, 0.81, 0.27, 0.032, 0.028, 0.025, [1.0, 0.48, 0.08], 4);
+      addEllipsoid(v, 0.07, 0.81, 0.27, 0.032, 0.028, 0.025, [1.0, 0.2, 0.1], 4);
+      // Heavy legs
+      addLimb(v, -0.18, 0.34, 0, -0.20, 0.0, 0.02, 0.11, 0.09, dark, 1);
+      addLimb(v, 0.18, 0.34, 0, 0.20, 0.0, 0.02, 0.11, 0.09, dark, 2);
+      // Giant mutated cleaver arms
+      addLimb(v, -0.30, 0.64, 0.04, -0.44, 0.34, 0.24, 0.10, 0.08, flesh, 1);
+      addLimb(v, -0.44, 0.34, 0.24, -0.42, 0.20, 0.46, 0.06, 0.015, bone, 1);
+      addLimb(v, 0.30, 0.64, 0.04, 0.44, 0.34, 0.24, 0.10, 0.08, flesh, 2);
+      addLimb(v, 0.44, 0.34, 0.24, 0.42, 0.20, 0.46, 0.06, 0.015, bone, 2);
+      this.entityMeshes.mauler = upload(v);
+    }
+
+    // 3. BILE-SPITTER: Floating necrotic wraith with glowing bio-acid sac & swaying 3D tentacles
+    {
+      const v = [];
+      const skin = [0.34, 0.38, 0.30];
+      const sac = [0.46, 0.92, 0.16];
+      const dark = [0.15, 0.18, 0.14];
+      addEllipsoid(v, 0, 0.56, -0.02, 0.22, 0.20, 0.22, sac, 4);
+      addEllipsoid(v, 0, 0.80, 0.04, 0.15, 0.16, 0.16, skin, 3);
+      addEllipsoid(v, -0.06, 0.82, 0.18, 0.036, 0.032, 0.028, [0.75, 1.0, 0.2], 4);
+      addEllipsoid(v, 0.06, 0.82, 0.18, 0.036, 0.032, 0.028, [0.75, 1.0, 0.2], 4);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const tx = Math.cos(a) * 0.16, tz = Math.sin(a) * 0.16;
+        addLimb(v, tx, 0.42, tz, tx * 1.4, 0.06, tz * 1.4, 0.04, 0.015, dark, i % 2 === 0 ? 1 : 2);
+      }
+      this.entityMeshes.spitter = upload(v);
+    }
+
+    // 4. APEX XENO-TYRANT (BOSS): Towering 4-armed armored demon-alien with glowing furnace chest & curved horns
+    {
+      const v = [];
+      const armor = [0.22, 0.10, 0.12];
+      const flesh = [0.48, 0.12, 0.14];
+      const bone = [0.84, 0.78, 0.64];
+      const core = [1.0, 0.42, 0.06];
+      addEllipsoid(v, 0, 0.56, 0, 0.28, 0.26, 0.22, armor, 0);
+      addEllipsoid(v, 0, 0.56, 0.16, 0.14, 0.12, 0.10, core, 4);
+      // Armored tyrant head + massive curved 3D horns
+      addEllipsoid(v, 0, 0.84, 0.06, 0.16, 0.14, 0.18, armor, 3);
+      addLimb(v, -0.10, 0.90, 0.02, -0.28, 1.02, -0.06, 0.045, 0.012, bone, 3);
+      addLimb(v, 0.10, 0.90, 0.02, 0.28, 1.02, -0.06, 0.045, 0.012, bone, 3);
+      addEllipsoid(v, -0.08, 0.86, 0.21, 0.032, 0.025, 0.025, [1.0, 0.75, 0.1], 4);
+      addEllipsoid(v, 0.08, 0.86, 0.21, 0.032, 0.025, 0.025, [1.0, 0.75, 0.1], 4);
+      addEllipsoid(v, 0, 0.90, 0.21, 0.024, 0.024, 0.024, [1.0, 0.15, 0.15], 4);
+      // Thick legs
+      addLimb(v, -0.16, 0.34, 0, -0.18, 0.0, 0.02, 0.09, 0.075, armor, 1);
+      addLimb(v, 0.16, 0.34, 0, 0.18, 0.0, 0.02, 0.09, 0.075, armor, 2);
+      // 4 massive scythe arms!
+      addLimb(v, -0.26, 0.70, 0, -0.52, 0.84, 0.20, 0.065, 0.02, flesh, 1);
+      addLimb(v, 0.26, 0.70, 0, 0.52, 0.84, 0.20, 0.065, 0.02, flesh, 2);
+      addLimb(v, -0.24, 0.54, 0, -0.48, 0.42, 0.32, 0.06, 0.018, bone, 1);
+      addLimb(v, 0.24, 0.54, 0, 0.48, 0.42, 0.32, 0.06, 0.018, bone, 2);
+      this.entityMeshes.tyrant = upload(v);
+    }
+
+    // 5. XENO-MITE (crawling): 6-legged armored arachnid with glowing venom sac & snapping pincers
+    {
+      const v = [];
+      const shell = [0.22, 0.24, 0.28];
+      const venom = [0.42, 0.95, 0.14];
+      const legCol = [0.14, 0.15, 0.18];
+      addEllipsoid(v, 0, 0.42, 0.06, 0.36, 0.24, 0.42, shell, 0);
+      addEllipsoid(v, 0, 0.62, -0.28, 0.28, 0.24, 0.32, venom, 4);
+      addEllipsoid(v, -0.12, 0.44, 0.44, 0.06, 0.05, 0.05, [1.0, 0.15, 0.15], 4);
+      addEllipsoid(v, 0.12, 0.44, 0.44, 0.06, 0.05, 0.05, [1.0, 0.15, 0.15], 4);
+      // Snapping mandibles
+      addLimb(v, -0.18, 0.32, 0.40, -0.08, 0.22, 0.66, 0.05, 0.015, [0.8, 0.75, 0.6], 3);
+      addLimb(v, 0.18, 0.32, 0.40, 0.08, 0.22, 0.66, 0.05, 0.015, [0.8, 0.75, 0.6], 3);
+      // 6 scuttling arachnid legs
+      for (const zOff of [-0.18, 0.04, 0.24]) {
+        addLimb(v, -0.28, 0.38, zOff, -0.66, 0.46, zOff, 0.05, 0.035, legCol, 1);
+        addLimb(v, -0.66, 0.46, zOff, -0.78, 0.0, zOff + 0.06, 0.035, 0.015, legCol, 1);
+        addLimb(v, 0.28, 0.38, zOff, 0.66, 0.46, zOff, 0.05, 0.035, legCol, 2);
+        addLimb(v, 0.66, 0.46, zOff, 0.78, 0.0, zOff + 0.06, 0.035, 0.015, legCol, 2);
+      }
+      this.entityMeshes.crawler = upload(v);
+    }
+
+    // 6. PLASMA WASP (flying): 3D winged alien hornet with flapping wings & glowing stinger
+    {
+      const v = [];
+      const body = [0.24, 0.20, 0.26];
+      const stripe = [0.85, 0.68, 0.16];
+      const wing = [0.68, 0.88, 0.96];
+      addEllipsoid(v, 0, 0.56, 0.08, 0.22, 0.20, 0.28, body, 0);
+      addEllipsoid(v, 0, 0.38, -0.24, 0.18, 0.18, 0.34, stripe, 0);
+      addLimb(v, 0, 0.28, -0.48, 0, 0.12, -0.76, 0.06, 0.01, [0.1, 0.95, 1.0], 4);
+      addEllipsoid(v, 0, 0.64, 0.36, 0.16, 0.16, 0.16, body, 3);
+      addEllipsoid(v, -0.09, 0.66, 0.48, 0.055, 0.055, 0.04, [1.0, 0.85, 0.15], 4);
+      addEllipsoid(v, 0.09, 0.66, 0.48, 0.055, 0.055, 0.04, [1.0, 0.85, 0.15], 4);
+      // 4 sweeping 3D flapping wings!
+      addBox(v, -0.56, 0.68, 0.04, 0.84, 0.025, 0.28, wing, 1);
+      addBox(v, 0.56, 0.68, 0.04, 0.84, 0.025, 0.28, wing, 2);
+      addBox(v, -0.44, 0.62, -0.18, 0.62, 0.02, 0.18, wing, 1);
+      addBox(v, 0.44, 0.62, -0.18, 0.62, 0.02, 0.18, wing, 2);
+      this.entityMeshes.wasp = upload(v);
+    }
+
+    // 7. HUMAN TACTICAL MARINE (multiplayer teammate)
+    {
+      const v = [];
+      const armor = [0.24, 0.29, 0.34];
+      const dark = [0.14, 0.16, 0.19];
+      addBox(v, 0, 0.58, 0, 0.34, 0.36, 0.22, armor, 0);
+      addEllipsoid(v, 0, 0.88, 0, 0.13, 0.14, 0.14, armor, 3);
+      addBox(v, 0, 0.89, 0.11, 0.18, 0.07, 0.06, [0.15, 0.88, 1.0], 4);
+      addLimb(v, -0.10, 0.40, 0, -0.11, 0.0, 0, 0.075, 0.065, dark, 1);
+      addLimb(v, 0.10, 0.40, 0, 0.11, 0.0, 0, 0.075, 0.065, dark, 2);
+      addLimb(v, -0.22, 0.68, 0, -0.20, 0.50, 0.20, 0.055, 0.045, armor, 1);
+      addLimb(v, 0.22, 0.68, 0, 0.20, 0.50, 0.20, 0.055, 0.045, armor, 2);
+      addBox(v, 0.04, 0.52, 0.28, 0.08, 0.10, 0.42, dark, 0);
+      this.entityMeshes.human_marine = upload(v);
+    }
+  }
+
+  _draw3DEntity(mesh, mvp, modelMat, camPos, camDir, opts = {}) {
+    if (!mesh) return;
+    const gl = this.gl;
+    gl.useProgram(this.modelProg);
+    gl.uniformMatrix4fv(this.mLoc.uMVP, false, mvp);
+    gl.uniformMatrix4fv(this.mLoc.uModel, false, modelMat);
+    gl.uniform1f(this.mLoc.uAnimPhase, opts.animPhase || 0);
+    gl.uniform1f(this.mLoc.uAttack, opts.attack || 0);
+    gl.uniform1f(this.mLoc.uIsFlying, opts.isFlying ? 1.0 : 0.0);
+    gl.uniform3f(this.mLoc.uCamPos, camPos[0], camPos[1], camPos[2]);
+    gl.uniform3f(this.mLoc.uCamDir, camDir[0], camDir[1], camDir[2]);
+    gl.uniform3f(this.mLoc.uFlashPos, this.dynamicLight.x, this.dynamicLight.y, this.dynamicLight.z);
+    gl.uniform3f(this.mLoc.uFlashColor, this.dynamicLight.color[0], this.dynamicLight.color[1], this.dynamicLight.color[2]);
+    gl.uniform1f(this.mLoc.uFlashIntensity, this.dynamicLight.intensity);
+    gl.uniform1f(this.mLoc.uFlashWhite, opts.flashWhite || 0.0);
+    const oc = opts.overrideColor || [1.0, 0.25, 0.2];
+    gl.uniform3f(this.mLoc.uOverrideColor, oc[0], oc[1], oc[2]);
+    gl.uniform1f(this.mLoc.uOverrideMix, opts.overrideMix || 0.0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
+    const stride = 10 * 4;
+    gl.enableVertexAttribArray(this.mLoc.aPos);
+    gl.vertexAttribPointer(this.mLoc.aPos, 3, gl.FLOAT, false, stride, 0);
+    gl.enableVertexAttribArray(this.mLoc.aNorm);
+    gl.vertexAttribPointer(this.mLoc.aNorm, 3, gl.FLOAT, false, stride, 3 * 4);
+    gl.enableVertexAttribArray(this.mLoc.aColor);
+    gl.vertexAttribPointer(this.mLoc.aColor, 3, gl.FLOAT, false, stride, 6 * 4);
+    gl.enableVertexAttribArray(this.mLoc.aPart);
+    gl.vertexAttribPointer(this.mLoc.aPart, 1, gl.FLOAT, false, stride, 9 * 4);
+
+    gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
   }
 
   resize() {
@@ -4255,12 +4667,12 @@ class GameRenderer {
     const camPos = [cam.x, cam.y, cam.z];
     const camDir = viewData.forward;
 
-    // Luminous Paint-Fantasy twilight-amethyst & aurora sky backdrop
+    // Realistic moody industrial night-sky backdrop
     const od = state.overdriveActive ? 1.0 : 0.0;
-    gl.clearColor(0.14 + od * 0.16, 0.08 + od * 0.04, 0.28 + od * 0.08, 1.0);
+    gl.clearColor(0.048 + od * 0.08, 0.058, 0.072, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    // 1. Draw Static Astral Citadel Arena World
+    // 1. Draw Static Sector 09 Realistic Industrial Arena World
     gl.useProgram(this.worldProg);
     gl.uniformMatrix4fv(this.wLoc.uMVP, false, mvp);
     gl.uniform3f(this.wLoc.uCamPos, cam.x, cam.y, cam.z);
@@ -4322,34 +4734,33 @@ class GameRenderer {
     this._drawSpriteQuads(this.textures.bloodDecal2, mvp, camPos, camDir, bloodVerts2);
     this._drawSpriteQuads(this.textures.ichorDecal, mvp, camPos, camDir, ichorVerts);
 
-    // 3. Draw Blazing Astral Rift Portals + Central Crystal Altar Beam
+    // 3. Draw Containment Breach Portals + Subtle Industrial Work-Light Core & Flying Shadows
     const flatRight = [Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)];
     const worldUp = [0, 1, 0];
     const portalVerts = [];
     for (let i = 0; i < MAP_CONFIG.spawnPortals.length; i++) {
       const sp = MAP_CONFIG.spawnPortals[i];
-      const pulse = 3.0 + Math.sin(this.time * 4.5 + i) * 0.32;
-      this._pushBillboard(portalVerts, sp.x, sp.y + 0.15, sp.z, pulse, pulse, flatRight, worldUp, [1, 1, 1, 0.96]);
+      const pulse = 2.8 + Math.sin(this.time * 3.8 + i) * 0.22;
+      this._pushBillboard(portalVerts, sp.x, sp.y + 0.15, sp.z, pulse, pulse, flatRight, worldUp, [1, 1, 1, 0.9]);
     }
-    this._drawSpriteQuads(this.textures.portal, mvp, camPos, camDir, portalVerts, { fog: 0.32 });
+    this._drawSpriteQuads(this.textures.portal, mvp, camPos, camDir, portalVerts, { fog: 0.45 });
 
     const coreVerts = [];
-    const coreWave = 0.5 + 0.5 * Math.sin(this.time * 3.4);
-    this._pushBillboard(coreVerts, 0, 1.05, 1.5, 1.5 + coreWave * 0.32, 6.0, flatRight, worldUp, [0.2 + coreWave * 0.8, 0.92 - coreWave * 0.55, 1.0, 0.38]);
-    this._pushBillboard(coreVerts, 0, 2.4 + Math.sin(this.time * 2.8) * 0.24, 1.5, 1.65, 1.65, flatRight, worldUp, [1.0, 0.95, 0.72, 0.86]);
+    const coreWave = 0.5 + 0.5 * Math.sin(this.time * 2.5);
+    this._pushBillboard(coreVerts, 0, 1.05, 1.5, 1.15 + coreWave * 0.15, 4.8, flatRight, worldUp, [0.95, 0.72, 0.40, 0.16]);
     for (const a of state.aliens) {
       if (a.hp > 0 && a.flying) {
-        const s = 0.55;
+        const s = 0.52;
         const fy = 0.04;
-        const push = (p, u, v) => coreVerts.push(p[0], p[1], p[2], u, v, 0.0, 0.95, 1.0, 0.45);
+        const push = (p, u, v) => coreVerts.push(p[0], p[1], p[2], u, v, 0.02, 0.02, 0.03, 0.55);
         push([a.x - s, fy, a.z - s], 0, 1); push([a.x + s, fy, a.z - s], 1, 1); push([a.x + s, fy, a.z + s], 1, 0);
         push([a.x - s, fy, a.z - s], 0, 1); push([a.x + s, fy, a.z + s], 1, 0); push([a.x - s, fy, a.z + s], 0, 0);
       }
     }
-    this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, coreVerts, { fog: 0.20 });
+    this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, coreVerts, { fog: 0.35 });
     gl.depthMask(true);
 
-    // 4. Draw Aliens, Flying/Crawling Bugs + Remote Multiplayer Players (sorted back-to-front)
+    // 4. Draw TRUE 3D Articulated Enemy Models + 3D Multiplayer Teammates!
     const entities = [];
     for (const a of state.aliens) {
       if (a.hp <= 0) continue;
@@ -4367,46 +4778,49 @@ class GameRenderer {
     for (const ent of entities) {
       if (ent.kind === 'alien') {
         const a = ent.data;
-        const frames = this.textures['alien_' + a.type] || this.textures.alien_skitter;
-        const animSpeed = a.flying ? 22 : a.crawler ? 14 : 7;
-        const frameIdx = a.attackAnim > 0 ? 2 : Math.floor((this.time * animSpeed + a.animOffset) % 2);
-        const tex = frames[frameIdx];
-        const w = a.height * (a.widthRatio || 0.86);
-        const h = a.height;
-        const verts = [];
-        this._pushBillboard(verts, a.x, a.y, a.z, w, h, flatRight, worldUp, [1, 1, 1, 1]);
+        const mesh = this.entityMeshes[a.type] || this.entityMeshes.skitter;
+        const yawToCam = Math.atan2(cam.x - a.x, cam.z - a.z);
+        const animSpeed = a.flying ? 26 : a.crawler ? 15 : 8.5;
+        const animPhase = this.time * animSpeed + (a.animOffset || 0) * 6.28;
+        const attackAmt = a.attackAnim > 0 ? Math.min(1, a.attackAnim * 3.2) : 0;
+        const scaleY = a.height;
+        const scaleXZ = a.crawler || a.flying ? a.height * 1.15 : a.height;
+        const modelMat = mat4Model(a.x, a.y, a.z, yawToCam, scaleY, scaleXZ, attackAmt * 0.25);
 
-        // If UAV Radar Sweep is active, draw a glowing thermal silhouette through walls first!
+        // UAV thermal X-ray silhouette through walls
         if (state.uavActive) {
           gl.disable(gl.DEPTH_TEST);
           gl.depthMask(false);
-          const uavCol = a.boss ? [1.0, 0.85, 0.1] : a.flying ? [0.0, 0.96, 1.0] : a.crawler ? [0.45, 1.0, 0.12] : [1.0, 0.2, 0.45];
-          this._drawSpriteQuads(tex, mvp, camPos, camDir, verts, {
-            fog: 0,
+          const uavCol = a.boss ? [1.0, 0.78, 0.15] : a.flying ? [0.15, 0.9, 1.0] : a.crawler ? [0.45, 0.95, 0.2] : [1.0, 0.22, 0.28];
+          this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, {
+            animPhase,
+            attack: attackAmt,
+            isFlying: !!a.flying,
             overrideColor: uavCol,
-            overrideMix: 0.85,
+            overrideMix: 0.82,
           });
           gl.enable(gl.DEPTH_TEST);
           gl.depthMask(true);
         }
 
-        this._drawSpriteQuads(tex, mvp, camPos, camDir, verts, {
+        this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, {
+          animPhase,
+          attack: attackAmt,
+          isFlying: !!a.flying,
           flashWhite: Math.min(1, a.hitFlash || 0),
         });
 
-        // Project boss or damaged alien health bar to screen space
         if (a.boss || a.hp < a.maxHp) {
-          const sp = this._projectToScreen(a.x, a.y + h + 0.25, a.z, mvp);
+          const sp = this._projectToScreen(a.x, a.y + a.height + 0.25, a.z, mvp);
           if (sp) screenTags.push({ ...sp, hp: a.hp, maxHp: a.maxHp, label: a.boss ? a.name : '', isBoss: a.boss });
         }
       } else {
         const rp = ent.data;
         const isAlienTeam = rp.team === 'alien';
-        const frames = isAlienTeam ? this.textures.alien_skitter : this.textures.human_marine;
-        const tex = frames[Math.floor((this.time * 6) % frames.length)];
-        const verts = [];
-        this._pushBillboard(verts, rp.x, rp.y, rp.z, 1.35, 1.85, flatRight, worldUp, [1, 1, 1, 1]);
-        this._drawSpriteQuads(tex, mvp, camPos, camDir, verts);
+        const mesh = isAlienTeam ? this.entityMeshes.skitter : this.entityMeshes.human_marine;
+        const yawToCam = rp.yaw !== undefined ? -rp.yaw : Math.atan2(cam.x - rp.x, cam.z - rp.z);
+        const modelMat = mat4Model(rp.x, rp.y, rp.z, yawToCam, 1.85, 1.85, 0);
+        this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, { animPhase: this.time * 7 });
         const sp = this._projectToScreen(rp.x, rp.y + 2.15, rp.z, mvp);
         if (sp) {
           screenTags.push({
@@ -4701,257 +5115,239 @@ class GameRenderer {
     const wep = WEAPONS[state.weaponId] || WEAPONS.pulse_rifle;
     const ads = state.adsBlend;
     const recoil = state.recoilKick;
-    const bobX = Math.sin(state.walkCycle) * 16 * state.moveAmt * (1 - ads * 0.8);
-    const bobY = Math.abs(Math.cos(state.walkCycle)) * 14 * state.moveAmt * (1 - ads * 0.8);
-    const sprintTilt = state.sprinting && ads < 0.1 ? 0.25 : 0;
-    const reloadDrop = state.reloading ? Math.sin(state.reloadProgress * Math.PI) * 160 : 0;
+    const bobX = Math.sin(state.walkCycle) * 14 * state.moveAmt * (1 - ads * 0.8);
+    const bobY = Math.abs(Math.cos(state.walkCycle)) * 12 * state.moveAmt * (1 - ads * 0.8);
+    const sprintTilt = state.sprinting && ads < 0.1 ? 0.24 : 0;
+    const reloadDrop = state.reloading ? Math.sin(state.reloadProgress * Math.PI) * 155 : 0;
     const meleeSwing = state.meleeAnim > 0 ? Math.sin(state.meleeAnim * Math.PI) : 0;
     const ocTier = state.weaponOverclock[state.weaponId] || 0;
-    const pulse = 0.5 + 0.5 * Math.sin(this.time * 6.5);
+    const pulse = 0.5 + 0.5 * Math.sin(this.time * 5.5);
 
-    // Ejected glowing plasma cells
+    // Ejected brass casings
     for (const s of this.shellCasings) {
       ctx.save();
       ctx.translate(s.x * w, s.y * h);
       ctx.rotate(s.rot);
-      ctx.fillStyle = wep.color;
-      ctx.fillRect(-7, -3, 14, 6);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-4, -1.5, 8, 3);
+      ctx.fillStyle = '#c9a24b';
+      ctx.fillRect(-6, -2.5, 12, 5);
+      ctx.fillStyle = '#f2dc9b';
+      ctx.fillRect(-4, -1.5, 7, 2);
       ctx.restore();
     }
 
-    // Flashy Alien Energy Blade Slash Melee!
+    // Tactical combat blade slash melee
     if (meleeSwing > 0.01) {
       ctx.save();
       ctx.translate(w * (0.18 + meleeSwing * 0.68), h * (0.76 - meleeSwing * 0.32));
       ctx.rotate(-0.85 + meleeSwing * 1.95);
       const bladeG = ctx.createLinearGradient(-160, 0, 190, 0);
-      bladeG.addColorStop(0, '#7b1fa2');
-      bladeG.addColorStop(0.5, '#00f5ff');
+      bladeG.addColorStop(0, '#2b333d');
+      bladeG.addColorStop(0.55, '#aeb9c7');
       bladeG.addColorStop(1, '#ffffff');
       ctx.fillStyle = bladeG;
       ctx.beginPath();
       ctx.moveTo(-165, 16); ctx.lineTo(155, -36); ctx.lineTo(195, 0); ctx.lineTo(-140, 38);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = '#ffd700';
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#5c6b7c';
+      ctx.lineWidth = 3;
       ctx.stroke();
       ctx.restore();
       return;
     }
 
-    // BIGGER, BOLDER ALIEN GUNS (~30% larger heroic scale!)
-    const baseX = w * (0.70 - ads * 0.20) + bobX + state.swayX * 22;
-    const baseY = h * (0.93 - ads * 0.1) + bobY + recoil * 60 + reloadDrop + state.swayY * 16;
-    const scale = Math.min(w, h) / 555;
+    const baseX = w * (0.70 - ads * 0.20) + bobX + state.swayX * 20;
+    const baseY = h * (0.93 - ads * 0.1) + bobY + recoil * 58 + reloadDrop + state.swayY * 15;
+    const scale = Math.min(w, h) / 565;
 
     ctx.save();
     ctx.translate(baseX, baseY);
     ctx.scale(scale, scale);
     const hipAngle = -0.20 * (1 - ads);
-    ctx.rotate(hipAngle + sprintTilt - recoil * 0.15);
+    ctx.rotate(hipAngle + sprintTilt - recoil * 0.14);
 
-    const accent = ocTier >= 3 ? '#ff2a9d' : ocTier === 2 ? '#ffd700' : ocTier === 1 ? '#ff7b00' : wep.color;
+    const accent = ocTier >= 3 ? '#ff3d00' : ocTier === 2 ? '#ffb300' : ocTier === 1 ? '#ff7b00' : wep.color;
 
-    // SUPER FLASHY ALIEN PLASMA STAR-FLARE MUZZLE FLASH!
+    // Realistic hot gunfire & plasma muzzle flash
     if (state.muzzleFlash > 0.01) {
       const fx = 0;
       const fy = -265;
-      const r = 115 + state.muzzleFlash * 88;
+      const r = 105 + state.muzzleFlash * 78;
       const g = ctx.createRadialGradient(fx, fy, 6, fx, fy, r);
       g.addColorStop(0, '#ffffff');
-      g.addColorStop(0.25, accent);
-      g.addColorStop(0.60, 'rgba(255, 60, 200, 0.52)');
-      g.addColorStop(1, 'rgba(120, 40, 255, 0)');
+      g.addColorStop(0.28, '#ffd27d');
+      g.addColorStop(0.62, 'rgba(255, 115, 30, 0.45)');
+      g.addColorStop(1, 'rgba(255, 60, 10, 0)');
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(fx, fy, r, 0, Math.PI * 2); ctx.fill();
-
-      // Dramatic star-flare spikes
-      ctx.save();
-      ctx.translate(fx, fy);
-      ctx.rotate(this.time * 18);
-      ctx.fillStyle = '#ffffff';
-      for (let i = 0; i < 6; i++) {
-        ctx.rotate(Math.PI / 3);
-        ctx.beginPath();
-        ctx.ellipse(0, 0, r * 0.85, 6, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
     }
 
-    // Armored Arcane Gauntlet Support Hand
+    // Matte black tactical Kevlar support glove
     if (ads < 0.72) {
       ctx.save();
       ctx.globalAlpha = 1 - ads * 0.8;
-      ctx.fillStyle = '#241442';
-      ctx.strokeStyle = '#ffd54f';
-      ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.ellipse(-64, -24, 38, 52, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = accent;
-      ctx.fillRect(-78, -36, 22, 8);
+      ctx.fillStyle = '#1a1e24';
+      ctx.strokeStyle = '#38414d';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.ellipse(-62, -24, 36, 50, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.restore();
     }
 
     if (state.weaponId === 'shotgun') {
-      // TITAN BIO-SCATTERCANNON: Massive triple-jawed obsidian & molten-orange alien cannon!
+      // M880 HEAVY ALIEN-TECH BREACHER (brushed gunmetal steel + triple-bore shroud)
       const cg = ctx.createLinearGradient(-72, -220, 72, 120);
-      cg.addColorStop(0, '#4a1b6e');
-      cg.addColorStop(0.5, '#240f3d');
-      cg.addColorStop(1, '#120722');
+      cg.addColorStop(0, '#464f5c');
+      cg.addColorStop(0.5, '#262c34');
+      cg.addColorStop(1, '#12151a');
       ctx.fillStyle = cg;
-      ctx.strokeStyle = '#ffd54f';
-      ctx.lineWidth = 3.5;
-
-      // Wide sweeping alien carapace wings
+      ctx.strokeStyle = '#6c798a';
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(-64, 130); ctx.lineTo(-74, -140); ctx.lineTo(-48, -248);
-      ctx.lineTo(-16, -210); ctx.lineTo(16, -210); ctx.lineTo(48, -248);
-      ctx.lineTo(74, -140); ctx.lineTo(64, 130);
+      ctx.moveTo(-64, 130); ctx.lineTo(-72, -140); ctx.lineTo(-46, -248);
+      ctx.lineTo(-16, -210); ctx.lineTo(16, -210); ctx.lineTo(46, -248);
+      ctx.lineTo(72, -140); ctx.lineTo(64, 130);
       ctx.closePath();
       ctx.fill(); ctx.stroke();
 
-      // Triple glowing molten alien barrel tubes
-      ctx.fillStyle = '#180a2e';
-      ctx.fillRect(-52, -264, 24, 155);
+      ctx.fillStyle = '#181c22';
+      ctx.fillRect(-50, -264, 24, 155);
       ctx.fillRect(-12, -278, 24, 168);
-      ctx.fillRect(28, -264, 24, 155);
+      ctx.fillRect(26, -264, 24, 155);
       ctx.fillStyle = accent;
-      ctx.fillRect(-46, -258, 12, 140);
-      ctx.fillRect(-6, -272, 12, 152);
-      ctx.fillRect(34, -258, 12, 140);
+      ctx.fillRect(-43, -254, 8, 120);
+      ctx.fillRect(-4, -268, 8, 132);
+      ctx.fillRect(34, -254, 8, 120);
 
-      // Pulsing molten crystal core orb
-      const orbG = ctx.createRadialGradient(0, -110, 4, 0, -110, 42);
-      orbG.addColorStop(0, '#ffffff');
+      const orbG = ctx.createRadialGradient(0, -110, 4, 0, -110, 36);
+      orbG.addColorStop(0, '#fff3d6');
       orbG.addColorStop(0.45, accent);
-      orbG.addColorStop(1, 'rgba(255, 60, 0, 0)');
+      orbG.addColorStop(1, 'rgba(255, 80, 0, 0)');
       ctx.fillStyle = orbG;
-      ctx.beginPath(); ctx.arc(0, -110, 36 + pulse * 6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -110, 28 + pulse * 5, 0, Math.PI * 2); ctx.fill();
     } else if (state.weaponId === 'smg') {
-      // VOID CRYSTAL NEEDLER: Chunky amethyst alien blaster bristling with glowing neon crystal spikes!
-      ctx.fillStyle = '#2d1254';
-      ctx.strokeStyle = '#e040fb';
-      ctx.lineWidth = 4;
+      // KR-9 XENO-NEEDLER SMG (matte carbon-steel chassis + crystalline alloy needles)
+      const sg = ctx.createLinearGradient(-56, -200, 56, 120);
+      sg.addColorStop(0, '#3e4754');
+      sg.addColorStop(0.5, '#222730');
+      sg.addColorStop(1, '#111419');
+      ctx.fillStyle = sg;
+      ctx.strokeStyle = '#687687';
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(-54, 125); ctx.lineTo(-60, -172); ctx.lineTo(-22, -246);
-      ctx.lineTo(22, -246); ctx.lineTo(60, -172); ctx.lineTo(54, 125);
+      ctx.moveTo(-54, 125); ctx.lineTo(-58, -172); ctx.lineTo(-22, -246);
+      ctx.lineTo(22, -246); ctx.lineTo(58, -172); ctx.lineTo(54, 125);
       ctx.closePath();
       ctx.fill(); ctx.stroke();
 
-      // Bristling glowing neon-magenta crystal needles sticking up along the alien spine!
       for (let i = -3; i <= 3; i++) {
-        const nx = i * 16;
+        const nx = i * 15;
         const ny = -195 + Math.abs(i) * 14;
-        ctx.fillStyle = i % 2 === 0 ? accent : '#00f5ff';
+        ctx.fillStyle = i % 2 === 0 ? accent : '#90a4ae';
         ctx.beginPath();
-        ctx.moveTo(nx - 6, ny + 24);
-        ctx.lineTo(nx + i * 3, ny - 44 - pulse * 8);
-        ctx.lineTo(nx + 6, ny + 24);
+        ctx.moveTo(nx - 5, ny + 22);
+        ctx.lineTo(nx + i * 2.5, ny - 38 - pulse * 6);
+        ctx.lineTo(nx + 5, ny + 22);
         ctx.closePath();
         ctx.fill();
       }
-
-      // Floating diamond holo-rune sight
-      ctx.strokeStyle = '#00f5ff';
+      ctx.strokeStyle = '#90a4ae';
       ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(0, -236); ctx.lineTo(28, -206); ctx.lineTo(0, -176); ctx.lineTo(-28, -206);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(0, -206, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeRect(-24, -222, 48, 30);
+      ctx.fillStyle = '#ff3d00';
+      ctx.beginPath(); ctx.arc(0, -207, 3.6, 0, Math.PI * 2); ctx.fill();
     } else if (state.weaponId === 'railgun') {
-      // SOLAR OBLITERATOR LANCE: Colossal twin-forked gilded alien energy rail-cannon!
-      ctx.fillStyle = '#1e1038';
-      ctx.strokeStyle = '#ffd700';
-      ctx.lineWidth = 4.5;
+      // X-99 HEAVY RAIL CANNON (heavy titanium accelerator forks + plasma core)
+      const rg = ctx.createLinearGradient(-68, -220, 68, 120);
+      rg.addColorStop(0, '#4c5664');
+      rg.addColorStop(0.5, '#252b34');
+      rg.addColorStop(1, '#12161c');
+      ctx.fillStyle = rg;
+      ctx.strokeStyle = '#7c8a9c';
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
-      ctx.moveTo(-68, 130); ctx.lineTo(-64, -148); ctx.lineTo(64, -148); ctx.lineTo(68, 130);
+      ctx.moveTo(-66, 130); ctx.lineTo(-62, -148); ctx.lineTo(62, -148); ctx.lineTo(66, 130);
       ctx.closePath();
       ctx.fill(); ctx.stroke();
 
-      // Massive twin curved alien accelerator forks
-      ctx.fillStyle = '#3b1f75';
+      ctx.fillStyle = '#36404d';
       ctx.beginPath();
-      ctx.moveTo(-58, -138); ctx.lineTo(-68, -288); ctx.lineTo(-26, -288); ctx.lineTo(-22, -138); ctx.closePath();
-      ctx.moveTo(58, -138); ctx.lineTo(68, -288); ctx.lineTo(26, -288); ctx.lineTo(22, -138); ctx.closePath();
+      ctx.moveTo(-56, -138); ctx.lineTo(-64, -286); ctx.lineTo(-24, -286); ctx.lineTo(-22, -138); ctx.closePath();
+      ctx.moveTo(56, -138); ctx.lineTo(64, -286); ctx.lineTo(24, -286); ctx.lineTo(22, -138); ctx.closePath();
       ctx.fill(); ctx.stroke();
 
-      // Blazing suspended golden-cyan solar plasma beam between the forks!
       ctx.fillStyle = accent;
-      ctx.fillRect(-16, -282, 32, 185);
+      ctx.fillRect(-12, -280, 24, 180);
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-6, -282, 12, 185);
+      ctx.fillRect(-4, -280, 8, 180);
 
-      // Rotating arcane halo sight
-      ctx.strokeStyle = '#ffd700';
+      ctx.strokeStyle = '#8fa0b5';
       ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.arc(0, -184, 38, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#00f5ff';
-      ctx.beginPath(); ctx.arc(0, -184, 7 + pulse * 3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -184, 34, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#ff3d00';
+      ctx.beginPath(); ctx.arc(0, -184, 4.5, 0, Math.PI * 2); ctx.fill();
     } else {
-      // XENO-RIFT PLASMA RIFLE: Massive sculptural biomechanical alien assault cannon!
+      // VX-47 HEAVY ALIEN PULSE RIFLE (realistic dark gunmetal titanium + glowing plasma cooling vents)
       const bodyG = ctx.createLinearGradient(-68, -210, 68, 120);
-      bodyG.addColorStop(0, '#4527a0');
-      bodyG.addColorStop(0.5, '#23134f');
-      bodyG.addColorStop(1, '#100726');
+      bodyG.addColorStop(0, '#485260');
+      bodyG.addColorStop(0.45, '#262d36');
+      bodyG.addColorStop(1, '#12161c');
       ctx.fillStyle = bodyG;
-      ctx.strokeStyle = '#ffd54f';
-      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = '#768496';
+      ctx.lineWidth = 3;
 
-      // Sculpted flared alien wing-body
       ctx.beginPath();
-      ctx.moveTo(-64, 130);
-      ctx.lineTo(-70, -125);
-      ctx.lineTo(-50, -250);
+      ctx.moveTo(-62, 130);
+      ctx.lineTo(-68, -125);
+      ctx.lineTo(-48, -250);
       ctx.lineTo(-20, -264);
       ctx.lineTo(-14, -210);
       ctx.lineTo(14, -210);
       ctx.lineTo(20, -264);
-      ctx.lineTo(50, -250);
-      ctx.lineTo(70, -125);
-      ctx.lineTo(64, 130);
+      ctx.lineTo(48, -250);
+      ctx.lineTo(68, -125);
+      ctx.lineTo(62, 130);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Glowing alien energy ribs along both sides
+      // Brushed metal center receiver rib
+      ctx.fillStyle = '#333c47';
+      ctx.fillRect(-18, -210, 36, 260);
+
+      // Glowing cooling vents along both sides
       for (let y = -205; y <= -55; y += 30) {
+        ctx.fillStyle = '#11151a';
+        ctx.fillRect(-52, y - 2, 24, 14);
+        ctx.fillRect(28, y - 2, 24, 14);
         ctx.fillStyle = accent;
-        ctx.beginPath();
-        ctx.roundRect(-52, y, 22, 11, 5);
-        ctx.roundRect(30, y, 22, 11, 5);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(-48, y + 3, 14, 4);
-        ctx.fillRect(34, y + 3, 14, 4);
+        ctx.fillRect(-48, y + 2, 16, 6);
+        ctx.fillRect(32, y + 2, 16, 6);
       }
 
-      // Pulsing central crystal energy core!
-      const coreG = ctx.createRadialGradient(0, -125, 4, 0, -125, 34);
+      // Recessed plasma containment chamber
+      const coreG = ctx.createRadialGradient(0, -125, 3, 0, -125, 28);
       coreG.addColorStop(0, '#ffffff');
       coreG.addColorStop(0.45, accent);
-      coreG.addColorStop(1, 'rgba(0, 240, 255, 0)');
+      coreG.addColorStop(1, 'rgba(0, 210, 255, 0)');
       ctx.fillStyle = coreG;
-      ctx.beginPath(); ctx.arc(0, -125, 28 + pulse * 6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -125, 22 + pulse * 4, 0, Math.PI * 2); ctx.fill();
 
-      // Floating arcane ring holo-sight
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.arc(0, -210, 28, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#ff2a9d';
-      ctx.beginPath(); ctx.arc(0, -210, 5, 0, Math.PI * 2); ctx.fill();
+      // Realistic tactical reflex optic housing
+      ctx.fillStyle = '#181d24';
+      ctx.strokeStyle = '#6c7a8c';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(-28, -230, 56, 36, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(0, 220, 255, 0.12)';
+      ctx.fillRect(-22, -224, 44, 24);
+      ctx.fillStyle = '#ff2e4c';
+      ctx.beginPath(); ctx.arc(0, -212, 3.4, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Overclock pulsing golden-magenta aura on upgraded alien guns
     if (ocTier > 0) {
       ctx.strokeStyle = accent;
-      ctx.lineWidth = 4 + ocTier;
-      ctx.globalAlpha = 0.5 + Math.sin(this.time * 10) * 0.3;
-      ctx.strokeRect(-62, -220, 124, 240);
+      ctx.lineWidth = 3 + ocTier;
+      ctx.globalAlpha = 0.45 + Math.sin(this.time * 10) * 0.25;
+      ctx.strokeRect(-58, -215, 116, 230);
       ctx.globalAlpha = 1;
     }
 
@@ -4962,10 +5358,10 @@ class GameRenderer {
     const cx = w * 0.5;
     const cy = h * 0.5;
     const spreadPx = Math.max(4, (state.currentSpread * 520) * (1 - state.adsBlend * 0.72));
-    const len = 10 * (1 - state.adsBlend * 0.55);
+    const len = 9.5 * (1 - state.adsBlend * 0.55);
 
-    ctx.strokeStyle = state.overdriveActive ? '#ff2a9d' : '#00f5ff';
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = state.overdriveActive ? '#ff4444' : 'rgba(230, 240, 250, 0.88)';
+    ctx.lineWidth = 2.0;
     if (len > 3) {
       ctx.beginPath();
       ctx.moveTo(cx - spreadPx - len, cy); ctx.lineTo(cx - spreadPx, cy);
@@ -4974,14 +5370,14 @@ class GameRenderer {
       ctx.moveTo(cx, cy + spreadPx); ctx.lineTo(cx, cy + spreadPx + len);
       ctx.stroke();
     }
-    ctx.fillStyle = state.adsBlend > 0.4 ? '#ff2a9d' : '#ffd700';
+    ctx.fillStyle = state.adsBlend > 0.4 ? '#ff2e4c' : '#ffffff';
     ctx.beginPath();
-    ctx.arc(cx, cy, state.adsBlend > 0.4 ? 3.0 : 2.2, 0, Math.PI * 2);
+    ctx.arc(cx, cy, state.adsBlend > 0.4 ? 2.6 : 1.8, 0, Math.PI * 2);
     ctx.fill();
 
     if (state.reloading) {
-      ctx.strokeStyle = '#ffd700';
-      ctx.lineWidth = 3.8;
+      ctx.strokeStyle = '#ffd54f';
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
       ctx.arc(cx, cy, 24, -Math.PI * 0.5, -Math.PI * 0.5 + state.reloadProgress * Math.PI * 2);
       ctx.stroke();
@@ -4989,12 +5385,12 @@ class GameRenderer {
 
     if (state.hitmarkerTimer > 0) {
       const a = Math.min(1, state.hitmarkerTimer * 5);
-      const sz = state.hitmarkerKill ? 18 : 13;
+      const sz = state.hitmarkerKill ? 17 : 12;
       const gap = 5;
       ctx.save();
       ctx.globalAlpha = a;
-      ctx.strokeStyle = state.hitmarkerHeadshot ? '#ffd700' : state.hitmarkerKill ? '#ff1744' : '#ffffff';
-      ctx.lineWidth = state.hitmarkerKill ? 3.8 : 2.8;
+      ctx.strokeStyle = state.hitmarkerHeadshot ? '#ffd54f' : state.hitmarkerKill ? '#ff1744' : '#ffffff';
+      ctx.lineWidth = state.hitmarkerKill ? 3.5 : 2.5;
       ctx.beginPath();
       ctx.moveTo(cx - sz, cy - sz); ctx.lineTo(cx - gap, cy - gap);
       ctx.moveTo(cx + sz, cy - sz); ctx.lineTo(cx + gap, cy - gap);
@@ -5004,8 +5400,8 @@ class GameRenderer {
 
       if (state.hitmarkerHeadshot) {
         ctx.strokeStyle = '#ff1744';
-        ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.arc(cx, cy, sz + 6, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(cx, cy, sz + 5, 0, Math.PI * 2); ctx.stroke();
       }
       ctx.restore();
     }
@@ -5019,39 +5415,37 @@ class GameRenderer {
     const scale = size / (MAP_CONFIG.halfSize * 2);
 
     ctx.save();
-    ctx.fillStyle = 'rgba(18, 9, 38, 0.84)';
-    ctx.strokeStyle = state.uavActive ? '#00f5ff' : '#ffd54f';
-    ctx.lineWidth = 2.2;
+    ctx.fillStyle = 'rgba(10, 14, 18, 0.80)';
+    ctx.strokeStyle = state.uavActive ? '#4dd0e1' : 'rgba(180, 195, 210, 0.35)';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.roundRect(x0, y0, size, size, 8);
+    ctx.roundRect(x0, y0, size, size, 6);
     ctx.fill();
     ctx.stroke();
 
     const toMapX = (wx) => x0 + (wx + MAP_CONFIG.halfSize) * scale;
     const toMapY = (wz) => y0 + (wz + MAP_CONFIG.halfSize) * scale;
 
-    ctx.fillStyle = 'rgba(145, 95, 255, 0.36)';
+    ctx.fillStyle = 'rgba(140, 155, 175, 0.34)';
     for (const b of MAP_CONFIG.boxes) {
       if (b.y0 > 2.5) continue;
       ctx.fillRect(toMapX(b.x - b.w * 0.5), toMapY(b.z - b.d * 0.5), Math.max(2, b.w * scale), Math.max(2, b.d * scale));
     }
-    ctx.fillStyle = 'rgba(0, 240, 255, 0.42)';
+    ctx.fillStyle = 'rgba(120, 190, 210, 0.38)';
     for (const r of MAP_CONFIG.ramps) {
       ctx.fillRect(toMapX(r.x0), toMapY(r.z0), (r.x1 - r.x0) * scale, (r.z1 - r.z0) * scale);
     }
 
-    // Arcane Forge marker
     const ak = MAP_CONFIG.armoryKiosk;
-    ctx.fillStyle = '#ffd700';
-    ctx.beginPath(); ctx.arc(toMapX(ak.x), toMapY(ak.z), 4.0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffd54f';
+    ctx.beginPath(); ctx.arc(toMapX(ak.x), toMapY(ak.z), 3.8, 0, Math.PI * 2); ctx.fill();
 
-    // Color-coded diamonds for MAX AMMO (gold), MAX HEALTH (emerald), NUKE BOMB (orange-red)!
     if (state.pickups) {
       for (const pk of state.pickups) {
         const mx = toMapX(pk.x);
         const my = toMapY(pk.z);
-        const pr = 4.6 + Math.sin(this.time * 8) * 1.2;
-        ctx.fillStyle = pk.kind === 'max_health' ? '#39ff88' : pk.kind === 'nuke' ? '#ff5722' : '#ffd700';
+        const pr = 4.5 + Math.sin(this.time * 8) * 1.1;
+        ctx.fillStyle = pk.kind === 'max_health' ? '#39ff88' : pk.kind === 'nuke' ? '#ff5722' : '#ffd54f';
         ctx.beginPath();
         ctx.moveTo(mx, my - pr); ctx.lineTo(mx + pr, my); ctx.lineTo(mx, my + pr); ctx.lineTo(mx - pr, my);
         ctx.closePath();
@@ -5065,15 +5459,15 @@ class GameRenderer {
       if (!state.uavActive && dist > 24 && !a.boss) continue;
       const mx = toMapX(a.x);
       const my = toMapY(a.z);
-      ctx.fillStyle = a.boss ? '#ffd700' : a.flying ? '#00f5ff' : a.crawler ? '#76ff03' : '#ff2a6d';
+      ctx.fillStyle = a.boss ? '#ffb300' : a.flying ? '#4dd0e1' : a.crawler ? '#8bc34a' : '#ef5350';
       ctx.beginPath();
-      ctx.arc(mx, my, a.boss ? 4.8 : 3.0, 0, Math.PI * 2);
+      ctx.arc(mx, my, a.boss ? 4.6 : 2.9, 0, Math.PI * 2);
       ctx.fill();
     }
 
     for (const rp of state.remotePlayers) {
       if (!rp.alive) continue;
-      ctx.fillStyle = rp.team === 'alien' ? '#ff2a9d' : '#00f5ff';
+      ctx.fillStyle = rp.team === 'alien' ? '#ef5350' : '#4dd0e1';
       ctx.beginPath(); ctx.arc(toMapX(rp.x), toMapY(rp.z), 3.4, 0, Math.PI * 2); ctx.fill();
     }
 
@@ -5082,7 +5476,7 @@ class GameRenderer {
     ctx.save();
     ctx.translate(px, py);
     ctx.rotate(-state.camera.yaw);
-    ctx.fillStyle = 'rgba(0, 245, 255, 0.24)';
+    ctx.fillStyle = 'rgba(200, 225, 255, 0.20)';
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-14, -22); ctx.lineTo(14, -22); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(4.5, 5); ctx.lineTo(-4.5, 5); ctx.closePath(); ctx.fill();
@@ -5090,7 +5484,7 @@ class GameRenderer {
 
     if (state.uavActive) {
       const scanY = y0 + ((this.time * 75) % size);
-      ctx.strokeStyle = 'rgba(0, 245, 255, 0.72)';
+      ctx.strokeStyle = 'rgba(77, 208, 225, 0.65)';
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(x0, scanY); ctx.lineTo(x0 + size, scanY); ctx.stroke();
     }
@@ -6141,9 +6535,9 @@ class XenobreakGame {
     if (isBoss) this._spawnSoloAlien('tyrant');
     this.audio.playWaveStart(isBoss);
     this._showMedal(
-      isBoss ? `✦ BOSS WAVE ${waveNum}: APEX TYRANT ✦` : `✦ WAVE ${waveNum}: ARCANE BREACH ✦`,
-      isBoss ? 'THE TITAN HAS AWAKENED — UNLEASH EVERYTHING!' : 'SLAY THE ASTRAL HORDE — 1 RELIC DROP THIS ROUND!',
-      isBoss ? '#ff1744' : '#00f5ff'
+      isBoss ? `BOSS WAVE ${waveNum}: APEX TYRANT` : `WAVE ${waveNum}`,
+      isBoss ? 'CLASS-V HOSTILE DETECTED — ENGAGE!' : 'HOSTILE BREACH DETECTED — 1 SUPPLY DROP THIS ROUND',
+      isBoss ? '#ef4444' : '#e2e8f0'
     );
   }
 
@@ -6281,11 +6675,11 @@ class XenobreakGame {
     this.killsSinceAmmoDrop = 0;
     this.audio.playMaxAmmoDrop();
     const msg = kind === 'max_health'
-      ? '♥ MAX HEALTH RELIC DROPPED — WALK OVER TO HEAL!'
+      ? '+ MAX HEALTH DROPPED — WALK OVER TO HEAL!'
       : kind === 'nuke'
-      ? '☢ NUKE BOMB DROPPED — WALK OVER TO OBLITERATE ALL FOES!'
-      : '✦ MAX AMMO CRATE DROPPED — WALK OVER TO COLLECT!';
-    const col = kind === 'max_health' ? '#39ff88' : kind === 'nuke' ? '#ff6d00' : '#ffd54f';
+      ? '☢ NUKE BOMB DROPPED — WALK OVER TO DETONATE!'
+      : 'MAX AMMO CRATE DROPPED — WALK OVER TO COLLECT!';
+    const col = kind === 'max_health' ? '#22c55e' : kind === 'nuke' ? '#f97316' : '#eab308';
     this._pushKillFeed(msg, col);
   }
 
@@ -6293,7 +6687,7 @@ class XenobreakGame {
     this.spawnPowerupDrop(x, y, z, 'max_ammo');
   }
 
-  _showPowerupBanner(kicker, title, sub, accentColor = '#ffd54f') {
+  _showPowerupBanner(kicker, title, sub, accentColor = '#eab308') {
     this.maxAmmoPopupTimer = 2.6;
     const el = document.getElementById('max-ammo-popup');
     if (el) {
@@ -6316,17 +6710,17 @@ class XenobreakGame {
       this.player.hp = this.player.maxHp;
       this.audio.playMaxHealthPickup();
       this.healthFlash = 1.0;
-      this._showPowerupBanner('VITALITY RELIC ACQUIRED', 'MAX HEALTH!', '100% HEALTH FULLY RESTORED', '#39ff88');
+      this._showPowerupBanner('SUPPLY DROP ACQUIRED', 'MAX HEALTH!', '100% HEALTH FULLY RESTORED', '#22c55e');
       this.scorePopups.push({
         pointsText: 'MAX HEALTH!',
-        label: 'FULL VITALITY RESTORED',
-        color: '#39ff88',
+        label: 'HEALTH RESTORED',
+        color: '#22c55e',
         life: 1.8,
         maxLife: 1.8,
         offsetX: 0,
         offsetY: -14,
       });
-      this._pushKillFeed('♥ MAX HEALTH! FULL HP RESTORED', '#39ff88');
+      this._pushKillFeed('+ MAX HEALTH! FULL HP RESTORED', '#22c55e');
       this._refreshHUD();
       return;
     }
@@ -6336,20 +6730,20 @@ class XenobreakGame {
       this.nukeFlash = 1.0;
       this.screenShake = 0.95;
       this.renderer.setDynamicLight(this.player.x, 6.0, this.player.z, [1.0, 0.85, 0.3], 22.0);
-      this._showPowerupBanner('NUCLEAR ANNIHILATION', 'KABOOM! NUKE!', 'ALL ENEMIES VAPORIZED • +400 BONUS', '#ff6d00');
+      this._showPowerupBanner('TACTICAL NUKE DETONATED', 'NUKE!', 'ALL HOSTILES VAPORIZED • +400 BONUS', '#f97316');
       this.player.score += 400;
       this.player.totalScore += 400;
       this.scorePopups.push({
         pointsText: '+400 NUKE!',
-        label: 'TOTAL ANNIHILATION!',
-        color: '#ff6d00',
+        label: 'HOSTILES ELIMINATED',
+        color: '#f97316',
         life: 2.2,
         maxLife: 2.2,
         offsetX: 0,
         offsetY: -18,
       });
 
-      // Obliterate every active enemy on the map with flashy explosions, blood & screams!
+      // Obliterate every active enemy on the map with explosions, blood & screams
       const doomed = [...this.aliens];
       for (const a of doomed) {
         this.renderer.spawnExplosion(a.x, a.y + a.height * 0.5, a.z, [1.0, 0.55, 0.12]);
@@ -6359,15 +6753,15 @@ class XenobreakGame {
         this.player.kills += 1;
       }
       this.aliens = [];
-      this._pushKillFeed('☢ NUKE BOMB DETONATED! ALL FOES VAPORIZED (+400)', '#ff6d00');
+      this._pushKillFeed('☢ NUKE DETONATED! ALL HOSTILES VAPORIZED (+400)', '#f97316');
       this._refreshHUD();
       return;
     }
 
-    this.triggerMaxAmmoPopup('RELIC DROP ACQUIRED');
+    this.triggerMaxAmmoPopup('SUPPLY DROP ACQUIRED');
   }
 
-  triggerMaxAmmoPopup(kicker = 'RELIC DROP ACQUIRED') {
+  triggerMaxAmmoPopup(kicker = 'SUPPLY DROP ACQUIRED') {
     this._refillAllAmmo();
     this.audio.playMaxAmmoPickup();
     this.maxAmmoFlash = 1.0;

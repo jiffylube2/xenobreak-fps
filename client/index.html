@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>XENOBREAK: Arcane Carnage — Paint Fantasy 3D Alien FPS</title>
-  <meta name="description" content="Vibrant Paint-Fantasy 3D Alien FPS with massive glowing alien weapons, scary dark-fantasy music, varied monster screams & blood splatters, 1-per-round Max Health / Max Ammo / Nuke drops, iPhone touch controls, and multiplayer." />
-  <meta name="theme-color" content="#1a0d36" />
+  <title>XENOBREAK</title>
+  <meta name="description" content="XENOBREAK — 3D Sci-Fi Horror FPS with articulated 3D enemies, realistic industrial lighting, alien weaponry, iPhone touch controls, and multiplayer." />
+  <meta name="theme-color" content="#0b0f15" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -20,29 +20,29 @@
     <canvas id="gl-canvas"></canvas>
     <canvas id="hud-canvas"></canvas>
 
-    <!-- FLASHY GILDED PAINT-FANTASY HUD OVERLAY -->
+    <!-- TACTICAL HUD OVERLAY -->
     <div id="hud-overlay" class="hidden">
       <div class="hud-top-right">
         <div id="hud-room-badge" class="hidden">ONLINE</div>
         <div class="hud-top-row">
           <div class="hud-stats-bar">
             <span class="stat-chip stat-score" id="hud-score">500</span>
-            <span class="stat-sep">✦</span>
+            <span class="stat-sep">/</span>
             <span class="stat-chip stat-wave" id="hud-wave">W1</span>
-            <span class="stat-sep">✦</span>
+            <span class="stat-sep">/</span>
             <span class="stat-chip stat-kills" id="hud-kills">0</span>
             <span class="stat-chip stat-streak hidden" id="hud-streak">0</span>
           </div>
           <div class="hud-actions">
-            <button id="btn-open-armory-hud" class="hud-btn hud-icon-btn" title="Arcane Forge Armory [B]" aria-label="Armory">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <button id="btn-open-armory-hud" class="hud-btn hud-icon-btn" title="Armory [B]" aria-label="Armory">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
                 <path d="M12 2L4 6v6c0 5.5 3.4 9.6 8 10 4.6-.4 8-4.5 8-10V6l-8-4z"/>
                 <path d="M12 8v8M8 12h8"/>
               </svg>
-              <span>FORGE</span>
+              <span>ARMORY</span>
             </button>
             <button id="btn-toggle-touch" class="hud-btn hud-icon-btn" title="Toggle Touch Controls" aria-label="Touch Controls">
-              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
                 <rect x="2" y="6" width="20" height="12" rx="3"/>
                 <path d="M6 12h4M8 10v4"/>
                 <circle cx="15.5" cy="11" r="1" fill="currentColor"/>
@@ -50,11 +50,11 @@
               </svg>
             </button>
             <button id="btn-mute" class="hud-btn hud-icon-btn" title="Toggle Audio" aria-label="Audio">
-              <svg id="icon-audio-on" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <svg id="icon-audio-on" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
                 <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>
               </svg>
-              <svg id="icon-audio-off" class="hidden" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2">
+              <svg id="icon-audio-off" class="hidden" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
                 <line x1="23" y1="9" x2="17" y2="15"/>
                 <line x1="17" y1="9" x2="23" y2="15"/>
@@ -66,11 +66,11 @@
 
       <div id="medal-banner" class="hidden"></div>
       <div id="max-ammo-popup" class="hidden">
-        <div class="max-ammo-kicker">✦ RELIC DROP ACQUIRED ✦</div>
+        <div class="max-ammo-kicker">SUPPLY DROP ACQUIRED</div>
         <div class="max-ammo-title">MAX AMMO!</div>
-        <div class="max-ammo-sub">ALL ALIEN WEAPONS &amp; FRAGS RESTOCKED</div>
+        <div class="max-ammo-sub">ALL WEAPONS &amp; FRAGS RESTOCKED</div>
       </div>
-      <div id="kiosk-prompt" class="hidden">✦ ARCANE FORGE READY [E] / [B] ✦</div>
+      <div id="kiosk-prompt" class="hidden">ARMORY TERMINAL READY [E] / [B]</div>
 
       <div class="hud-bottom-left">
         <div id="hud-perks"></div>
@@ -174,73 +174,42 @@
       </div>
     </div>
 
-    <!-- FLASHY PAINT-FANTASY ANIMATED HOME SCREEN -->
+    <!-- SIMPLIFIED HOME SCREEN -->
     <section id="menu-overlay" class="modal-overlay home-screen-overlay">
-      <div class="aurora-rays-bg" aria-hidden="true"></div>
-      <div class="fantasy-vignette" aria-hidden="true"></div>
-
       <div class="panel-card home-card">
-        <div class="home-marquee-header">
-          <div class="crest-emblem crest-left" aria-hidden="true">
-            <svg viewBox="0 0 100 100" width="76" height="76">
-              <polygon points="50,6 84,32 72,88 28,88 16,32" fill="#2d145c" stroke="#ffd700" stroke-width="4"/>
-              <polygon points="50,18 68,50 50,82 32,50" fill="#00f5ff" stroke="#ffffff" stroke-width="2.5"/>
-              <circle cx="50" cy="50" r="10" fill="#ffffff"/>
-            </svg>
-          </div>
-
-          <div class="home-title-block">
-            <div class="studio-ribbon">✦ ASTRAL CITADEL • PAINT FANTASY 3D FPS ✦</div>
-            <h1 class="brand-title">XENO<span>BREAK</span></h1>
-            <div class="brand-subtitle-ribbon">ARCANE CARNAGE • BLOOD &amp; SCREAMS EDITION</div>
-          </div>
-
-          <div class="crest-emblem crest-right" aria-hidden="true">
-            <svg viewBox="0 0 100 100" width="76" height="76">
-              <polygon points="50,6 84,32 72,88 28,88 16,32" fill="#3a0d2e" stroke="#ffd700" stroke-width="4"/>
-              <path d="M50 22 C70 22 76 46 66 64 L50 82 L34 64 C24 46 30 22 50 22 Z" fill="#ff1744" stroke="#ffd700" stroke-width="2.5"/>
-              <circle cx="40" cy="46" r="5" fill="#ffd700"/>
-              <circle cx="60" cy="46" r="5" fill="#ffd700"/>
-            </svg>
-          </div>
+        <div class="home-header">
+          <h1 class="brand-title">XENOBREAK</h1>
         </div>
 
-        <p class="brand-sub home-tagline">
-          Wield colossal glowing alien weapons across a hand-painted dark-fantasy citadel! Scary horror music, varied monster screams, arterial blood splatters, and 1-per-round <strong>Max Health</strong>, <strong>Max Ammo</strong> &amp; <strong>Nuke Bomb</strong> drops!
-        </p>
-
         <div id="ios-install-tip" class="ios-tip hidden">
-          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" style="flex-shrink:0;">
             <path d="M12 3v12M8 7l4-4 4 4"/>
             <path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/>
           </svg>
-          <span><strong>iPhone Home Screen:</strong> Tap Safari's <strong>Share</strong> button → <strong>"Add to Home Screen"</strong> for fullscreen play.</span>
+          <span><strong>iPhone:</strong> Tap <strong>Share</strong> → <strong>Add to Home Screen</strong> for fullscreen.</span>
         </div>
 
         <div class="menu-grid">
           <div class="menu-box">
-            <h2>✦ SOLO ASTRAL BREACH ✦</h2>
-            <p class="brand-sub" style="margin:0 0 12px;font-size:13px;">
-              Face slower, deadlier painted monsters with varied blood-curdling screams. Grab 1 legendary drop per round: Max Health, Max Ammo, or Nuke!
-            </p>
-            <button id="btn-solo-play" class="btn-primary">✦ ENTER ASTRAL CITADEL ✦</button>
+            <h2>SOLO</h2>
+            <button id="btn-solo-play" class="btn-primary">PLAY</button>
 
             <div class="controls-list">
-              <div><kbd>WASD</kbd> / Stick: Move</div>
-              <div><kbd>LMB</kbd> / Reticle: Fire</div>
-              <div><kbd>RMB</kbd> / Optic: ADS</div>
-              <div><kbd>SHIFT</kbd> / Stick: Sprint</div>
-              <div><kbd>C</kbd> / Slide: Slide</div>
-              <div><kbd>SPACE</kbd> / Jump: Jump</div>
+              <div><kbd>WASD</kbd> Move</div>
+              <div><kbd>LMB</kbd> Fire</div>
+              <div><kbd>RMB</kbd> Aim</div>
+              <div><kbd>SHIFT</kbd> Sprint</div>
+              <div><kbd>C</kbd> Slide</div>
+              <div><kbd>SPACE</kbd> Jump</div>
               <div><kbd>R</kbd> Reload · <kbd>1-4</kbd> Swap</div>
-              <div><kbd>V</kbd> Blade · <kbd>G</kbd> Frag</div>
+              <div><kbd>V</kbd> Melee · <kbd>G</kbd> Frag</div>
               <div><kbd>Q</kbd> Killstreak</div>
-              <div><kbd>B</kbd> Arcane Forge</div>
+              <div><kbd>B</kbd> Armory</div>
             </div>
           </div>
 
           <div class="menu-box">
-            <h2>✦ MULTIPLAYER REALM LOBBY ✦</h2>
+            <h2>MULTIPLAYER</h2>
             <div class="field-row">
               <input id="callsign-input" class="field-input" placeholder="Callsign" maxlength="18" />
             </div>
@@ -248,22 +217,22 @@
               <input id="server-url-input" class="field-input" placeholder="ws://localhost:8080" />
               <button id="btn-mp-connect" class="btn-secondary" style="white-space:nowrap;">CONNECT</button>
             </div>
-            <div id="mp-status">Connect to a running XENOBREAK server to create or join rooms.</div>
+            <div id="mp-status">Connect to a server to create or join rooms.</div>
 
             <div id="mp-lobby-controls" class="hidden">
               <div class="field-row">
                 <select id="mp-mode-select" class="field-select">
-                  <option value="coop">CO-OP HORDE (Vanguard vs. Alien Swarm)</option>
-                  <option value="versus">VERSUS PVP (Humans vs. Aliens)</option>
+                  <option value="coop">CO-OP HORDE</option>
+                  <option value="versus">VERSUS PVP</option>
                 </select>
-                <select id="mp-team-select" class="field-select" style="max-width:128px;">
+                <select id="mp-team-select" class="field-select" style="max-width:120px;">
                   <option value="human">HUMAN</option>
                   <option value="alien">ALIEN</option>
                 </select>
               </div>
               <div class="field-row">
-                <button id="btn-mp-create" class="btn-secondary" style="flex:1;">+ CREATE ROOM</button>
-                <input id="room-code-input" class="field-input" placeholder="CODE" maxlength="6" style="max-width:96px;text-transform:uppercase;" />
+                <button id="btn-mp-create" class="btn-secondary" style="flex:1;">+ CREATE</button>
+                <input id="room-code-input" class="field-input" placeholder="CODE" maxlength="6" style="max-width:92px;text-transform:uppercase;" />
                 <button id="btn-mp-join" class="btn-secondary">JOIN</button>
               </div>
               <div id="mp-room-list"></div>
@@ -273,13 +242,13 @@
       </div>
     </section>
 
-    <!-- ARCANE FORGE & ALIEN ARMORY -->
+    <!-- ARMORY TERMINAL -->
     <section id="armory-overlay" class="modal-overlay hidden">
       <div class="panel-card">
         <div class="armory-header">
           <div>
-            <div class="brand-eyebrow">✦ ASTRAL CITADEL FORGE ✦</div>
-            <h2 style="font-size:24px;font-weight:900;letter-spacing:0.06em;color:#fff8e1;">ALIEN ARMORY &amp; RELICS</h2>
+            <div class="brand-eyebrow">SECTOR 09 // ORDNANCE</div>
+            <h2 style="font-size:22px;font-weight:800;letter-spacing:0.06em;color:#f1f5f9;">ARMORY</h2>
           </div>
           <div style="display:flex;align-items:center;gap:14px;">
             <span id="armory-points">500 PTS</span>
@@ -287,23 +256,23 @@
           </div>
         </div>
 
-        <div class="armory-section-title">✦ ALIEN ARSENAL ✦</div>
+        <div class="armory-section-title">WEAPONS</div>
         <div id="armory-weapons" class="shop-grid"></div>
 
-        <div class="armory-section-title">✦ ARCANE UPGRADES &amp; PERKS ✦</div>
+        <div class="armory-section-title">UPGRADES &amp; PERKS</div>
         <div id="armory-upgrades" class="shop-grid"></div>
       </div>
     </section>
 
     <!-- GAME OVER OVERLAY -->
     <section id="gameover-overlay" class="modal-overlay hidden">
-      <div class="panel-card" style="max-width:460px;text-align:center;">
-        <div class="brand-eyebrow" style="color:#ff3860;">✦ VANGUARD FALLEN ✦</div>
-        <h2 class="brand-title" style="font-size:38px;">CITADEL <span>LOST</span></h2>
+      <div class="panel-card" style="max-width:420px;text-align:center;">
+        <div class="brand-eyebrow" style="color:#ef4444;">KILLED IN ACTION</div>
+        <h2 class="brand-title" style="font-size:34px;margin-top:4px;">MISSION FAILED</h2>
         <div id="go-stats"></div>
         <div style="display:flex;gap:10px;">
-          <button id="btn-restart" class="btn-primary">REDEPLOY</button>
-          <button id="btn-back-menu" class="btn-secondary">LOBBY</button>
+          <button id="btn-restart" class="btn-primary">RETRY</button>
+          <button id="btn-back-menu" class="btn-secondary">MENU</button>
         </div>
       </div>
     </section>

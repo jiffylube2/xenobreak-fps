@@ -76,6 +76,33 @@ function mat4Multiply(a, b) {
   return out;
 }
 
+function mat4Model(x, y, z, yaw, scaleY, scaleXZ = scaleY, attackPitch = 0) {
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const cp = Math.cos(attackPitch), sp = Math.sin(attackPitch);
+  // Rotate Y (yaw) * Rotate X (attackPitch) * Scale * Translate
+  const out = new Float32Array(16);
+  out[0] = cy * scaleXZ;
+  out[1] = 0;
+  out[2] = -sy * scaleXZ;
+  out[3] = 0;
+
+  out[4] = sy * sp * scaleY;
+  out[5] = cp * scaleY;
+  out[6] = cy * sp * scaleY;
+  out[7] = 0;
+
+  out[8] = sy * cp * scaleXZ;
+  out[9] = -sp * scaleXZ;
+  out[10] = cy * cp * scaleXZ;
+  out[11] = 0;
+
+  out[12] = x;
+  out[13] = y;
+  out[14] = z;
+  out[15] = 1;
+  return out;
+}
+
 const WORLD_VS = `
   attribute vec3 aPos;
   attribute vec3 aNorm;
@@ -118,57 +145,166 @@ const WORLD_FS = `
     float dist = length(viewVec);
     vec3 V = viewVec / max(dist, 0.001);
 
-    // Rich flashy Paint-Fantasy lighting: golden sun-torch key + amethyst/aqua aurora rim bounce
-    float sunDot = max(dot(n, normalize(vec3(0.35, 0.88, 0.32))), 0.0);
-    float rimA = max(dot(n, normalize(vec3(-0.7, 0.35, -0.6))), 0.0);
-    float rimB = max(dot(n, normalize(vec3(0.75, 0.25, -0.5))), 0.0);
-    float pulse = 0.5 + 0.5 * sin(uTime * 3.4);
+    // Realistic industrial military facility lighting: cool overhead fluorescent + warm tungsten fill
+    float overhead = max(dot(n, normalize(vec3(0.25, 0.94, 0.22))), 0.0);
+    float rim = max(dot(n, normalize(vec3(-0.6, 0.3, -0.7))), 0.0);
+    vec3 light = vec3(0.28, 0.31, 0.35)
+               + vec3(0.56, 0.59, 0.62) * overhead
+               + vec3(0.14, 0.12, 0.10) * rim;
 
-    vec3 light = vec3(0.56, 0.52, 0.74)
-               + vec3(0.62, 0.56, 0.48) * sunDot
-               + vec3(0.34, 0.14, 0.46) * rimA
-               + vec3(0.14, 0.36, 0.44) * rimB;
+    // Subtle overhead warm sodium work-light at center arena
+    vec3 toCenter = vec3(0.0, 5.2, 1.5) - vWorldPos;
+    float cDist = length(toCenter);
+    float cAtt = 1.45 / (1.0 + cDist * cDist * 0.016);
+    light += vec3(0.95, 0.84, 0.68) * cAtt * (0.4 + 0.6 * max(dot(n, toCenter / max(cDist, 0.001)), 0.0));
 
-    // Pulsing Central Astral Crystal Altar point light at (0, 2.8, 1.5)
-    vec3 toCore = vec3(0.0, 2.8, 1.5) - vWorldPos;
-    float coreDist = length(toCore);
-    float coreAtt = 1.9 / (1.0 + coreDist * coreDist * 0.018);
-    vec3 coreCol = mix(vec3(0.10, 0.92, 1.0), vec3(1.0, 0.25, 0.82), pulse);
-    light += coreCol * coreAtt * (0.5 + 0.5 * max(dot(n, toCore / max(coreDist, 0.001)), 0.0));
-
-    // Crisp weapon headlamp + painterly glossy specular catch
+    // Realistic high-lumen weapon tactical flashlight + wet concrete/metal Blinn-Phong specular
     float cosAng = dot(-V, normalize(uCamDir));
-    float spot = smoothstep(0.50, 0.94, cosAng) / (1.0 + dist * dist * 0.0075);
-    float spec = pow(max(dot(n, V), 0.0), 14.0) * 0.45;
-    light += vec3(1.05, 0.98, 0.88) * spot * (0.65 + spec);
+    float spot = smoothstep(0.54, 0.95, cosAng) / (1.0 + dist * dist * 0.0068);
+    float ndotl = max(dot(n, V), 0.28);
+    float spec = pow(max(dot(n, V), 0.0), 22.0) * 0.52;
+    light += vec3(1.12, 1.09, 1.02) * spot * (ndotl + spec);
 
-    // Flashy dynamic gunfire / explosion / nuke light
+    // Dynamic gunfire muzzle flash / explosion / nuke point light
     if (uFlashIntensity > 0.01) {
       vec3 toL = uFlashPos - vWorldPos;
       float d = length(toL);
-      float att = uFlashIntensity / (1.0 + d * d * 0.036);
-      light += uFlashColor * att * 1.1;
+      float att = uFlashIntensity / (1.0 + d * d * 0.038);
+      vec3 L = toL / max(d, 0.001);
+      vec3 H = normalize(L + V);
+      float fSpec = pow(max(dot(n, H), 0.0), 20.0) * 0.45;
+      light += uFlashColor * att * (0.95 + fSpec);
     }
 
-    // Blazing self-illuminated crystal/rune trim pop!
-    float lum = dot(tex.rgb, vec3(0.3, 0.59, 0.11));
-    float glowMask = smoothstep(0.68, 0.94, lum);
-    vec3 tintedBase = tex.rgb * mix(vec3(1.0), vColor, 0.26);
-    vec3 col = tintedBase * light;
-    vec3 runeGlow = mix(vColor, vec3(1.0, 0.96, 0.82), 0.25) * (1.38 + 0.16 * pulse);
-    col = mix(col, runeGlow, glowMask * 0.85);
+    vec3 col = tex.rgb * vColor * light;
 
-    // Overdrive flashy golden-magenta surge
     if (uOverdrive > 0.01) {
-      col = mix(col, col * vec3(1.34, 0.92, 1.24), uOverdrive * 0.44);
+      col = mix(col, col * vec3(1.22, 0.94, 0.92), uOverdrive * 0.35);
     }
 
-    // Luminous twilight-amethyst fantasy horizon haze
-    float fog = clamp((dist - 24.0) / 56.0, 0.0, 0.44);
-    vec3 fogCol = vec3(0.14, 0.08, 0.28);
+    // Moody realistic industrial atmosphere haze
+    float fog = clamp((dist - 16.0) / 52.0, 0.0, 0.62);
+    vec3 fogCol = vec3(0.055, 0.068, 0.082);
     col = mix(col, fogCol, fog);
 
     gl_FragColor = vec4(col, tex.a);
+  }
+`;
+
+const MODEL_VS = `
+  attribute vec3 aPos;
+  attribute vec3 aNorm;
+  attribute vec3 aColor;
+  attribute float aPart;
+  uniform mat4 uMVP;
+  uniform mat4 uModel;
+  uniform float uAnimPhase;
+  uniform float uAttack;
+  uniform float uIsFlying;
+  varying vec3 vWorldPos;
+  varying vec3 vNorm;
+  varying vec3 vColor;
+  varying float vPart;
+  void main() {
+    vec3 p = aPos;
+    float s = sin(uAnimPhase);
+    // Real-time articulated 3D limb stride, wing flap & attack lunge!
+    if (aPart > 0.5 && aPart < 1.5) {
+      // Left limbs / left wing
+      if (uIsFlying > 0.5) {
+        p.y += s * abs(p.x) * 0.48;
+      } else {
+        p.z += s * 0.10;
+        p.y += max(0.0, s) * 0.05;
+      }
+    } else if (aPart > 1.5 && aPart < 2.5) {
+      // Right limbs / right wing
+      if (uIsFlying > 0.5) {
+        p.y += s * abs(p.x) * 0.48;
+      } else {
+        p.z -= s * 0.10;
+        p.y += max(0.0, -s) * 0.05;
+      }
+    } else if (aPart > 2.5 && aPart < 3.5) {
+      // Head / jaw lunge on attack
+      p.z += uAttack * 0.14;
+      p.y += sin(uAnimPhase * 2.0) * 0.025;
+    }
+
+    vec4 worldPos = uModel * vec4(p, 1.0);
+    vWorldPos = worldPos.xyz;
+    // Transform normal by upper 3x3 of model matrix
+    vNorm = normalize((uModel * vec4(aNorm, 0.0)).xyz);
+    vColor = aColor;
+    vPart = aPart;
+    gl_Position = uMVP * worldPos;
+  }
+`;
+
+const MODEL_FS = `
+  precision mediump float;
+  uniform vec3 uCamPos;
+  uniform vec3 uCamDir;
+  uniform vec3 uFlashPos;
+  uniform vec3 uFlashColor;
+  uniform float uFlashIntensity;
+  uniform float uFlashWhite;
+  uniform vec3 uOverrideColor;
+  uniform float uOverrideMix;
+  varying vec3 vWorldPos;
+  varying vec3 vNorm;
+  varying vec3 vColor;
+  varying float vPart;
+  void main() {
+    vec3 n = normalize(vNorm);
+    vec3 viewVec = uCamPos - vWorldPos;
+    float dist = length(viewVec);
+    vec3 V = viewVec / max(dist, 0.001);
+
+    // Self-illuminated predatory eyes, glowing venom sacs & tactical visors (aPart == 4.0)
+    if (vPart > 3.5) {
+      vec3 em = vColor * 1.45;
+      em = mix(em, vec3(1.0, 0.96, 0.85), uFlashWhite * 0.85);
+      em = mix(em, uOverrideColor, uOverrideMix);
+      float fogE = clamp((dist - 22.0) / 56.0, 0.0, 0.45);
+      em = mix(em, vec3(0.055, 0.068, 0.082), fogE);
+      gl_FragColor = vec4(em, 1.0);
+      return;
+    }
+
+    // Realistic wet-chitin & organic flesh PBR-style lighting (key + Fresnel rim + flashlight specular!)
+    vec3 keyDir = normalize(vec3(0.35, 0.85, 0.42));
+    float keyDiff = max(dot(n, keyDir), 0.0);
+    vec3 keyH = normalize(keyDir + V);
+    float keySpec = pow(max(dot(n, keyH), 0.0), 28.0) * 0.65;
+    float fresnel = pow(1.0 - max(dot(n, V), 0.0), 3.0) * 0.36;
+
+    vec3 light = vec3(0.24, 0.27, 0.31)
+               + vec3(0.68, 0.70, 0.72) * keyDiff
+               + vec3(0.42, 0.48, 0.54) * fresnel;
+
+    // Weapon tactical flashlight illuminating the 3D monster with wet specular sheen
+    float cosAng = dot(-V, normalize(uCamDir));
+    float spot = smoothstep(0.50, 0.95, cosAng) / (1.0 + dist * dist * 0.0062);
+    float spotDiff = max(dot(n, V), 0.22);
+    float spotSpec = pow(max(dot(n, V), 0.0), 32.0) * 0.85;
+    light += vec3(1.25, 1.22, 1.15) * spot * (spotDiff + spotSpec);
+
+    if (uFlashIntensity > 0.01) {
+      vec3 toL = uFlashPos - vWorldPos;
+      float d = length(toL);
+      float att = uFlashIntensity / (1.0 + d * d * 0.04);
+      light += uFlashColor * att * 0.9;
+    }
+
+    vec3 col = vColor * light + vec3(keySpec * 0.35);
+    col = mix(col, vec3(1.0, 0.92, 0.72), uFlashWhite * 0.85);
+    col = mix(col, uOverrideColor, uOverrideMix);
+
+    float fog = clamp((dist - 18.0) / 54.0, 0.0, 0.58);
+    col = mix(col, vec3(0.055, 0.068, 0.082), fog);
+
+    gl_FragColor = vec4(col, 1.0);
   }
 `;
 
@@ -209,16 +345,13 @@ const SPRITE_FS = `
     float cosAng = dot(fromCam / max(dist, 0.001), normalize(uCamDir));
     float spot = smoothstep(0.50, 0.94, cosAng) / (1.0 + dist * dist * 0.009);
 
-    // Super flashy high-pop sprite shading
-    float texLum = max(tex.r, max(tex.g, tex.b));
-    float shade = mix(0.92 + spot * 0.52, 1.35, smoothstep(0.58, 0.90, texLum) * 0.72);
-
-    vec3 col = tex.rgb * vColor.rgb * min(1.48, shade);
-    col = mix(col, vec3(1.0, 0.94, 0.48), uFlashWhite * 0.88);
+    float shade = 0.72 + spot * 0.52;
+    vec3 col = tex.rgb * vColor.rgb * min(1.38, shade);
+    col = mix(col, vec3(1.0, 0.92, 0.72), uFlashWhite * 0.85);
     col = mix(col, uOverrideColor, uOverrideMix);
 
-    float fog = clamp((dist - 26.0) / 58.0, 0.0, 0.40) * uFogStrength;
-    col = mix(col, vec3(0.14, 0.08, 0.28), fog);
+    float fog = clamp((dist - 20.0) / 54.0, 0.0, 0.55) * uFogStrength;
+    col = mix(col, vec3(0.055, 0.068, 0.082), fog);
 
     gl_FragColor = vec4(col, tex.a * vColor.a);
   }
@@ -236,6 +369,7 @@ export class GameRenderer {
 
     this.textures = {};
     this.staticBatches = {};
+    this.entityMeshes = {};
     this.bloodDecals = [];
     this.particles = [];
     this.tracers = [];
@@ -243,12 +377,13 @@ export class GameRenderer {
     this.visorBlood = [];
     this.shellCasings = [];
 
-    this.dynamicLight = { x: 0, y: 2, z: 0, color: [1, 0.55, 0.2], intensity: 0 };
+    this.dynamicLight = { x: 0, y: 2, z: 0, color: [1, 0.72, 0.35], intensity: 0 };
     this.time = 0;
 
     this._initGL();
     this._uploadTextures();
     this._buildStaticArena();
+    this._buildEntityModels();
     this.resize();
   }
 
@@ -275,6 +410,7 @@ export class GameRenderer {
   _initGL() {
     const gl = this.gl;
     this.worldProg = this._createProgram(WORLD_VS, WORLD_FS);
+    this.modelProg = this._createProgram(MODEL_VS, MODEL_FS);
     this.spriteProg = this._createProgram(SPRITE_VS, SPRITE_FS);
 
     this.wLoc = {
@@ -291,6 +427,26 @@ export class GameRenderer {
       uFlashIntensity: gl.getUniformLocation(this.worldProg, 'uFlashIntensity'),
       uOverdrive: gl.getUniformLocation(this.worldProg, 'uOverdrive'),
       uTime: gl.getUniformLocation(this.worldProg, 'uTime'),
+    };
+
+    this.mLoc = {
+      aPos: gl.getAttribLocation(this.modelProg, 'aPos'),
+      aNorm: gl.getAttribLocation(this.modelProg, 'aNorm'),
+      aColor: gl.getAttribLocation(this.modelProg, 'aColor'),
+      aPart: gl.getAttribLocation(this.modelProg, 'aPart'),
+      uMVP: gl.getUniformLocation(this.modelProg, 'uMVP'),
+      uModel: gl.getUniformLocation(this.modelProg, 'uModel'),
+      uAnimPhase: gl.getUniformLocation(this.modelProg, 'uAnimPhase'),
+      uAttack: gl.getUniformLocation(this.modelProg, 'uAttack'),
+      uIsFlying: gl.getUniformLocation(this.modelProg, 'uIsFlying'),
+      uCamPos: gl.getUniformLocation(this.modelProg, 'uCamPos'),
+      uCamDir: gl.getUniformLocation(this.modelProg, 'uCamDir'),
+      uFlashPos: gl.getUniformLocation(this.modelProg, 'uFlashPos'),
+      uFlashColor: gl.getUniformLocation(this.modelProg, 'uFlashColor'),
+      uFlashIntensity: gl.getUniformLocation(this.modelProg, 'uFlashIntensity'),
+      uFlashWhite: gl.getUniformLocation(this.modelProg, 'uFlashWhite'),
+      uOverrideColor: gl.getUniformLocation(this.modelProg, 'uOverrideColor'),
+      uOverrideMix: gl.getUniformLocation(this.modelProg, 'uOverrideMix'),
     };
 
     this.sLoc = {
@@ -412,6 +568,280 @@ export class GameRenderer {
       gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
       this.staticBatches[texKey] = { vbo, count: verts.length / 11 };
     }
+  }
+
+  _buildEntityModels() {
+    const gl = this.gl;
+
+    // 3D Primitive Builders outputting [x,y,z, nx,ny,nz, r,g,b, partId] (10 floats/vert)
+    const addEllipsoid = (arr, cx, cy, cz, rx, ry, rz, col, part = 0, segs = 10, rings = 7) => {
+      const pushV = (x, y, z, nx, ny, nz) => {
+        arr.push(x, y, z, nx, ny, nz, col[0], col[1], col[2], part);
+      };
+      for (let r = 0; r < rings; r++) {
+        const phi0 = (r / rings) * Math.PI;
+        const phi1 = ((r + 1) / rings) * Math.PI;
+        for (let s = 0; s < segs; s++) {
+          const th0 = (s / segs) * Math.PI * 2;
+          const th1 = ((s + 1) / segs) * Math.PI * 2;
+          const pt = (phi, th) => {
+            const nx = Math.sin(phi) * Math.cos(th);
+            const ny = Math.cos(phi);
+            const nz = Math.sin(phi) * Math.sin(th);
+            return [cx + nx * rx, cy + ny * ry, cz + nz * rz, nx, ny, nz];
+          };
+          const p00 = pt(phi0, th0), p10 = pt(phi1, th0), p11 = pt(phi1, th1), p01 = pt(phi0, th1);
+          pushV(...p00); pushV(...p10); pushV(...p11);
+          pushV(...p00); pushV(...p11); pushV(...p01);
+        }
+      }
+    };
+
+    const addBox = (arr, cx, cy, cz, w, h, d, col, part = 0) => {
+      const x0 = cx - w * 0.5, x1 = cx + w * 0.5;
+      const y0 = cy - h * 0.5, y1 = cy + h * 0.5;
+      const z0 = cz - d * 0.5, z1 = cz + d * 0.5;
+      const quad = (p0, p1, p2, p3, n) => {
+        const pv = (p) => arr.push(p[0], p[1], p[2], n[0], n[1], n[2], col[0], col[1], col[2], part);
+        pv(p0); pv(p1); pv(p2); pv(p0); pv(p2); pv(p3);
+      };
+      quad([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1]);
+      quad([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1]);
+      quad([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0]);
+      quad([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0]);
+      quad([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0]);
+      quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]);
+    };
+
+    // Connects 3D point A to point B with a volumetric 3D limb segment!
+    const addLimb = (arr, x0, y0, z0, x1, y1, z1, r0, r1, col, part = 0) => {
+      const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+      const len = Math.hypot(dx, dy, dz) || 0.001;
+      const ux = dx / len, uy = dy / len, uz = dz / len;
+      let px = -uz, py = 0, pz = ux;
+      if (Math.hypot(px, py, pz) < 0.01) { px = 1; py = 0; pz = 0; }
+      const plen = Math.hypot(px, py, pz);
+      px /= plen; py /= plen; pz /= plen;
+      const qx = uy * pz - uz * py;
+      const qy = uz * px - ux * pz;
+      const qz = ux * py - uy * px;
+      const sides = 6;
+      for (let i = 0; i < sides; i++) {
+        const a0 = (i / sides) * Math.PI * 2;
+        const a1 = ((i + 1) / sides) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0);
+        const c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const n0 = [px * c0 + qx * s0, py * c0 + qy * s0, pz * c0 + qz * s0];
+        const n1 = [px * c1 + qx * s1, py * c1 + qy * s1, pz * c1 + qz * s1];
+        const b0 = [x0 + n0[0] * r0, y0 + n0[1] * r0, z0 + n0[2] * r0];
+        const b1 = [x0 + n1[0] * r0, y0 + n1[1] * r0, z0 + n1[2] * r0];
+        const t1 = [x1 + n1[0] * r1, y1 + n1[1] * r1, z1 + n1[2] * r1];
+        const t0 = [x1 + n0[0] * r1, y1 + n0[1] * r1, z1 + n0[2] * r1];
+        const pv = (p, n) => arr.push(p[0], p[1], p[2], n[0], n[1], n[2], col[0], col[1], col[2], part);
+        pv(b0, n0); pv(b1, n1); pv(t1, n1);
+        pv(b0, n0); pv(t1, n1); pv(t0, n0);
+      }
+    };
+
+    const upload = (verts) => {
+      const vbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+      return { vbo, count: verts.length / 10 };
+    };
+
+    // 1. SKITTERFIEND: Realistic hunched xenomorph-stalker with bone ribs, curved skull & scythe arms
+    {
+      const v = [];
+      const flesh = [0.42, 0.34, 0.32];
+      const darkChitin = [0.16, 0.14, 0.16];
+      const bone = [0.76, 0.70, 0.58];
+      const blood = [0.58, 0.05, 0.08];
+      const eye = [1.0, 0.16, 0.14];
+      // Torso + exposed bloody ribcage
+      addEllipsoid(v, 0, 0.54, 0, 0.18, 0.22, 0.15, flesh, 0);
+      addEllipsoid(v, 0, 0.52, 0.06, 0.12, 0.14, 0.10, blood, 0);
+      for (let i = 0; i < 4; i++) addBox(v, 0, 0.44 + i * 0.055, 0.12, 0.24, 0.02, 0.04, bone, 0);
+      // Elongated xenomorph skull + open jaw + glowing eyes
+      addEllipsoid(v, 0, 0.82, 0.05, 0.14, 0.15, 0.22, darkChitin, 3);
+      addEllipsoid(v, 0, 0.73, 0.16, 0.09, 0.05, 0.10, blood, 3);
+      addEllipsoid(v, -0.07, 0.84, 0.20, 0.032, 0.025, 0.025, eye, 4);
+      addEllipsoid(v, 0.07, 0.84, 0.20, 0.032, 0.025, 0.025, eye, 4);
+      addEllipsoid(v, 0, 0.89, 0.20, 0.022, 0.022, 0.022, [1.0, 0.7, 0.15], 4);
+      // Articulated legs
+      addLimb(v, -0.12, 0.42, 0, -0.24, 0.24, -0.06, 0.055, 0.04, darkChitin, 1);
+      addLimb(v, -0.24, 0.24, -0.06, -0.18, 0.0, 0.04, 0.04, 0.025, bone, 1);
+      addLimb(v, 0.12, 0.42, 0, 0.24, 0.24, -0.06, 0.055, 0.04, darkChitin, 2);
+      addLimb(v, 0.24, 0.24, -0.06, 0.18, 0.0, 0.04, 0.04, 0.025, bone, 2);
+      // Scythe forelimbs
+      addLimb(v, -0.16, 0.66, 0.02, -0.34, 0.58, 0.18, 0.045, 0.03, flesh, 1);
+      addLimb(v, -0.34, 0.58, 0.18, -0.22, 0.46, 0.42, 0.03, 0.01, bone, 1);
+      addLimb(v, 0.16, 0.66, 0.02, 0.34, 0.58, 0.18, 0.045, 0.03, flesh, 2);
+      addLimb(v, 0.34, 0.58, 0.18, 0.22, 0.46, 0.42, 0.03, 0.01, bone, 2);
+      this.entityMeshes.skitter = upload(v);
+    }
+
+    // 2. GORE-MAULER: Hulking muscular flesh-behemoth with dorsal spikes & massive cleaver arms
+    {
+      const v = [];
+      const flesh = [0.46, 0.18, 0.18];
+      const dark = [0.22, 0.10, 0.11];
+      const bone = [0.80, 0.74, 0.62];
+      // Massive hunched torso + dorsal bone spikes
+      addEllipsoid(v, 0, 0.54, 0, 0.32, 0.28, 0.26, flesh, 0);
+      addEllipsoid(v, 0, 0.68, -0.08, 0.26, 0.16, 0.20, dark, 0);
+      for (let i = -1; i <= 1; i++) addLimb(v, i * 0.12, 0.76, -0.10, i * 0.16, 0.94, -0.22, 0.04, 0.01, bone, 0);
+      // Sunken armored head + glowing orange eyes
+      addEllipsoid(v, 0, 0.78, 0.14, 0.17, 0.15, 0.16, dark, 3);
+      addEllipsoid(v, -0.07, 0.81, 0.27, 0.032, 0.028, 0.025, [1.0, 0.48, 0.08], 4);
+      addEllipsoid(v, 0.07, 0.81, 0.27, 0.032, 0.028, 0.025, [1.0, 0.2, 0.1], 4);
+      // Heavy legs
+      addLimb(v, -0.18, 0.34, 0, -0.20, 0.0, 0.02, 0.11, 0.09, dark, 1);
+      addLimb(v, 0.18, 0.34, 0, 0.20, 0.0, 0.02, 0.11, 0.09, dark, 2);
+      // Giant mutated cleaver arms
+      addLimb(v, -0.30, 0.64, 0.04, -0.44, 0.34, 0.24, 0.10, 0.08, flesh, 1);
+      addLimb(v, -0.44, 0.34, 0.24, -0.42, 0.20, 0.46, 0.06, 0.015, bone, 1);
+      addLimb(v, 0.30, 0.64, 0.04, 0.44, 0.34, 0.24, 0.10, 0.08, flesh, 2);
+      addLimb(v, 0.44, 0.34, 0.24, 0.42, 0.20, 0.46, 0.06, 0.015, bone, 2);
+      this.entityMeshes.mauler = upload(v);
+    }
+
+    // 3. BILE-SPITTER: Floating necrotic wraith with glowing bio-acid sac & swaying 3D tentacles
+    {
+      const v = [];
+      const skin = [0.34, 0.38, 0.30];
+      const sac = [0.46, 0.92, 0.16];
+      const dark = [0.15, 0.18, 0.14];
+      addEllipsoid(v, 0, 0.56, -0.02, 0.22, 0.20, 0.22, sac, 4);
+      addEllipsoid(v, 0, 0.80, 0.04, 0.15, 0.16, 0.16, skin, 3);
+      addEllipsoid(v, -0.06, 0.82, 0.18, 0.036, 0.032, 0.028, [0.75, 1.0, 0.2], 4);
+      addEllipsoid(v, 0.06, 0.82, 0.18, 0.036, 0.032, 0.028, [0.75, 1.0, 0.2], 4);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const tx = Math.cos(a) * 0.16, tz = Math.sin(a) * 0.16;
+        addLimb(v, tx, 0.42, tz, tx * 1.4, 0.06, tz * 1.4, 0.04, 0.015, dark, i % 2 === 0 ? 1 : 2);
+      }
+      this.entityMeshes.spitter = upload(v);
+    }
+
+    // 4. APEX XENO-TYRANT (BOSS): Towering 4-armed armored demon-alien with glowing furnace chest & curved horns
+    {
+      const v = [];
+      const armor = [0.22, 0.10, 0.12];
+      const flesh = [0.48, 0.12, 0.14];
+      const bone = [0.84, 0.78, 0.64];
+      const core = [1.0, 0.42, 0.06];
+      addEllipsoid(v, 0, 0.56, 0, 0.28, 0.26, 0.22, armor, 0);
+      addEllipsoid(v, 0, 0.56, 0.16, 0.14, 0.12, 0.10, core, 4);
+      // Armored tyrant head + massive curved 3D horns
+      addEllipsoid(v, 0, 0.84, 0.06, 0.16, 0.14, 0.18, armor, 3);
+      addLimb(v, -0.10, 0.90, 0.02, -0.28, 1.02, -0.06, 0.045, 0.012, bone, 3);
+      addLimb(v, 0.10, 0.90, 0.02, 0.28, 1.02, -0.06, 0.045, 0.012, bone, 3);
+      addEllipsoid(v, -0.08, 0.86, 0.21, 0.032, 0.025, 0.025, [1.0, 0.75, 0.1], 4);
+      addEllipsoid(v, 0.08, 0.86, 0.21, 0.032, 0.025, 0.025, [1.0, 0.75, 0.1], 4);
+      addEllipsoid(v, 0, 0.90, 0.21, 0.024, 0.024, 0.024, [1.0, 0.15, 0.15], 4);
+      // Thick legs
+      addLimb(v, -0.16, 0.34, 0, -0.18, 0.0, 0.02, 0.09, 0.075, armor, 1);
+      addLimb(v, 0.16, 0.34, 0, 0.18, 0.0, 0.02, 0.09, 0.075, armor, 2);
+      // 4 massive scythe arms!
+      addLimb(v, -0.26, 0.70, 0, -0.52, 0.84, 0.20, 0.065, 0.02, flesh, 1);
+      addLimb(v, 0.26, 0.70, 0, 0.52, 0.84, 0.20, 0.065, 0.02, flesh, 2);
+      addLimb(v, -0.24, 0.54, 0, -0.48, 0.42, 0.32, 0.06, 0.018, bone, 1);
+      addLimb(v, 0.24, 0.54, 0, 0.48, 0.42, 0.32, 0.06, 0.018, bone, 2);
+      this.entityMeshes.tyrant = upload(v);
+    }
+
+    // 5. XENO-MITE (crawling): 6-legged armored arachnid with glowing venom sac & snapping pincers
+    {
+      const v = [];
+      const shell = [0.22, 0.24, 0.28];
+      const venom = [0.42, 0.95, 0.14];
+      const legCol = [0.14, 0.15, 0.18];
+      addEllipsoid(v, 0, 0.42, 0.06, 0.36, 0.24, 0.42, shell, 0);
+      addEllipsoid(v, 0, 0.62, -0.28, 0.28, 0.24, 0.32, venom, 4);
+      addEllipsoid(v, -0.12, 0.44, 0.44, 0.06, 0.05, 0.05, [1.0, 0.15, 0.15], 4);
+      addEllipsoid(v, 0.12, 0.44, 0.44, 0.06, 0.05, 0.05, [1.0, 0.15, 0.15], 4);
+      // Snapping mandibles
+      addLimb(v, -0.18, 0.32, 0.40, -0.08, 0.22, 0.66, 0.05, 0.015, [0.8, 0.75, 0.6], 3);
+      addLimb(v, 0.18, 0.32, 0.40, 0.08, 0.22, 0.66, 0.05, 0.015, [0.8, 0.75, 0.6], 3);
+      // 6 scuttling arachnid legs
+      for (const zOff of [-0.18, 0.04, 0.24]) {
+        addLimb(v, -0.28, 0.38, zOff, -0.66, 0.46, zOff, 0.05, 0.035, legCol, 1);
+        addLimb(v, -0.66, 0.46, zOff, -0.78, 0.0, zOff + 0.06, 0.035, 0.015, legCol, 1);
+        addLimb(v, 0.28, 0.38, zOff, 0.66, 0.46, zOff, 0.05, 0.035, legCol, 2);
+        addLimb(v, 0.66, 0.46, zOff, 0.78, 0.0, zOff + 0.06, 0.035, 0.015, legCol, 2);
+      }
+      this.entityMeshes.crawler = upload(v);
+    }
+
+    // 6. PLASMA WASP (flying): 3D winged alien hornet with flapping wings & glowing stinger
+    {
+      const v = [];
+      const body = [0.24, 0.20, 0.26];
+      const stripe = [0.85, 0.68, 0.16];
+      const wing = [0.68, 0.88, 0.96];
+      addEllipsoid(v, 0, 0.56, 0.08, 0.22, 0.20, 0.28, body, 0);
+      addEllipsoid(v, 0, 0.38, -0.24, 0.18, 0.18, 0.34, stripe, 0);
+      addLimb(v, 0, 0.28, -0.48, 0, 0.12, -0.76, 0.06, 0.01, [0.1, 0.95, 1.0], 4);
+      addEllipsoid(v, 0, 0.64, 0.36, 0.16, 0.16, 0.16, body, 3);
+      addEllipsoid(v, -0.09, 0.66, 0.48, 0.055, 0.055, 0.04, [1.0, 0.85, 0.15], 4);
+      addEllipsoid(v, 0.09, 0.66, 0.48, 0.055, 0.055, 0.04, [1.0, 0.85, 0.15], 4);
+      // 4 sweeping 3D flapping wings!
+      addBox(v, -0.56, 0.68, 0.04, 0.84, 0.025, 0.28, wing, 1);
+      addBox(v, 0.56, 0.68, 0.04, 0.84, 0.025, 0.28, wing, 2);
+      addBox(v, -0.44, 0.62, -0.18, 0.62, 0.02, 0.18, wing, 1);
+      addBox(v, 0.44, 0.62, -0.18, 0.62, 0.02, 0.18, wing, 2);
+      this.entityMeshes.wasp = upload(v);
+    }
+
+    // 7. HUMAN TACTICAL MARINE (multiplayer teammate)
+    {
+      const v = [];
+      const armor = [0.24, 0.29, 0.34];
+      const dark = [0.14, 0.16, 0.19];
+      addBox(v, 0, 0.58, 0, 0.34, 0.36, 0.22, armor, 0);
+      addEllipsoid(v, 0, 0.88, 0, 0.13, 0.14, 0.14, armor, 3);
+      addBox(v, 0, 0.89, 0.11, 0.18, 0.07, 0.06, [0.15, 0.88, 1.0], 4);
+      addLimb(v, -0.10, 0.40, 0, -0.11, 0.0, 0, 0.075, 0.065, dark, 1);
+      addLimb(v, 0.10, 0.40, 0, 0.11, 0.0, 0, 0.075, 0.065, dark, 2);
+      addLimb(v, -0.22, 0.68, 0, -0.20, 0.50, 0.20, 0.055, 0.045, armor, 1);
+      addLimb(v, 0.22, 0.68, 0, 0.20, 0.50, 0.20, 0.055, 0.045, armor, 2);
+      addBox(v, 0.04, 0.52, 0.28, 0.08, 0.10, 0.42, dark, 0);
+      this.entityMeshes.human_marine = upload(v);
+    }
+  }
+
+  _draw3DEntity(mesh, mvp, modelMat, camPos, camDir, opts = {}) {
+    if (!mesh) return;
+    const gl = this.gl;
+    gl.useProgram(this.modelProg);
+    gl.uniformMatrix4fv(this.mLoc.uMVP, false, mvp);
+    gl.uniformMatrix4fv(this.mLoc.uModel, false, modelMat);
+    gl.uniform1f(this.mLoc.uAnimPhase, opts.animPhase || 0);
+    gl.uniform1f(this.mLoc.uAttack, opts.attack || 0);
+    gl.uniform1f(this.mLoc.uIsFlying, opts.isFlying ? 1.0 : 0.0);
+    gl.uniform3f(this.mLoc.uCamPos, camPos[0], camPos[1], camPos[2]);
+    gl.uniform3f(this.mLoc.uCamDir, camDir[0], camDir[1], camDir[2]);
+    gl.uniform3f(this.mLoc.uFlashPos, this.dynamicLight.x, this.dynamicLight.y, this.dynamicLight.z);
+    gl.uniform3f(this.mLoc.uFlashColor, this.dynamicLight.color[0], this.dynamicLight.color[1], this.dynamicLight.color[2]);
+    gl.uniform1f(this.mLoc.uFlashIntensity, this.dynamicLight.intensity);
+    gl.uniform1f(this.mLoc.uFlashWhite, opts.flashWhite || 0.0);
+    const oc = opts.overrideColor || [1.0, 0.25, 0.2];
+    gl.uniform3f(this.mLoc.uOverrideColor, oc[0], oc[1], oc[2]);
+    gl.uniform1f(this.mLoc.uOverrideMix, opts.overrideMix || 0.0);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
+    const stride = 10 * 4;
+    gl.enableVertexAttribArray(this.mLoc.aPos);
+    gl.vertexAttribPointer(this.mLoc.aPos, 3, gl.FLOAT, false, stride, 0);
+    gl.enableVertexAttribArray(this.mLoc.aNorm);
+    gl.vertexAttribPointer(this.mLoc.aNorm, 3, gl.FLOAT, false, stride, 3 * 4);
+    gl.enableVertexAttribArray(this.mLoc.aColor);
+    gl.vertexAttribPointer(this.mLoc.aColor, 3, gl.FLOAT, false, stride, 6 * 4);
+    gl.enableVertexAttribArray(this.mLoc.aPart);
+    gl.vertexAttribPointer(this.mLoc.aPart, 1, gl.FLOAT, false, stride, 9 * 4);
+
+    gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
   }
 
   resize() {
@@ -686,12 +1116,12 @@ export class GameRenderer {
     const camPos = [cam.x, cam.y, cam.z];
     const camDir = viewData.forward;
 
-    // Luminous Paint-Fantasy twilight-amethyst & aurora sky backdrop
+    // Realistic moody industrial night-sky backdrop
     const od = state.overdriveActive ? 1.0 : 0.0;
-    gl.clearColor(0.14 + od * 0.16, 0.08 + od * 0.04, 0.28 + od * 0.08, 1.0);
+    gl.clearColor(0.048 + od * 0.08, 0.058, 0.072, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    // 1. Draw Static Astral Citadel Arena World
+    // 1. Draw Static Sector 09 Realistic Industrial Arena World
     gl.useProgram(this.worldProg);
     gl.uniformMatrix4fv(this.wLoc.uMVP, false, mvp);
     gl.uniform3f(this.wLoc.uCamPos, cam.x, cam.y, cam.z);
@@ -753,34 +1183,33 @@ export class GameRenderer {
     this._drawSpriteQuads(this.textures.bloodDecal2, mvp, camPos, camDir, bloodVerts2);
     this._drawSpriteQuads(this.textures.ichorDecal, mvp, camPos, camDir, ichorVerts);
 
-    // 3. Draw Blazing Astral Rift Portals + Central Crystal Altar Beam
+    // 3. Draw Containment Breach Portals + Subtle Industrial Work-Light Core & Flying Shadows
     const flatRight = [Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)];
     const worldUp = [0, 1, 0];
     const portalVerts = [];
     for (let i = 0; i < MAP_CONFIG.spawnPortals.length; i++) {
       const sp = MAP_CONFIG.spawnPortals[i];
-      const pulse = 3.0 + Math.sin(this.time * 4.5 + i) * 0.32;
-      this._pushBillboard(portalVerts, sp.x, sp.y + 0.15, sp.z, pulse, pulse, flatRight, worldUp, [1, 1, 1, 0.96]);
+      const pulse = 2.8 + Math.sin(this.time * 3.8 + i) * 0.22;
+      this._pushBillboard(portalVerts, sp.x, sp.y + 0.15, sp.z, pulse, pulse, flatRight, worldUp, [1, 1, 1, 0.9]);
     }
-    this._drawSpriteQuads(this.textures.portal, mvp, camPos, camDir, portalVerts, { fog: 0.32 });
+    this._drawSpriteQuads(this.textures.portal, mvp, camPos, camDir, portalVerts, { fog: 0.45 });
 
     const coreVerts = [];
-    const coreWave = 0.5 + 0.5 * Math.sin(this.time * 3.4);
-    this._pushBillboard(coreVerts, 0, 1.05, 1.5, 1.5 + coreWave * 0.32, 6.0, flatRight, worldUp, [0.2 + coreWave * 0.8, 0.92 - coreWave * 0.55, 1.0, 0.38]);
-    this._pushBillboard(coreVerts, 0, 2.4 + Math.sin(this.time * 2.8) * 0.24, 1.5, 1.65, 1.65, flatRight, worldUp, [1.0, 0.95, 0.72, 0.86]);
+    const coreWave = 0.5 + 0.5 * Math.sin(this.time * 2.5);
+    this._pushBillboard(coreVerts, 0, 1.05, 1.5, 1.15 + coreWave * 0.15, 4.8, flatRight, worldUp, [0.95, 0.72, 0.40, 0.16]);
     for (const a of state.aliens) {
       if (a.hp > 0 && a.flying) {
-        const s = 0.55;
+        const s = 0.52;
         const fy = 0.04;
-        const push = (p, u, v) => coreVerts.push(p[0], p[1], p[2], u, v, 0.0, 0.95, 1.0, 0.45);
+        const push = (p, u, v) => coreVerts.push(p[0], p[1], p[2], u, v, 0.02, 0.02, 0.03, 0.55);
         push([a.x - s, fy, a.z - s], 0, 1); push([a.x + s, fy, a.z - s], 1, 1); push([a.x + s, fy, a.z + s], 1, 0);
         push([a.x - s, fy, a.z - s], 0, 1); push([a.x + s, fy, a.z + s], 1, 0); push([a.x - s, fy, a.z + s], 0, 0);
       }
     }
-    this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, coreVerts, { fog: 0.20 });
+    this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, coreVerts, { fog: 0.35 });
     gl.depthMask(true);
 
-    // 4. Draw Aliens, Flying/Crawling Bugs + Remote Multiplayer Players (sorted back-to-front)
+    // 4. Draw TRUE 3D Articulated Enemy Models + 3D Multiplayer Teammates!
     const entities = [];
     for (const a of state.aliens) {
       if (a.hp <= 0) continue;
@@ -798,46 +1227,49 @@ export class GameRenderer {
     for (const ent of entities) {
       if (ent.kind === 'alien') {
         const a = ent.data;
-        const frames = this.textures['alien_' + a.type] || this.textures.alien_skitter;
-        const animSpeed = a.flying ? 22 : a.crawler ? 14 : 7;
-        const frameIdx = a.attackAnim > 0 ? 2 : Math.floor((this.time * animSpeed + a.animOffset) % 2);
-        const tex = frames[frameIdx];
-        const w = a.height * (a.widthRatio || 0.86);
-        const h = a.height;
-        const verts = [];
-        this._pushBillboard(verts, a.x, a.y, a.z, w, h, flatRight, worldUp, [1, 1, 1, 1]);
+        const mesh = this.entityMeshes[a.type] || this.entityMeshes.skitter;
+        const yawToCam = Math.atan2(cam.x - a.x, cam.z - a.z);
+        const animSpeed = a.flying ? 26 : a.crawler ? 15 : 8.5;
+        const animPhase = this.time * animSpeed + (a.animOffset || 0) * 6.28;
+        const attackAmt = a.attackAnim > 0 ? Math.min(1, a.attackAnim * 3.2) : 0;
+        const scaleY = a.height;
+        const scaleXZ = a.crawler || a.flying ? a.height * 1.15 : a.height;
+        const modelMat = mat4Model(a.x, a.y, a.z, yawToCam, scaleY, scaleXZ, attackAmt * 0.25);
 
-        // If UAV Radar Sweep is active, draw a glowing thermal silhouette through walls first!
+        // UAV thermal X-ray silhouette through walls
         if (state.uavActive) {
           gl.disable(gl.DEPTH_TEST);
           gl.depthMask(false);
-          const uavCol = a.boss ? [1.0, 0.85, 0.1] : a.flying ? [0.0, 0.96, 1.0] : a.crawler ? [0.45, 1.0, 0.12] : [1.0, 0.2, 0.45];
-          this._drawSpriteQuads(tex, mvp, camPos, camDir, verts, {
-            fog: 0,
+          const uavCol = a.boss ? [1.0, 0.78, 0.15] : a.flying ? [0.15, 0.9, 1.0] : a.crawler ? [0.45, 0.95, 0.2] : [1.0, 0.22, 0.28];
+          this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, {
+            animPhase,
+            attack: attackAmt,
+            isFlying: !!a.flying,
             overrideColor: uavCol,
-            overrideMix: 0.85,
+            overrideMix: 0.82,
           });
           gl.enable(gl.DEPTH_TEST);
           gl.depthMask(true);
         }
 
-        this._drawSpriteQuads(tex, mvp, camPos, camDir, verts, {
+        this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, {
+          animPhase,
+          attack: attackAmt,
+          isFlying: !!a.flying,
           flashWhite: Math.min(1, a.hitFlash || 0),
         });
 
-        // Project boss or damaged alien health bar to screen space
         if (a.boss || a.hp < a.maxHp) {
-          const sp = this._projectToScreen(a.x, a.y + h + 0.25, a.z, mvp);
+          const sp = this._projectToScreen(a.x, a.y + a.height + 0.25, a.z, mvp);
           if (sp) screenTags.push({ ...sp, hp: a.hp, maxHp: a.maxHp, label: a.boss ? a.name : '', isBoss: a.boss });
         }
       } else {
         const rp = ent.data;
         const isAlienTeam = rp.team === 'alien';
-        const frames = isAlienTeam ? this.textures.alien_skitter : this.textures.human_marine;
-        const tex = frames[Math.floor((this.time * 6) % frames.length)];
-        const verts = [];
-        this._pushBillboard(verts, rp.x, rp.y, rp.z, 1.35, 1.85, flatRight, worldUp, [1, 1, 1, 1]);
-        this._drawSpriteQuads(tex, mvp, camPos, camDir, verts);
+        const mesh = isAlienTeam ? this.entityMeshes.skitter : this.entityMeshes.human_marine;
+        const yawToCam = rp.yaw !== undefined ? -rp.yaw : Math.atan2(cam.x - rp.x, cam.z - rp.z);
+        const modelMat = mat4Model(rp.x, rp.y, rp.z, yawToCam, 1.85, 1.85, 0);
+        this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, { animPhase: this.time * 7 });
         const sp = this._projectToScreen(rp.x, rp.y + 2.15, rp.z, mvp);
         if (sp) {
           screenTags.push({
@@ -1132,257 +1564,239 @@ export class GameRenderer {
     const wep = WEAPONS[state.weaponId] || WEAPONS.pulse_rifle;
     const ads = state.adsBlend;
     const recoil = state.recoilKick;
-    const bobX = Math.sin(state.walkCycle) * 16 * state.moveAmt * (1 - ads * 0.8);
-    const bobY = Math.abs(Math.cos(state.walkCycle)) * 14 * state.moveAmt * (1 - ads * 0.8);
-    const sprintTilt = state.sprinting && ads < 0.1 ? 0.25 : 0;
-    const reloadDrop = state.reloading ? Math.sin(state.reloadProgress * Math.PI) * 160 : 0;
+    const bobX = Math.sin(state.walkCycle) * 14 * state.moveAmt * (1 - ads * 0.8);
+    const bobY = Math.abs(Math.cos(state.walkCycle)) * 12 * state.moveAmt * (1 - ads * 0.8);
+    const sprintTilt = state.sprinting && ads < 0.1 ? 0.24 : 0;
+    const reloadDrop = state.reloading ? Math.sin(state.reloadProgress * Math.PI) * 155 : 0;
     const meleeSwing = state.meleeAnim > 0 ? Math.sin(state.meleeAnim * Math.PI) : 0;
     const ocTier = state.weaponOverclock[state.weaponId] || 0;
-    const pulse = 0.5 + 0.5 * Math.sin(this.time * 6.5);
+    const pulse = 0.5 + 0.5 * Math.sin(this.time * 5.5);
 
-    // Ejected glowing plasma cells
+    // Ejected brass casings
     for (const s of this.shellCasings) {
       ctx.save();
       ctx.translate(s.x * w, s.y * h);
       ctx.rotate(s.rot);
-      ctx.fillStyle = wep.color;
-      ctx.fillRect(-7, -3, 14, 6);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-4, -1.5, 8, 3);
+      ctx.fillStyle = '#c9a24b';
+      ctx.fillRect(-6, -2.5, 12, 5);
+      ctx.fillStyle = '#f2dc9b';
+      ctx.fillRect(-4, -1.5, 7, 2);
       ctx.restore();
     }
 
-    // Flashy Alien Energy Blade Slash Melee!
+    // Tactical combat blade slash melee
     if (meleeSwing > 0.01) {
       ctx.save();
       ctx.translate(w * (0.18 + meleeSwing * 0.68), h * (0.76 - meleeSwing * 0.32));
       ctx.rotate(-0.85 + meleeSwing * 1.95);
       const bladeG = ctx.createLinearGradient(-160, 0, 190, 0);
-      bladeG.addColorStop(0, '#7b1fa2');
-      bladeG.addColorStop(0.5, '#00f5ff');
+      bladeG.addColorStop(0, '#2b333d');
+      bladeG.addColorStop(0.55, '#aeb9c7');
       bladeG.addColorStop(1, '#ffffff');
       ctx.fillStyle = bladeG;
       ctx.beginPath();
       ctx.moveTo(-165, 16); ctx.lineTo(155, -36); ctx.lineTo(195, 0); ctx.lineTo(-140, 38);
       ctx.closePath();
       ctx.fill();
-      ctx.strokeStyle = '#ffd700';
-      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#5c6b7c';
+      ctx.lineWidth = 3;
       ctx.stroke();
       ctx.restore();
       return;
     }
 
-    // BIGGER, BOLDER ALIEN GUNS (~30% larger heroic scale!)
-    const baseX = w * (0.70 - ads * 0.20) + bobX + state.swayX * 22;
-    const baseY = h * (0.93 - ads * 0.1) + bobY + recoil * 60 + reloadDrop + state.swayY * 16;
-    const scale = Math.min(w, h) / 555;
+    const baseX = w * (0.70 - ads * 0.20) + bobX + state.swayX * 20;
+    const baseY = h * (0.93 - ads * 0.1) + bobY + recoil * 58 + reloadDrop + state.swayY * 15;
+    const scale = Math.min(w, h) / 565;
 
     ctx.save();
     ctx.translate(baseX, baseY);
     ctx.scale(scale, scale);
     const hipAngle = -0.20 * (1 - ads);
-    ctx.rotate(hipAngle + sprintTilt - recoil * 0.15);
+    ctx.rotate(hipAngle + sprintTilt - recoil * 0.14);
 
-    const accent = ocTier >= 3 ? '#ff2a9d' : ocTier === 2 ? '#ffd700' : ocTier === 1 ? '#ff7b00' : wep.color;
+    const accent = ocTier >= 3 ? '#ff3d00' : ocTier === 2 ? '#ffb300' : ocTier === 1 ? '#ff7b00' : wep.color;
 
-    // SUPER FLASHY ALIEN PLASMA STAR-FLARE MUZZLE FLASH!
+    // Realistic hot gunfire & plasma muzzle flash
     if (state.muzzleFlash > 0.01) {
       const fx = 0;
       const fy = -265;
-      const r = 115 + state.muzzleFlash * 88;
+      const r = 105 + state.muzzleFlash * 78;
       const g = ctx.createRadialGradient(fx, fy, 6, fx, fy, r);
       g.addColorStop(0, '#ffffff');
-      g.addColorStop(0.25, accent);
-      g.addColorStop(0.60, 'rgba(255, 60, 200, 0.52)');
-      g.addColorStop(1, 'rgba(120, 40, 255, 0)');
+      g.addColorStop(0.28, '#ffd27d');
+      g.addColorStop(0.62, 'rgba(255, 115, 30, 0.45)');
+      g.addColorStop(1, 'rgba(255, 60, 10, 0)');
       ctx.fillStyle = g;
       ctx.beginPath(); ctx.arc(fx, fy, r, 0, Math.PI * 2); ctx.fill();
-
-      // Dramatic star-flare spikes
-      ctx.save();
-      ctx.translate(fx, fy);
-      ctx.rotate(this.time * 18);
-      ctx.fillStyle = '#ffffff';
-      for (let i = 0; i < 6; i++) {
-        ctx.rotate(Math.PI / 3);
-        ctx.beginPath();
-        ctx.ellipse(0, 0, r * 0.85, 6, 0, 0, Math.PI * 2);
-        ctx.fill();
-      }
-      ctx.restore();
     }
 
-    // Armored Arcane Gauntlet Support Hand
+    // Matte black tactical Kevlar support glove
     if (ads < 0.72) {
       ctx.save();
       ctx.globalAlpha = 1 - ads * 0.8;
-      ctx.fillStyle = '#241442';
-      ctx.strokeStyle = '#ffd54f';
-      ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.ellipse(-64, -24, 38, 52, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = accent;
-      ctx.fillRect(-78, -36, 22, 8);
+      ctx.fillStyle = '#1a1e24';
+      ctx.strokeStyle = '#38414d';
+      ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.ellipse(-62, -24, 36, 50, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
       ctx.restore();
     }
 
     if (state.weaponId === 'shotgun') {
-      // TITAN BIO-SCATTERCANNON: Massive triple-jawed obsidian & molten-orange alien cannon!
+      // M880 HEAVY ALIEN-TECH BREACHER (brushed gunmetal steel + triple-bore shroud)
       const cg = ctx.createLinearGradient(-72, -220, 72, 120);
-      cg.addColorStop(0, '#4a1b6e');
-      cg.addColorStop(0.5, '#240f3d');
-      cg.addColorStop(1, '#120722');
+      cg.addColorStop(0, '#464f5c');
+      cg.addColorStop(0.5, '#262c34');
+      cg.addColorStop(1, '#12151a');
       ctx.fillStyle = cg;
-      ctx.strokeStyle = '#ffd54f';
-      ctx.lineWidth = 3.5;
-
-      // Wide sweeping alien carapace wings
+      ctx.strokeStyle = '#6c798a';
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(-64, 130); ctx.lineTo(-74, -140); ctx.lineTo(-48, -248);
-      ctx.lineTo(-16, -210); ctx.lineTo(16, -210); ctx.lineTo(48, -248);
-      ctx.lineTo(74, -140); ctx.lineTo(64, 130);
+      ctx.moveTo(-64, 130); ctx.lineTo(-72, -140); ctx.lineTo(-46, -248);
+      ctx.lineTo(-16, -210); ctx.lineTo(16, -210); ctx.lineTo(46, -248);
+      ctx.lineTo(72, -140); ctx.lineTo(64, 130);
       ctx.closePath();
       ctx.fill(); ctx.stroke();
 
-      // Triple glowing molten alien barrel tubes
-      ctx.fillStyle = '#180a2e';
-      ctx.fillRect(-52, -264, 24, 155);
+      ctx.fillStyle = '#181c22';
+      ctx.fillRect(-50, -264, 24, 155);
       ctx.fillRect(-12, -278, 24, 168);
-      ctx.fillRect(28, -264, 24, 155);
+      ctx.fillRect(26, -264, 24, 155);
       ctx.fillStyle = accent;
-      ctx.fillRect(-46, -258, 12, 140);
-      ctx.fillRect(-6, -272, 12, 152);
-      ctx.fillRect(34, -258, 12, 140);
+      ctx.fillRect(-43, -254, 8, 120);
+      ctx.fillRect(-4, -268, 8, 132);
+      ctx.fillRect(34, -254, 8, 120);
 
-      // Pulsing molten crystal core orb
-      const orbG = ctx.createRadialGradient(0, -110, 4, 0, -110, 42);
-      orbG.addColorStop(0, '#ffffff');
+      const orbG = ctx.createRadialGradient(0, -110, 4, 0, -110, 36);
+      orbG.addColorStop(0, '#fff3d6');
       orbG.addColorStop(0.45, accent);
-      orbG.addColorStop(1, 'rgba(255, 60, 0, 0)');
+      orbG.addColorStop(1, 'rgba(255, 80, 0, 0)');
       ctx.fillStyle = orbG;
-      ctx.beginPath(); ctx.arc(0, -110, 36 + pulse * 6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -110, 28 + pulse * 5, 0, Math.PI * 2); ctx.fill();
     } else if (state.weaponId === 'smg') {
-      // VOID CRYSTAL NEEDLER: Chunky amethyst alien blaster bristling with glowing neon crystal spikes!
-      ctx.fillStyle = '#2d1254';
-      ctx.strokeStyle = '#e040fb';
-      ctx.lineWidth = 4;
+      // KR-9 XENO-NEEDLER SMG (matte carbon-steel chassis + crystalline alloy needles)
+      const sg = ctx.createLinearGradient(-56, -200, 56, 120);
+      sg.addColorStop(0, '#3e4754');
+      sg.addColorStop(0.5, '#222730');
+      sg.addColorStop(1, '#111419');
+      ctx.fillStyle = sg;
+      ctx.strokeStyle = '#687687';
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(-54, 125); ctx.lineTo(-60, -172); ctx.lineTo(-22, -246);
-      ctx.lineTo(22, -246); ctx.lineTo(60, -172); ctx.lineTo(54, 125);
+      ctx.moveTo(-54, 125); ctx.lineTo(-58, -172); ctx.lineTo(-22, -246);
+      ctx.lineTo(22, -246); ctx.lineTo(58, -172); ctx.lineTo(54, 125);
       ctx.closePath();
       ctx.fill(); ctx.stroke();
 
-      // Bristling glowing neon-magenta crystal needles sticking up along the alien spine!
       for (let i = -3; i <= 3; i++) {
-        const nx = i * 16;
+        const nx = i * 15;
         const ny = -195 + Math.abs(i) * 14;
-        ctx.fillStyle = i % 2 === 0 ? accent : '#00f5ff';
+        ctx.fillStyle = i % 2 === 0 ? accent : '#90a4ae';
         ctx.beginPath();
-        ctx.moveTo(nx - 6, ny + 24);
-        ctx.lineTo(nx + i * 3, ny - 44 - pulse * 8);
-        ctx.lineTo(nx + 6, ny + 24);
+        ctx.moveTo(nx - 5, ny + 22);
+        ctx.lineTo(nx + i * 2.5, ny - 38 - pulse * 6);
+        ctx.lineTo(nx + 5, ny + 22);
         ctx.closePath();
         ctx.fill();
       }
-
-      // Floating diamond holo-rune sight
-      ctx.strokeStyle = '#00f5ff';
+      ctx.strokeStyle = '#90a4ae';
       ctx.lineWidth = 4;
-      ctx.beginPath();
-      ctx.moveTo(0, -236); ctx.lineTo(28, -206); ctx.lineTo(0, -176); ctx.lineTo(-28, -206);
-      ctx.closePath();
-      ctx.stroke();
-      ctx.fillStyle = '#ffffff';
-      ctx.beginPath(); ctx.arc(0, -206, 5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeRect(-24, -222, 48, 30);
+      ctx.fillStyle = '#ff3d00';
+      ctx.beginPath(); ctx.arc(0, -207, 3.6, 0, Math.PI * 2); ctx.fill();
     } else if (state.weaponId === 'railgun') {
-      // SOLAR OBLITERATOR LANCE: Colossal twin-forked gilded alien energy rail-cannon!
-      ctx.fillStyle = '#1e1038';
-      ctx.strokeStyle = '#ffd700';
-      ctx.lineWidth = 4.5;
+      // X-99 HEAVY RAIL CANNON (heavy titanium accelerator forks + plasma core)
+      const rg = ctx.createLinearGradient(-68, -220, 68, 120);
+      rg.addColorStop(0, '#4c5664');
+      rg.addColorStop(0.5, '#252b34');
+      rg.addColorStop(1, '#12161c');
+      ctx.fillStyle = rg;
+      ctx.strokeStyle = '#7c8a9c';
+      ctx.lineWidth = 3.5;
       ctx.beginPath();
-      ctx.moveTo(-68, 130); ctx.lineTo(-64, -148); ctx.lineTo(64, -148); ctx.lineTo(68, 130);
+      ctx.moveTo(-66, 130); ctx.lineTo(-62, -148); ctx.lineTo(62, -148); ctx.lineTo(66, 130);
       ctx.closePath();
       ctx.fill(); ctx.stroke();
 
-      // Massive twin curved alien accelerator forks
-      ctx.fillStyle = '#3b1f75';
+      ctx.fillStyle = '#36404d';
       ctx.beginPath();
-      ctx.moveTo(-58, -138); ctx.lineTo(-68, -288); ctx.lineTo(-26, -288); ctx.lineTo(-22, -138); ctx.closePath();
-      ctx.moveTo(58, -138); ctx.lineTo(68, -288); ctx.lineTo(26, -288); ctx.lineTo(22, -138); ctx.closePath();
+      ctx.moveTo(-56, -138); ctx.lineTo(-64, -286); ctx.lineTo(-24, -286); ctx.lineTo(-22, -138); ctx.closePath();
+      ctx.moveTo(56, -138); ctx.lineTo(64, -286); ctx.lineTo(24, -286); ctx.lineTo(22, -138); ctx.closePath();
       ctx.fill(); ctx.stroke();
 
-      // Blazing suspended golden-cyan solar plasma beam between the forks!
       ctx.fillStyle = accent;
-      ctx.fillRect(-16, -282, 32, 185);
+      ctx.fillRect(-12, -280, 24, 180);
       ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-6, -282, 12, 185);
+      ctx.fillRect(-4, -280, 8, 180);
 
-      // Rotating arcane halo sight
-      ctx.strokeStyle = '#ffd700';
+      ctx.strokeStyle = '#8fa0b5';
       ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.arc(0, -184, 38, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#00f5ff';
-      ctx.beginPath(); ctx.arc(0, -184, 7 + pulse * 3, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -184, 34, 0, Math.PI * 2); ctx.stroke();
+      ctx.fillStyle = '#ff3d00';
+      ctx.beginPath(); ctx.arc(0, -184, 4.5, 0, Math.PI * 2); ctx.fill();
     } else {
-      // XENO-RIFT PLASMA RIFLE: Massive sculptural biomechanical alien assault cannon!
+      // VX-47 HEAVY ALIEN PULSE RIFLE (realistic dark gunmetal titanium + glowing plasma cooling vents)
       const bodyG = ctx.createLinearGradient(-68, -210, 68, 120);
-      bodyG.addColorStop(0, '#4527a0');
-      bodyG.addColorStop(0.5, '#23134f');
-      bodyG.addColorStop(1, '#100726');
+      bodyG.addColorStop(0, '#485260');
+      bodyG.addColorStop(0.45, '#262d36');
+      bodyG.addColorStop(1, '#12161c');
       ctx.fillStyle = bodyG;
-      ctx.strokeStyle = '#ffd54f';
-      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = '#768496';
+      ctx.lineWidth = 3;
 
-      // Sculpted flared alien wing-body
       ctx.beginPath();
-      ctx.moveTo(-64, 130);
-      ctx.lineTo(-70, -125);
-      ctx.lineTo(-50, -250);
+      ctx.moveTo(-62, 130);
+      ctx.lineTo(-68, -125);
+      ctx.lineTo(-48, -250);
       ctx.lineTo(-20, -264);
       ctx.lineTo(-14, -210);
       ctx.lineTo(14, -210);
       ctx.lineTo(20, -264);
-      ctx.lineTo(50, -250);
-      ctx.lineTo(70, -125);
-      ctx.lineTo(64, 130);
+      ctx.lineTo(48, -250);
+      ctx.lineTo(68, -125);
+      ctx.lineTo(62, 130);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
 
-      // Glowing alien energy ribs along both sides
+      // Brushed metal center receiver rib
+      ctx.fillStyle = '#333c47';
+      ctx.fillRect(-18, -210, 36, 260);
+
+      // Glowing cooling vents along both sides
       for (let y = -205; y <= -55; y += 30) {
+        ctx.fillStyle = '#11151a';
+        ctx.fillRect(-52, y - 2, 24, 14);
+        ctx.fillRect(28, y - 2, 24, 14);
         ctx.fillStyle = accent;
-        ctx.beginPath();
-        ctx.roundRect(-52, y, 22, 11, 5);
-        ctx.roundRect(30, y, 22, 11, 5);
-        ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(-48, y + 3, 14, 4);
-        ctx.fillRect(34, y + 3, 14, 4);
+        ctx.fillRect(-48, y + 2, 16, 6);
+        ctx.fillRect(32, y + 2, 16, 6);
       }
 
-      // Pulsing central crystal energy core!
-      const coreG = ctx.createRadialGradient(0, -125, 4, 0, -125, 34);
+      // Recessed plasma containment chamber
+      const coreG = ctx.createRadialGradient(0, -125, 3, 0, -125, 28);
       coreG.addColorStop(0, '#ffffff');
       coreG.addColorStop(0.45, accent);
-      coreG.addColorStop(1, 'rgba(0, 240, 255, 0)');
+      coreG.addColorStop(1, 'rgba(0, 210, 255, 0)');
       ctx.fillStyle = coreG;
-      ctx.beginPath(); ctx.arc(0, -125, 28 + pulse * 6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(0, -125, 22 + pulse * 4, 0, Math.PI * 2); ctx.fill();
 
-      // Floating arcane ring holo-sight
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.arc(0, -210, 28, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#ff2a9d';
-      ctx.beginPath(); ctx.arc(0, -210, 5, 0, Math.PI * 2); ctx.fill();
+      // Realistic tactical reflex optic housing
+      ctx.fillStyle = '#181d24';
+      ctx.strokeStyle = '#6c7a8c';
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.roundRect(-28, -230, 56, 36, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(0, 220, 255, 0.12)';
+      ctx.fillRect(-22, -224, 44, 24);
+      ctx.fillStyle = '#ff2e4c';
+      ctx.beginPath(); ctx.arc(0, -212, 3.4, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Overclock pulsing golden-magenta aura on upgraded alien guns
     if (ocTier > 0) {
       ctx.strokeStyle = accent;
-      ctx.lineWidth = 4 + ocTier;
-      ctx.globalAlpha = 0.5 + Math.sin(this.time * 10) * 0.3;
-      ctx.strokeRect(-62, -220, 124, 240);
+      ctx.lineWidth = 3 + ocTier;
+      ctx.globalAlpha = 0.45 + Math.sin(this.time * 10) * 0.25;
+      ctx.strokeRect(-58, -215, 116, 230);
       ctx.globalAlpha = 1;
     }
 
@@ -1393,10 +1807,10 @@ export class GameRenderer {
     const cx = w * 0.5;
     const cy = h * 0.5;
     const spreadPx = Math.max(4, (state.currentSpread * 520) * (1 - state.adsBlend * 0.72));
-    const len = 10 * (1 - state.adsBlend * 0.55);
+    const len = 9.5 * (1 - state.adsBlend * 0.55);
 
-    ctx.strokeStyle = state.overdriveActive ? '#ff2a9d' : '#00f5ff';
-    ctx.lineWidth = 2.4;
+    ctx.strokeStyle = state.overdriveActive ? '#ff4444' : 'rgba(230, 240, 250, 0.88)';
+    ctx.lineWidth = 2.0;
     if (len > 3) {
       ctx.beginPath();
       ctx.moveTo(cx - spreadPx - len, cy); ctx.lineTo(cx - spreadPx, cy);
@@ -1405,14 +1819,14 @@ export class GameRenderer {
       ctx.moveTo(cx, cy + spreadPx); ctx.lineTo(cx, cy + spreadPx + len);
       ctx.stroke();
     }
-    ctx.fillStyle = state.adsBlend > 0.4 ? '#ff2a9d' : '#ffd700';
+    ctx.fillStyle = state.adsBlend > 0.4 ? '#ff2e4c' : '#ffffff';
     ctx.beginPath();
-    ctx.arc(cx, cy, state.adsBlend > 0.4 ? 3.0 : 2.2, 0, Math.PI * 2);
+    ctx.arc(cx, cy, state.adsBlend > 0.4 ? 2.6 : 1.8, 0, Math.PI * 2);
     ctx.fill();
 
     if (state.reloading) {
-      ctx.strokeStyle = '#ffd700';
-      ctx.lineWidth = 3.8;
+      ctx.strokeStyle = '#ffd54f';
+      ctx.lineWidth = 3.2;
       ctx.beginPath();
       ctx.arc(cx, cy, 24, -Math.PI * 0.5, -Math.PI * 0.5 + state.reloadProgress * Math.PI * 2);
       ctx.stroke();
@@ -1420,12 +1834,12 @@ export class GameRenderer {
 
     if (state.hitmarkerTimer > 0) {
       const a = Math.min(1, state.hitmarkerTimer * 5);
-      const sz = state.hitmarkerKill ? 18 : 13;
+      const sz = state.hitmarkerKill ? 17 : 12;
       const gap = 5;
       ctx.save();
       ctx.globalAlpha = a;
-      ctx.strokeStyle = state.hitmarkerHeadshot ? '#ffd700' : state.hitmarkerKill ? '#ff1744' : '#ffffff';
-      ctx.lineWidth = state.hitmarkerKill ? 3.8 : 2.8;
+      ctx.strokeStyle = state.hitmarkerHeadshot ? '#ffd54f' : state.hitmarkerKill ? '#ff1744' : '#ffffff';
+      ctx.lineWidth = state.hitmarkerKill ? 3.5 : 2.5;
       ctx.beginPath();
       ctx.moveTo(cx - sz, cy - sz); ctx.lineTo(cx - gap, cy - gap);
       ctx.moveTo(cx + sz, cy - sz); ctx.lineTo(cx + gap, cy - gap);
@@ -1435,8 +1849,8 @@ export class GameRenderer {
 
       if (state.hitmarkerHeadshot) {
         ctx.strokeStyle = '#ff1744';
-        ctx.lineWidth = 2.4;
-        ctx.beginPath(); ctx.arc(cx, cy, sz + 6, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = 2.2;
+        ctx.beginPath(); ctx.arc(cx, cy, sz + 5, 0, Math.PI * 2); ctx.stroke();
       }
       ctx.restore();
     }
@@ -1450,39 +1864,37 @@ export class GameRenderer {
     const scale = size / (MAP_CONFIG.halfSize * 2);
 
     ctx.save();
-    ctx.fillStyle = 'rgba(18, 9, 38, 0.84)';
-    ctx.strokeStyle = state.uavActive ? '#00f5ff' : '#ffd54f';
-    ctx.lineWidth = 2.2;
+    ctx.fillStyle = 'rgba(10, 14, 18, 0.80)';
+    ctx.strokeStyle = state.uavActive ? '#4dd0e1' : 'rgba(180, 195, 210, 0.35)';
+    ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.roundRect(x0, y0, size, size, 8);
+    ctx.roundRect(x0, y0, size, size, 6);
     ctx.fill();
     ctx.stroke();
 
     const toMapX = (wx) => x0 + (wx + MAP_CONFIG.halfSize) * scale;
     const toMapY = (wz) => y0 + (wz + MAP_CONFIG.halfSize) * scale;
 
-    ctx.fillStyle = 'rgba(145, 95, 255, 0.36)';
+    ctx.fillStyle = 'rgba(140, 155, 175, 0.34)';
     for (const b of MAP_CONFIG.boxes) {
       if (b.y0 > 2.5) continue;
       ctx.fillRect(toMapX(b.x - b.w * 0.5), toMapY(b.z - b.d * 0.5), Math.max(2, b.w * scale), Math.max(2, b.d * scale));
     }
-    ctx.fillStyle = 'rgba(0, 240, 255, 0.42)';
+    ctx.fillStyle = 'rgba(120, 190, 210, 0.38)';
     for (const r of MAP_CONFIG.ramps) {
       ctx.fillRect(toMapX(r.x0), toMapY(r.z0), (r.x1 - r.x0) * scale, (r.z1 - r.z0) * scale);
     }
 
-    // Arcane Forge marker
     const ak = MAP_CONFIG.armoryKiosk;
-    ctx.fillStyle = '#ffd700';
-    ctx.beginPath(); ctx.arc(toMapX(ak.x), toMapY(ak.z), 4.0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffd54f';
+    ctx.beginPath(); ctx.arc(toMapX(ak.x), toMapY(ak.z), 3.8, 0, Math.PI * 2); ctx.fill();
 
-    // Color-coded diamonds for MAX AMMO (gold), MAX HEALTH (emerald), NUKE BOMB (orange-red)!
     if (state.pickups) {
       for (const pk of state.pickups) {
         const mx = toMapX(pk.x);
         const my = toMapY(pk.z);
-        const pr = 4.6 + Math.sin(this.time * 8) * 1.2;
-        ctx.fillStyle = pk.kind === 'max_health' ? '#39ff88' : pk.kind === 'nuke' ? '#ff5722' : '#ffd700';
+        const pr = 4.5 + Math.sin(this.time * 8) * 1.1;
+        ctx.fillStyle = pk.kind === 'max_health' ? '#39ff88' : pk.kind === 'nuke' ? '#ff5722' : '#ffd54f';
         ctx.beginPath();
         ctx.moveTo(mx, my - pr); ctx.lineTo(mx + pr, my); ctx.lineTo(mx, my + pr); ctx.lineTo(mx - pr, my);
         ctx.closePath();
@@ -1496,15 +1908,15 @@ export class GameRenderer {
       if (!state.uavActive && dist > 24 && !a.boss) continue;
       const mx = toMapX(a.x);
       const my = toMapY(a.z);
-      ctx.fillStyle = a.boss ? '#ffd700' : a.flying ? '#00f5ff' : a.crawler ? '#76ff03' : '#ff2a6d';
+      ctx.fillStyle = a.boss ? '#ffb300' : a.flying ? '#4dd0e1' : a.crawler ? '#8bc34a' : '#ef5350';
       ctx.beginPath();
-      ctx.arc(mx, my, a.boss ? 4.8 : 3.0, 0, Math.PI * 2);
+      ctx.arc(mx, my, a.boss ? 4.6 : 2.9, 0, Math.PI * 2);
       ctx.fill();
     }
 
     for (const rp of state.remotePlayers) {
       if (!rp.alive) continue;
-      ctx.fillStyle = rp.team === 'alien' ? '#ff2a9d' : '#00f5ff';
+      ctx.fillStyle = rp.team === 'alien' ? '#ef5350' : '#4dd0e1';
       ctx.beginPath(); ctx.arc(toMapX(rp.x), toMapY(rp.z), 3.4, 0, Math.PI * 2); ctx.fill();
     }
 
@@ -1513,7 +1925,7 @@ export class GameRenderer {
     ctx.save();
     ctx.translate(px, py);
     ctx.rotate(-state.camera.yaw);
-    ctx.fillStyle = 'rgba(0, 245, 255, 0.24)';
+    ctx.fillStyle = 'rgba(200, 225, 255, 0.20)';
     ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-14, -22); ctx.lineTo(14, -22); ctx.closePath(); ctx.fill();
     ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(4.5, 5); ctx.lineTo(-4.5, 5); ctx.closePath(); ctx.fill();
@@ -1521,7 +1933,7 @@ export class GameRenderer {
 
     if (state.uavActive) {
       const scanY = y0 + ((this.time * 75) % size);
-      ctx.strokeStyle = 'rgba(0, 245, 255, 0.72)';
+      ctx.strokeStyle = 'rgba(77, 208, 225, 0.65)';
       ctx.lineWidth = 2;
       ctx.beginPath(); ctx.moveTo(x0, scanY); ctx.lineTo(x0 + size, scanY); ctx.stroke();
     }

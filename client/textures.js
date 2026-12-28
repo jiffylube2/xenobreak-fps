@@ -1,6 +1,6 @@
-// 512x512 Vibrant Paint-Fantasy Oil/Gouache Procedural Textures, Glossy Arterial Blood Decals,
-// 3 Iconic Power-Up Drops (MAX AMMO, MAX HEALTH, NUKE BOMB), & Painted Fantasy Alien Monsters.
-// Zero external image URLs — rich painterly brushstrokes & flashy pop uploaded to WebGL with mipmaps.
+// 512x512 Realistic Industrial Military-Horror Procedural Textures, Glossy Arterial Blood Decals,
+// & 3 Power-Up Drops (MAX AMMO, MAX HEALTH, NUKE BOMB).
+// Zero external image URLs — weathered steel, damp concrete, grime, and specular detail uploaded to WebGL with mipmaps.
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
@@ -9,26 +9,50 @@ function makeCanvas(w, h) {
   return { canvas: c, ctx: c.getContext('2d') };
 }
 
-// Visible angled oil/gouache painterly brushstrokes + luminous impasto highlights
-function applyPainterlyBrushstrokes(ctx, w, h, seed = 1, palette = ['rgba(120,70,220,0.14)', 'rgba(0,220,255,0.10)', 'rgba(255,210,100,0.10)'], count = 240) {
+// Realistic surface grain, rust/grime streaks, and micro-scratches
+function applyWeathering(ctx, w, h, seed = 1, grimeCount = 220, dripCount = 18) {
   let s = seed * 9301 + 49297;
   const rand = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
 
   ctx.save();
-  for (let i = 0; i < count; i++) {
+  // Fine surface grain & dirt speckles
+  for (let i = 0; i < grimeCount; i++) {
     const x = rand() * w;
     const y = rand() * h;
-    const len = 18 + rand() * 58;
-    const thick = 4 + rand() * 14;
-    const ang = (rand() - 0.5) * 1.1;
-    ctx.save();
-    ctx.translate(x, y);
-    ctx.rotate(ang);
-    ctx.fillStyle = palette[Math.floor(rand() * palette.length)];
+    const r = 1 + rand() * 5.5;
+    const dark = rand() > 0.35;
+    ctx.fillStyle = dark
+      ? `rgba(8, 10, 14, ${0.06 + rand() * 0.14})`
+      : `rgba(175, 185, 198, ${0.03 + rand() * 0.08})`;
     ctx.beginPath();
-    ctx.ellipse(0, 0, len * 0.5, thick * 0.5, 0, 0, Math.PI * 2);
+    ctx.arc(x, y, r, 0, Math.PI * 2);
     ctx.fill();
-    ctx.restore();
+  }
+  // Vertical condensation / rust / oil streaks
+  for (let i = 0; i < dripCount; i++) {
+    const x = rand() * w;
+    const y = rand() * h * 0.7;
+    const len = 32 + rand() * 140;
+    const rw = 2 + rand() * 7;
+    const isRust = rand() > 0.55;
+    const g = ctx.createLinearGradient(x, y, x, y + len);
+    g.addColorStop(0, isRust ? 'rgba(92, 42, 18, 0.22)' : 'rgba(10, 13, 18, 0.26)');
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(x, y, rw, len);
+  }
+  // Micro metallic scratches
+  ctx.strokeStyle = 'rgba(210, 222, 236, 0.09)';
+  ctx.lineWidth = 1;
+  for (let i = 0; i < 34; i++) {
+    const x = rand() * w;
+    const y = rand() * h;
+    const a = (rand() - 0.5) * 1.4;
+    const l = 10 + rand() * 34;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
+    ctx.stroke();
   }
   ctx.restore();
 }
@@ -62,312 +86,371 @@ export function createArenaTextures() {
   };
 }
 
-// Hand-Painted Enchanted Fantasy Citadel Stone Wall with Glowing Arcane Runes & Gold Trim
+// Weathered Brushed-Steel Blacksite Bulkhead Wall with Rivets & Worn Hazard Dado
 function createFacilityWallHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
   const g = ctx.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0, '#362666');
-  g.addColorStop(0.5, '#261b4d');
-  g.addColorStop(1, '#191136');
+  g.addColorStop(0, '#3a424c');
+  g.addColorStop(0.45, '#2d343d');
+  g.addColorStop(0.85, '#222830');
+  g.addColorStop(1, '#181c22');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Hand-painted carved stone blocks with impasto edge highlights
-  const rows = [0, 88, 176, 286, 396];
-  const heights = [88, 88, 110, 110, 116];
-  for (let r = 0; r < rows.length; r++) {
-    const y = rows[r];
-    const h = heights[r];
-    const bw = 128;
-    const off = (r % 2) * 64;
-    for (let x = -64; x < 576; x += bw) {
-      const bx = x + off;
-      const shade = ((r * 7 + Math.floor(x / bw) * 5) % 3);
-      ctx.fillStyle = shade === 0 ? '#3f2e78' : shade === 1 ? '#302260' : '#4a3588';
-      ctx.fillRect(bx + 4, y + 4, bw - 8, h - 8);
-      // Warm painterly top-left light catch
-      ctx.fillStyle = 'rgba(180, 150, 255, 0.22)';
-      ctx.fillRect(bx + 6, y + 6, bw - 12, 10);
-      ctx.strokeStyle = '#120a24';
-      ctx.lineWidth = 6;
-      ctx.strokeRect(bx + 2, y + 2, bw - 4, h - 4);
+  // Brushed horizontal steel grain
+  for (let y = 0; y < 512; y += 3) {
+    ctx.fillStyle = (y % 6 === 0) ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.04)';
+    ctx.fillRect(0, y, 512, 1.5);
+  }
+
+  // Heavy recessed armored bulkhead panels
+  for (let col = 0; col < 4; col++) {
+    const x = col * 128;
+    ctx.fillStyle = col % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.04)';
+    ctx.fillRect(x + 4, 28, 120, 326);
+
+    ctx.strokeStyle = '#14181e';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(x + 2, 26, 124, 330);
+
+    // Subtle top bevel catch-light
+    ctx.fillStyle = 'rgba(200, 218, 236, 0.14)';
+    ctx.fillRect(x + 5, 29, 118, 3);
+
+    // Steel rivets along panel edges
+    for (let ry = 42; ry <= 340; ry += 42) {
+      for (const rx of [x + 12, x + 116]) {
+        ctx.fillStyle = '#14181f';
+        ctx.beginPath(); ctx.arc(rx + 1, ry + 1, 3.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#5f6c7a';
+        ctx.beginPath(); ctx.arc(rx, ry, 2.6, 0, Math.PI * 2); ctx.fill();
+      }
     }
   }
 
-  // Ornate Gilded Fantasy Frieze Band across middle
-  ctx.fillStyle = '#1e123a';
-  ctx.fillRect(0, 212, 512, 68);
-  ctx.fillStyle = '#ffd54f';
-  ctx.fillRect(0, 208, 512, 10);
-  ctx.fillRect(0, 274, 512, 10);
+  // Upper conduit pipe rail
+  ctx.fillStyle = '#1c2128';
+  ctx.fillRect(0, 0, 512, 24);
+  ctx.fillStyle = '#4e5966';
+  ctx.fillRect(0, 18, 512, 4);
 
-  // Blazing self-illuminated arcane crystal rune sigils (tinted vividly per wall in shader!)
-  ctx.strokeStyle = '#ffffff';
-  ctx.lineWidth = 6;
-  ctx.lineCap = 'round';
-  for (let x = 44; x < 512; x += 96) {
-    ctx.beginPath();
-    ctx.moveTo(x, 226); ctx.lineTo(x + 22, 246); ctx.lineTo(x, 266); ctx.lineTo(x - 22, 246); ctx.closePath();
-    ctx.stroke();
-    ctx.fillStyle = '#e0ffff';
-    ctx.beginPath(); ctx.arc(x, 246, 7, 0, Math.PI * 2); ctx.fill();
+  // Recessed dark utility band + subtle muted amber/red emergency indicator strip
+  ctx.fillStyle = '#171b22';
+  ctx.fillRect(0, 356, 512, 34);
+  ctx.fillStyle = '#5c4b2e';
+  ctx.fillRect(0, 368, 512, 6);
+  ctx.fillStyle = '#b8862e';
+  for (let x = 24; x < 512; x += 128) {
+    ctx.fillRect(x, 368, 46, 6);
   }
 
-  // Luminous upper & lower crystal inlay trim
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 10, 512, 8);
-  ctx.fillRect(0, 494, 512, 8);
+  // Lower reinforced concrete dado + weathered yellow/black caution stripe
+  ctx.fillStyle = '#252a31';
+  ctx.fillRect(0, 390, 512, 122);
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 394, 512, 26);
+  ctx.clip();
+  ctx.fillStyle = '#9a7a26';
+  ctx.fillRect(0, 394, 512, 26);
+  ctx.fillStyle = '#171a1f';
+  for (let x = -40; x < 560; x += 40) {
+    ctx.beginPath();
+    ctx.moveTo(x, 420); ctx.lineTo(x + 20, 420); ctx.lineTo(x + 36, 394); ctx.lineTo(x + 16, 394);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
 
-  applyPainterlyBrushstrokes(ctx, 512, 512, 11, [
-    'rgba(145, 92, 255, 0.16)',
-    'rgba(0, 235, 255, 0.11)',
-    'rgba(255, 195, 70, 0.10)',
-    'rgba(25, 10, 55, 0.20)',
-  ], 260);
+  applyWeathering(ctx, 512, 512, 11, 280, 26);
   return canvas;
 }
 
-// Luminous Hand-Painted Arcane Temple Flagstone Floor
+// Damp Poured Concrete Facility Floor with Expansion Joints & Subtle Puddles
 function createWetConcreteFloorHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = '#1d183b';
+  ctx.fillStyle = '#262b32';
   ctx.fillRect(0, 0, 512, 512);
 
+  // Concrete aggregate variation across 4x4 poured slabs
   for (let y = 0; y < 4; y++) {
     for (let x = 0; x < 4; x++) {
-      const alt = (x + y) % 2 === 0;
-      ctx.fillStyle = alt ? '#2e275c' : '#251e4a';
-      ctx.fillRect(x * 128 + 4, y * 128 + 4, 120, 120);
-      ctx.strokeStyle = 'rgba(255, 213, 79, 0.35)';
+      const shade = ((x * 3 + y * 5) % 3);
+      ctx.fillStyle = shade === 0 ? '#2b3139' : shade === 1 ? '#262c34' : '#30363f';
+      ctx.fillRect(x * 128 + 2, y * 128 + 2, 124, 124);
+      // Dark expansion seam
+      ctx.strokeStyle = '#15191f';
       ctx.lineWidth = 3;
-      ctx.strokeRect(x * 128 + 6, y * 128 + 6, 116, 116);
+      ctx.strokeRect(x * 128 + 1, y * 128 + 1, 126, 126);
+      // Faint edge wear
+      ctx.strokeStyle = 'rgba(180, 195, 210, 0.06)';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(x * 128 + 4, y * 128 + 4, 120, 120);
     }
   }
 
-  // Painted arcane magic circle inlay in center
-  const glow = ctx.createRadialGradient(256, 256, 14, 256, 256, 195);
-  glow.addColorStop(0, 'rgba(0, 240, 255, 0.34)');
-  glow.addColorStop(0.5, 'rgba(217, 70, 239, 0.18)');
-  glow.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, 512, 512);
+  // Subtle damp oil/water puddle sheen in center
+  const puddle = ctx.createRadialGradient(256, 256, 16, 256, 256, 175);
+  puddle.addColorStop(0, 'rgba(12, 16, 22, 0.42)');
+  puddle.addColorStop(0.55, 'rgba(18, 24, 32, 0.24)');
+  puddle.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = puddle;
+  ctx.beginPath(); ctx.ellipse(256, 256, 175, 130, 0.25, 0, Math.PI * 2); ctx.fill();
 
-  ctx.strokeStyle = 'rgba(255, 215, 80, 0.72)';
-  ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.arc(256, 256, 152, 0, Math.PI * 2); ctx.stroke();
-  ctx.strokeStyle = 'rgba(0, 245, 255, 0.62)';
+  // Faint faded tactical floor boundary line
+  ctx.strokeStyle = 'rgba(176, 140, 56, 0.26)';
   ctx.lineWidth = 4;
-  ctx.strokeRect(4, 4, 504, 504);
+  ctx.strokeRect(10, 10, 492, 492);
 
-  applyPainterlyBrushstrokes(ctx, 512, 512, 23, [
-    'rgba(0, 230, 255, 0.10)',
-    'rgba(210, 75, 255, 0.12)',
-    'rgba(255, 210, 90, 0.09)',
-  ], 220);
+  applyWeathering(ctx, 512, 512, 23, 360, 8);
   return canvas;
 }
 
-// Ornate Painted Fantasy Relic Chest / Barrier
+// Weathered Olive-Drab & Gunmetal Military Supply Crate / Barricade
 function createMilitaryBarricadeHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
   const bg = ctx.createLinearGradient(0, 0, 512, 512);
-  bg.addColorStop(0, '#5e3528');
-  bg.addColorStop(0.5, '#42221c');
-  bg.addColorStop(1, '#291212');
+  bg.addColorStop(0, '#464d3e');
+  bg.addColorStop(0.5, '#383f33');
+  bg.addColorStop(1, '#292e26');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Gilded bronze fantasy frame
-  ctx.strokeStyle = '#ffd54f';
-  ctx.lineWidth = 26;
-  ctx.strokeRect(16, 16, 480, 480);
-  ctx.strokeStyle = '#1b0d0a';
-  ctx.lineWidth = 7;
-  ctx.strokeRect(4, 4, 504, 504);
+  // Heavy steel perimeter frame
+  ctx.strokeStyle = '#252a30';
+  ctx.lineWidth = 30;
+  ctx.strokeRect(15, 15, 482, 482);
+  ctx.strokeStyle = '#14171c';
+  ctx.lineWidth = 6;
+  ctx.strokeRect(3, 3, 506, 506);
   ctx.strokeRect(30, 30, 452, 452);
 
-  // Diagonal gilded iron straps
-  ctx.strokeStyle = '#d49a2a';
-  ctx.lineWidth = 24;
+  // Horizontal corrugated armor ribs
+  for (let y = 66; y < 446; y += 54) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+    ctx.fillRect(36, y, 440, 16);
+    ctx.fillStyle = 'rgba(205, 215, 195, 0.11)';
+    ctx.fillRect(36, y + 16, 440, 4);
+  }
+
+  // Diagonal structural brace
+  ctx.strokeStyle = '#2c322b';
+  ctx.lineWidth = 22;
   ctx.beginPath();
-  ctx.moveTo(34, 34); ctx.lineTo(478, 478);
-  ctx.moveTo(478, 34); ctx.lineTo(34, 478);
+  ctx.moveTo(40, 40); ctx.lineTo(472, 472);
+  ctx.moveTo(472, 40); ctx.lineTo(40, 472);
   ctx.stroke();
 
-  // Glowing arcane diamond gem centerpiece
-  ctx.fillStyle = '#1a1030';
-  ctx.beginPath();
-  ctx.moveTo(256, 118); ctx.lineTo(394, 256); ctx.lineTo(256, 394); ctx.lineTo(118, 256);
-  ctx.closePath();
-  ctx.fill();
-  ctx.strokeStyle = '#ffd54f';
-  ctx.lineWidth = 10;
-  ctx.stroke();
+  // Center stenciled tactical plate
+  ctx.fillStyle = '#22272c';
+  ctx.fillRect(154, 196, 204, 120);
+  ctx.strokeStyle = '#4e565e';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(154, 196, 204, 120);
 
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath();
-  ctx.moveTo(256, 168); ctx.lineTo(344, 256); ctx.lineTo(256, 344); ctx.lineTo(168, 256);
-  ctx.closePath();
-  ctx.fill();
+  ctx.fillStyle = 'rgba(210, 195, 145, 0.72)';
+  ctx.font = 'bold 28px monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('SEC-09', 256, 246);
+  ctx.font = 'bold 18px monospace';
+  ctx.fillStyle = 'rgba(185, 130, 45, 0.78)';
+  ctx.fillText('ORDNANCE // 04', 256, 286);
 
-  applyPainterlyBrushstrokes(ctx, 512, 512, 31, [
-    'rgba(255, 200, 70, 0.14)',
-    'rgba(255, 90, 50, 0.10)',
-    'rgba(40, 12, 18, 0.18)',
-  ], 180);
+  // Corner steel bolts
+  for (const cx of [18, 494]) {
+    for (const cy of [18, 494]) {
+      ctx.fillStyle = '#5c6670';
+      ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.fill();
+    }
+  }
+
+  applyWeathering(ctx, 512, 512, 31, 240, 14);
   return canvas;
 }
 
-// Luminous Faceted Arcane Crystal Pillar
+// Reinforced Concrete & Steel Structural Containment Pillar
 function createContainmentPillarHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
   const g = ctx.createLinearGradient(0, 0, 512, 0);
-  g.addColorStop(0, '#1e1445');
-  g.addColorStop(0.25, '#462b8a');
-  g.addColorStop(0.5, '#2b1b5e');
-  g.addColorStop(0.75, '#462b8a');
-  g.addColorStop(1, '#1e1445');
+  g.addColorStop(0, '#22272e');
+  g.addColorStop(0.22, '#3a414a');
+  g.addColorStop(0.5, '#454d57');
+  g.addColorStop(0.78, '#383f48');
+  g.addColorStop(1, '#20252c');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Glowing vertical crystal veins (vibrantly tinted per pillar!)
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
-  ctx.fillRect(62, 0, 76, 512);
-  ctx.fillRect(374, 0, 76, 512);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(82, 0, 36, 512);
-  ctx.fillRect(394, 0, 36, 512);
-  ctx.fillRect(244, 0, 24, 512);
+  // Vertical steel I-beam flanges
+  ctx.fillStyle = '#1b2026';
+  ctx.fillRect(54, 0, 34, 512);
+  ctx.fillRect(424, 0, 34, 512);
+  ctx.fillStyle = 'rgba(210, 224, 240, 0.14)';
+  ctx.fillRect(88, 0, 6, 512);
+  ctx.fillRect(418, 0, 6, 512);
 
-  // Gilded fantasy pillar rings
+  // Bolted steel collar bands
   for (let y = 0; y < 512; y += 128) {
-    ctx.fillStyle = '#d49a2a';
+    ctx.fillStyle = '#252b33';
     ctx.fillRect(0, y, 512, 26);
-    ctx.fillStyle = '#fff5b0';
-    ctx.fillRect(0, y + 6, 512, 6);
-    ctx.strokeStyle = '#180d2e';
-    ctx.lineWidth = 4;
+    ctx.fillStyle = 'rgba(210, 225, 240, 0.16)';
+    ctx.fillRect(0, y + 2, 512, 3);
+    ctx.strokeStyle = '#12161b';
+    ctx.lineWidth = 3;
     ctx.strokeRect(0, y, 512, 26);
   }
 
-  applyPainterlyBrushstrokes(ctx, 512, 512, 43, [
-    'rgba(255, 255, 255, 0.12)',
-    'rgba(180, 100, 255, 0.16)',
-  ], 180);
+  // Worn yellow/black hazard collar near base
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(0, 412, 512, 30);
+  ctx.clip();
+  ctx.fillStyle = '#9c7c28';
+  ctx.fillRect(0, 412, 512, 30);
+  ctx.fillStyle = '#16191e';
+  for (let x = -40; x < 560; x += 36) {
+    ctx.beginPath();
+    ctx.moveTo(x, 442); ctx.lineTo(x + 18, 442); ctx.lineTo(x + 34, 412); ctx.lineTo(x + 16, 412);
+    ctx.closePath();
+    ctx.fill();
+  }
+  ctx.restore();
+
+  applyWeathering(ctx, 512, 512, 43, 220, 22);
   return canvas;
 }
 
-// Painted Carved Temple Dais Platform
+// Industrial Diamond-Plate / Perforated Steel Catwalk Platform
 function createSteelGratePlatformHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = '#2d2357';
+  ctx.fillStyle = '#2c333b';
   ctx.fillRect(0, 0, 512, 512);
 
-  ctx.strokeStyle = '#ffd54f';
-  ctx.lineWidth = 18;
-  ctx.strokeRect(10, 10, 492, 492);
+  // Heavy bolted steel deck perimeter + muted caution border
+  ctx.strokeStyle = '#8f7228';
+  ctx.lineWidth = 14;
+  ctx.strokeRect(9, 9, 494, 494);
+  ctx.strokeStyle = '#161a20';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(18, 18, 476, 476);
 
-  for (let y = 44; y < 468; y += 64) {
-    for (let x = 44; x < 468; x += 64) {
-      ctx.fillStyle = '#1a1238';
-      ctx.fillRect(x, y, 44, 44);
-      ctx.fillStyle = 'rgba(0, 240, 255, 0.35)';
-      ctx.fillRect(x + 10, y + 10, 24, 24);
-      ctx.strokeStyle = '#ffd54f';
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(x, y, 44, 44);
+  // Industrial steel grating grid + diamond tread highlights
+  for (let y = 32; y < 480; y += 32) {
+    for (let x = 32; x < 480; x += 32) {
+      ctx.fillStyle = '#181c22';
+      ctx.fillRect(x + 4, y + 4, 22, 22);
+      ctx.fillStyle = 'rgba(185, 200, 215, 0.16)';
+      ctx.fillRect(x + 2, y + 2, 26, 2);
+      ctx.fillRect(x + 2, y + 2, 2, 26);
     }
   }
-  applyPainterlyBrushstrokes(ctx, 512, 512, 51, ['rgba(0,240,255,0.10)', 'rgba(255,215,79,0.10)'], 160);
+  applyWeathering(ctx, 512, 512, 51, 180, 6);
   return canvas;
 }
 
-// Enchanted Glowing Rune Bridge Ramp
+// Anti-Slip Ribbed Steel Loading Ramp
 function createIndustrialRampHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = '#281d52';
+  ctx.fillStyle = '#2a3038';
   ctx.fillRect(0, 0, 512, 512);
 
-  for (let x = 36; x < 512; x += 96) {
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-    ctx.lineWidth = 30;
-    ctx.beginPath();
-    ctx.moveTo(x, 42); ctx.lineTo(x + 48, 256); ctx.lineTo(x, 470);
-    ctx.stroke();
-    ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = 14;
-    ctx.stroke();
+  // Anti-slip metallic traction treads
+  for (let x = 20; x < 512; x += 36) {
+    ctx.fillStyle = '#1a1f25';
+    ctx.fillRect(x, 24, 14, 464);
+    ctx.fillStyle = 'rgba(200, 214, 228, 0.16)';
+    ctx.fillRect(x + 14, 24, 4, 464);
   }
-  ctx.fillStyle = '#ffd54f';
-  ctx.fillRect(0, 0, 512, 22);
-  ctx.fillRect(0, 490, 512, 22);
-  applyPainterlyBrushstrokes(ctx, 512, 512, 67, ['rgba(255,215,80,0.14)', 'rgba(180,90,255,0.14)'], 150);
+  // Caution steel edge rails
+  ctx.fillStyle = '#8c6f26';
+  ctx.fillRect(0, 0, 512, 20);
+  ctx.fillRect(0, 492, 512, 20);
+  ctx.fillStyle = '#15181e';
+  for (let x = 0; x < 512; x += 48) {
+    ctx.fillRect(x, 0, 22, 20);
+    ctx.fillRect(x + 24, 492, 22, 20);
+  }
+  applyWeathering(ctx, 512, 512, 67, 160, 10);
   return canvas;
 }
 
-// Arcane Forge & Relic Armory Shrine
+// Realistic Blacksite Military Armory Terminal
 function createBlacksiteArmoryHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = '#241545';
+  ctx.fillStyle = '#232830';
   ctx.fillRect(0, 0, 512, 512);
 
-  ctx.strokeStyle = '#ffd54f';
-  ctx.lineWidth = 20;
-  ctx.strokeRect(12, 12, 488, 488);
+  // Brushed gunmetal steel bezel
+  ctx.strokeStyle = '#47515c';
+  ctx.lineWidth = 18;
+  ctx.strokeRect(10, 10, 492, 492);
+  ctx.strokeStyle = '#12151a';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(20, 20, 472, 472);
 
-  const g = ctx.createLinearGradient(0, 48, 0, 350);
-  g.addColorStop(0, '#133a5c');
-  g.addColorStop(0.5, '#2b165e');
-  g.addColorStop(1, '#4a124a');
+  // Recessed tactical CRT screen
+  const g = ctx.createLinearGradient(0, 48, 0, 340);
+  g.addColorStop(0, '#0d1b18');
+  g.addColorStop(0.5, '#0a1514');
+  g.addColorStop(1, '#070f0f');
   ctx.fillStyle = g;
-  ctx.fillRect(42, 48, 428, 296);
-  ctx.strokeStyle = '#00f5ff';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(42, 48, 428, 296);
+  ctx.fillRect(44, 48, 424, 290);
+  ctx.strokeStyle = '#38464d';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(44, 48, 424, 290);
 
-  ctx.fillStyle = '#ffd54f';
-  ctx.font = '900 44px Georgia, serif';
+  // Subtle scanlines on terminal screen
+  ctx.fillStyle = 'rgba(0, 255, 180, 0.04)';
+  for (let y = 52; y < 334; y += 6) ctx.fillRect(48, y, 416, 2);
+
+  ctx.fillStyle = '#d4a238';
+  ctx.font = 'bold 40px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('ARCANE FORGE', 256, 134);
-  ctx.fillStyle = '#00f5ff';
-  ctx.font = '900 38px Georgia, serif';
-  ctx.fillText('ALIEN ARMORY', 256, 198);
-  ctx.fillStyle = '#fff8e1';
-  ctx.font = 'bold 24px Georgia, serif';
-  ctx.fillText('[E] / [B] WEAPONS & RELICS', 256, 276);
+  ctx.fillText('ARMORY // S-09', 256, 132);
+  ctx.fillStyle = '#7dd3fc';
+  ctx.font = 'bold 28px monospace';
+  ctx.fillText('TACTICAL ORDNANCE', 256, 192);
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = 'bold 22px monospace';
+  ctx.fillText('[E] / [B] WEAPONS & GEAR', 256, 272);
 
-  const cols = ['#ff2a9d', '#00f5ff', '#ffd700', '#39ff88'];
+  // Hardware status LEDs & ammo locker latches
+  const cols = ['#22c55e', '#eab308', '#38bdf8', '#ef4444'];
   for (let i = 0; i < 4; i++) {
+    ctx.fillStyle = '#161a20';
+    ctx.fillRect(72 + i * 96, 378, 74, 68);
+    ctx.strokeStyle = '#475569';
+    ctx.lineWidth = 3;
+    ctx.strokeRect(72 + i * 96, 378, 74, 68);
     ctx.fillStyle = cols[i];
-    ctx.beginPath(); ctx.arc(104 + i * 102, 412, 32, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#ffd54f'; ctx.lineWidth = 5; ctx.stroke();
+    ctx.beginPath(); ctx.arc(109 + i * 96, 412, 10, 0, Math.PI * 2); ctx.fill();
   }
+  applyWeathering(ctx, 512, 512, 79, 140, 8);
   return canvas;
 }
 
-// Blazing Painted Astral Rift Portal
+// Dark Visceral Containment Breach Portal (Crimson/Obsidian Bio-Rift)
 function createFleshBreachRiftHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
   ctx.clearRect(0, 0, 512, 512);
   const cx = 256, cy = 256;
 
-  const g = ctx.createRadialGradient(cx, cy, 16, cx, cy, 244);
-  g.addColorStop(0, 'rgba(255, 255, 230, 1.0)');
-  g.addColorStop(0.24, 'rgba(255, 42, 185, 0.96)');
-  g.addColorStop(0.55, 'rgba(130, 30, 255, 0.90)');
-  g.addColorStop(0.82, 'rgba(0, 225, 255, 0.52)');
+  const g = ctx.createRadialGradient(cx, cy, 12, cx, cy, 240);
+  g.addColorStop(0, 'rgba(255, 220, 180, 0.96)');
+  g.addColorStop(0.22, 'rgba(210, 28, 34, 0.94)');
+  g.addColorStop(0.55, 'rgba(92, 12, 18, 0.88)');
+  g.addColorStop(0.82, 'rgba(28, 8, 12, 0.54)');
   g.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(cx, cy, 244, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy, 240, 0, Math.PI * 2); ctx.fill();
 
   ctx.lineCap = 'round';
-  for (let i = 0; i < 22; i++) {
-    const a = (i / 22) * Math.PI * 2;
-    ctx.strokeStyle = i % 3 === 0 ? '#00f5ff' : i % 3 === 1 ? '#ff38b8' : '#ffd700';
-    ctx.lineWidth = 9 + (i % 3) * 4;
+  for (let i = 0; i < 18; i++) {
+    const a = (i / 18) * Math.PI * 2;
+    ctx.strokeStyle = i % 2 === 0 ? 'rgba(220, 38, 38, 0.72)' : 'rgba(120, 18, 22, 0.78)';
+    ctx.lineWidth = 7 + (i % 3) * 3;
     ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * 46, cy + Math.sin(a) * 46);
-    ctx.quadraticCurveTo(cx + Math.cos(a + 0.45) * 145, cy + Math.sin(a + 0.45) * 145, cx + Math.cos(a - 0.14) * 232, cy + Math.sin(a - 0.14) * 232);
+    ctx.moveTo(cx + Math.cos(a) * 44, cy + Math.sin(a) * 44);
+    ctx.quadraticCurveTo(cx + Math.cos(a + 0.4) * 140, cy + Math.sin(a + 0.4) * 140, cx + Math.cos(a - 0.14) * 224, cy + Math.sin(a - 0.14) * 224);
     ctx.stroke();
   }
   return canvas;
