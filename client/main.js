@@ -899,18 +899,27 @@ export class XenobreakGame {
     let type = forcedType;
     if (!type) {
       const r = Math.random();
-      if (this.wave >= 2 && r < 0.24) type = 'spitter';
-      else if (this.wave >= 2 && r < 0.46) type = 'mauler';
+      if (this.wave >= 2 && r < 0.16) type = 'spitter';
+      else if (this.wave >= 2 && r < 0.30) type = 'mauler';
+      else if (r < 0.54) type = 'crawler';
+      else if (r < 0.76) type = 'wasp';
       else type = 'skitter';
     }
     const spec = ALIEN_TYPES[type];
     const scale = 1 + (this.wave - 1) * 0.14;
+    const hoverHeight = spec.hoverHeight || 0;
     this.aliens.push({
       id: 'solo_' + this.nextAlienId++,
       type,
       name: spec.name,
+      widthRatio: spec.widthRatio || 0.86,
+      flying: Boolean(spec.flying),
+      crawler: Boolean(spec.crawler),
+      hoverHeight,
+      hopVel: 0,
+      hopCooldown: 1 + Math.random() * 1.5,
       x: portal.x + (Math.random() - 0.5) * 1.8,
-      y: portal.y,
+      y: portal.y + (spec.flying ? hoverHeight : 0),
       z: portal.z + (Math.random() - 0.5) * 1.8,
       hp: Math.round(spec.hp * scale),
       maxHp: Math.round(spec.hp * scale),
@@ -1111,7 +1120,7 @@ export class XenobreakGame {
     const hitTargets = [];
     for (const a of this.aliens) {
       if (a.hp <= 0) continue;
-      const hit = this._intersectRayCylinder(ox, oy, oz, dx, dy, dz, a.x, a.y, a.z, a.radius * 1.15, a.height, maxDist);
+      const hit = this._intersectRayCylinder(ox, oy, oz, dx, dy, dz, a.x, a.y, a.z, a.radius * (a.flying || a.crawler ? 1.5 : 1.15), a.height, maxDist);
       if (hit) {
         const localY = hit.y - a.y;
         const headshot = localY >= a.height * (a.headRatio || 0.68);
@@ -1794,26 +1803,68 @@ export class XenobreakGame {
       const dz = this.player.z - a.z;
       const dist = Math.max(0.01, Math.hypot(dx, dz));
       const stopDist = a.ranged ? 10.5 : a.attackRange * 0.8;
+      const t = this.renderer.time;
 
-      if (dist > stopDist) {
-        // Subtle erratic lateral weave for Skitterfiends so they feel vicious and alive!
-        const weave = a.type === 'skitter' ? Math.sin(this.renderer.time * 6 + a.animOffset) * 0.42 : 0;
-        const nx = (dx / dist) - (dz / dist) * weave;
-        const nz = (dz / dist) + (dx / dist) * weave;
-        const len = Math.max(0.01, Math.hypot(nx, nz));
-        const col = resolveHorizontalCollision(
-          a.x + (nx / len) * a.speed * dt,
-          a.y,
-          a.z + (nz / len) * a.speed * dt,
-          a.radius,
-          0.75
-        );
-        a.x = col.x;
-        a.z = col.z;
-        a.y = getFloorHeightAt(a.x, a.y, a.z, a.radius);
+      if (a.flying) {
+        // Plasma Wasps swoop & weave through 3D airspace over low cover
+        const weave = Math.sin(t * 5.2 + a.animOffset) * 0.65;
+        if (dist > stopDist) {
+          const nx = (dx / dist) - (dz / dist) * weave;
+          const nz = (dz / dist) + (dx / dist) * weave;
+          const len = Math.max(0.01, Math.hypot(nx, nz));
+          const col = resolveHorizontalCollision(
+            a.x + (nx / len) * a.speed * dt, a.y, a.z + (nz / len) * a.speed * dt, a.radius, 0.75
+          );
+          a.x = col.x;
+          a.z = col.z;
+        }
+        const floorY = getFloorHeightAt(a.x, a.y, a.z, a.radius);
+        const swoopY = dist < 7.5
+          ? this.player.y + 1.2 + Math.sin(t * 7.5 + a.animOffset) * 0.38
+          : Math.max(floorY + 1.7, a.hoverHeight + Math.sin(t * 4.2 + a.animOffset) * 0.75);
+        a.y += (Math.min(5.2, swoopY) - a.y) * Math.min(1, dt * 4.5);
+      } else {
+        if (dist > stopDist) {
+          // Erratic lateral weave for Skitterfiends & Xeno-Mites so they feel vicious and alive!
+          const weave = a.type === 'skitter'
+            ? Math.sin(t * 6 + a.animOffset) * 0.42
+            : a.crawler ? Math.sin(t * 9.5 + a.animOffset) * 0.55 : 0;
+          const nx = (dx / dist) - (dz / dist) * weave;
+          const nz = (dz / dist) + (dx / dist) * weave;
+          const len = Math.max(0.01, Math.hypot(nx, nz));
+          const col = resolveHorizontalCollision(
+            a.x + (nx / len) * a.speed * dt,
+            a.y,
+            a.z + (nz / len) * a.speed * dt,
+            a.radius,
+            0.75
+          );
+          a.x = col.x;
+          a.z = col.z;
+        }
+        const floorY = getFloorHeightAt(a.x, a.y, a.z, a.radius);
+        if (a.crawler) {
+          // Mites hop/pounce at the player when close
+          a.hopCooldown -= dt;
+          if (a.y <= floorY + 0.02 && dist < 8.5 && a.hopCooldown <= 0) {
+            a.hopVel = 4.6;
+            a.hopCooldown = 1.4 + Math.random() * 1.4;
+          }
+          a.hopVel -= 16.5 * dt;
+          a.y += a.hopVel * dt;
+          if (a.y <= floorY) {
+            a.y = floorY;
+            a.hopVel = 0;
+          }
+        } else {
+          a.y = floorY;
+        }
       }
 
-      if (dist <= a.attackRange && a.attackTimer <= 0) {
+      const attackDist = a.flying
+        ? Math.hypot(dx, (this.player.y + 1.1) - (a.y + a.height * 0.5), dz)
+        : dist;
+      if (attackDist <= a.attackRange && a.attackTimer <= 0) {
         a.attackTimer = a.attackCooldown;
         a.attackAnim = 1.0;
 

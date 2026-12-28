@@ -50,58 +50,59 @@ export function createArenaTextures() {
     acidOrb: createAcidOrbTexture(),
     grenade: createGrenadeTexture(),
     maxAmmo: createMaxAmmoCrateHD(),
-    // 512x512 HD multi-frame terrifying grotesque horror aliens!
+    // 512x512 HD multi-frame vibrant aliens + small flying & crawling alien bugs!
     alien_skitter: [0, 1, 2].map((f) => createSkitterHorrorHD(f)),
     alien_mauler: [0, 1, 2].map((f) => createMaulerHorrorHD(f)),
     alien_spitter: [0, 1, 2].map((f) => createSpitterHorrorHD(f)),
     alien_tyrant: [0, 1, 2].map((f) => createTyrantHorrorHD(f)),
+    alien_crawler: [0, 1, 2].map((f) => createCrawlerBugHD(f)),
+    alien_wasp: [0, 1, 2].map((f) => createWaspBugHD(f)),
     human_marine: [0, 1].map((f) => createTacticalMarineHD(f)),
   };
 }
 
 function createFacilityWallHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  // Cold brushed gunmetal concrete bunker wall
+  // Rich deep cyber-indigo titanium bunker wall with luminous neon energy conduits
   const g = ctx.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0, '#1e242c');
-  g.addColorStop(0.45, '#171c23');
-  g.addColorStop(1, '#0e1116');
+  g.addColorStop(0, '#222f4d');
+  g.addColorStop(0.45, '#19243d');
+  g.addColorStop(1, '#101729');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 512);
 
   // Heavy recessed armored bulkhead plates
-  ctx.strokeStyle = 'rgba(0,0,0,0.75)';
+  ctx.strokeStyle = 'rgba(4, 8, 18, 0.8)';
   ctx.lineWidth = 6;
-  ctx.strokeRect(10, 10, 492, 224);
+  ctx.strokeRect(10, 10, 492, 218);
   ctx.strokeRect(10, 256, 238, 244);
   ctx.strokeRect(264, 256, 238, 244);
 
-  // Metallic specular edge bevels
-  ctx.strokeStyle = 'rgba(175, 200, 225, 0.16)';
-  ctx.lineWidth = 2;
-  ctx.strokeRect(14, 14, 484, 216);
+  // Bright cyan-tinted metallic edge bevels
+  ctx.strokeStyle = 'rgba(130, 225, 255, 0.34)';
+  ctx.lineWidth = 2.5;
+  ctx.strokeRect(14, 14, 484, 210);
   ctx.strokeRect(14, 260, 230, 236);
   ctx.strokeRect(268, 260, 230, 236);
 
-  // Recessed armored louver vents
-  ctx.fillStyle = '#07090d';
+  // Recessed glowing reactor louver vents
   for (let y = 290; y < 405; y += 18) {
-    ctx.fillRect(42, y, 174, 9);
-    ctx.fillRect(296, y, 174, 9);
-    ctx.fillStyle = 'rgba(180,200,220,0.08)';
-    ctx.fillRect(42, y + 9, 174, 2);
-    ctx.fillRect(296, y + 9, 174, 2);
-    ctx.fillStyle = '#07090d';
+    ctx.fillStyle = '#081020';
+    ctx.fillRect(42, y, 174, 10);
+    ctx.fillRect(296, y, 174, 10);
+    ctx.fillStyle = 'rgba(0, 235, 255, 0.32)';
+    ctx.fillRect(46, y + 7, 166, 3);
+    ctx.fillRect(300, y + 7, 166, 3);
   }
 
-  // Subtle weathered industrial quarantine stripe (dim emergency red/amber)
+  // Vibrant electric amber-gold & magenta quarantine hazard stripe
   ctx.save();
   ctx.beginPath();
   ctx.rect(14, 434, 484, 34);
   ctx.clip();
-  ctx.fillStyle = '#12151a';
+  ctx.fillStyle = '#12182b';
   ctx.fillRect(14, 434, 484, 34);
-  ctx.fillStyle = 'rgba(175, 38, 32, 0.65)';
+  ctx.fillStyle = 'rgba(255, 195, 20, 0.85)';
   for (let x = -48; x < 560; x += 48) {
     ctx.beginPath();
     ctx.moveTo(x, 468); ctx.lineTo(x + 22, 434); ctx.lineTo(x + 40, 434); ctx.lineTo(x + 18, 468);
@@ -110,245 +111,269 @@ function createFacilityWallHD() {
   }
   ctx.restore();
 
-  // Crisp thin neon facility conduit strips (self-illuminated in shader for clear dark-corridor navigation)
+  // Blazing self-illuminated neon facility conduit strips (vibrantly tinted per-wall in shader!)
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.35)';
+  ctx.fillRect(10, 224, 492, 34);
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(10, 238, 492, 9);
-  ctx.fillRect(10, 12, 492, 4);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-  ctx.fillRect(10, 230, 492, 24);
+  ctx.fillRect(10, 234, 492, 14);
+  ctx.fillRect(10, 12, 492, 8);
+  ctx.fillRect(10, 492, 492, 8);
 
-  // Stenciled sector text
-  ctx.fillStyle = 'rgba(195, 218, 235, 0.34)';
+  // Luminous sector stencil signage
+  ctx.fillStyle = 'rgba(130, 245, 255, 0.72)';
   ctx.font = 'bold 26px monospace';
-  ctx.fillText('SECTOR 09 // QUARANTINE', 36, 74);
-  ctx.fillStyle = 'rgba(215, 42, 46, 0.56)';
-  ctx.font = 'bold 18px monospace';
-  ctx.fillText('BIO-CONTAINMENT BREACH', 36, 106);
+  ctx.fillText('OUTPOST NEON-9 // DECK A', 34, 74);
+  ctx.fillStyle = 'rgba(255, 70, 165, 0.88)';
+  ctx.font = 'bold 19px monospace';
+  ctx.fillText('XENO SWARM BREACH ACTIVE', 34, 108);
 
-  // Heavy industrial bolts
+  // Glowing vertical energy accent bars
+  ctx.fillStyle = '#e8ffff';
+  ctx.fillRect(24, 134, 8, 72);
+  ctx.fillRect(480, 134, 8, 72);
+
+  // Industrial chrome bolts
   for (let x = 32; x < 490; x += 64) {
-    for (const y of [28, 214, 274, 486]) {
-      ctx.fillStyle = '#080a0e';
+    for (const y of [28, 212, 274, 484]) {
+      ctx.fillStyle = '#090e1a';
       ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(180,200,220,0.32)';
+      ctx.fillStyle = 'rgba(165, 230, 255, 0.55)';
       ctx.beginPath(); ctx.arc(x - 1, y - 1, 2.5, 0, Math.PI * 2); ctx.fill();
     }
   }
 
-  // Dried old blood smear on dark bunker wall for instant horror dread
-  const smear = ctx.createRadialGradient(380, 165, 6, 380, 185, 65);
-  smear.addColorStop(0, 'rgba(110, 4, 10, 0.58)');
-  smear.addColorStop(1, 'rgba(60, 0, 4, 0)');
-  ctx.fillStyle = smear;
-  ctx.fillRect(310, 115, 145, 130);
-
-  applySurfaceGrime(ctx, 512, 512, 7, 0.1);
+  applySurfaceGrime(ctx, 512, 512, 7, 0.055);
   return canvas;
 }
 
 function createWetConcreteFloorHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  // Dark gritty rain-damp concrete & brushed iron deck plates with subtle cold-cyan seam glow
-  ctx.fillStyle = '#181e27';
+  // Sleek deep cobalt-navy cyber deck plates with glowing cyan & magenta circuit grid
+  ctx.fillStyle = '#151f36';
   ctx.fillRect(0, 0, 512, 512);
 
   for (let y = 0; y < 4; y++) {
     for (let x = 0; x < 4; x++) {
-      const shade = ((x * 7 + y * 13) % 3) * 5;
-      ctx.fillStyle = `rgb(${26 + shade}, ${32 + shade}, ${40 + shade})`;
+      const shade = ((x * 7 + y * 13) % 3) * 6;
+      ctx.fillStyle = `rgb(${24 + shade}, ${35 + shade}, ${60 + shade})`;
       ctx.fillRect(x * 128 + 3, y * 128 + 3, 122, 122);
-      ctx.strokeStyle = 'rgba(120, 200, 230, 0.12)';
+      ctx.strokeStyle = 'rgba(0, 230, 255, 0.24)';
       ctx.lineWidth = 2;
       ctx.strokeRect(x * 128 + 4, y * 128 + 4, 120, 120);
     }
   }
 
-  // Cracks & industrial floor drainage grates
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.55)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  ctx.moveTo(45, 20); ctx.lineTo(78, 86); ctx.lineTo(118, 122);
-  ctx.moveTo(310, 270); ctx.lineTo(355, 340); ctx.lineTo(335, 420);
-  ctx.stroke();
-
-  // Subtle wet oil/water reflection sheen patches
-  const puddle = ctx.createRadialGradient(256, 256, 15, 256, 256, 130);
-  puddle.addColorStop(0, 'rgba(95, 135, 175, 0.18)');
+  // Subtle holographic reflection sheen in center tile
+  const puddle = ctx.createRadialGradient(256, 256, 12, 256, 256, 175);
+  puddle.addColorStop(0, 'rgba(0, 220, 255, 0.24)');
+  puddle.addColorStop(0.55, 'rgba(180, 45, 255, 0.12)');
   puddle.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = puddle;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Subtle cold-neon tactical floor expansion seams so layout reads crisply without looking cartoonish
-  ctx.strokeStyle = 'rgba(0, 210, 245, 0.24)';
+  // Crisp glowing neon cyan/magenta floor power rails
+  ctx.strokeStyle = 'rgba(0, 240, 255, 0.62)';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(3, 3, 506, 506);
+  ctx.strokeStyle = 'rgba(255, 60, 180, 0.34)';
   ctx.lineWidth = 3;
-  ctx.strokeRect(2, 2, 508, 508);
-  ctx.strokeStyle = 'rgba(0, 185, 220, 0.13)';
   ctx.beginPath();
   ctx.moveTo(256, 0); ctx.lineTo(256, 512);
   ctx.moveTo(0, 256); ctx.lineTo(512, 256);
   ctx.stroke();
 
-  applySurfaceGrime(ctx, 512, 512, 19, 0.09);
+  // Corner luminous deck nodes
+  ctx.fillStyle = '#d8ffff';
+  for (const [nx, ny] of [[10, 10], [502, 10], [10, 502], [502, 502], [256, 256]]) {
+    ctx.beginPath(); ctx.arc(nx, ny, 7, 0, Math.PI * 2); ctx.fill();
+  }
+
+  applySurfaceGrime(ctx, 512, 512, 19, 0.045);
   return canvas;
 }
 
 function createMilitaryBarricadeHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  // Heavy scuffed military steel & composite barricade crate with crisp glowing corner trim
-  ctx.fillStyle = '#232a34';
+  // Vibrant armored cyber-tactical barricade crate with blazing neon frame strips
+  const bg = ctx.createLinearGradient(0, 0, 512, 512);
+  bg.addColorStop(0, '#263454');
+  bg.addColorStop(1, '#151e34');
+  ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 512, 512);
 
-  ctx.strokeStyle = '#475364';
+  ctx.strokeStyle = '#4c6694';
   ctx.lineWidth = 20;
   ctx.strokeRect(14, 14, 484, 484);
 
-  // Thin crisp neon tactical edge strips along top & bottom
+  // Bright self-illuminated neon trim along all edges (tinted vibrantly by crate color!)
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(14, 14, 484, 7);
-  ctx.fillRect(14, 491, 484, 7);
+  ctx.fillRect(14, 14, 484, 12);
+  ctx.fillRect(14, 486, 484, 12);
+  ctx.fillRect(14, 14, 10, 484);
+  ctx.fillRect(488, 14, 10, 484);
 
-  // Recessed cross ribs
-  ctx.strokeStyle = '#12171e';
+  // Recessed armored cross ribs
+  ctx.strokeStyle = '#0e1526';
   ctx.lineWidth = 22;
   ctx.beginPath();
   ctx.moveTo(36, 36); ctx.lineTo(476, 476);
   ctx.moveTo(476, 36); ctx.lineTo(36, 476);
   ctx.stroke();
 
-  ctx.fillStyle = '#181e26';
-  ctx.fillRect(116, 116, 280, 280);
-  ctx.strokeStyle = 'rgba(255, 185, 45, 0.72)';
-  ctx.lineWidth = 8;
-  ctx.strokeRect(122, 122, 268, 268);
+  ctx.fillStyle = '#141e36';
+  ctx.fillRect(114, 114, 284, 284);
+  ctx.strokeStyle = '#ffcf33';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(120, 120, 272, 272);
 
-  // Military hazard warning stencil
-  ctx.fillStyle = 'rgba(255, 190, 55, 0.78)';
-  ctx.font = 'bold 34px monospace';
+  // Bold high-contrast tactical hazard stencil
+  ctx.fillStyle = '#ffe14d';
+  ctx.font = '900 38px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('CAUTION', 256, 240);
-  ctx.fillStyle = 'rgba(225, 42, 42, 0.85)';
-  ctx.font = 'bold 24px monospace';
-  ctx.fillText('BIO-LOCK 09', 256, 286);
+  ctx.fillText('CAUTION', 256, 238);
+  ctx.fillStyle = '#ff3878';
+  ctx.font = '900 26px monospace';
+  ctx.fillText('NEON-9 LOCK', 256, 288);
 
-  applySurfaceGrime(ctx, 512, 512, 31, 0.11);
+  applySurfaceGrime(ctx, 512, 512, 31, 0.055);
   return canvas;
 }
 
 function createContainmentPillarHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = '#171d26';
+  ctx.fillStyle = '#18243f';
   ctx.fillRect(0, 0, 512, 512);
 
-  // Brushed vertical armored steel column with crisp neon vertical light strips
+  // Sleek anodized cobalt-steel column with blazing vertical neon plasma tubes
   const g = ctx.createLinearGradient(0, 0, 512, 0);
-  g.addColorStop(0, '#0f131a');
-  g.addColorStop(0.25, '#2b3440');
-  g.addColorStop(0.5, '#1d232c');
-  g.addColorStop(0.75, '#2b3440');
-  g.addColorStop(1, '#0f131a');
+  g.addColorStop(0, '#10182d');
+  g.addColorStop(0.25, '#2c416b');
+  g.addColorStop(0.5, '#1d2d4f');
+  g.addColorStop(0.75, '#2c416b');
+  g.addColorStop(1, '#10182d');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Crisp glowing neon containment light slits (tinted vibrantly by pillar color in shader)
+  // Soft bloom halo + blazing white plasma tubes (tinted cyan/magenta/orange/lime in shader!)
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+  ctx.fillRect(66, 0, 64, 512);
+  ctx.fillRect(382, 0, 64, 512);
   ctx.fillStyle = '#ffffff';
-  ctx.fillRect(88, 0, 18, 512);
-  ctx.fillRect(406, 0, 18, 512);
+  ctx.fillRect(82, 0, 32, 512);
+  ctx.fillRect(398, 0, 32, 512);
+
+  // Center holographic energy core strip
+  ctx.fillStyle = '#e8ffff';
+  ctx.fillRect(246, 0, 20, 512);
 
   // Heavy horizontal clamping bands
   for (let y = 0; y < 512; y += 128) {
-    ctx.fillStyle = '#0c0f15';
+    ctx.fillStyle = '#0d1426';
     ctx.fillRect(0, y, 512, 24);
-    ctx.fillStyle = 'rgba(185,210,235,0.22)';
-    ctx.fillRect(0, y + 24, 512, 3);
+    ctx.fillStyle = 'rgba(140, 235, 255, 0.45)';
+    ctx.fillRect(0, y + 24, 512, 4);
   }
-  applySurfaceGrime(ctx, 512, 512, 43, 0.1);
+  applySurfaceGrime(ctx, 512, 512, 43, 0.05);
   return canvas;
 }
 
 function createSteelGratePlatformHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = '#1a2028';
+  ctx.fillStyle = '#1a2744';
   ctx.fillRect(0, 0, 512, 512);
-  ctx.strokeStyle = '#36404d';
-  ctx.lineWidth = 12;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 10;
   ctx.strokeRect(8, 8, 496, 496);
 
-  // Heavy perforated industrial deck holes
-  ctx.fillStyle = '#080a0e';
+  // Perforated deck with glowing under-deck reactor plasma!
   for (let y = 36; y < 476; y += 36) {
     for (let x = 36; x < 476; x += 36) {
-      ctx.fillRect(x, y, 20, 20);
-      ctx.strokeStyle = 'rgba(180,200,220,0.12)';
+      ctx.fillStyle = '#091226';
+      ctx.fillRect(x, y, 22, 22);
+      ctx.fillStyle = 'rgba(0, 225, 255, 0.28)';
+      ctx.fillRect(x + 4, y + 4, 14, 14);
+      ctx.strokeStyle = 'rgba(130, 220, 255, 0.32)';
       ctx.lineWidth = 1.5;
-      ctx.strokeRect(x, y, 20, 20);
+      ctx.strokeRect(x, y, 22, 22);
     }
   }
-  applySurfaceGrime(ctx, 512, 512, 51, 0.1);
+  applySurfaceGrime(ctx, 512, 512, 51, 0.05);
   return canvas;
 }
 
 function createIndustrialRampHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = '#181e26';
+  ctx.fillStyle = '#17233f';
   ctx.fillRect(0, 0, 512, 512);
 
-  // Heavy metal grip treads
+  // Bright illuminated neon directional chevrons (vibrantly tinted by ramp color!)
   for (let x = 36; x < 512; x += 96) {
-    ctx.strokeStyle = 'rgba(210, 145, 45, 0.55)';
-    ctx.lineWidth = 14;
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.3)';
+    ctx.lineWidth = 26;
     ctx.beginPath();
-    ctx.moveTo(x, 38); ctx.lineTo(x + 42, 256); ctx.lineTo(x, 474);
+    ctx.moveTo(x, 42); ctx.lineTo(x + 46, 256); ctx.lineTo(x, 470);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 12;
+    ctx.beginPath();
+    ctx.moveTo(x, 42); ctx.lineTo(x + 46, 256); ctx.lineTo(x, 470);
     ctx.stroke();
   }
-  ctx.fillStyle = 'rgba(195, 45, 35, 0.65)';
-  ctx.fillRect(0, 0, 512, 16);
-  ctx.fillRect(0, 496, 512, 16);
-  applySurfaceGrime(ctx, 512, 512, 67, 0.11);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 512, 20);
+  ctx.fillRect(0, 492, 512, 20);
+  applySurfaceGrime(ctx, 512, 512, 67, 0.045);
   return canvas;
 }
 
 function createBlacksiteArmoryHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = '#12151b';
+  ctx.fillStyle = '#141c33';
   ctx.fillRect(0, 0, 512, 512);
 
-  ctx.strokeStyle = '#8c1d18';
+  ctx.strokeStyle = '#ffd500';
   ctx.lineWidth = 18;
   ctx.strokeRect(12, 12, 488, 488);
 
-  // Dark military CRT terminal display
-  const g = ctx.createLinearGradient(0, 48, 0, 340);
-  g.addColorStop(0, '#1a0a0c');
-  g.addColorStop(1, '#090b10');
+  // Bright holographic cyber-gold & cyan terminal display
+  const g = ctx.createLinearGradient(0, 48, 0, 344);
+  g.addColorStop(0, '#0c2842');
+  g.addColorStop(0.5, '#131b3a');
+  g.addColorStop(1, '#261038');
   ctx.fillStyle = g;
-  ctx.fillRect(42, 48, 428, 290);
+  ctx.fillRect(40, 46, 432, 296);
 
-  // Subtle CRT scanlines
-  ctx.fillStyle = 'rgba(255, 60, 40, 0.06)';
-  for (let y = 52; y < 334; y += 6) ctx.fillRect(42, y, 428, 2);
+  ctx.strokeStyle = '#00f5ff';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(40, 46, 432, 296);
 
-  ctx.fillStyle = '#e53935';
-  ctx.font = 'bold 46px monospace';
+  // Subtle holographic scanlines
+  ctx.fillStyle = 'rgba(0, 245, 255, 0.08)';
+  for (let y = 52; y < 336; y += 6) ctx.fillRect(42, y, 428, 2);
+
+  ctx.fillStyle = '#00f5ff';
+  ctx.font = '900 46px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('BLACKSITE', 256, 128);
+  ctx.fillText('NEON-9', 256, 126);
 
-  ctx.fillStyle = '#ffb300';
-  ctx.font = 'bold 38px monospace';
-  ctx.fillText('ARMORY', 256, 192);
+  ctx.fillStyle = '#ffe600';
+  ctx.font = '900 42px monospace';
+  ctx.fillText('ARMORY', 256, 194);
 
-  ctx.fillStyle = '#cfd8dc';
-  ctx.font = 'bold 26px monospace';
-  ctx.fillText('[E] / [B] WEAPONS & PERKS', 256, 268);
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 25px monospace';
+  ctx.fillText('[E] / [B] WEAPONS & PERKS', 256, 274);
 
-  // Rugged tactical hardware switches
+  // Glowing tactile arcade-cyber buttons
+  const cols = ['#ff2a9d', '#00f5ff', '#ffe600', '#39ff88'];
   for (let i = 0; i < 4; i++) {
-    ctx.fillStyle = i === 0 ? '#d32f2f' : '#37474f';
+    ctx.fillStyle = cols[i];
     ctx.fillRect(68 + i * 96, 384, 68, 48);
-    ctx.strokeStyle = 'rgba(255,255,255,0.22)';
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 4;
     ctx.strokeRect(68 + i * 96, 384, 68, 48);
   }
-  applySurfaceGrime(ctx, 512, 512, 77, 0.09);
   return canvas;
 }
 
@@ -357,31 +382,31 @@ function createFleshBreachRiftHD() {
   ctx.clearRect(0, 0, 512, 512);
   const cx = 256, cy = 256;
 
-  // Pulsating organic fleshy crimson-black alien hive tear!
-  const g = ctx.createRadialGradient(cx, cy, 18, cx, cy, 240);
-  g.addColorStop(0, 'rgba(255, 190, 90, 0.96)');
-  g.addColorStop(0.24, 'rgba(185, 12, 22, 0.94)');
-  g.addColorStop(0.58, 'rgba(72, 6, 18, 0.85)');
-  g.addColorStop(0.84, 'rgba(25, 4, 12, 0.55)');
+  // Blazing electric magenta-violet-cyan alien dimension breach vortex!
+  const g = ctx.createRadialGradient(cx, cy, 16, cx, cy, 244);
+  g.addColorStop(0, 'rgba(255, 255, 230, 1.0)');
+  g.addColorStop(0.22, 'rgba(255, 42, 165, 0.96)');
+  g.addColorStop(0.52, 'rgba(138, 24, 255, 0.88)');
+  g.addColorStop(0.78, 'rgba(0, 210, 255, 0.52)');
   g.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.arc(cx, cy, 240, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 244, 0, Math.PI * 2);
   ctx.fill();
 
-  // Glistening bloody veins & writhing fleshy tendrils
+  // Crackling plasma-energy tendrils radiating from rift
   ctx.lineCap = 'round';
-  for (let i = 0; i < 18; i++) {
-    const a = (i / 18) * Math.PI * 2;
-    ctx.strokeStyle = i % 2 === 0 ? 'rgba(145, 0, 18, 0.9)' : 'rgba(42, 4, 12, 0.92)';
-    ctx.lineWidth = 10 + (i % 3) * 4;
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2;
+    ctx.strokeStyle = i % 3 === 0 ? 'rgba(0, 245, 255, 0.95)' : i % 3 === 1 ? 'rgba(255, 42, 157, 0.95)' : 'rgba(255, 230, 0, 0.88)';
+    ctx.lineWidth = 8 + (i % 3) * 4;
     ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * 56, cy + Math.sin(a) * 56);
+    ctx.moveTo(cx + Math.cos(a) * 48, cy + Math.sin(a) * 48);
     ctx.quadraticCurveTo(
-      cx + Math.cos(a + 0.35) * 145,
-      cy + Math.sin(a + 0.35) * 145,
-      cx + Math.cos(a - 0.1) * 224,
-      cy + Math.sin(a - 0.1) * 224
+      cx + Math.cos(a + 0.42) * 145,
+      cy + Math.sin(a + 0.42) * 145,
+      cx + Math.cos(a - 0.12) * 230,
+      cy + Math.sin(a - 0.12) * 230
     );
     ctx.stroke();
   }
@@ -396,12 +421,12 @@ function createArterialBloodDecalHD(variant = 0) {
   let seed = variant === 0 ? 1337 : 7919;
   const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-  // Deep clotted dark-crimson core pool
+  // Vivid crimson-scarlet arterial core pool
   const g = ctx.createRadialGradient(cx, cy, 12, cx, cy, 185);
-  g.addColorStop(0, 'rgba(72, 0, 5, 0.98)');
-  g.addColorStop(0.4, 'rgba(138, 2, 12, 0.95)');
-  g.addColorStop(0.75, 'rgba(175, 6, 18, 0.82)');
-  g.addColorStop(1, 'rgba(115, 0, 10, 0)');
+  g.addColorStop(0, 'rgba(105, 0, 12, 0.98)');
+  g.addColorStop(0.4, 'rgba(185, 5, 24, 0.96)');
+  g.addColorStop(0.75, 'rgba(225, 12, 34, 0.86)');
+  g.addColorStop(1, 'rgba(145, 0, 16, 0)');
   ctx.fillStyle = g;
   ctx.beginPath();
   for (let i = 0; i < 36; i++) {
@@ -414,12 +439,11 @@ function createArterialBloodDecalHD(variant = 0) {
   ctx.closePath();
   ctx.fill();
 
-  // High-velocity arterial cast-off streaks radiating outward!
   for (let i = 0; i < 24; i++) {
     const a = rand() * Math.PI * 2;
     const len = 115 + rand() * 125;
     const w = 4 + rand() * 11;
-    ctx.strokeStyle = rand() > 0.4 ? 'rgba(155, 2, 14, 0.92)' : 'rgba(95, 0, 8, 0.9)';
+    ctx.strokeStyle = rand() > 0.4 ? 'rgba(210, 8, 28, 0.94)' : 'rgba(130, 0, 14, 0.9)';
     ctx.lineWidth = w;
     ctx.lineCap = 'round';
     ctx.beginPath();
@@ -428,19 +452,17 @@ function createArterialBloodDecalHD(variant = 0) {
     ctx.stroke();
   }
 
-  // Dense realistic mist droplets around edges
   for (let i = 0; i < 85; i++) {
     const a = rand() * Math.PI * 2;
     const d = 95 + rand() * 150;
     const r = 2 + rand() * 14;
-    ctx.fillStyle = rand() > 0.45 ? 'rgba(170, 5, 18, 0.92)' : 'rgba(85, 0, 8, 0.88)';
+    ctx.fillStyle = rand() > 0.45 ? 'rgba(225, 10, 32, 0.94)' : 'rgba(125, 0, 15, 0.88)';
     ctx.beginPath();
     ctx.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * 1.5, r * 0.72, a, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Wet glossy specular reflections on the blood pool
-  ctx.fillStyle = 'rgba(255, 165, 165, 0.24)';
+  ctx.fillStyle = 'rgba(255, 185, 185, 0.32)';
   ctx.beginPath();
   ctx.ellipse(cx - 28, cy - 32, 42, 16, -0.45, 0, Math.PI * 2);
   ctx.fill();
@@ -455,16 +477,17 @@ function createIchorSplatterDecalHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
   ctx.clearRect(0, 0, 512, 512);
   const cx = 256, cy = 256;
-  // Dark visceral arterial blood mixed with sickly bile-green alien tissue fluid
-  const g = ctx.createRadialGradient(cx, cy, 14, cx, cy, 180);
-  g.addColorStop(0, 'rgba(120, 0, 12, 0.96)');
-  g.addColorStop(0.55, 'rgba(85, 115, 14, 0.82)');
-  g.addColorStop(1, 'rgba(40, 65, 8, 0)');
+  // Vivid radioactive neon-lime & electric-cyan alien ichor splatter!
+  const g = ctx.createRadialGradient(cx, cy, 14, cx, cy, 185);
+  g.addColorStop(0, 'rgba(215, 255, 65, 0.98)');
+  g.addColorStop(0.42, 'rgba(92, 255, 36, 0.9)');
+  g.addColorStop(0.75, 'rgba(0, 210, 120, 0.72)');
+  g.addColorStop(1, 'rgba(0, 140, 80, 0)');
   ctx.fillStyle = g;
   ctx.beginPath();
-  for (let i = 0; i < 28; i++) {
-    const a = (i / 28) * Math.PI * 2;
-    const r = 100 + Math.sin(i * 4.3) * 48;
+  for (let i = 0; i < 30; i++) {
+    const a = (i / 30) * Math.PI * 2;
+    const r = 100 + Math.sin(i * 4.3) * 52;
     const x = cx + Math.cos(a) * r;
     const y = cy + Math.sin(a) * r;
     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
@@ -478,7 +501,7 @@ function createSoftParticleTexture() {
   const { canvas, ctx } = makeCanvas(64, 64);
   const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
   g.addColorStop(0, 'rgba(255,255,255,1)');
-  g.addColorStop(0.45, 'rgba(255,255,255,0.88)');
+  g.addColorStop(0.45, 'rgba(255,255,255,0.9)');
   g.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 64, 64);
@@ -487,28 +510,28 @@ function createSoftParticleTexture() {
 
 function createAcidOrbTexture() {
   const { canvas, ctx } = makeCanvas(128, 128);
-  const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 58);
-  g.addColorStop(0, '#e6ee9c');
-  g.addColorStop(0.35, '#8bc34a');
-  g.addColorStop(0.7, '#2e7d32');
-  g.addColorStop(1, 'rgba(20, 60, 15, 0)');
+  const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 60);
+  g.addColorStop(0, '#ffffff');
+  g.addColorStop(0.28, '#c6ff00');
+  g.addColorStop(0.65, '#39ff14');
+  g.addColorStop(1, 'rgba(0, 200, 60, 0)');
   ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.arc(64, 64, 58, 0, Math.PI * 2);
+  ctx.arc(64, 64, 60, 0, Math.PI * 2);
   ctx.fill();
   return canvas;
 }
 
 function createGrenadeTexture() {
   const { canvas, ctx } = makeCanvas(128, 128);
-  const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 48);
+  const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 52);
   g.addColorStop(0, '#ffffff');
-  g.addColorStop(0.35, '#ff6d00');
-  g.addColorStop(0.7, '#b71c1c');
-  g.addColorStop(1, 'rgba(180,20,20,0)');
+  g.addColorStop(0.32, '#ffe600');
+  g.addColorStop(0.66, '#ff2a9d');
+  g.addColorStop(1, 'rgba(255, 20, 120, 0)');
   ctx.fillStyle = g;
   ctx.beginPath();
-  ctx.arc(64, 64, 48, 0, Math.PI * 2);
+  ctx.arc(64, 64, 52, 0, Math.PI * 2);
   ctx.fill();
   return canvas;
 }
@@ -991,40 +1014,296 @@ function createTyrantHorrorHD(frame) {
   return canvas;
 }
 
-// TACTICAL BLACKSITE MARINE (for multiplayer teammates!)
+// 5. XENO-MITE HD (SMALL CRAWLING ALIEN BUG): Rapid 6-legged venomous arachnid-beetle with neon acid sac
+function createCrawlerBugHD(frame) {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  const scuttle = frame === 0 ? -24 : frame === 1 ? 24 : -10;
+  const leap = frame === 2 ? -54 : 0;
+
+  // Ground shadow right under crawling bug
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.56)';
+  ctx.beginPath();
+  ctx.ellipse(256, 476, 178, 28, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 6 rapidly scuttling jointed chitin legs (3 per side)
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const legs = [
+    // Back pair
+    [192, 336 + leap, 102, 274 + scuttle * 0.7 + leap, 36, 444 + scuttle * 0.4],
+    [320, 336 + leap, 410, 274 - scuttle * 0.7 + leap, 476, 444 - scuttle * 0.4],
+    // Middle pair
+    [176, 356 + leap, 78, 326 - scuttle + leap, 28, 466 - scuttle * 0.3],
+    [336, 356 + leap, 434, 326 + scuttle + leap, 484, 466 + scuttle * 0.3],
+    // Front pair
+    [186, 378 + leap, 108, 368 + scuttle + leap, 74, 482 + scuttle * 0.25],
+    [326, 378 + leap, 404, 368 - scuttle + leap, 438, 482 - scuttle * 0.25],
+  ];
+  for (const [x0, y0, x1, y1, x2, y2] of legs) {
+    ctx.strokeStyle = '#120820';
+    ctx.lineWidth = 24;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    ctx.strokeStyle = '#6228a8';
+    ctx.lineWidth = 11;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+    // Glowing venomous lime claw tips
+    ctx.strokeStyle = '#76ff03';
+    ctx.lineWidth = 6;
+    ctx.beginPath(); ctx.moveTo((x1 + x2) * 0.5, (y1 + y2) * 0.5); ctx.lineTo(x2, y2); ctx.stroke();
+  }
+
+  // Pulsing neon-lime bioluminescent venom abdomen raised behind carapace!
+  const sacY = 250 + leap + (frame === 1 ? -8 : 4);
+  const sacGrad = ctx.createRadialGradient(256, sacY - 18, 16, 256, sacY, 126);
+  sacGrad.addColorStop(0, '#f4ff81');
+  sacGrad.addColorStop(0.4, '#76ff03');
+  sacGrad.addColorStop(0.78, '#00b248');
+  sacGrad.addColorStop(1, '#122618');
+  ctx.fillStyle = sacGrad;
+  ctx.beginPath();
+  ctx.ellipse(256, sacY, 114, 92, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#1a0a2e';
+  ctx.lineWidth = 10;
+  ctx.stroke();
+
+  // Segmented glossy iridescent chitin shell plates
+  const shellGrad = ctx.createLinearGradient(130, 270 + leap, 382, 415 + leap);
+  shellGrad.addColorStop(0, '#4a148c');
+  shellGrad.addColorStop(0.5, '#7b1fa2');
+  shellGrad.addColorStop(1, '#1a0933');
+  ctx.fillStyle = shellGrad;
+  ctx.beginPath();
+  ctx.ellipse(256, 344 + leap, 132, 84, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#00e5ff';
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  drawFleshHighlights(ctx, 218, 304 + leap, 54, 18, -0.25);
+
+  // Glowing neon-cyan dorsal stripes across carapace
+  ctx.strokeStyle = 'rgba(0, 245, 255, 0.78)';
+  ctx.lineWidth = 6;
+  for (let i = -1; i <= 1; i++) {
+    ctx.beginPath();
+    ctx.moveTo(188, 326 + i * 22 + leap);
+    ctx.quadraticCurveTo(256, 308 + i * 22 + leap, 324, 326 + i * 22 + leap);
+    ctx.stroke();
+  }
+
+  // Aggressive armored bug head + 6 glowing arachnid eyes!
+  const hy = 374 + leap;
+  ctx.fillStyle = '#210b3a';
+  ctx.beginPath();
+  ctx.ellipse(256, hy, 88, 56, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#ff2a9d';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  drawHorrorEyeHD(ctx, 212, hy - 14, 15, '#ff1744', '#fff59d');
+  drawHorrorEyeHD(ctx, 300, hy - 14, 15, '#ff1744', '#fff59d');
+  drawHorrorEyeHD(ctx, 238, hy - 22, 11, '#ffea00', '#ffffff');
+  drawHorrorEyeHD(ctx, 274, hy - 22, 11, '#ffea00', '#ffffff');
+  drawHorrorEyeHD(ctx, 190, hy + 2, 9, '#ff6d00', '#ffffff');
+  drawHorrorEyeHD(ctx, 322, hy + 2, 9, '#ff6d00', '#ffffff');
+
+  // Snapping serrated venom pincer mandibles!
+  const pinch = frame === 2 ? 28 : frame === 1 ? 8 : 0;
+  ctx.strokeStyle = '#180614';
+  ctx.lineWidth = 22;
+  ctx.beginPath();
+  ctx.moveTo(192, hy + 24); ctx.quadraticCurveTo(148 - pinch, hy + 72, 206 - pinch * 0.5, hy + 96);
+  ctx.moveTo(320, hy + 24); ctx.quadraticCurveTo(364 + pinch, hy + 72, 306 + pinch * 0.5, hy + 96);
+  ctx.stroke();
+
+  ctx.strokeStyle = '#ffe600';
+  ctx.lineWidth = 9;
+  ctx.beginPath();
+  ctx.moveTo(192, hy + 24); ctx.quadraticCurveTo(152 - pinch, hy + 70, 206 - pinch * 0.5, hy + 96);
+  ctx.moveTo(320, hy + 24); ctx.quadraticCurveTo(360 + pinch, hy + 70, 306 + pinch * 0.5, hy + 96);
+  ctx.stroke();
+
+  return canvas;
+}
+
+// 6. PLASMA WASP HD (SMALL FLYING ALIEN BUG): Shimmering neon-winged airborne alien hornet with plasma stinger
+function createWaspBugHD(frame) {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  // Rapid energetic wing flap angle across 3 frames!
+  const wingLift = frame === 0 ? -78 : frame === 1 ? 56 : -26;
+  const bodyBob = frame === 0 ? 10 : frame === 1 ? -12 : -18;
+
+  // Translucent blazing iridescent electric-cyan & hot-magenta wings (2 pairs!)
+  const drawWing = (side, yOff, lenX, lenY, tilt, colInner, colEdge) => {
+    ctx.save();
+    ctx.translate(256 + side * 34, 212 + bodyBob + yOff);
+    ctx.rotate(side * tilt);
+    const wg = ctx.createLinearGradient(0, 0, side * lenX, -lenY);
+    wg.addColorStop(0, colInner);
+    wg.addColorStop(0.65, colEdge);
+    wg.addColorStop(1, 'rgba(255, 255, 255, 0.08)');
+    ctx.fillStyle = wg;
+    ctx.strokeStyle = 'rgba(220, 255, 255, 0.92)';
+    ctx.lineWidth = 4.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.bezierCurveTo(side * lenX * 0.45, -lenY * 1.15, side * lenX * 1.05, -lenY * 0.72, side * lenX, lenY * 0.14);
+    ctx.bezierCurveTo(side * lenX * 0.65, lenY * 0.55, side * lenX * 0.25, lenY * 0.35, 0, 12);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+
+    // Glowing wing veins
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(0, 4); ctx.lineTo(side * lenX * 0.78, -lenY * 0.26);
+    ctx.moveTo(side * lenX * 0.32, -lenY * 0.1); ctx.lineTo(side * lenX * 0.62, -lenY * 0.52);
+    ctx.moveTo(side * lenX * 0.38, 4); ctx.lineTo(side * lenX * 0.72, lenY * 0.16);
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const mainTilt = wingLift * 0.0085;
+  // Back smaller neon-magenta wings
+  drawWing(-1, 24, 155, 76, mainTilt * 0.75 + 0.32, 'rgba(255, 42, 157, 0.72)', 'rgba(180, 20, 255, 0.36)');
+  drawWing(1, 24, 155, 76, mainTilt * 0.75 + 0.32, 'rgba(255, 42, 157, 0.72)', 'rgba(180, 20, 255, 0.36)');
+  // Front sweeping electric-cyan wings
+  drawWing(-1, -4, 215, 118, mainTilt - 0.18, 'rgba(0, 245, 255, 0.78)', 'rgba(0, 140, 255, 0.35)');
+  drawWing(1, -4, 215, 118, mainTilt - 0.18, 'rgba(0, 245, 255, 0.78)', 'rgba(0, 140, 255, 0.35)');
+
+  // Curled segmented plasma stinger abdomen (glowing neon stripes!)
+  const abGrad = ctx.createRadialGradient(256, 336 + bodyBob, 12, 256, 336 + bodyBob, 108);
+  abGrad.addColorStop(0, '#ff2a9d');
+  abGrad.addColorStop(0.5, '#5e1496');
+  abGrad.addColorStop(1, '#150624');
+  ctx.fillStyle = abGrad;
+  ctx.beginPath();
+  ctx.ellipse(256, 334 + bodyBob, 66, 94, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#12041c';
+  ctx.lineWidth = 7;
+  ctx.stroke();
+
+  // Vivid wasp plasma warning bands
+  ctx.fillStyle = '#ffe600';
+  for (let i = 0; i < 3; i++) {
+    const sy = 294 + i * 32 + bodyBob;
+    const sw = 54 - i * 10;
+    ctx.beginPath();
+    ctx.ellipse(256, sy, sw, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Blazing plasma stinger needle at tip!
+  const stingLen = frame === 2 ? 78 : 54;
+  ctx.fillStyle = '#00f5ff';
+  ctx.beginPath();
+  ctx.moveTo(240, 418 + bodyBob);
+  ctx.lineTo(256, 418 + stingLen + bodyBob);
+  ctx.lineTo(272, 418 + bodyBob);
+  ctx.closePath();
+  ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath();
+  ctx.moveTo(249, 422 + bodyBob);
+  ctx.lineTo(256, 418 + stingLen + bodyBob);
+  ctx.lineTo(263, 422 + bodyBob);
+  ctx.closePath();
+  ctx.fill();
+
+  // Sleek armored thorax
+  const thGrad = ctx.createRadialGradient(246, 212 + bodyBob, 12, 256, 224 + bodyBob, 78);
+  thGrad.addColorStop(0, '#9c27b0');
+  thGrad.addColorStop(0.55, '#311b63');
+  thGrad.addColorStop(1, '#100720');
+  ctx.fillStyle = thGrad;
+  ctx.beginPath();
+  ctx.ellipse(256, 224 + bodyBob, 66, 62, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#00f5ff';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // Sharp dangling insect fore-claws
+  ctx.strokeStyle = '#ff2a9d';
+  ctx.lineWidth = 8;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(212, 254 + bodyBob); ctx.lineTo(176, 304 + bodyBob); ctx.lineTo(196, 338 + bodyBob);
+  ctx.moveTo(300, 254 + bodyBob); ctx.lineTo(336, 304 + bodyBob); ctx.lineTo(316, 338 + bodyBob);
+  ctx.stroke();
+
+  // Fierce angular alien wasp head + twitching neon antennae
+  const hy = 154 + bodyBob;
+  ctx.strokeStyle = '#00f5ff';
+  ctx.lineWidth = 6;
+  ctx.beginPath();
+  ctx.moveTo(234, hy - 42); ctx.quadraticCurveTo(194, hy - 104, 156, hy - 86 + (frame === 1 ? -14 : 8));
+  ctx.moveTo(278, hy - 42); ctx.quadraticCurveTo(318, hy - 104, 356, hy - 86 + (frame === 0 ? -14 : 8));
+  ctx.stroke();
+
+  ctx.fillStyle = '#1b0b33';
+  ctx.beginPath();
+  ctx.moveTo(196, hy - 16);
+  ctx.lineTo(256, hy - 56);
+  ctx.lineTo(316, hy - 16);
+  ctx.lineTo(290, hy + 46);
+  ctx.lineTo(256, hy + 62);
+  ctx.lineTo(222, hy + 46);
+  ctx.closePath();
+  ctx.fill();
+  ctx.strokeStyle = '#ff2a9d';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // Huge blazing faceted alien compound eyes!
+  drawHorrorEyeHD(ctx, 218, hy - 4, 24, '#ffe600', '#ffffff');
+  drawHorrorEyeHD(ctx, 294, hy - 4, 24, '#ffe600', '#ffffff');
+  drawHorrorEyeHD(ctx, 256, hy - 28, 10, '#00f5ff', '#ffffff');
+
+  // Glowing venomous fang mandibles
+  drawBloodyFangsHD(ctx, 224, hy + 34, 288, hy + 34, 4, frame === 2 ? 32 : 22, 1);
+
+  return canvas;
+}
+
+// TACTICAL CYBER-VANGUARD MARINE (for multiplayer teammates!)
 function createTacticalMarineHD(frame) {
   const { canvas, ctx } = makeCanvas(512, 512);
   const step = frame === 0 ? -12 : 12;
 
-  ctx.fillStyle = 'rgba(0,0,0,0.5)';
+  ctx.fillStyle = 'rgba(0,0,0,0.48)';
   ctx.beginPath();
   ctx.ellipse(256, 480, 88, 20, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  ctx.fillStyle = '#1f262e';
+  ctx.fillStyle = '#1c2a42';
   ctx.fillRect(192, 324 + step * 0.5, 48, 156);
   ctx.fillRect(272, 324 - step * 0.5, 48, 156);
 
-  ctx.fillStyle = '#29323d';
+  ctx.fillStyle = '#253858';
   ctx.beginPath();
   ctx.roundRect(168, 172, 176, 168, 24);
   ctx.fill();
-  ctx.strokeStyle = '#546e7a';
+  ctx.strokeStyle = '#00f5ff';
   ctx.lineWidth = 6;
   ctx.stroke();
 
-  // Tactical rifle across chest
-  ctx.fillStyle = '#12161c';
+  // Neon pulse rifle across chest
+  ctx.fillStyle = '#101829';
   ctx.fillRect(184, 252, 196, 32);
-  ctx.fillStyle = '#ff6d00';
-  ctx.fillRect(228, 258, 42, 8);
+  ctx.fillStyle = '#00f5ff';
+  ctx.fillRect(228, 258, 56, 8);
 
-  // Dark ballistic helmet + cold tactical NVG visor
-  ctx.fillStyle = '#37474f';
+  // Armored helmet + glowing cyan tactical visor
+  ctx.fillStyle = '#2e466e';
   ctx.beginPath();
   ctx.arc(256, 112, 56, 0, Math.PI * 2);
   ctx.fill();
-  ctx.fillStyle = '#26c6da';
+  ctx.fillStyle = '#00f5ff';
   ctx.beginPath();
   ctx.roundRect(210, 94, 92, 34, 10);
   ctx.fill();

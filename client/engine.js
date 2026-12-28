@@ -118,50 +118,60 @@ const WORLD_FS = `
     float dist = length(viewVec);
     vec3 V = viewVec / max(dist, 0.001);
 
-    // Moody industrial base lighting + subtle crimson alarm pulse (clearly readable!)
+    // Vibrant cyber-neon arena lighting: cool electric sky + warm magenta/cyan rim bounce
     float overhead = max(dot(n, normalize(vec3(0.3, 0.9, 0.3))), 0.0);
     float rimFill = max(dot(n, normalize(vec3(-0.6, 0.35, -0.7))), 0.0);
-    float alarmPulse = 0.5 + 0.5 * sin(uTime * 2.8);
-    vec3 light = vec3(0.32, 0.36, 0.44)
-               + vec3(0.38, 0.42, 0.48) * overhead
-               + vec3(0.10, 0.18, 0.26) * rimFill
-               + vec3(0.08, 0.015, 0.025) * alarmPulse;
+    float sideFill = max(dot(n, normalize(vec3(0.75, 0.2, -0.5))), 0.0);
+    float neonPulse = 0.5 + 0.5 * sin(uTime * 3.0);
+    vec3 light = vec3(0.46, 0.50, 0.66)
+               + vec3(0.54, 0.64, 0.78) * overhead
+               + vec3(0.28, 0.14, 0.36) * rimFill
+               + vec3(0.12, 0.28, 0.34) * sideFill
+               + vec3(0.06, 0.02, 0.10) * neonPulse;
 
-    // Wide high-lumen weapon flashlight cone + wet-steel specular sheen
+    // Pulsing Central Neon Reactor Core ambient point light at (0, 2.8, 1.5)
+    vec3 toCore = vec3(0.0, 2.8, 1.5) - vWorldPos;
+    float coreDist = length(toCore);
+    float coreAtt = 1.65 / (1.0 + coreDist * coreDist * 0.022);
+    vec3 coreCol = mix(vec3(0.05, 0.9, 1.0), vec3(1.0, 0.18, 0.78), neonPulse);
+    light += coreCol * coreAtt * (0.45 + 0.55 * max(dot(n, toCore / max(coreDist, 0.001)), 0.0));
+
+    // Crisp wide tactical weapon flashlight + glossy wet-metal specular highlight
     vec3 fromCam = -V;
     float cosAng = dot(fromCam, normalize(uCamDir));
-    float spot = smoothstep(0.56, 0.94, cosAng);
-    float spotAtt = 1.0 / (1.0 + dist * dist * 0.0085);
-    float ndotl = max(dot(n, V), 0.25);
-    float spec = pow(max(dot(n, V), 0.0), 18.0) * 0.44;
-    light += vec3(1.15, 1.16, 1.12) * spot * spotAtt * (ndotl + spec);
+    float spot = smoothstep(0.52, 0.94, cosAng);
+    float spotAtt = 1.0 / (1.0 + dist * dist * 0.0075);
+    float ndotl = max(dot(n, V), 0.3);
+    float spec = pow(max(dot(n, V), 0.0), 16.0) * 0.48;
+    light += vec3(1.05, 1.12, 1.18) * spot * spotAtt * (ndotl + spec);
 
     // Dynamic gunfire muzzle flash / explosion / orbital point light
     if (uFlashIntensity > 0.01) {
       vec3 toL = uFlashPos - vWorldPos;
       float d = length(toL);
-      float att = uFlashIntensity / (1.0 + d * d * 0.05);
+      float att = uFlashIntensity / (1.0 + d * d * 0.042);
       vec3 L = toL / max(d, 0.001);
       vec3 H = normalize(L + V);
-      float fSpec = pow(max(dot(n, H), 0.0), 18.0) * 0.36;
-      light += uFlashColor * att * (0.8 + fSpec);
+      float fSpec = pow(max(dot(n, H), 0.0), 16.0) * 0.42;
+      light += uFlashColor * att * (0.9 + fSpec);
     }
 
-    // Preserve dark HD steel/concrete while letting neon strips glow sharply for clear visibility!
+    // Subtle colored quadrant tint + blazing self-illuminated neon trim strips!
     float lum = dot(tex.rgb, vec3(0.3, 0.59, 0.11));
-    float neonMask = smoothstep(0.68, 0.94, lum);
-    vec3 col = tex.rgb * light;
-    vec3 neonGlow = mix(vColor, vec3(0.95, 0.98, 1.0), 0.18) * 1.25;
-    col = mix(col, neonGlow, neonMask * 0.88);
+    float neonMask = smoothstep(0.62, 0.90, lum);
+    vec3 tintedBase = tex.rgb * mix(vec3(1.0), vColor, 0.24);
+    vec3 col = tintedBase * light;
+    vec3 neonGlow = mix(vColor, vec3(1.0), 0.16) * (1.35 + 0.12 * neonPulse);
+    col = mix(col, neonGlow, neonMask * 0.92);
 
-    // Overdrive crimson-amber surge
+    // Overdrive hot-magenta neon surge
     if (uOverdrive > 0.01) {
-      col = mix(col, col * vec3(1.3, 0.88, 0.86), uOverdrive * 0.38);
+      col = mix(col, col * vec3(1.32, 0.86, 1.24), uOverdrive * 0.42);
     }
 
-    // Atmospheric dark slate-navy horror haze pushed back so arena reads clearly
-    float fog = clamp((dist - 18.0) / 50.0, 0.0, 0.64);
-    vec3 fogCol = vec3(0.052, 0.068, 0.098);
+    // Electric twilight-indigo depth haze pushed back for vivid arena clarity
+    float fog = clamp((dist - 22.0) / 56.0, 0.0, 0.48);
+    vec3 fogCol = vec3(0.075, 0.055, 0.19);
     col = mix(col, fogCol, fog);
 
     gl_FragColor = vec4(col, tex.a);
@@ -203,18 +213,18 @@ const SPRITE_FS = `
     vec3 fromCam = vWorldPos - uCamPos;
     float dist = length(fromCam);
     float cosAng = dot(fromCam / max(dist, 0.001), normalize(uCamDir));
-    float spot = smoothstep(0.55, 0.94, cosAng) / (1.0 + dist * dist * 0.01);
+    float spot = smoothstep(0.52, 0.94, cosAng) / (1.0 + dist * dist * 0.009);
 
-    // Clear silhouette visibility in shadows + crisp pop in flashlight beam
+    // Vivid high-contrast alien & bug pop with luminous bioluminescent highlights
     float texLum = max(tex.r, max(tex.g, tex.b));
-    float shade = mix(0.68 + spot * 0.68, 1.15, smoothstep(0.68, 0.94, texLum) * 0.65);
+    float shade = mix(0.84 + spot * 0.56, 1.28, smoothstep(0.60, 0.90, texLum) * 0.72);
 
-    vec3 col = tex.rgb * vColor.rgb * min(1.38, shade);
-    col = mix(col, vec3(1.0, 0.28, 0.22), uFlashWhite * 0.85);
+    vec3 col = tex.rgb * vColor.rgb * min(1.42, shade);
+    col = mix(col, vec3(1.0, 0.92, 0.42), uFlashWhite * 0.85);
     col = mix(col, uOverrideColor, uOverrideMix);
 
-    float fog = clamp((dist - 20.0) / 52.0, 0.0, 0.60) * uFogStrength;
-    col = mix(col, vec3(0.052, 0.068, 0.098), fog);
+    float fog = clamp((dist - 24.0) / 58.0, 0.0, 0.46) * uFogStrength;
+    col = mix(col, vec3(0.075, 0.055, 0.19), fog);
 
     gl_FragColor = vec4(col, tex.a * vColor.a);
   }
@@ -450,7 +460,13 @@ export class GameRenderer {
   }
 
   spawnBloodBurst(x, y, z, count = 34, isHeadshot = false, ichorHex = null) {
-    // Massive visceral arterial spray + dark clotted chunks/gibs!
+    // Parse optional neon ichor hex color so alien bugs & spitters erupt with vivid glowing ichor + crimson blood!
+    let ir = 0.48, ig = 0.96, ib = 0.12;
+    if (ichorHex && typeof ichorHex === 'string' && ichorHex.startsWith('#') && ichorHex.length === 7) {
+      ir = parseInt(ichorHex.slice(1, 3), 16) / 255;
+      ig = parseInt(ichorHex.slice(3, 5), 16) / 255;
+      ib = parseInt(ichorHex.slice(5, 7), 16) / 255;
+    }
     const mult = isHeadshot ? 2.15 : 1.35;
     const total = Math.min(130, Math.floor(count * mult));
     for (let i = 0; i < total; i++) {
@@ -458,7 +474,7 @@ export class GameRenderer {
       const isChunk = i % 4 === 0;
       const isMist = i % 3 === 1;
       const spd = (isMist ? 1.0 + Math.random() * 3.8 : 2.4 + Math.random() * 8.2) * (isHeadshot ? 1.3 : 1.0);
-      const isIchor = ichorHex && Math.random() < 0.14;
+      const isIchor = ichorHex && Math.random() < 0.38;
       this.particles.push({
         x: x + (Math.random() - 0.5) * 0.45,
         y: y + (Math.random() - 0.5) * 0.45,
@@ -470,10 +486,9 @@ export class GameRenderer {
         life: isMist ? (0.32 + Math.random() * 0.4) : (0.65 + Math.random() * 0.95),
         maxLife: 1.55,
         gravity: isMist ? 3.5 : 15.8,
-        // Deep glossy arterial dark-red & bright crimson blood
-        r: isIchor ? 0.42 : (isChunk ? 0.48 : 0.78) + Math.random() * 0.2,
-        g: isIchor ? 0.68 : 0.01 + Math.random() * 0.03,
-        b: isIchor ? 0.08 : 0.03 + Math.random() * 0.04,
+        r: isIchor ? ir : (isChunk ? 0.62 : 0.92) + Math.random() * 0.08,
+        g: isIchor ? ig : 0.03 + Math.random() * 0.04,
+        b: isIchor ? ib : 0.08 + Math.random() * 0.08,
         isBlood: true,
         leavesStain: isChunk && Math.random() < 0.28,
       });
@@ -677,12 +692,12 @@ export class GameRenderer {
     const camPos = [cam.x, cam.y, cam.z];
     const camDir = viewData.forward;
 
-    // Dark ominous stormy bio-containment sky backdrop
+    // Vibrant electric twilight-indigo cyber sky backdrop
     const od = state.overdriveActive ? 1.0 : 0.0;
-    gl.clearColor(0.032 + od * 0.08, 0.038, 0.052, 1.0);
+    gl.clearColor(0.068 + od * 0.14, 0.048, 0.165 + od * 0.05, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    // 1. Draw Static HD Gritty Bio-Containment Arena World
+    // 1. Draw Static Vibrant Neon-9 Arena World
     gl.useProgram(this.worldProg);
     gl.uniformMatrix4fv(this.wLoc.uMVP, false, mvp);
     gl.uniform3f(this.wLoc.uCamPos, cam.x, cam.y, cam.z);
@@ -744,19 +759,39 @@ export class GameRenderer {
     this._drawSpriteQuads(this.textures.bloodDecal2, mvp, camPos, camDir, bloodVerts2);
     this._drawSpriteQuads(this.textures.ichorDecal, mvp, camPos, camDir, ichorVerts);
 
-    // 3. Draw Pulsing Fleshy Alien Breach Portals
+    // 3. Draw Pulsing Electric Neon Breach Portals + Central Reactor Hologram Core
     const flatRight = [Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)];
     const worldUp = [0, 1, 0];
     const portalVerts = [];
     for (let i = 0; i < MAP_CONFIG.spawnPortals.length; i++) {
       const sp = MAP_CONFIG.spawnPortals[i];
-      const pulse = 2.7 + Math.sin(this.time * 3.8 + i) * 0.25;
-      this._pushBillboard(portalVerts, sp.x, sp.y + 0.15, sp.z, pulse, pulse, flatRight, worldUp, [1, 1, 1, 0.9]);
+      const pulse = 2.9 + Math.sin(this.time * 4.2 + i) * 0.28;
+      this._pushBillboard(portalVerts, sp.x, sp.y + 0.15, sp.z, pulse, pulse, flatRight, worldUp, [1, 1, 1, 0.94]);
     }
-    this._drawSpriteQuads(this.textures.portal, mvp, camPos, camDir, portalVerts, { fog: 0.55 });
+    this._drawSpriteQuads(this.textures.portal, mvp, camPos, camDir, portalVerts, { fog: 0.42 });
+
+    // Glowing Central Reactor Plasma Core Pillar & Hovering Orb at (0, 1.05, 1.5)
+    const coreVerts = [];
+    const coreWave = 0.5 + 0.5 * Math.sin(this.time * 3.0);
+    const coreR = 0.1 + coreWave * 0.9;
+    const coreG = 0.92 - coreWave * 0.7;
+    const coreB = 1.0 - coreWave * 0.15;
+    this._pushBillboard(coreVerts, 0, 1.05, 1.5, 1.35 + coreWave * 0.25, 5.4, flatRight, worldUp, [coreR, coreG, coreB, 0.34]);
+    this._pushBillboard(coreVerts, 0, 2.35 + Math.sin(this.time * 2.4) * 0.22, 1.5, 1.45, 1.45, flatRight, worldUp, [1.0, 0.95, 1.0, 0.72]);
+    // Soft glowing floor shadow/rings beneath flying Plasma Wasps so players read their 3D altitude instantly
+    for (const a of state.aliens) {
+      if (a.hp > 0 && a.flying) {
+        const s = 0.55;
+        const fy = 0.04;
+        const push = (p, u, v) => coreVerts.push(p[0], p[1], p[2], u, v, 0.0, 0.95, 1.0, 0.42);
+        push([a.x - s, fy, a.z - s], 0, 1); push([a.x + s, fy, a.z - s], 1, 1); push([a.x + s, fy, a.z + s], 1, 0);
+        push([a.x - s, fy, a.z - s], 0, 1); push([a.x + s, fy, a.z + s], 1, 0); push([a.x - s, fy, a.z + s], 0, 0);
+      }
+    }
+    this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, coreVerts, { fog: 0.22 });
     gl.depthMask(true);
 
-    // 4. Draw Grotesque Aliens + Remote Multiplayer Players (sorted back-to-front)
+    // 4. Draw Aliens, Flying/Crawling Bugs + Remote Multiplayer Players (sorted back-to-front)
     const entities = [];
     for (const a of state.aliens) {
       if (a.hp <= 0) continue;
@@ -775,20 +810,22 @@ export class GameRenderer {
       if (ent.kind === 'alien') {
         const a = ent.data;
         const frames = this.textures['alien_' + a.type] || this.textures.alien_skitter;
-        const frameIdx = a.attackAnim > 0 ? 2 : Math.floor((this.time * 7 + a.animOffset) % 2);
+        const animSpeed = a.flying ? 22 : a.crawler ? 14 : 7;
+        const frameIdx = a.attackAnim > 0 ? 2 : Math.floor((this.time * animSpeed + a.animOffset) % 2);
         const tex = frames[frameIdx];
-        const w = a.height * 0.86;
+        const w = a.height * (a.widthRatio || 0.86);
         const h = a.height;
         const verts = [];
         this._pushBillboard(verts, a.x, a.y, a.z, w, h, flatRight, worldUp, [1, 1, 1, 1]);
 
-        // If UAV Radar Sweep is active, draw a subtle glowing thermal silhouette through walls first!
+        // If UAV Radar Sweep is active, draw a glowing thermal silhouette through walls first!
         if (state.uavActive) {
           gl.disable(gl.DEPTH_TEST);
           gl.depthMask(false);
+          const uavCol = a.boss ? [1.0, 0.85, 0.1] : a.flying ? [0.0, 0.96, 1.0] : a.crawler ? [0.45, 1.0, 0.12] : [1.0, 0.2, 0.45];
           this._drawSpriteQuads(tex, mvp, camPos, camDir, verts, {
             fog: 0,
-            overrideColor: a.boss ? [1.0, 0.72, 0.12] : [0.95, 0.18, 0.18],
+            overrideColor: uavCol,
             overrideMix: 0.85,
           });
           gl.enable(gl.DEPTH_TEST);
@@ -930,11 +967,11 @@ export class GameRenderer {
     ctx.scale(this.dpr, this.dpr);
     ctx.clearRect(0, 0, w, h);
 
-    // Subtle dark cinematic horror tactical visor vignette
-    const horVig = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.26, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+    // Subtle electric-indigo visor edge vignette (keeps center bright and vibrant)
+    const horVig = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.34, w * 0.5, h * 0.5, Math.max(w, h) * 0.76);
     horVig.addColorStop(0, 'rgba(0,0,0,0)');
-    horVig.addColorStop(0.75, 'rgba(5, 7, 10, 0.24)');
-    horVig.addColorStop(1, 'rgba(2, 3, 6, 0.64)');
+    horVig.addColorStop(0.78, 'rgba(10, 6, 26, 0.14)');
+    horVig.addColorStop(1, 'rgba(8, 4, 24, 0.36)');
     ctx.fillStyle = horVig;
     ctx.fillRect(0, 0, w, h);
 
@@ -1121,126 +1158,129 @@ export class GameRenderer {
     const hipAngle = -0.22 * (1 - ads);
     ctx.rotate(hipAngle + sprintTilt - recoil * 0.14);
 
-    // Harsh incandescent gunpowder muzzle flash + fiery smoke glow
+    // Vibrant weapon-matched plasma & muzzle flash bloom!
     if (state.muzzleFlash > 0.01) {
       const fx = 0;
       const fy = -245;
-      const r = 82 + state.muzzleFlash * 64;
+      const r = 92 + state.muzzleFlash * 72;
       const g = ctx.createRadialGradient(fx, fy, 4, fx, fy, r);
-      g.addColorStop(0, '#fffbe6');
-      g.addColorStop(0.28, ocTier > 0 ? '#ff5252' : '#ffab40');
-      g.addColorStop(0.62, 'rgba(255, 92, 18, 0.55)');
-      g.addColorStop(1, 'rgba(180, 40, 10, 0)');
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(0.28, ocTier > 0 ? '#ff2a9d' : wep.color);
+      g.addColorStop(0.62, ocTier > 0 ? 'rgba(255, 230, 0, 0.55)' : 'rgba(0, 240, 255, 0.48)');
+      g.addColorStop(1, 'rgba(120, 40, 255, 0)');
       ctx.fillStyle = g;
       ctx.beginPath();
       ctx.arc(fx, fy, r, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Subtle tactical tritium / Overclock crimson-amber weapon accent
-    const accent = ocTier >= 3 ? '#ff1744' : ocTier === 2 ? '#ff6d00' : ocTier === 1 ? '#e53935' : '#607d8b';
+    // Vibrant weapon-matched neon accent (upgrades to blazing solar-gold / hot-magenta on Overclock!)
+    const accent = ocTier >= 3 ? '#ff2a9d' : ocTier === 2 ? '#ffe600' : ocTier === 1 ? '#ff7b00' : wep.color;
 
-    // Dark Kevlar Tactical Left Support Glove (visible under hipfire)
+    // Sleek cyber-tactical left support glove (visible under hipfire)
     if (ads < 0.7) {
       ctx.save();
       ctx.globalAlpha = 1 - ads * 0.8;
-      ctx.fillStyle = '#14171c';
+      ctx.fillStyle = '#182238';
       ctx.beginPath();
       ctx.ellipse(-52, -32, 34, 46, 0.35, 0, Math.PI * 2);
       ctx.fill();
-      ctx.strokeStyle = '#2d343e';
+      ctx.strokeStyle = '#36527d';
       ctx.lineWidth = 4;
       ctx.stroke();
-      ctx.fillStyle = '#455a64';
-      ctx.fillRect(-66, -42, 16, 6);
+      ctx.fillStyle = accent;
+      ctx.fillRect(-66, -42, 18, 6);
       ctx.restore();
     }
 
     // Subtle 3D drop shadow under receiver
-    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillStyle = 'rgba(4, 6, 18, 0.52)';
     ctx.beginPath();
     ctx.ellipse(10, 40, 62, 120, 0, 0, Math.PI * 2);
     ctx.fill();
 
-    // Rail-mounted tactical flashlight module emitting faint warm beam flare at barrel side
-    ctx.fillStyle = '#1a1f26';
+    // Rail-mounted neon tactical flashlight module
+    ctx.fillStyle = '#1e2c48';
     ctx.fillRect(36, -182, 14, 44);
-    ctx.fillStyle = 'rgba(255, 248, 225, 0.85)';
+    ctx.fillStyle = '#e0ffff';
     ctx.fillRect(38, -186, 10, 5);
 
-    // Draw gritty realistic brushed-gunmetal CoD tactical weapons
+    // Draw vibrant anodized cyber-titanium CoD weapons with glowing energy rails!
     if (state.weaponId === 'shotgun') {
-      // M880 Combat Breacher: dark Parkerized twin-tube shotgun + ribbed matte forend
-      ctx.fillStyle = '#12151a';
+      // M880 Combat Breacher: cobalt-steel twin-tube shotgun + glowing solar-orange plasma pump
+      ctx.fillStyle = '#182236';
       ctx.beginPath();
       ctx.moveTo(-48, 120); ctx.lineTo(-40, -175); ctx.lineTo(40, -175); ctx.lineTo(56, 120);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = '#293038';
+      ctx.fillStyle = '#334666';
       ctx.fillRect(-30, -242, 24, 150);
       ctx.fillRect(6, -242, 24, 150);
-      ctx.fillStyle = '#525e6b';
+      ctx.fillStyle = '#7ea6d9';
       ctx.fillRect(-26, -242, 5, 145);
       ctx.fillRect(10, -242, 5, 145);
-      ctx.fillStyle = ocTier > 0 ? accent : '#30363d';
+      ctx.fillStyle = accent;
       ctx.beginPath();
-      ctx.roundRect(-38, -135, 76, 48, 5);
+      ctx.roundRect(-38, -135, 76, 48, 6);
       ctx.fill();
-      ctx.fillStyle = '#0d1014';
+      ctx.fillStyle = '#14192b';
       for (let y = -126; y <= -98; y += 12) ctx.fillRect(-32, y, 64, 6);
-      ctx.strokeStyle = '#90a4ae';
+      ctx.strokeStyle = '#90c8f8';
       ctx.lineWidth = 6;
       ctx.beginPath(); ctx.arc(0, -178, 18, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#ff1744';
-      ctx.beginPath(); ctx.arc(0, -178, 3.6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffe600';
+      ctx.beginPath(); ctx.arc(0, -178, 4.2, 0, Math.PI * 2); ctx.fill();
     } else if (state.weaponId === 'smg') {
-      // KR-9 Tactical Vector: matte carbon chassis + brushed steel barrel + reflex optic
-      ctx.fillStyle = '#14171d';
+      // KR-9 Neon Vector: dark indigo chassis + hot-magenta energy rails + cyan reflex optic
+      ctx.fillStyle = '#192138';
       ctx.beginPath();
       ctx.moveTo(-44, 115); ctx.lineTo(-36, -175); ctx.lineTo(36, -175); ctx.lineTo(50, 115);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = '#2a313a';
+      ctx.fillStyle = '#324366';
       ctx.fillRect(-22, -220, 44, 180);
-      ctx.fillStyle = ocTier > 0 ? accent : '#45505c';
-      ctx.fillRect(-35, -162, 8, 148);
-      ctx.fillRect(27, -162, 8, 148);
-      ctx.strokeStyle = '#78909c';
-      ctx.lineWidth = 6;
+      ctx.fillStyle = accent;
+      ctx.fillRect(-35, -162, 9, 148);
+      ctx.fillRect(26, -162, 9, 148);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-32, -158, 3, 140);
+      ctx.fillRect(29, -158, 3, 140);
+      ctx.strokeStyle = '#00f5ff';
+      ctx.lineWidth = 5.5;
       ctx.beginPath();
       ctx.roundRect(-26, -196, 52, 34, 6);
       ctx.stroke();
-      ctx.fillStyle = 'rgba(200, 220, 240, 0.08)';
+      ctx.fillStyle = 'rgba(0, 245, 255, 0.14)';
       ctx.fillRect(-22, -192, 44, 26);
-      ctx.fillStyle = '#ff1744';
-      ctx.beginPath(); ctx.arc(0, -179, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ff2a9d';
+      ctx.beginPath(); ctx.arc(0, -179, 4.0, 0, Math.PI * 2); ctx.fill();
     } else if (state.weaponId === 'railgun') {
-      // X-99 Anti-Materiel Rail Rifle: heavy tungsten accelerator rails + amber heat core
-      ctx.fillStyle = '#11141a';
+      // X-99 Plasma Marksman Rail: electric titanium accelerator rails + blazing gold-white plasma core
+      ctx.fillStyle = '#161e34';
       ctx.beginPath();
       ctx.moveTo(-54, 120); ctx.lineTo(-42, -160); ctx.lineTo(42, -160); ctx.lineTo(58, 120);
       ctx.closePath();
       ctx.fill();
-      ctx.fillStyle = '#323a44';
+      ctx.fillStyle = '#3a4f78';
       ctx.fillRect(-38, -268, 22, 180);
       ctx.fillRect(16, -268, 22, 180);
-      ctx.fillStyle = ocTier > 0 ? accent : '#ff8f00';
-      ctx.fillRect(-10, -260, 20, 170);
-      ctx.fillStyle = '#fff3e0';
-      ctx.fillRect(-3, -260, 6, 165);
-      ctx.fillStyle = '#0c0f14';
+      ctx.fillStyle = accent;
+      ctx.fillRect(-11, -262, 22, 174);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-4, -262, 8, 170);
+      ctx.fillStyle = '#0c1428';
       ctx.beginPath(); ctx.arc(0, -168, 34, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#78909c';
+      ctx.strokeStyle = '#ffe600';
       ctx.lineWidth = 5;
       ctx.stroke();
-      ctx.fillStyle = '#ff1744';
-      ctx.beginPath(); ctx.arc(0, -168, 3.5, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#00f5ff';
+      ctx.beginPath(); ctx.arc(0, -168, 4.2, 0, Math.PI * 2); ctx.fill();
     } else {
-      // VX-47 Blacksite Assault Carbine: brushed dark gunmetal, picatinny vents & EOTech holo sight
+      // VX-47 Neon Pulse Carbine: anodized indigo-steel receiver + blazing cyan plasma coils + holo sight
       const bodyGrad = ctx.createLinearGradient(-48, -160, 52, 90);
-      bodyGrad.addColorStop(0, '#303842');
-      bodyGrad.addColorStop(0.5, '#1b2026');
-      bodyGrad.addColorStop(1, '#0d1014');
+      bodyGrad.addColorStop(0, '#3a5078');
+      bodyGrad.addColorStop(0.5, '#202d4a');
+      bodyGrad.addColorStop(1, '#10182b');
       ctx.fillStyle = bodyGrad;
       ctx.beginPath();
       ctx.moveTo(-52, 125);
@@ -1252,46 +1292,46 @@ export class GameRenderer {
       ctx.closePath();
       ctx.fill();
 
-      // Brushed steel upper receiver spine & tactical cooling slots
-      ctx.fillStyle = '#3f4954';
+      // Brushed titanium upper receiver spine & glowing plasma cooling vents
+      ctx.fillStyle = '#48628f';
       ctx.fillRect(-18, -225, 36, 175);
-      ctx.fillStyle = '#0f1216';
       for (let y = -158; y <= -48; y += 22) {
-        ctx.fillRect(-12, y, 24, 9);
+        ctx.fillStyle = '#0d1528';
+        ctx.fillRect(-13, y, 26, 10);
+        ctx.fillStyle = accent;
+        ctx.fillRect(-9, y + 3, 18, 4);
       }
 
-      // Subtle machined side rails (glows crimson/amber when Overclocked)
-      ctx.fillStyle = ocTier > 0 ? accent : '#4a5562';
-      ctx.fillRect(-35, -170, 8, 150);
-      ctx.fillRect(27, -170, 8, 150);
-      if (ocTier > 0) {
-        ctx.fillStyle = '#ffab40';
-        ctx.fillRect(-33, -165, 2.5, 140);
-        ctx.fillRect(29, -165, 2.5, 140);
-      }
+      // Luminous side neon energy rails!
+      ctx.fillStyle = accent;
+      ctx.fillRect(-35, -170, 9, 150);
+      ctx.fillRect(26, -170, 9, 150);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(-32, -165, 3, 140);
+      ctx.fillRect(29, -165, 3, 140);
 
-      // Matte black rugged EOTech Holographic Red-Dot Sight
-      ctx.fillStyle = '#181c22';
+      // Luminous Holographic Sight
+      ctx.fillStyle = '#182238';
       ctx.beginPath();
       ctx.roundRect(-30, -214, 60, 42, 6);
       ctx.fill();
-      ctx.strokeStyle = '#607080';
-      ctx.lineWidth = 5;
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 4.5;
       ctx.stroke();
-      ctx.fillStyle = 'rgba(180, 200, 215, 0.08)';
+      ctx.fillStyle = 'rgba(0, 245, 255, 0.16)';
       ctx.fillRect(-23, -207, 46, 28);
-      ctx.strokeStyle = 'rgba(229, 57, 53, 0.78)';
-      ctx.lineWidth = 1.8;
+      ctx.strokeStyle = 'rgba(0, 245, 255, 0.9)';
+      ctx.lineWidth = 2.0;
       ctx.beginPath(); ctx.arc(0, -193, 9, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#ff1744';
-      ctx.beginPath(); ctx.arc(0, -193, 3.0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ff2a9d';
+      ctx.beginPath(); ctx.arc(0, -193, 3.4, 0, Math.PI * 2); ctx.fill();
     }
 
-    // Overclock pulsing crimson heat glow on upgraded weapons
+    // Overclock pulsing electric plasma aura on upgraded weapons
     if (ocTier > 0) {
       ctx.strokeStyle = accent;
-      ctx.lineWidth = 2.5 + ocTier;
-      ctx.globalAlpha = 0.4 + Math.sin(this.time * 8) * 0.25;
+      ctx.lineWidth = 3 + ocTier;
+      ctx.globalAlpha = 0.5 + Math.sin(this.time * 10) * 0.28;
       ctx.strokeRect(-40, -175, 80, 165);
       ctx.globalAlpha = 1;
     }
@@ -1304,10 +1344,10 @@ export class GameRenderer {
     const cy = h * 0.5;
     const spreadPx = Math.max(4, (state.currentSpread * 520) * (1 - state.adsBlend * 0.72));
 
-    // Gritty crisp tactical military crosshair
-    ctx.strokeStyle = state.overdriveActive ? '#ff5252' : 'rgba(235, 242, 248, 0.85)';
-    ctx.lineWidth = 1.8;
-    const len = 9 * (1 - state.adsBlend * 0.55);
+    // Crisp luminous neon crosshair
+    ctx.strokeStyle = state.overdriveActive ? '#ff2a9d' : 'rgba(130, 248, 255, 0.92)';
+    ctx.lineWidth = 2.0;
+    const len = 9.5 * (1 - state.adsBlend * 0.55);
     if (len > 3) {
       ctx.beginPath();
       ctx.moveTo(cx - spreadPx - len, cy); ctx.lineTo(cx - spreadPx, cy);
@@ -1316,9 +1356,9 @@ export class GameRenderer {
       ctx.moveTo(cx, cy + spreadPx); ctx.lineTo(cx, cy + spreadPx + len);
       ctx.stroke();
     }
-    ctx.fillStyle = state.adsBlend > 0.4 ? '#ff1744' : 'rgba(255, 255, 255, 0.9)';
+    ctx.fillStyle = state.adsBlend > 0.4 ? '#ff2a9d' : '#ffffff';
     ctx.beginPath();
-    ctx.arc(cx, cy, state.adsBlend > 0.4 ? 2.5 : 1.7, 0, Math.PI * 2);
+    ctx.arc(cx, cy, state.adsBlend > 0.4 ? 2.6 : 1.8, 0, Math.PI * 2);
     ctx.fill();
 
     // Reload progress arc around crosshair
@@ -1416,15 +1456,35 @@ export class GameRenderer {
       }
     }
 
-    // Aliens on radar (always visible nearby or everywhere during UAV!)
+    // Aliens & small bugs on radar (always visible nearby or everywhere during UAV!)
     for (const a of state.aliens) {
       if (a.hp <= 0) continue;
       const dist = Math.hypot(a.x - state.player.x, a.z - state.player.z);
-      if (!state.uavActive && dist > 22 && !a.boss) continue;
-      ctx.fillStyle = a.boss ? '#ffe600' : '#ff1744';
-      ctx.beginPath();
-      ctx.arc(toMapX(a.x), toMapY(a.z), a.boss ? 4.5 : 2.8, 0, Math.PI * 2);
-      ctx.fill();
+      if (!state.uavActive && dist > 24 && !a.boss) continue;
+      const mx = toMapX(a.x);
+      const my = toMapY(a.z);
+      if (a.flying) {
+        // Electric cyan diamond blip for airborne Plasma Wasps!
+        ctx.fillStyle = '#00f5ff';
+        ctx.beginPath();
+        ctx.moveTo(mx, my - 3.6);
+        ctx.lineTo(mx + 3.6, my);
+        ctx.lineTo(mx, my + 3.6);
+        ctx.lineTo(mx - 3.6, my);
+        ctx.closePath();
+        ctx.fill();
+      } else if (a.crawler) {
+        // Vivid acid-lime blip for ground crawling Xeno-Mites!
+        ctx.fillStyle = '#76ff03';
+        ctx.beginPath();
+        ctx.arc(mx, my, 2.3, 0, Math.PI * 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = a.boss ? '#ffe600' : '#ff2a6d';
+        ctx.beginPath();
+        ctx.arc(mx, my, a.boss ? 4.8 : 3.0, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     // Teammates / remote players

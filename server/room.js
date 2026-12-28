@@ -373,19 +373,22 @@ export class GameRoom {
     let type = forcedType;
     if (!type) {
       const r = Math.random();
-      if (this.wave >= 2 && r < 0.24) type = 'spitter';
-      else if (this.wave >= 2 && r < 0.46) type = 'mauler';
+      if (this.wave >= 2 && r < 0.16) type = 'spitter';
+      else if (this.wave >= 2 && r < 0.30) type = 'mauler';
+      else if (r < 0.54) type = 'crawler';
+      else if (r < 0.76) type = 'wasp';
       else type = 'skitter';
     }
     const spec = ALIEN_TYPES[type];
     const waveScale = 1 + (this.wave - 1) * 0.14;
     const id = 'a_' + nextAlienId++;
+    const startY = spec.flying ? portal.y + (spec.hoverHeight || 2.35) : portal.y;
     this.aliens.set(id, {
       id,
       type,
       name: spec.name,
       x: portal.x + (Math.random() - 0.5) * 1.5,
-      y: portal.y,
+      y: startY,
       z: portal.z + (Math.random() - 0.5) * 1.5,
       hp: Math.round(spec.hp * waveScale),
       maxHp: Math.round(spec.hp * waveScale),
@@ -397,10 +400,16 @@ export class GameRoom {
       attackAnim: 0,
       radius: spec.radius,
       height: spec.height,
+      widthRatio: spec.widthRatio || 0.86,
       score: spec.score,
       ichorColor: spec.ichorColor,
       boss: Boolean(spec.boss),
       ranged: Boolean(spec.ranged),
+      flying: Boolean(spec.flying),
+      crawler: Boolean(spec.crawler),
+      hoverHeight: spec.hoverHeight || 0,
+      hopVel: 0,
+      hopCooldown: 1.0 + Math.random() * 1.5,
       animOffset: Math.random() * 10,
     });
   }
@@ -434,12 +443,12 @@ export class GameRoom {
           this._startWave(this.wave + 1);
         }
       } else {
-        if (this.waveRemainingToSpawn > 0 && this.aliens.size < 16) {
+        if (this.waveRemainingToSpawn > 0 && this.aliens.size < 18) {
           this.waveSpawnTimer -= dt;
           if (this.waveSpawnTimer <= 0) {
             this._spawnAlien();
             this.waveRemainingToSpawn -= 1;
-            this.waveSpawnTimer = Math.max(0.45, 1.45 - this.wave * 0.07);
+            this.waveSpawnTimer = Math.max(0.42, 1.4 - this.wave * 0.07);
           }
         } else if (this.waveRemainingToSpawn === 0 && this.aliens.size === 0) {
           this.betweenWaveTimer = 4.5;
@@ -452,6 +461,7 @@ export class GameRoom {
 
       // Move AI aliens toward nearest alive human player
       const humans = [...this.players.values()].filter((p) => p.alive && p.team === TEAMS.HUMAN);
+      const tSec = now * 0.001;
       for (const a of this.aliens.values()) {
         if (a.attackAnim > 0) a.attackAnim = Math.max(0, a.attackAnim - dt * 2.5);
         if (a.attackTimer > 0) a.attackTimer -= dt;
@@ -469,16 +479,56 @@ export class GameRoom {
         const dist = Math.max(0.01, Math.hypot(dx, dz));
         const stopDist = a.ranged ? 11.0 : a.attackRange * 0.85;
 
-        if (dist > stopDist) {
-          const nx = a.x + (dx / dist) * a.speed * dt;
-          const nz = a.z + (dz / dist) * a.speed * dt;
-          const col = resolveHorizontalCollision(nx, a.y, nz, a.radius, 0.75);
-          a.x = col.x;
-          a.z = col.z;
-          a.y = getFloorHeightAt(a.x, a.y, a.z, a.radius);
+        if (a.flying) {
+          // Flying Plasma Wasps swoop & weave through 3D airspace over low cover
+          const weave = Math.sin(tSec * 5.2 + a.animOffset) * 0.65;
+          const dirX = (dx / dist) - (dz / dist) * weave;
+          const dirZ = (dz / dist) + (dx / dist) * weave;
+          const dirLen = Math.max(0.01, Math.hypot(dirX, dirZ));
+          if (dist > stopDist) {
+            const nx = a.x + (dirX / dirLen) * a.speed * dt;
+            const nz = a.z + (dirZ / dirLen) * a.speed * dt;
+            const col = resolveHorizontalCollision(nx, a.y, nz, a.radius, 0.75);
+            a.x = col.x;
+            a.z = col.z;
+          }
+          const floorY = getFloorHeightAt(a.x, a.y, a.z, a.radius);
+          const swoopY = dist < 7.5
+            ? target.y + 1.2 + Math.sin(tSec * 7.5 + a.animOffset) * 0.38
+            : Math.max(floorY + 1.7, a.hoverHeight + Math.sin(tSec * 4.2 + a.animOffset) * 0.75);
+          a.y += (Math.min(5.2, swoopY) - a.y) * Math.min(1, dt * 4.5);
+        } else {
+          if (dist > stopDist) {
+            const weave = a.crawler ? Math.sin(tSec * 9.5 + a.animOffset) * 0.55 : 0;
+            const dirX = (dx / dist) - (dz / dist) * weave;
+            const dirZ = (dz / dist) + (dx / dist) * weave;
+            const dirLen = Math.max(0.01, Math.hypot(dirX, dirZ));
+            const nx = a.x + (dirX / dirLen) * a.speed * dt;
+            const nz = a.z + (dirZ / dirLen) * a.speed * dt;
+            const col = resolveHorizontalCollision(nx, a.y, nz, a.radius, 0.75);
+            a.x = col.x;
+            a.z = col.z;
+          }
+          const floorY = getFloorHeightAt(a.x, a.y, a.z, a.radius);
+          if (a.crawler) {
+            a.hopCooldown -= dt;
+            if (a.y <= floorY + 0.02 && dist < 8.5 && a.hopCooldown <= 0) {
+              a.hopVel = 4.6;
+              a.hopCooldown = 1.4 + Math.random() * 1.4;
+            }
+            a.hopVel -= 16.5 * dt;
+            a.y += a.hopVel * dt;
+            if (a.y <= floorY) {
+              a.y = floorY;
+              a.hopVel = 0;
+            }
+          } else {
+            a.y = floorY;
+          }
         }
 
-        if (dist <= a.attackRange && a.attackTimer <= 0) {
+        const attackDist = a.flying ? Math.hypot(dx, (target.y + 1.1) - (a.y + a.height * 0.5), dz) : dist;
+        if (attackDist <= a.attackRange && a.attackTimer <= 0) {
           a.attackTimer = a.attackCooldown;
           a.attackAnim = 1.0;
           target.hp -= a.damage;
@@ -530,7 +580,10 @@ export class GameRoom {
         maxHp: a.maxHp,
         radius: a.radius,
         height: a.height,
+        widthRatio: a.widthRatio || 0.86,
         boss: a.boss,
+        flying: a.flying,
+        crawler: a.crawler,
         attackAnim: Number(a.attackAnim.toFixed(2)),
         animOffset: a.animOffset,
       });
