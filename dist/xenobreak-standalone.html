@@ -34,14 +34,55 @@ html, body {
   background: #0b0e18;
   color: #f4f7ff;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
 }
 
 #game-root {
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
   width: 100%;
   height: 100%;
   overflow: hidden;
+}
+
+/* Force true horizontal landscape layout on mobile even when iOS Portrait Lock is ON */
+body.force-landscape {
+  --safe-left: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-bottom, 0px);
+  --safe-top: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-left, 0px);
+}
+
+body.force-landscape #game-root {
+  width: 100dvh;
+  height: 100vw;
+  transform-origin: 0 0;
+  transform: translateX(100vw) rotate(90deg);
+}
+
+body.force-landscape .joy-base {
+  width: 98px;
+  height: 98px;
+}
+
+body.force-landscape .joy-knob {
+  width: 42px;
+  height: 42px;
+  margin-left: -21px;
+  margin-top: -21px;
+}
+
+body.force-landscape .touch-actions-right {
+  transform: scale(0.84);
+  transform-origin: bottom right;
+}
+
+body.force-landscape .menu-grid {
+  grid-template-columns: 1.05fr 1fr;
 }
 
 #gl-canvas, #hud-canvas {
@@ -71,8 +112,8 @@ html, body {
 
 .hud-top-right {
   position: absolute;
-  top: max(12px, env(safe-area-inset-top));
-  right: max(14px, env(safe-area-inset-right));
+  top: max(10px, var(--safe-top));
+  right: max(12px, var(--safe-right));
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -386,7 +427,7 @@ body.touch-active #aim-hint {
 /* Reposition HP & Ammo neatly into bottom-center on touch devices so left/right thumbs stay 100% clear! */
 body.touch-active .hud-bottom-left {
   left: 50%;
-  bottom: max(10px, env(safe-area-inset-bottom));
+  bottom: max(8px, var(--safe-bottom));
   transform: translateX(-106%);
   min-width: 148px;
 }
@@ -394,7 +435,7 @@ body.touch-active .hud-bottom-left {
 body.touch-active .hud-bottom-right {
   right: auto;
   left: 50%;
-  bottom: max(10px, env(safe-area-inset-bottom));
+  bottom: max(8px, var(--safe-bottom));
   transform: translateX(6%);
   align-items: flex-start;
 }
@@ -444,8 +485,8 @@ body.touch-active #kill-feed {
 
 .joy-base {
   position: absolute;
-  left: max(26px, calc(env(safe-area-inset-left) + 18px));
-  bottom: max(28px, calc(env(safe-area-inset-bottom) + 18px));
+  left: max(22px, calc(var(--safe-left) + 14px));
+  bottom: max(20px, calc(var(--safe-bottom) + 14px));
   width: 118px;
   height: 118px;
   border-radius: 50%;
@@ -488,8 +529,8 @@ body.touch-active #kill-feed {
 
 .touch-actions-right {
   position: absolute;
-  right: max(14px, calc(env(safe-area-inset-right) + 8px));
-  bottom: max(16px, calc(env(safe-area-inset-bottom) + 10px));
+  right: max(14px, calc(var(--safe-right) + 8px));
+  bottom: max(14px, calc(var(--safe-bottom) + 8px));
   width: 214px;
   height: 204px;
   pointer-events: none;
@@ -656,7 +697,7 @@ body.touch-active #kill-feed {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  padding: max(10px, var(--safe-top)) max(10px, var(--safe-right)) max(10px, var(--safe-bottom)) max(10px, var(--safe-left));
   background: rgba(7, 10, 20, 0.72);
   backdrop-filter: blur(7px);
   touch-action: pan-y;
@@ -664,13 +705,13 @@ body.touch-active #kill-feed {
 
 .panel-card {
   width: min(860px, 100%);
-  max-height: 92dvh;
+  max-height: 92%;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   background: linear-gradient(160deg, rgba(16, 22, 42, 0.96), rgba(10, 14, 26, 0.97));
   border: 1px solid rgba(0, 245, 255, 0.38);
   border-radius: 16px;
-  padding: 20px 22px;
+  padding: 16px 20px;
   box-shadow: 0 24px 64px rgba(0, 0, 0, 0.65);
 }
 
@@ -1399,7 +1440,7 @@ const ALIEN_TYPES = {
     id: 'skitter',
     name: 'SKITTERFIEND',
     hp: 62,
-    speed: 6.3,
+    speed: 5.04,
     damage: 14,
     attackRange: 2.0,
     attackCooldown: 0.78,
@@ -1415,7 +1456,7 @@ const ALIEN_TYPES = {
     id: 'mauler',
     name: 'GORE-MAULER',
     hp: 170,
-    speed: 4.1,
+    speed: 3.28,
     damage: 26,
     attackRange: 2.4,
     attackCooldown: 1.15,
@@ -1431,7 +1472,7 @@ const ALIEN_TYPES = {
     id: 'spitter',
     name: 'BILE-SPITTER',
     hp: 95,
-    speed: 4.6,
+    speed: 3.68,
     damage: 17,
     attackRange: 17.5,
     attackCooldown: 2.1,
@@ -1448,7 +1489,7 @@ const ALIEN_TYPES = {
     id: 'tyrant',
     name: 'APEX XENO-TYRANT',
     hp: 680,
-    speed: 4.4,
+    speed: 3.52,
     damage: 38,
     attackRange: 3.1,
     attackCooldown: 1.25,
@@ -4922,26 +4963,23 @@ class XenobreakGame {
     window.addEventListener('touchstart', unlockTouchAudio, { passive: true });
     window.addEventListener('touchend', unlockTouchAudio, { passive: true });
 
-    // Orientation check for portrait-mode nudge on mobile
-    const updateRotateBanner = () => {
-      const banner = document.getElementById('rotate-banner');
-      if (!banner) return;
-      const isPortrait = window.innerHeight > window.innerWidth && window.innerWidth < 768;
-      banner.classList.toggle('hidden', !this.touchMode || !isPortrait || this.rotateDismissed);
+    // Always keep the game horizontal (landscape): if screen is portrait, auto-rotate #game-root 90deg!
+    const syncOrientation = () => {
+      const isPortrait = window.innerHeight > window.innerWidth;
+      this.forceLandscape = isPortrait;
+      document.body.classList.toggle('force-landscape', isPortrait);
+      document.getElementById('rotate-banner')?.classList.add('hidden');
+      requestAnimationFrame(() => this.renderer.resize());
     };
-    window.addEventListener('resize', updateRotateBanner);
-    window.addEventListener('orientationchange', () => setTimeout(() => { this.renderer.resize(); updateRotateBanner(); }, 180));
-    document.getElementById('btn-dismiss-rotate')?.addEventListener('click', () => {
-      this.rotateDismissed = true;
-      updateRotateBanner();
-    });
+    window.addEventListener('resize', syncOrientation);
+    window.addEventListener('orientationchange', () => setTimeout(syncOrientation, 160));
 
     // Auto-enable touch controls on iPhone/iPad/touchscreen devices
     const hasTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
     if (hasTouch) {
       this.setTouchMode(true);
     }
-    updateRotateBanner();
+    syncOrientation();
   }
 
   setTouchMode(enabled) {
@@ -4950,11 +4988,7 @@ class XenobreakGame {
     document.getElementById('touch-controls')?.classList.toggle('hidden', !this.touchMode);
     const btn = document.getElementById('btn-toggle-touch');
     if (btn) btn.style.borderColor = this.touchMode ? '#39ff88' : 'rgba(255, 230, 0, 0.55)';
-    const banner = document.getElementById('rotate-banner');
-    if (banner) {
-      const isPortrait = window.innerHeight > window.innerWidth && window.innerWidth < 768;
-      banner.classList.toggle('hidden', !this.touchMode || !isPortrait || this.rotateDismissed);
-    }
+    document.getElementById('rotate-banner')?.classList.add('hidden');
   }
 
   cycleWeapon() {
@@ -4986,8 +5020,11 @@ class XenobreakGame {
     };
 
     const updateJoy = (clientX, clientY) => {
-      let dx = clientX - joyCenterX;
-      let dy = clientY - joyCenterY;
+      const rawDx = clientX - joyCenterX;
+      const rawDy = clientY - joyCenterY;
+      // Map physical screen deltas into rotated horizontal landscape axes when forceLandscape is active
+      const dx = this.forceLandscape ? rawDy : rawDx;
+      const dy = this.forceLandscape ? -rawDx : rawDy;
       const dist = Math.hypot(dx, dy);
       const clamped = Math.min(maxRadius, dist);
       const ang = Math.atan2(dy, dx);
@@ -5048,7 +5085,9 @@ class XenobreakGame {
     let lookLastX = 0;
     let lookLastY = 0;
 
-    const applyTouchLook = (dx, dy) => {
+    const applyTouchLook = (rawDx, rawDy) => {
+      const dx = this.forceLandscape ? rawDy : rawDx;
+      const dy = this.forceLandscape ? -rawDx : rawDy;
       const adsMult = this.adsBlend > 0.3 ? 0.55 : 1.0;
       const touchSens = 0.0056 * adsMult;
       this.player.yaw -= dx * touchSens;
@@ -5369,7 +5408,10 @@ class XenobreakGame {
     this._startSoloWave(1);
     this._renderArmoryGrid();
     this._refreshHUD();
-    try { this.hudCanvas.requestPointerLock?.(); } catch {}
+    try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch {}
+    if (!this.touchMode) {
+      try { this.hudCanvas.requestPointerLock?.(); } catch {}
+    }
   }
 
   _showOverlay(which) {
@@ -5386,6 +5428,7 @@ class XenobreakGame {
       this.mode = 'armory';
       this.mouseDown = false;
       this.rightMouseDown = false;
+      this.touchFiring = false;
       if (document.pointerLockElement) document.exitPointerLock?.();
       this._renderArmoryGrid();
       this._showOverlay('armory');
@@ -6236,11 +6279,11 @@ class XenobreakGame {
           this.projectiles.push({
             kind: 'acid',
             x: a.x, y: a.y + 1.3, z: a.z,
-            vx: (dx / d3) * 14.5,
-            vy: (dy / d3) * 14.5,
-            vz: (dz / d3) * 14.5,
+            vx: (dx / d3) * 11.6,
+            vy: (dy / d3) * 11.6,
+            vz: (dz / d3) * 11.6,
             damage: a.damage,
-            life: 2.8,
+            life: 3.2,
           });
         } else {
           this.audio.playAlienSound(a.type, 'attack');

@@ -377,26 +377,23 @@ export class XenobreakGame {
     window.addEventListener('touchstart', unlockTouchAudio, { passive: true });
     window.addEventListener('touchend', unlockTouchAudio, { passive: true });
 
-    // Orientation check for portrait-mode nudge on mobile
-    const updateRotateBanner = () => {
-      const banner = document.getElementById('rotate-banner');
-      if (!banner) return;
-      const isPortrait = window.innerHeight > window.innerWidth && window.innerWidth < 768;
-      banner.classList.toggle('hidden', !this.touchMode || !isPortrait || this.rotateDismissed);
+    // Always keep the game horizontal (landscape): if screen is portrait, auto-rotate #game-root 90deg!
+    const syncOrientation = () => {
+      const isPortrait = window.innerHeight > window.innerWidth;
+      this.forceLandscape = isPortrait;
+      document.body.classList.toggle('force-landscape', isPortrait);
+      document.getElementById('rotate-banner')?.classList.add('hidden');
+      requestAnimationFrame(() => this.renderer.resize());
     };
-    window.addEventListener('resize', updateRotateBanner);
-    window.addEventListener('orientationchange', () => setTimeout(() => { this.renderer.resize(); updateRotateBanner(); }, 180));
-    document.getElementById('btn-dismiss-rotate')?.addEventListener('click', () => {
-      this.rotateDismissed = true;
-      updateRotateBanner();
-    });
+    window.addEventListener('resize', syncOrientation);
+    window.addEventListener('orientationchange', () => setTimeout(syncOrientation, 160));
 
     // Auto-enable touch controls on iPhone/iPad/touchscreen devices
     const hasTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
     if (hasTouch) {
       this.setTouchMode(true);
     }
-    updateRotateBanner();
+    syncOrientation();
   }
 
   setTouchMode(enabled) {
@@ -405,11 +402,7 @@ export class XenobreakGame {
     document.getElementById('touch-controls')?.classList.toggle('hidden', !this.touchMode);
     const btn = document.getElementById('btn-toggle-touch');
     if (btn) btn.style.borderColor = this.touchMode ? '#39ff88' : 'rgba(255, 230, 0, 0.55)';
-    const banner = document.getElementById('rotate-banner');
-    if (banner) {
-      const isPortrait = window.innerHeight > window.innerWidth && window.innerWidth < 768;
-      banner.classList.toggle('hidden', !this.touchMode || !isPortrait || this.rotateDismissed);
-    }
+    document.getElementById('rotate-banner')?.classList.add('hidden');
   }
 
   cycleWeapon() {
@@ -441,8 +434,11 @@ export class XenobreakGame {
     };
 
     const updateJoy = (clientX, clientY) => {
-      let dx = clientX - joyCenterX;
-      let dy = clientY - joyCenterY;
+      const rawDx = clientX - joyCenterX;
+      const rawDy = clientY - joyCenterY;
+      // Map physical screen deltas into rotated horizontal landscape axes when forceLandscape is active
+      const dx = this.forceLandscape ? rawDy : rawDx;
+      const dy = this.forceLandscape ? -rawDx : rawDy;
       const dist = Math.hypot(dx, dy);
       const clamped = Math.min(maxRadius, dist);
       const ang = Math.atan2(dy, dx);
@@ -503,7 +499,9 @@ export class XenobreakGame {
     let lookLastX = 0;
     let lookLastY = 0;
 
-    const applyTouchLook = (dx, dy) => {
+    const applyTouchLook = (rawDx, rawDy) => {
+      const dx = this.forceLandscape ? rawDy : rawDx;
+      const dy = this.forceLandscape ? -rawDx : rawDy;
       const adsMult = this.adsBlend > 0.3 ? 0.55 : 1.0;
       const touchSens = 0.0056 * adsMult;
       this.player.yaw -= dx * touchSens;
@@ -824,7 +822,10 @@ export class XenobreakGame {
     this._startSoloWave(1);
     this._renderArmoryGrid();
     this._refreshHUD();
-    try { this.hudCanvas.requestPointerLock?.(); } catch {}
+    try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch {}
+    if (!this.touchMode) {
+      try { this.hudCanvas.requestPointerLock?.(); } catch {}
+    }
   }
 
   _showOverlay(which) {
@@ -841,6 +842,7 @@ export class XenobreakGame {
       this.mode = 'armory';
       this.mouseDown = false;
       this.rightMouseDown = false;
+      this.touchFiring = false;
       if (document.pointerLockElement) document.exitPointerLock?.();
       this._renderArmoryGrid();
       this._showOverlay('armory');
@@ -1691,11 +1693,11 @@ export class XenobreakGame {
           this.projectiles.push({
             kind: 'acid',
             x: a.x, y: a.y + 1.3, z: a.z,
-            vx: (dx / d3) * 14.5,
-            vy: (dy / d3) * 14.5,
-            vz: (dz / d3) * 14.5,
+            vx: (dx / d3) * 11.6,
+            vy: (dy / d3) * 11.6,
+            vz: (dz / d3) * 11.6,
             damage: a.damage,
-            life: 2.8,
+            life: 3.2,
           });
         } else {
           this.audio.playAlienSound(a.type, 'attack');

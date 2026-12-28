@@ -1,5 +1,5 @@
 // Offline-capable Service Worker for XENOBREAK: Neon Carnage PWA
-const CACHE_NAME = 'xenobreak-pwa-v1';
+const CACHE_NAME = 'xenobreak-pwa-v2';
 const ASSETS = [
   './',
   './index.html',
