@@ -1,0 +1,40 @@
+name: Auto-Update iPhone PWA
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'client/**'
+      - 'shared/**'
+      - 'scripts/build-standalone.js'
+
+permissions:
+  contents: write
+
+jobs:
+  build-iphone-pwa:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Rebuild iPhone PWA (docs/) and standalone bundle (dist/)
+        run: npm run build:standalone
+
+      - name: Commit and push updated iPhone PWA if changed
+        run: |
+          if [ -n "$(git status --porcelain docs/ dist/)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add docs/ dist/
+            git commit -m "Auto-update iPhone PWA build"
+            git push
+          else
+            echo "iPhone PWA is already up to date."
+          fi

@@ -1,6 +1,7 @@
 // Bundles the modular XENOBREAK FPS client + shared protocol into:
 // 1) dist/xenobreak-standalone.html (zero-dependency single-file HTML)
 // 2) docs/ (GitHub Pages iPhone Home Screen PWA deployment with manifest, SW, and PNG icons)
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -54,14 +55,22 @@ export function buildStandaloneHtml() {
   const outPath = path.join(distDir, 'xenobreak-standalone.html');
   fs.writeFileSync(outPath, out, 'utf8');
 
-  // 2) Write GitHub Pages PWA bundle to docs/
+  // 2) Write GitHub Pages PWA bundle to docs/ with auto-hashed Service Worker cache version
   const docsDir = path.join(ROOT, 'docs');
   const docsIconsDir = path.join(docsDir, 'icons');
   fs.mkdirSync(docsIconsDir, { recursive: true });
   fs.writeFileSync(path.join(docsDir, 'index.html'), out, 'utf8');
   fs.writeFileSync(path.join(docsDir, '.nojekyll'), '', 'utf8');
   fs.copyFileSync(path.join(ROOT, 'client/manifest.json'), path.join(docsDir, 'manifest.json'));
-  fs.copyFileSync(path.join(ROOT, 'client/sw.js'), path.join(docsDir, 'sw.js'));
+
+  const buildHash = crypto.createHash('sha256').update(out).digest('hex').slice(0, 10);
+  const swRaw = fs.readFileSync(path.join(ROOT, 'client/sw.js'), 'utf8');
+  const swStamped = swRaw.replace(
+    /const CACHE_NAME = ['"][^'"]+['"];/,
+    `const CACHE_NAME = 'xenobreak-pwa-${buildHash}';`
+  );
+  fs.writeFileSync(path.join(docsDir, 'sw.js'), swStamped, 'utf8');
+
   for (const sz of [180, 192, 512]) {
     const src = path.join(ROOT, `client/icons/icon-${sz}.png`);
     if (fs.existsSync(src)) {
@@ -69,7 +78,7 @@ export function buildStandaloneHtml() {
     }
   }
 
-  return { outPath, docsDir, html: out };
+  return { outPath, docsDir, html: out, buildHash };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {

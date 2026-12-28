@@ -129,6 +129,11 @@ export class XenobreakGame {
     this.damageFlash = 0;
     this.damageDirTimer = 0;
     this.damageAngle = null;
+    this.terrorLevel = 0;
+    this.clawSlashTimer = 0;
+    this.clawSlashDir = 1;
+    this.jumpscareFlash = 0;
+    this.horrorStingerCooldown = 0;
 
     this.uavTimer = 0;
     this.overdriveTimer = 0;
@@ -936,6 +941,8 @@ export class XenobreakGame {
       attackCooldown: spec.attackCooldown,
       attackTimer: 0.6,
       attackAnim: 0,
+      lungeTimer: 0,
+      lungeCooldown: 1.4 + Math.random() * 2.2,
       hitFlash: 0,
       radius: spec.radius,
       height: spec.height,
@@ -1889,17 +1896,34 @@ export class XenobreakGame {
       this._showMedal(`WAVE ${this.wave} CLEARED!`, 'PRESS [B] FOR ARMORY UPGRADES — NEXT WAVE IN 4s', '#39ff88');
     }
 
-    // Alien AI steering, attacks & Bile-Spitter projectiles
+    // Alien AI steering, predatory lunges, attacks & Bile-Spitter projectiles
     for (const a of this.aliens) {
       if (a.hitFlash > 0) a.hitFlash = Math.max(0, a.hitFlash - dt * 6);
       if (a.attackAnim > 0) a.attackAnim = Math.max(0, a.attackAnim - dt * 2.5);
       if (a.attackTimer > 0) a.attackTimer -= dt;
+      if (a.lungeTimer > 0) a.lungeTimer = Math.max(0, a.lungeTimer - dt);
+      if (a.lungeCooldown > 0) a.lungeCooldown -= dt;
 
       const dx = this.player.x - a.x;
       const dz = this.player.z - a.z;
       const dist = Math.max(0.01, Math.hypot(dx, dz));
       const stopDist = a.ranged ? 10.5 : a.attackRange * 0.8;
       const t = this.renderer.time;
+
+      // Predatory ambush lunge! Melee monsters suddenly screech & burst-charge straight at your face!
+      if (!a.ranged && !a.crawler && dist < 8.2 && dist > a.attackRange * 1.1 && a.lungeCooldown <= 0) {
+        a.lungeTimer = a.boss ? 0.65 : 0.52;
+        a.lungeCooldown = (a.boss ? 3.2 : 2.5) + Math.random() * 2.2;
+        const spatial = this._getSpatialAudio(a.x, a.z);
+        this.audio.playAlienSound(a.type, 'lunge', spatial);
+        if (dist < 6.0 && this.horrorStingerCooldown <= 0) {
+          this.audio.playHorrorStinger(Math.min(1.0, (6.5 - dist) / 4.0), spatial.pan);
+          this.jumpscareFlash = Math.max(this.jumpscareFlash, 0.72);
+          this.horrorStingerCooldown = 3.8;
+        }
+      }
+
+      const speedMult = a.lungeTimer > 0 ? (a.boss ? 1.68 : 1.85) : 1.0;
 
       if (a.flying) {
         // Plasma Wasps swoop & weave through 3D airspace over low cover
@@ -1909,29 +1933,31 @@ export class XenobreakGame {
           const nz = (dz / dist) + (dx / dist) * weave;
           const len = Math.max(0.01, Math.hypot(nx, nz));
           const col = resolveHorizontalCollision(
-            a.x + (nx / len) * a.speed * dt, a.y, a.z + (nz / len) * a.speed * dt, a.radius, 0.75
+            a.x + (nx / len) * a.speed * speedMult * dt, a.y, a.z + (nz / len) * a.speed * speedMult * dt, a.radius, 0.75
           );
           a.x = col.x;
           a.z = col.z;
         }
         const floorY = getFloorHeightAt(a.x, a.y, a.z, a.radius);
         const swoopY = dist < 7.5
-          ? this.player.y + 1.2 + Math.sin(t * 7.5 + a.animOffset) * 0.38
+          ? this.player.y + 1.25 + Math.sin(t * 7.5 + a.animOffset) * 0.35
           : Math.max(floorY + 1.7, a.hoverHeight + Math.sin(t * 4.2 + a.animOffset) * 0.75);
         a.y += (Math.min(5.2, swoopY) - a.y) * Math.min(1, dt * 4.5);
       } else {
         if (dist > stopDist) {
           // Erratic lateral weave for Skitterfiends & Xeno-Mites so they feel vicious and alive!
-          const weave = a.type === 'skitter'
-            ? Math.sin(t * 6 + a.animOffset) * 0.42
-            : a.crawler ? Math.sin(t * 9.5 + a.animOffset) * 0.55 : 0;
+          const weave = a.lungeTimer > 0 ? 0.08 : (
+            a.type === 'skitter'
+              ? Math.sin(t * 7.5 + a.animOffset) * 0.52
+              : a.crawler ? Math.sin(t * 10.5 + a.animOffset) * 0.62 : 0
+          );
           const nx = (dx / dist) - (dz / dist) * weave;
           const nz = (dz / dist) + (dx / dist) * weave;
           const len = Math.max(0.01, Math.hypot(nx, nz));
           const col = resolveHorizontalCollision(
-            a.x + (nx / len) * a.speed * dt,
+            a.x + (nx / len) * a.speed * speedMult * dt,
             a.y,
-            a.z + (nz / len) * a.speed * dt,
+            a.z + (nz / len) * a.speed * speedMult * dt,
             a.radius,
             0.75
           );
@@ -1940,11 +1966,14 @@ export class XenobreakGame {
         }
         const floorY = getFloorHeightAt(a.x, a.y, a.z, a.radius);
         if (a.crawler) {
-          // Mites hop/pounce at the player when close
+          // Mites pounce directly toward the player's visor when close!
           a.hopCooldown -= dt;
           if (a.y <= floorY + 0.02 && dist < 8.5 && a.hopCooldown <= 0) {
-            a.hopVel = 4.6;
-            a.hopCooldown = 1.4 + Math.random() * 1.4;
+            a.hopVel = 5.4;
+            a.lungeTimer = 0.45;
+            a.hopCooldown = 1.2 + Math.random() * 1.3;
+            const spatial = this._getSpatialAudio(a.x, a.z);
+            this.audio.playAlienSound(a.type, 'lunge', spatial);
           }
           a.hopVel -= 16.5 * dt;
           a.y += a.hopVel * dt;
@@ -1963,9 +1992,10 @@ export class XenobreakGame {
       if (attackDist <= a.attackRange && a.attackTimer <= 0) {
         a.attackTimer = a.attackCooldown;
         a.attackAnim = 1.0;
+        const spatial = this._getSpatialAudio(a.x, a.z);
 
         if (a.ranged) {
-          this.audio.playAlienSound(a.type, 'spit');
+          this.audio.playAlienSound(a.type, 'spit', spatial);
           const dy = (this.player.y + 1.2) - (a.y + 1.3);
           const d3 = Math.max(0.01, Math.hypot(dx, dy, dz));
           this.projectiles.push({
@@ -1978,20 +2008,38 @@ export class XenobreakGame {
             life: 3.2,
           });
         } else {
-          this.audio.playAlienSound(a.type, 'attack');
-          this._damageLocalPlayer(a.damage, a.x, a.z);
+          this.audio.playAlienSound(a.type, 'attack', spatial);
+          this._damageLocalPlayer(a.damage, a.x, a.z, true);
         }
       }
     }
   }
 
-  _damageLocalPlayer(amount, srcX, srcZ) {
+  _getSpatialAudio(x, z) {
+    const dx = x - this.player.x;
+    const dz = z - this.player.z;
+    const dist = Math.max(0.1, Math.hypot(dx, dz));
+    // Camera right vector for yaw (forward is -sin(yaw), -cos(yaw); right is cos(yaw), -sin(yaw))
+    const rx = Math.cos(this.player.yaw);
+    const rz = -Math.sin(this.player.yaw);
+    const pan = Math.max(-0.92, Math.min(0.92, (dx * rx + dz * rz) / dist));
+    const vol = Math.max(0.28, Math.min(1.22, 1.25 - dist * 0.042));
+    return { pan, vol };
+  }
+
+  _damageLocalPlayer(amount, srcX, srcZ, isMelee = false) {
     this.player.hp -= amount;
     this.player.regenDelay = this.upgrades.jugger_core ? 2.6 : 4.0;
     this.damageFlash = 1.0;
     this.damageDirTimer = 1.1;
     this.damageAngle = Math.atan2(-(srcX - this.player.x), -(srcZ - this.player.z));
-    this.screenShake = Math.max(this.screenShake, 0.35);
+    this.screenShake = Math.max(this.screenShake, isMelee ? 0.56 : 0.35);
+    if (isMelee) {
+      this.clawSlashTimer = 0.72;
+      this.clawSlashDir = Math.random() < 0.5 ? 1 : -1;
+      this.audio.playClawSlash();
+      this.renderer.addVisorBlood(3);
+    }
     this.audio.playPlayerHurt();
 
     if (this.player.hp <= 0) {
@@ -2073,6 +2121,9 @@ export class XenobreakGame {
     if (this.hitmarkerTimer > 0) this.hitmarkerTimer = Math.max(0, this.hitmarkerTimer - dt);
     if (this.damageFlash > 0) this.damageFlash = Math.max(0, this.damageFlash - dt * 2.5);
     if (this.damageDirTimer > 0) this.damageDirTimer = Math.max(0, this.damageDirTimer - dt);
+    if (this.clawSlashTimer > 0) this.clawSlashTimer = Math.max(0, this.clawSlashTimer - dt * 1.65);
+    if (this.jumpscareFlash > 0) this.jumpscareFlash = Math.max(0, this.jumpscareFlash - dt * 2.4);
+    if (this.horrorStingerCooldown > 0) this.horrorStingerCooldown = Math.max(0, this.horrorStingerCooldown - dt);
     if (this.screenShake > 0) this.screenShake = Math.max(0, this.screenShake - dt * 2.8);
     if (this.uavTimer > 0) this.uavTimer = Math.max(0, this.uavTimer - dt);
     if (this.overdriveTimer > 0) this.overdriveTimer = Math.max(0, this.overdriveTimer - dt);
@@ -2109,17 +2160,38 @@ export class XenobreakGame {
     if (this.mode === 'playing') {
       this._updatePlayer(dt);
 
-      // Periodic low-health horror heartbeat & eerie alien stalking sounds in the dark
-      this.heartbeatTimer = (this.heartbeatTimer || 0) - dt;
-      if (this.player.hp / this.player.maxHp < 0.45 && this.heartbeatTimer <= 0) {
-        this.audio.playHeartbeat();
-        this.heartbeatTimer = this.player.hp / this.player.maxHp < 0.25 ? 0.62 : 0.95;
+      // Compute proximity stalker terror level from closest living alien & boss presence!
+      let minAlienDist = 999;
+      let bossNearby = false;
+      for (const a of this.aliens) {
+        if (a.hp <= 0) continue;
+        const d = Math.hypot(a.x - this.player.x, a.z - this.player.z);
+        if (d < minAlienDist) minAlienDist = d;
+        if (a.boss && d < 18) bossNearby = true;
       }
-      this.ambientAlienTimer = (this.ambientAlienTimer || 3.5) - dt;
+      const targetTerror = Math.min(
+        1.0,
+        (minAlienDist < 8.5 ? Math.pow((8.5 - minAlienDist) / 8.5, 1.35) : 0) + (bossNearby ? 0.22 : 0)
+      );
+      this.terrorLevel += (targetTerror - this.terrorLevel) * Math.min(1, dt * 5.0);
+
+      // Escalating horror heartbeat when low HP OR when a monster is stalking right next to you!
+      this.heartbeatTimer = (this.heartbeatTimer || 0) - dt;
+      const hpRatio = this.player.hp / this.player.maxHp;
+      if ((hpRatio < 0.45 || this.terrorLevel > 0.32) && this.heartbeatTimer <= 0) {
+        this.audio.playHeartbeat();
+        const urgency = Math.max(hpRatio < 0.25 ? 1 : 0, this.terrorLevel);
+        this.heartbeatTimer = urgency > 0.65 ? 0.50 : urgency > 0.35 ? 0.68 : 0.92;
+      }
+      this.ambientAlienTimer = (this.ambientAlienTimer || 2.8) - dt;
       if (this.aliens.length > 0 && this.ambientAlienTimer <= 0) {
-        const a = this.aliens[Math.floor(Math.random() * this.aliens.length)];
-        this.audio.playAlienSound(a.type, 'ambient');
-        this.ambientAlienTimer = 4.2 + Math.random() * 5.0;
+        // Prefer stalking hiss/growl from a nearby alien with directional stereo panning!
+        const sorted = [...this.aliens].sort(
+          (a, b) => Math.hypot(a.x - this.player.x, a.z - this.player.z) - Math.hypot(b.x - this.player.x, b.z - this.player.z)
+        );
+        const pick = sorted[Math.floor(Math.random() * Math.min(3, sorted.length))];
+        this.audio.playAlienSound(pick.type, 'ambient', this._getSpatialAudio(pick.x, pick.z));
+        this.ambientAlienTimer = 2.8 + Math.random() * 3.6;
       }
 
       // Automatic reload guarantee: whenever active mag hits 0 with reserve available, reload automatically!
@@ -2230,6 +2302,10 @@ export class XenobreakGame {
       damageFlash: this.damageFlash,
       damageDirTimer: this.damageDirTimer,
       damageAngle: this.damageAngle,
+      terrorLevel: this.terrorLevel,
+      clawSlashTimer: this.clawSlashTimer,
+      clawSlashDir: this.clawSlashDir,
+      jumpscareFlash: this.jumpscareFlash,
       scorePopups: this.scorePopups,
       uavActive: this.uavTimer > 0,
       overdriveActive: this.overdriveTimer > 0,
