@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>XENOBREAK: Neon Carnage — Humans vs. Aliens Arcade FPS</title>
+  <meta name="description" content="Vibrant 3D arcade first-person shooter featuring humans vs. vicious aliens, Call of Duty mechanics, visceral blood effects, distinct upgrade sound effects, iPhone touch controls, and WebSocket multiplayer." />
+  <meta name="theme-color" content="#0b0e18" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="XENOBREAK" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <main id="game-root">
+    <canvas id="gl-canvas"></canvas>
+    <canvas id="hud-canvas"></canvas>
+
+    <!-- IN-GAME HUD -->
+    <div id="hud-overlay" class="hidden">
+      <div class="hud-top-right">
+        <div id="hud-room-badge" class="hidden">ONLINE</div>
+        <div class="hud-stats-bar">
+          <span class="stat-chip stat-score" id="hud-score">500</span>
+          <span class="stat-chip stat-wave" id="hud-wave">WAVE 1</span>
+          <span class="stat-chip stat-kills" id="hud-kills">0 KILLS</span>
+          <span class="stat-chip stat-streak" id="hud-streak">STREAK 0</span>
+        </div>
+        <div class="hud-actions">
+          <button id="btn-open-armory-hud" class="hud-btn">⚡ ARMORY</button>
+          <button id="btn-toggle-touch" class="hud-btn" title="Toggle mobile touch controls">📱 TOUCH</button>
+          <button id="btn-mute" class="hud-btn">🔊 SFX</button>
+        </div>
+      </div>
+
+      <div id="medal-banner" class="hidden"></div>
+      <div id="kill-feed"></div>
+      <div id="kiosk-prompt" class="hidden">TAP ARMORY OR PRESS [E] / [B] FOR UPGRADES</div>
+      <div id="aim-hint">CLICK ARENA to Lock Aim (or drag / Arrow Keys) • [B] Armory</div>
+
+      <div class="hud-bottom-left">
+        <div id="hud-perks"></div>
+        <div class="hp-panel">
+          <div class="hp-header">
+            <span>EXO-SUIT VITALITY</span>
+            <span id="hud-hp-text">100 / 100</span>
+          </div>
+          <div class="hp-track"><div id="hud-hp-fill"></div></div>
+        </div>
+      </div>
+
+      <div class="hud-bottom-right">
+        <div id="hud-killstreak" class="hidden"></div>
+        <div class="ammo-panel">
+          <div id="hud-weapon-name">VX-47 PULSE</div>
+          <div class="ammo-numbers">
+            <span id="hud-ammo-mag">30</span>
+            <span id="hud-ammo-res">/ 180</span>
+          </div>
+          <div class="ammo-sub" id="hud-grenades">FRAGS: 3 [G]</div>
+        </div>
+      </div>
+
+      <!-- COD MOBILE DUAL-THUMB TOUCH CONTROLS (Auto-enabled on iPhone/iPad/Touch) -->
+      <div id="touch-controls" class="hidden">
+        <div id="touch-move-zone" aria-label="Move Joystick">
+          <div id="joy-base" class="joy-base">
+            <div id="joy-sprint-badge" class="joy-sprint-badge">SPRINT</div>
+            <div id="joy-knob" class="joy-knob"></div>
+          </div>
+        </div>
+        <div id="touch-look-zone" aria-label="Aim Area"></div>
+
+        <!-- Ergonomic Right-Thumb Action Cluster -->
+        <div class="touch-actions-right">
+          <button id="tb-fire" class="tb-btn tb-fire" type="button">FIRE</button>
+          <button id="tb-ads" class="tb-btn tb-ads" type="button">ADS</button>
+          <button id="tb-jump" class="tb-btn tb-jump" type="button">JUMP</button>
+          <button id="tb-slide" class="tb-btn tb-slide" type="button">SLIDE</button>
+          <button id="tb-reload" class="tb-btn tb-reload" type="button">RLD</button>
+          <button id="tb-melee" class="tb-btn tb-melee" type="button">KNIFE</button>
+          <button id="tb-frag" class="tb-btn tb-frag" type="button">FRAG</button>
+          <button id="tb-swap" class="tb-btn tb-swap" type="button">GUN</button>
+          <button id="tb-streak" class="tb-btn tb-streak hidden" type="button">STREAK</button>
+        </div>
+
+        <div id="rotate-banner" class="hidden">
+          <span>📱 Rotate iPhone sideways (Landscape) for the widest FPS view!</span>
+          <button id="btn-dismiss-rotate" type="button">✕</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- START & MULTIPLAYER LOBBY OVERLAY -->
+    <section id="menu-overlay" class="modal-overlay">
+      <div class="panel-card">
+        <div class="brand-eyebrow">OUTPOST NEON-9 • HUMANS VS. ALIENS ARCADE FPS</div>
+        <h1 class="brand-title">XENO<span>BREAK</span>: NEON CARNAGE</h1>
+        <p class="brand-sub">
+          Walkable 3D neon arena with Call of Duty gunplay, tactical slides, visceral blood &amp; gore,
+          score popups, distinct upgrade sound effects, iPhone Home Screen touch play, and launchable WebSocket multiplayer.
+        </p>
+
+        <div id="ios-install-tip" class="ios-tip hidden">
+          <span>📲 <strong>iPhone Home Screen:</strong> Tap Safari's <strong>Share</strong> button then <strong>"Add to Home Screen"</strong> for fullscreen app play!</span>
+        </div>
+
+        <div class="menu-grid">
+          <div class="menu-box">
+            <h2>SOLO ARCADE DEPLOYMENT</h2>
+            <p class="brand-sub" style="margin:0 0 14px;font-size:13px;">
+              Drop directly into Outpost Neon-9 against waves of vicious Skitterfiends, Gore-Maulers, Bile-Spitters, and Apex Xeno-Tyrants.
+            </p>
+            <button id="btn-solo-play" class="btn-primary">PLAY SOLO ARCADE NOW</button>
+
+            <div class="controls-list">
+              <div><kbd>WASD</kbd> / Left Stick: Move</div>
+              <div><kbd>LMB</kbd> / Fire Btn: Shoot</div>
+              <div><kbd>RMB</kbd> / ADS Btn: Aim Sight</div>
+              <div><kbd>SHIFT</kbd> / Outer Stick: Sprint</div>
+              <div><kbd>C</kbd> / Slide Btn: Power Slide</div>
+              <div><kbd>SPACE</kbd> / Jump: Climb</div>
+              <div><kbd>R</kbd> Reload · <kbd>1-4</kbd> Swap</div>
+              <div><kbd>V</kbd> Knife · <kbd>G</kbd> Frag</div>
+              <div><kbd>Q</kbd> Killstreak</div>
+              <div><kbd>B</kbd> / Armory: Upgrades</div>
+            </div>
+          </div>
+
+          <div class="menu-box">
+            <h2>LAUNCHABLE MULTIPLAYER LOBBY</h2>
+            <div class="field-row">
+              <input id="callsign-input" class="field-input" placeholder="Callsign" maxlength="18" />
+            </div>
+            <div class="field-row">
+              <input id="server-url-input" class="field-input" placeholder="ws://localhost:8080" />
+              <button id="btn-mp-connect" class="btn-secondary" style="white-space:nowrap;">CONNECT</button>
+            </div>
+            <div id="mp-status">Connect to a running XENOBREAK server to create or join rooms.</div>
+
+            <div id="mp-lobby-controls" class="hidden">
+              <div class="field-row">
+                <select id="mp-mode-select" class="field-select">
+                  <option value="coop">CO-OP HORDE (Humans vs. Alien Swarm)</option>
+                  <option value="versus">VERSUS PVP (Humans vs. Aliens)</option>
+                </select>
+                <select id="mp-team-select" class="field-select" style="max-width:128px;">
+                  <option value="human">HUMAN</option>
+                  <option value="alien">ALIEN</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <button id="btn-mp-create" class="btn-secondary" style="flex:1;">+ CREATE ROOM</button>
+                <input id="room-code-input" class="field-input" placeholder="CODE" maxlength="6" style="max-width:96px;text-transform:uppercase;" />
+                <button id="btn-mp-join" class="btn-secondary">JOIN</button>
+              </div>
+              <div id="mp-room-list"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TACTICAL ARMORY & UPGRADE SHOP -->
+    <section id="armory-overlay" class="modal-overlay hidden">
+      <div class="panel-card">
+        <div class="armory-header">
+          <div>
+            <div class="brand-eyebrow">OUTPOST NEON-9 TACTICAL TERMINAL</div>
+            <h2 style="font-size:24px;font-weight:900;letter-spacing:0.06em;">ARMORY &amp; UPGRADES</h2>
+          </div>
+          <div style="display:flex;align-items:center;gap:14px;">
+            <span id="armory-points">500 PTS</span>
+            <button id="btn-armory-close" class="btn-secondary">RESUME COMBAT [B]</button>
+          </div>
+        </div>
+
+        <div class="armory-section-title">ARSENAL WEAPONS (UNLOCK &amp; EQUIP)</div>
+        <div id="armory-weapons" class="shop-grid"></div>
+
+        <div class="armory-section-title">OVERCLOCK &amp; TACTICAL PERKS (DISTINCT SOUND EFFECTS)</div>
+        <div id="armory-upgrades" class="shop-grid"></div>
+      </div>
+    </section>
+
+    <!-- GAME OVER OVERLAY -->
+    <section id="gameover-overlay" class="modal-overlay hidden">
+      <div class="panel-card" style="max-width:480px;text-align:center;">
+        <div class="brand-eyebrow" style="color:#ff1744;">SQUAD MARINE DOWN</div>
+        <h2 class="brand-title" style="font-size:36px;">SWARM <span>OVERRUN</span></h2>
+        <div id="go-stats"></div>
+        <div style="display:flex;gap:10px;">
+          <button id="btn-restart" class="btn-primary">REDEPLOY NOW</button>
+          <button id="btn-back-menu" class="btn-secondary">LOBBY</button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

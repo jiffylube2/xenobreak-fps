@@ -1,0 +1,16 @@
+{
+  "name": "xenobreak-fps",
+  "version": "1.0.0",
+  "description": "XENOBREAK: Neon Carnage — Vibrant arcade first-person shooter (Humans vs. Aliens) with CoD-style mechanics, visceral gore, distinct upgrade SFX, and launchable WebSocket multiplayer.",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node tests/multiplayer.test.js",
+    "build:standalone": "node scripts/build-standalone.js"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

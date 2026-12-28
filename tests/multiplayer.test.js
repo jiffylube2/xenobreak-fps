@@ -1,0 +1,143 @@
+// End-to-end automated integration test for the XENOBREAK Multiplayer Server
+// Verifies HTTP health/rooms API, WebSocket room creation, player join,
+// movement sync, authoritative alien kill/blood/score broadcast, and upgrade SFX confirmation.
+
+import assert from 'node:assert/strict';
+import WebSocket from 'ws';
+import { createMultiplayerServer } from '../server/index.js';
+import { MSG, MODES, TEAMS } from '../shared/protocol.js';
+
+function waitForMsg(ws, predicate, timeoutMs = 4000) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      ws.off('message', onMsg);
+      reject(new Error('Timed out waiting for WebSocket message'));
+    }, timeoutMs);
+    function onMsg(raw) {
+      const msg = JSON.parse(raw.toString());
+      if (predicate(msg)) {
+        clearTimeout(timer);
+        ws.off('message', onMsg);
+        resolve(msg);
+      }
+    }
+    ws.on('message', onMsg);
+  });
+}
+
+async function runTests() {
+  const server = createMultiplayerServer(0); // random ephemeral port
+  const addr = await server.listen();
+  const port = addr.port;
+  const wsUrl = `ws://127.0.0.1:${port}`;
+  const httpUrl = `http://127.0.0.1:${port}`;
+
+  try {
+    // 1. Verify HTTP Health API
+    const healthRes = await fetch(`${httpUrl}/api/health`);
+    assert.equal(healthRes.status, 200);
+    const health = await healthRes.json();
+    assert.equal(health.ok, true);
+    console.log('✓ HTTP /api/health responded OK');
+
+    // 2. Connect Player 1 & Player 2 over WebSocket
+    const p1 = new WebSocket(wsUrl);
+    const welcome1P = waitForMsg(p1, (m) => m.type === MSG.WELCOME);
+    const welcome1 = await welcome1P;
+    assert.ok(welcome1.playerId);
+
+    const p2 = new WebSocket(wsUrl);
+    const welcome2 = await waitForMsg(p2, (m) => m.type === MSG.WELCOME);
+    assert.ok(welcome2.playerId);
+    console.log(`✓ Connected 2 WebSocket players (${welcome1.playerId}, ${welcome2.playerId})`);
+
+    // 3. Player 1 creates a Co-Op room
+    const joined1P = waitForMsg(p1, (m) => m.type === MSG.ROOM_JOINED);
+    p1.send(JSON.stringify({
+      type: MSG.CREATE_ROOM,
+      name: 'ALPHA',
+      mode: MODES.COOP,
+      team: TEAMS.HUMAN,
+      code: 'NEON',
+    }));
+    const joined1 = await joined1P;
+    assert.equal(joined1.room.code, 'NEON');
+    console.log('✓ Player 1 created room NEON');
+
+    // 4. Player 2 joins room NEON
+    const joined2P = waitForMsg(p2, (m) => m.type === MSG.ROOM_JOINED);
+    p2.send(JSON.stringify({
+      type: MSG.JOIN_ROOM,
+      code: 'NEON',
+      name: 'BRAVO',
+      team: TEAMS.HUMAN,
+    }));
+    const joined2 = await joined2P;
+    assert.equal(joined2.room.code, 'NEON');
+    assert.equal(joined2.room.players, 2);
+    console.log('✓ Player 2 joined room NEON (2/8 players)');
+
+    // 5. Player 1 moves & Player 2 receives updated position in WORLD_SNAPSHOT
+    p1.send(JSON.stringify({
+      type: MSG.PLAYER_STATE,
+      x: 4.25,
+      y: 0,
+      z: 9.5,
+      yaw: 1.1,
+      pitch: 0.1,
+      weaponId: 'pulse_rifle',
+    }));
+
+    const snap = await waitForMsg(p2, (m) => {
+      if (m.type !== MSG.WORLD_SNAPSHOT) return false;
+      const alpha = (m.players || []).find((p) => p.name === 'ALPHA');
+      return alpha && Math.abs(alpha.x - 4.25) < 0.2 && (m.aliens || []).length > 0;
+    });
+    assert.ok(snap.aliens.length > 0, 'Expected at least 1 alien spawned in wave 1');
+    console.log(`✓ World snapshot synced movement & ${snap.aliens.length} live alien(s)`);
+
+    // 6. Player 1 shoots and kills an alien with headshots -> both clients receive BLOOD_EVENT & KILL_EVENT
+    const targetAlien = snap.aliens[0];
+    const killPromise = waitForMsg(p2, (m) => m.type === MSG.KILL_EVENT && m.killerName === 'ALPHA');
+    const bloodPromise = waitForMsg(p2, (m) => m.type === MSG.BLOOD_EVENT);
+
+    // Fire 4 headshot bursts to guarantee kill
+    for (let i = 0; i < 4; i++) {
+      p1.send(JSON.stringify({
+        type: MSG.PLAYER_SHOOT,
+        weaponId: 'pulse_rifle',
+        hits: [{ targetKind: 'alien', targetId: targetAlien.id, headshot: true, hx: targetAlien.x, hy: 1.3, hz: targetAlien.z }],
+      }));
+    }
+
+    const bloodEv = await bloodPromise;
+    assert.ok(bloodEv.count >= 10);
+    const killEv = await killPromise;
+    assert.equal(killEv.headshot, true);
+    assert.ok(killEv.points >= 150);
+    console.log(`✓ Authoritative kill + blood synced (+${killEv.points} PTS, headshot=${killEv.headshot})`);
+
+    // 7. Player 1 purchases STAMIN-UP upgrade (600 pts; player started with 500 + kill pts >= 650)
+    const upgPromise = waitForMsg(p1, (m) => m.type === MSG.UPGRADE_CONFIRMED && m.id === 'stamin_up');
+    p1.send(JSON.stringify({
+      type: MSG.BUY_UPGRADE,
+      kind: 'upgrade',
+      id: 'stamin_up',
+    }));
+    const upg = await upgPromise;
+    assert.equal(upg.ok, true);
+    assert.equal(upg.sfx, 'upgrade_stamin');
+    console.log(`✓ Upgrade purchase validated with distinct SFX "${upg.sfx}" (remaining score: ${upg.score})`);
+
+    p1.close();
+    p2.close();
+    console.log('\nALL MULTIPLAYER TESTS PASSED!');
+  } finally {
+    await server.close();
+  }
+}
+
+runTests().catch((err) => {
+  console.error('TEST FAILED:', err);
+  process.exit(1);
+});
