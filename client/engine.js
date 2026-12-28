@@ -413,12 +413,46 @@ export class GameRenderer {
 
     this.dynamicLight = { x: 0, y: 2, z: 0, color: [1, 0.72, 0.35], intensity: 0 };
     this.time = 0;
+    this.contextLost = false;
+    this._enabledAttribs = new Set();
+
+    glCanvas.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      this.contextLost = true;
+    }, false);
+    glCanvas.addEventListener('webglcontextrestored', () => {
+      this.contextLost = false;
+      this._enabledAttribs.clear();
+      this.textures = {};
+      this.staticBatches = {};
+      this.entityMeshes = {};
+      this._initGL();
+      this._uploadTextures();
+      this._buildStaticArena();
+      this._buildEntityModels();
+      this.resize(true);
+    }, false);
 
     this._initGL();
     this._uploadTextures();
     this._buildStaticArena();
     this._buildEntityModels();
-    this.resize();
+    this.resize(true);
+  }
+
+  _setEnabledAttribs(locs) {
+    const gl = this.gl;
+    const next = new Set();
+    for (const loc of locs) {
+      if (loc >= 0) next.add(loc);
+    }
+    for (const loc of this._enabledAttribs) {
+      if (!next.has(loc)) gl.disableVertexAttribArray(loc);
+    }
+    for (const loc of next) {
+      if (!this._enabledAttribs.has(loc)) gl.enableVertexAttribArray(loc);
+    }
+    this._enabledAttribs = next;
   }
 
   _compileShader(type, src) {
@@ -438,6 +472,9 @@ export class GameRenderer {
     gl.attachShader(p, this._compileShader(gl.VERTEX_SHADER, vsSrc));
     gl.attachShader(p, this._compileShader(gl.FRAGMENT_SHADER, fsSrc));
     gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      console.error('Program link error:', gl.getProgramInfoLog(p));
+    }
     return p;
   }
 
@@ -516,6 +553,9 @@ export class GameRenderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
     gl.generateMipmap(gl.TEXTURE_2D);
+    // Immediately release temporary 2D canvas IOSurface memory on iOS Safari
+    canvas.width = 0;
+    canvas.height = 0;
     return tex;
   }
 
@@ -997,30 +1037,33 @@ export class GameRenderer {
 
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
     const stride = 10 * 4;
-    gl.enableVertexAttribArray(this.mLoc.aPos);
-    gl.vertexAttribPointer(this.mLoc.aPos, 3, gl.FLOAT, false, stride, 0);
-    gl.enableVertexAttribArray(this.mLoc.aNorm);
-    gl.vertexAttribPointer(this.mLoc.aNorm, 3, gl.FLOAT, false, stride, 3 * 4);
-    gl.enableVertexAttribArray(this.mLoc.aColor);
-    gl.vertexAttribPointer(this.mLoc.aColor, 3, gl.FLOAT, false, stride, 6 * 4);
-    gl.enableVertexAttribArray(this.mLoc.aPart);
-    gl.vertexAttribPointer(this.mLoc.aPart, 1, gl.FLOAT, false, stride, 9 * 4);
+    this._setEnabledAttribs([this.mLoc.aPos, this.mLoc.aNorm, this.mLoc.aColor, this.mLoc.aPart]);
+    if (this.mLoc.aPos >= 0) gl.vertexAttribPointer(this.mLoc.aPos, 3, gl.FLOAT, false, stride, 0);
+    if (this.mLoc.aNorm >= 0) gl.vertexAttribPointer(this.mLoc.aNorm, 3, gl.FLOAT, false, stride, 3 * 4);
+    if (this.mLoc.aColor >= 0) gl.vertexAttribPointer(this.mLoc.aColor, 3, gl.FLOAT, false, stride, 6 * 4);
+    if (this.mLoc.aPart >= 0) gl.vertexAttribPointer(this.mLoc.aPart, 1, gl.FLOAT, false, stride, 9 * 4);
 
     gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
   }
 
-  resize() {
+  resize(force = false) {
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    const w = this.glCanvas.clientWidth || window.innerWidth;
-    const h = this.glCanvas.clientHeight || window.innerHeight;
-    this.glCanvas.width = Math.floor(w * dpr);
-    this.glCanvas.height = Math.floor(h * dpr);
-    this.hudCanvas.width = Math.floor(w * dpr);
-    this.hudCanvas.height = Math.floor(h * dpr);
+    const w = Math.max(1, this.glCanvas.clientWidth || window.innerWidth || 1);
+    const h = Math.max(1, this.glCanvas.clientHeight || window.innerHeight || 1);
+    const pw = Math.max(1, Math.floor(w * dpr));
+    const ph = Math.max(1, Math.floor(h * dpr));
+    if (force || this.glCanvas.width !== pw || this.glCanvas.height !== ph) {
+      this.glCanvas.width = pw;
+      this.glCanvas.height = ph;
+      this.hudCanvas.width = pw;
+      this.hudCanvas.height = ph;
+    }
     this.dpr = dpr;
     this.width = w;
     this.height = h;
-    this.gl.viewport(0, 0, this.glCanvas.width, this.glCanvas.height);
+    if (!this.contextLost && !this.gl.isContextLost()) {
+      this.gl.viewport(0, 0, this.glCanvas.width, this.glCanvas.height);
+    }
   }
 
   setDynamicLight(x, y, z, color, intensity) {
@@ -1246,12 +1289,10 @@ export class GameRenderer {
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.DYNAMIC_DRAW);
 
     const stride = 9 * 4;
-    gl.enableVertexAttribArray(this.sLoc.aPos);
-    gl.vertexAttribPointer(this.sLoc.aPos, 3, gl.FLOAT, false, stride, 0);
-    gl.enableVertexAttribArray(this.sLoc.aUV);
-    gl.vertexAttribPointer(this.sLoc.aUV, 2, gl.FLOAT, false, stride, 3 * 4);
-    gl.enableVertexAttribArray(this.sLoc.aColor);
-    gl.vertexAttribPointer(this.sLoc.aColor, 4, gl.FLOAT, false, stride, 5 * 4);
+    this._setEnabledAttribs([this.sLoc.aPos, this.sLoc.aUV, this.sLoc.aColor]);
+    if (this.sLoc.aPos >= 0) gl.vertexAttribPointer(this.sLoc.aPos, 3, gl.FLOAT, false, stride, 0);
+    if (this.sLoc.aUV >= 0) gl.vertexAttribPointer(this.sLoc.aUV, 2, gl.FLOAT, false, stride, 3 * 4);
+    if (this.sLoc.aColor >= 0) gl.vertexAttribPointer(this.sLoc.aColor, 4, gl.FLOAT, false, stride, 5 * 4);
 
     gl.drawArrays(gl.TRIANGLES, 0, verts.length / 9);
   }
@@ -1273,6 +1314,7 @@ export class GameRenderer {
 
   render(state) {
     const gl = this.gl;
+    if (this.contextLost || gl.isContextLost()) return;
     const cam = state.camera;
     const aspect = this.glCanvas.width / Math.max(1, this.glCanvas.height);
     const proj = mat4Perspective(cam.fov, aspect, 0.1, 140);
@@ -1298,20 +1340,17 @@ export class GameRenderer {
     gl.uniform1f(this.wLoc.uTime, this.time);
 
     const stride = 11 * 4;
+    this._setEnabledAttribs([this.wLoc.aPos, this.wLoc.aNorm, this.wLoc.aUV, this.wLoc.aColor]);
     for (const [texKey, batch] of Object.entries(this.staticBatches)) {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, this.textures[texKey]);
       gl.uniform1i(this.wLoc.uTex, 0);
 
       gl.bindBuffer(gl.ARRAY_BUFFER, batch.vbo);
-      gl.enableVertexAttribArray(this.wLoc.aPos);
-      gl.vertexAttribPointer(this.wLoc.aPos, 3, gl.FLOAT, false, stride, 0);
-      gl.enableVertexAttribArray(this.wLoc.aNorm);
-      gl.vertexAttribPointer(this.wLoc.aNorm, 3, gl.FLOAT, false, stride, 3 * 4);
-      gl.enableVertexAttribArray(this.wLoc.aUV);
-      gl.vertexAttribPointer(this.wLoc.aUV, 2, gl.FLOAT, false, stride, 6 * 4);
-      gl.enableVertexAttribArray(this.wLoc.aColor);
-      gl.vertexAttribPointer(this.wLoc.aColor, 3, gl.FLOAT, false, stride, 8 * 4);
+      if (this.wLoc.aPos >= 0) gl.vertexAttribPointer(this.wLoc.aPos, 3, gl.FLOAT, false, stride, 0);
+      if (this.wLoc.aNorm >= 0) gl.vertexAttribPointer(this.wLoc.aNorm, 3, gl.FLOAT, false, stride, 3 * 4);
+      if (this.wLoc.aUV >= 0) gl.vertexAttribPointer(this.wLoc.aUV, 2, gl.FLOAT, false, stride, 6 * 4);
+      if (this.wLoc.aColor >= 0) gl.vertexAttribPointer(this.wLoc.aColor, 3, gl.FLOAT, false, stride, 8 * 4);
       gl.drawArrays(gl.TRIANGLES, 0, batch.count);
     }
 
@@ -2021,7 +2060,7 @@ export class GameRenderer {
       ctx.fillStyle = '#181d24';
       ctx.strokeStyle = '#6c7a8c';
       ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.roundRect(-28, -230, 56, 36, 5); ctx.fill(); ctx.stroke();
+      this._roundRect(ctx, -28, -230, 56, 36, 5); ctx.fill(); ctx.stroke();
       ctx.fillStyle = 'rgba(0, 220, 255, 0.12)';
       ctx.fillRect(-22, -224, 44, 24);
       ctx.fillStyle = '#ff2e4c';
@@ -2037,6 +2076,20 @@ export class GameRenderer {
     }
 
     ctx.restore();
+  }
+
+  _roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(x, y, w, h, r);
+    } else {
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
   }
 
   _drawCrosshairAndHitmarker(ctx, w, h, state) {
@@ -2103,8 +2156,7 @@ export class GameRenderer {
     ctx.fillStyle = 'rgba(10, 14, 18, 0.80)';
     ctx.strokeStyle = state.uavActive ? '#4dd0e1' : 'rgba(180, 195, 210, 0.35)';
     ctx.lineWidth = 1.6;
-    ctx.beginPath();
-    ctx.roundRect(x0, y0, size, size, 6);
+    this._roundRect(ctx, x0, y0, size, size, 6);
     ctx.fill();
     ctx.stroke();
 

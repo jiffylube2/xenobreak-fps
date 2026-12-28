@@ -76,13 +76,6 @@ export function createArenaTextures() {
     maxAmmo: createMaxAmmoCrateHD(),
     maxHealth: createMaxHealthDropHD(),
     nukeBomb: createNukeBombDropHD(),
-    alien_skitter: [0, 1, 2].map((f) => createSkitterHorrorHD(f)),
-    alien_mauler: [0, 1, 2].map((f) => createMaulerHorrorHD(f)),
-    alien_spitter: [0, 1, 2].map((f) => createSpitterHorrorHD(f)),
-    alien_tyrant: [0, 1, 2].map((f) => createTyrantHorrorHD(f)),
-    alien_crawler: [0, 1, 2].map((f) => createCrawlerBugHD(f)),
-    alien_wasp: [0, 1, 2].map((f) => createWaspBugHD(f)),
-    human_marine: [0, 1].map((f) => createTacticalMarineHD(f)),
   };
 }
 
@@ -590,11 +583,24 @@ function createMaxAmmoCrateHD() {
   ctx.fillStyle = boxGrad;
   ctx.strokeStyle = '#ffe066';
   ctx.lineWidth = 12;
-  ctx.beginPath(); ctx.roundRect(108, 150, 296, 212, 20); ctx.fill(); ctx.stroke();
+  const drawRounded = (x, y, w, h, r) => {
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(x, y, w, h, r);
+    } else {
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+  };
+  drawRounded(108, 150, 296, 212, 20); ctx.fill(); ctx.stroke();
 
   ctx.strokeStyle = '#fff0a0';
   ctx.lineWidth = 12;
-  ctx.beginPath(); ctx.roundRect(200, 104, 112, 46, 12); ctx.stroke();
+  drawRounded(200, 104, 112, 46, 12); ctx.stroke();
 
   for (let i = -1; i <= 1; i++) {
     const bx = cx + i * 42;

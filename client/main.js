@@ -353,6 +353,7 @@ export class XenobreakGame {
     document.getElementById('btn-back-menu')?.addEventListener('click', () => {
       this.net.leaveRoom();
       this.isMultiplayer = false;
+      this.audio.stopAmbientHorror();
       this.mode = 'menu';
       this._showOverlay('menu');
     });
@@ -1111,11 +1112,15 @@ export class XenobreakGame {
 
       // Obliterate every active enemy on the map with explosions, blood & screams
       const doomed = [...this.aliens];
+      let screamCount = 0;
       for (const a of doomed) {
         this.renderer.spawnExplosion(a.x, a.y + a.height * 0.5, a.z, [1.0, 0.55, 0.12]);
-        this.renderer.spawnBloodBurst(a.x, a.y + a.height * 0.5, a.z, 44, true, a.ichorColor);
+        this.renderer.spawnBloodBurst(a.x, a.y + a.height * 0.5, a.z, 32, true, a.ichorColor);
         this.renderer.addBloodDecal(a.x, a.y + 0.012, a.z, [0, 1, 0], 2.8, false);
-        this.audio.playAlienSound(a.type, 'death');
+        if (screamCount < 4) {
+          this.audio.playAlienSound(a.type, 'death');
+          screamCount++;
+        }
         this.player.kills += 1;
       }
       this.aliens = [];
@@ -2038,7 +2043,7 @@ export class XenobreakGame {
       this.clawSlashTimer = 0.72;
       this.clawSlashDir = Math.random() < 0.5 ? 1 : -1;
       this.audio.playClawSlash();
-      this.renderer.addVisorBlood(3);
+      this.renderer.addVisorBloodSplatter(1.35);
     }
     this.audio.playPlayerHurt();
 
@@ -2109,7 +2114,17 @@ export class XenobreakGame {
   }
 
   _loop(now) {
-    const dt = Math.min(0.05, (now - this.lastFrame) / 1000);
+    try {
+      this._tickFrame(now);
+    } catch (err) {
+      console.error('[XENOBREAK] Frame error:', err);
+    } finally {
+      requestAnimationFrame((t) => this._loop(t));
+    }
+  }
+
+  _tickFrame(now) {
+    const dt = Math.min(0.05, Math.max(0, (now - this.lastFrame) / 1000));
     this.lastFrame = now;
 
     // Smooth decay timers
@@ -2310,8 +2325,6 @@ export class XenobreakGame {
       uavActive: this.uavTimer > 0,
       overdriveActive: this.overdriveTimer > 0,
     });
-
-    requestAnimationFrame((t) => this._loop(t));
   }
 }
 

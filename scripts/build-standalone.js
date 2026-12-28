@@ -37,10 +37,10 @@ export function buildStandaloneHtml() {
     .join('\n\n');
 
   let out = html
-    .replace('<link rel="stylesheet" href="./styles.css" />', `<style>\n${css}\n</style>`)
+    .replace('<link rel="stylesheet" href="./styles.css" />', () => `<style>\n${css}\n</style>`)
     .replace(
       '<script type="module" src="./main.js"></script>',
-      `<script>\n(function(){\n'use strict';\n${combinedJs}\n})();\n</script>`
+      () => `<script>\n(function(){\n'use strict';\n${combinedJs}\n})();\n</script>`
     );
 
   // Ensure default WebSocket URL in standalone / GitHub Pages points cleanly to localhost:8080 if on github.io/file
