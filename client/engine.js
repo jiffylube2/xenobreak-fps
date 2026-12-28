@@ -118,47 +118,50 @@ const WORLD_FS = `
     float dist = length(viewVec);
     vec3 V = viewVec / max(dist, 0.001);
 
-    // Cold moody facility base illumination + subtle flickering red emergency alarm
-    float overhead = max(dot(n, normalize(vec3(0.25, 0.92, 0.28))), 0.0);
-    float alarmPulse = 0.5 + 0.5 * sin(uTime * 3.1) * sin(uTime * 7.3);
-    vec3 light = vec3(0.18, 0.20, 0.25)
-               + vec3(0.22, 0.25, 0.30) * overhead
-               + vec3(0.11, 0.02, 0.025) * alarmPulse;
+    // Moody industrial base lighting + subtle crimson alarm pulse (clearly readable!)
+    float overhead = max(dot(n, normalize(vec3(0.3, 0.9, 0.3))), 0.0);
+    float rimFill = max(dot(n, normalize(vec3(-0.6, 0.35, -0.7))), 0.0);
+    float alarmPulse = 0.5 + 0.5 * sin(uTime * 2.8);
+    vec3 light = vec3(0.32, 0.36, 0.44)
+               + vec3(0.38, 0.42, 0.48) * overhead
+               + vec3(0.10, 0.18, 0.26) * rimFill
+               + vec3(0.08, 0.015, 0.025) * alarmPulse;
 
-    // Weapon-mounted Tactical Flashlight Cone with wet-steel Blinn-Phong specular!
+    // Wide high-lumen weapon flashlight cone + wet-steel specular sheen
     vec3 fromCam = -V;
     float cosAng = dot(fromCam, normalize(uCamDir));
-    float spot = smoothstep(0.66, 0.96, cosAng);
-    float spotAtt = 1.0 / (1.0 + dist * dist * 0.011);
-    float ndotl = max(dot(n, V), 0.18);
-    float spec = pow(max(dot(n, V), 0.0), 20.0) * 0.42;
-    light += vec3(1.18, 1.15, 1.06) * spot * spotAtt * (ndotl + spec);
+    float spot = smoothstep(0.56, 0.94, cosAng);
+    float spotAtt = 1.0 / (1.0 + dist * dist * 0.0085);
+    float ndotl = max(dot(n, V), 0.25);
+    float spec = pow(max(dot(n, V), 0.0), 18.0) * 0.44;
+    light += vec3(1.15, 1.16, 1.12) * spot * spotAtt * (ndotl + spec);
 
-    // Dynamic gunfire muzzle flash / grenade explosion / orbital point light
+    // Dynamic gunfire muzzle flash / explosion / orbital point light
     if (uFlashIntensity > 0.01) {
       vec3 toL = uFlashPos - vWorldPos;
       float d = length(toL);
-      float att = uFlashIntensity / (1.0 + d * d * 0.055);
+      float att = uFlashIntensity / (1.0 + d * d * 0.05);
       vec3 L = toL / max(d, 0.001);
       vec3 H = normalize(L + V);
-      float fSpec = pow(max(dot(n, H), 0.0), 18.0) * 0.35;
-      light += uFlashColor * att * (0.75 + fSpec);
+      float fSpec = pow(max(dot(n, H), 0.0), 18.0) * 0.36;
+      light += uFlashColor * att * (0.8 + fSpec);
     }
 
-    // Desaturate bright neon tints into gritty realistic industrial accent lighting
+    // Preserve dark HD steel/concrete while letting neon strips glow sharply for clear visibility!
     float lum = dot(tex.rgb, vec3(0.3, 0.59, 0.11));
-    vec3 mutedTint = mix(vec3(0.65, 0.7, 0.76), vColor, 0.42);
-    vec3 baseCol = mix(tex.rgb * 0.95, mutedTint * 0.92, smoothstep(0.76, 0.98, lum));
-    vec3 col = baseCol * light;
+    float neonMask = smoothstep(0.68, 0.94, lum);
+    vec3 col = tex.rgb * light;
+    vec3 neonGlow = mix(vColor, vec3(0.95, 0.98, 1.0), 0.18) * 1.25;
+    col = mix(col, neonGlow, neonMask * 0.88);
 
-    // Adrenaline overdrive crimson-amber surge
+    // Overdrive crimson-amber surge
     if (uOverdrive > 0.01) {
-      col = mix(col, col * vec3(1.35, 0.85, 0.82), uOverdrive * 0.42);
+      col = mix(col, col * vec3(1.3, 0.88, 0.86), uOverdrive * 0.38);
     }
 
-    // Thick dark horror bio-containment mist
-    float fog = clamp((dist - 10.0) / 36.0, 0.0, 0.86);
-    vec3 fogCol = vec3(0.035, 0.042, 0.055);
+    // Atmospheric dark slate-navy horror haze pushed back so arena reads clearly
+    float fog = clamp((dist - 18.0) / 50.0, 0.0, 0.64);
+    vec3 fogCol = vec3(0.052, 0.068, 0.098);
     col = mix(col, fogCol, fog);
 
     gl_FragColor = vec4(col, tex.a);
@@ -200,18 +203,18 @@ const SPRITE_FS = `
     vec3 fromCam = vWorldPos - uCamPos;
     float dist = length(fromCam);
     float cosAng = dot(fromCam / max(dist, 0.001), normalize(uCamDir));
-    float spot = smoothstep(0.62, 0.95, cosAng) / (1.0 + dist * dist * 0.012);
+    float spot = smoothstep(0.55, 0.94, cosAng) / (1.0 + dist * dist * 0.01);
 
-    // Keep eerie eyes/glowing bits bright while shadows darken distant monsters
+    // Clear silhouette visibility in shadows + crisp pop in flashlight beam
     float texLum = max(tex.r, max(tex.g, tex.b));
-    float shade = mix(0.42 + spot * 0.95, 1.05, smoothstep(0.72, 0.96, texLum) * 0.65);
+    float shade = mix(0.68 + spot * 0.68, 1.15, smoothstep(0.68, 0.94, texLum) * 0.65);
 
-    vec3 col = tex.rgb * vColor.rgb * min(1.35, shade);
+    vec3 col = tex.rgb * vColor.rgb * min(1.38, shade);
     col = mix(col, vec3(1.0, 0.28, 0.22), uFlashWhite * 0.85);
     col = mix(col, uOverrideColor, uOverrideMix);
 
-    float fog = clamp((dist - 12.0) / 38.0, 0.0, 0.82) * uFogStrength;
-    col = mix(col, vec3(0.035, 0.042, 0.055), fog);
+    float fog = clamp((dist - 20.0) / 52.0, 0.0, 0.60) * uFogStrength;
+    col = mix(col, vec3(0.052, 0.068, 0.098), fog);
 
     gl_FragColor = vec4(col, tex.a * vColor.a);
   }
@@ -1355,18 +1358,18 @@ export class GameRenderer {
   }
 
   _drawMinimap(ctx, w, h, state) {
-    const size = Math.min(138, Math.max(102, w * 0.13));
-    const pad = 16;
+    const size = Math.min(104, Math.max(82, w * 0.1));
+    const pad = 12;
     const x0 = pad;
     const y0 = pad;
     const scale = size / (MAP_CONFIG.halfSize * 2);
 
     ctx.save();
-    ctx.fillStyle = 'rgba(10, 14, 28, 0.8)';
-    ctx.strokeStyle = state.uavActive ? '#00f5ff' : 'rgba(0, 240, 255, 0.45)';
-    ctx.lineWidth = state.uavActive ? 2.5 : 1.5;
+    ctx.fillStyle = 'rgba(8, 11, 16, 0.72)';
+    ctx.strokeStyle = state.uavActive ? 'rgba(0, 229, 255, 0.85)' : 'rgba(130, 165, 190, 0.32)';
+    ctx.lineWidth = state.uavActive ? 2 : 1.2;
     ctx.beginPath();
-    ctx.roundRect(x0, y0, size, size, 10);
+    ctx.roundRect(x0, y0, size, size, 6);
     ctx.fill();
     ctx.stroke();
 

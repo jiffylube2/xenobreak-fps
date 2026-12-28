@@ -110,17 +110,18 @@ function createFacilityWallHD() {
   }
   ctx.restore();
 
-  // Thin emergency conduit light strip (takes subtle vertex tint!)
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
-  ctx.fillRect(14, 240, 484, 6);
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.22)';
-  ctx.fillRect(14, 234, 484, 18);
+  // Crisp thin neon facility conduit strips (self-illuminated in shader for clear dark-corridor navigation)
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(10, 238, 492, 9);
+  ctx.fillRect(10, 12, 492, 4);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
+  ctx.fillRect(10, 230, 492, 24);
 
   // Stenciled sector text
-  ctx.fillStyle = 'rgba(195, 210, 225, 0.24)';
+  ctx.fillStyle = 'rgba(195, 218, 235, 0.34)';
   ctx.font = 'bold 26px monospace';
   ctx.fillText('SECTOR 09 // QUARANTINE', 36, 74);
-  ctx.fillStyle = 'rgba(165, 22, 26, 0.42)';
+  ctx.fillStyle = 'rgba(215, 42, 46, 0.56)';
   ctx.font = 'bold 18px monospace';
   ctx.fillText('BIO-CONTAINMENT BREACH', 36, 106);
 
@@ -129,35 +130,34 @@ function createFacilityWallHD() {
     for (const y of [28, 214, 274, 486]) {
       ctx.fillStyle = '#080a0e';
       ctx.beginPath(); ctx.arc(x, y, 5, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = 'rgba(180,200,220,0.28)';
+      ctx.fillStyle = 'rgba(180,200,220,0.32)';
       ctx.beginPath(); ctx.arc(x - 1, y - 1, 2.5, 0, Math.PI * 2); ctx.fill();
     }
   }
 
   // Dried old blood smear on dark bunker wall for instant horror dread
   const smear = ctx.createRadialGradient(380, 165, 6, 380, 185, 65);
-  smear.addColorStop(0, 'rgba(90, 4, 8, 0.52)');
+  smear.addColorStop(0, 'rgba(110, 4, 10, 0.58)');
   smear.addColorStop(1, 'rgba(60, 0, 4, 0)');
   ctx.fillStyle = smear;
   ctx.fillRect(310, 115, 145, 130);
 
-  applySurfaceGrime(ctx, 512, 512, 7, 0.11);
+  applySurfaceGrime(ctx, 512, 512, 7, 0.1);
   return canvas;
 }
 
 function createWetConcreteFloorHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  // Dark gritty rain-damp concrete & brushed iron deck plates
-  ctx.fillStyle = '#14181e';
+  // Dark gritty rain-damp concrete & brushed iron deck plates with subtle cold-cyan seam glow
+  ctx.fillStyle = '#181e27';
   ctx.fillRect(0, 0, 512, 512);
 
   for (let y = 0; y < 4; y++) {
     for (let x = 0; x < 4; x++) {
-      const shade = ((x * 7 + y * 13) % 3) * 4;
-      ctx.fillStyle = `rgb(${21 + shade}, ${25 + shade}, ${31 + shade})`;
+      const shade = ((x * 7 + y * 13) % 3) * 5;
+      ctx.fillStyle = `rgb(${26 + shade}, ${32 + shade}, ${40 + shade})`;
       ctx.fillRect(x * 128 + 3, y * 128 + 3, 122, 122);
-      // Subtle specular wet bevel
-      ctx.strokeStyle = 'rgba(170, 195, 220, 0.08)';
+      ctx.strokeStyle = 'rgba(120, 200, 230, 0.12)';
       ctx.lineWidth = 2;
       ctx.strokeRect(x * 128 + 4, y * 128 + 4, 120, 120);
     }
@@ -173,89 +173,95 @@ function createWetConcreteFloorHD() {
 
   // Subtle wet oil/water reflection sheen patches
   const puddle = ctx.createRadialGradient(256, 256, 15, 256, 256, 130);
-  puddle.addColorStop(0, 'rgba(90, 115, 145, 0.14)');
+  puddle.addColorStop(0, 'rgba(95, 135, 175, 0.18)');
   puddle.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = puddle;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Thin dark steel expansion joints
-  ctx.strokeStyle = 'rgba(0, 0, 0, 0.72)';
-  ctx.lineWidth = 4;
+  // Subtle cold-neon tactical floor expansion seams so layout reads crisply without looking cartoonish
+  ctx.strokeStyle = 'rgba(0, 210, 245, 0.24)';
+  ctx.lineWidth = 3;
   ctx.strokeRect(2, 2, 508, 508);
+  ctx.strokeStyle = 'rgba(0, 185, 220, 0.13)';
   ctx.beginPath();
   ctx.moveTo(256, 0); ctx.lineTo(256, 512);
   ctx.moveTo(0, 256); ctx.lineTo(512, 256);
   ctx.stroke();
 
-  applySurfaceGrime(ctx, 512, 512, 19, 0.1);
+  applySurfaceGrime(ctx, 512, 512, 19, 0.09);
   return canvas;
 }
 
 function createMilitaryBarricadeHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  // Heavy scuffed military steel & composite barricade crate
-  ctx.fillStyle = '#20262e';
+  // Heavy scuffed military steel & composite barricade crate with crisp glowing corner trim
+  ctx.fillStyle = '#232a34';
   ctx.fillRect(0, 0, 512, 512);
 
-  ctx.strokeStyle = '#3c4654';
+  ctx.strokeStyle = '#475364';
   ctx.lineWidth = 20;
   ctx.strokeRect(14, 14, 484, 484);
 
+  // Thin crisp neon tactical edge strips along top & bottom
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(14, 14, 484, 7);
+  ctx.fillRect(14, 491, 484, 7);
+
   // Recessed cross ribs
-  ctx.strokeStyle = '#11151b';
+  ctx.strokeStyle = '#12171e';
   ctx.lineWidth = 22;
   ctx.beginPath();
   ctx.moveTo(36, 36); ctx.lineTo(476, 476);
   ctx.moveTo(476, 36); ctx.lineTo(36, 476);
   ctx.stroke();
 
-  ctx.fillStyle = '#161b22';
+  ctx.fillStyle = '#181e26';
   ctx.fillRect(116, 116, 280, 280);
-  ctx.strokeStyle = 'rgba(200, 150, 45, 0.55)';
+  ctx.strokeStyle = 'rgba(255, 185, 45, 0.72)';
   ctx.lineWidth = 8;
   ctx.strokeRect(122, 122, 268, 268);
 
   // Military hazard warning stencil
-  ctx.fillStyle = 'rgba(210, 150, 40, 0.62)';
+  ctx.fillStyle = 'rgba(255, 190, 55, 0.78)';
   ctx.font = 'bold 34px monospace';
   ctx.textAlign = 'center';
   ctx.fillText('CAUTION', 256, 240);
-  ctx.fillStyle = 'rgba(180, 32, 32, 0.78)';
+  ctx.fillStyle = 'rgba(225, 42, 42, 0.85)';
   ctx.font = 'bold 24px monospace';
   ctx.fillText('BIO-LOCK 09', 256, 286);
 
-  applySurfaceGrime(ctx, 512, 512, 31, 0.13);
+  applySurfaceGrime(ctx, 512, 512, 31, 0.11);
   return canvas;
 }
 
 function createContainmentPillarHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = '#151921';
+  ctx.fillStyle = '#171d26';
   ctx.fillRect(0, 0, 512, 512);
 
-  // Brushed vertical armored steel column with dim recessed hazard glow strips
+  // Brushed vertical armored steel column with crisp neon vertical light strips
   const g = ctx.createLinearGradient(0, 0, 512, 0);
-  g.addColorStop(0, '#0c0f14');
-  g.addColorStop(0.25, '#252c36');
-  g.addColorStop(0.5, '#191e26');
-  g.addColorStop(0.75, '#252c36');
-  g.addColorStop(1, '#0c0f14');
+  g.addColorStop(0, '#0f131a');
+  g.addColorStop(0.25, '#2b3440');
+  g.addColorStop(0.5, '#1d232c');
+  g.addColorStop(0.75, '#2b3440');
+  g.addColorStop(1, '#0f131a');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Subtle vertical emergency light slits (tinted by pillar color)
-  ctx.fillStyle = 'rgba(255,255,255,0.78)';
-  ctx.fillRect(92, 0, 12, 512);
-  ctx.fillRect(408, 0, 12, 512);
+  // Crisp glowing neon containment light slits (tinted vibrantly by pillar color in shader)
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(88, 0, 18, 512);
+  ctx.fillRect(406, 0, 18, 512);
 
   // Heavy horizontal clamping bands
   for (let y = 0; y < 512; y += 128) {
-    ctx.fillStyle = '#0b0e13';
-    ctx.fillRect(0, y, 512, 26);
-    ctx.fillStyle = 'rgba(175,195,215,0.16)';
-    ctx.fillRect(0, y + 26, 512, 3);
+    ctx.fillStyle = '#0c0f15';
+    ctx.fillRect(0, y, 512, 24);
+    ctx.fillStyle = 'rgba(185,210,235,0.22)';
+    ctx.fillRect(0, y + 24, 512, 3);
   }
-  applySurfaceGrime(ctx, 512, 512, 43, 0.11);
+  applySurfaceGrime(ctx, 512, 512, 43, 0.1);
   return canvas;
 }
 

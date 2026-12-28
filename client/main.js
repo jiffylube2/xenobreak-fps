@@ -347,10 +347,11 @@ export class XenobreakGame {
       this._showOverlay('menu');
     });
 
-    document.getElementById('btn-mute')?.addEventListener('click', (e) => {
+    document.getElementById('btn-mute')?.addEventListener('click', () => {
       this.audio.unlock();
       this.audio.setMuted(!this.audio.muted);
-      e.currentTarget.textContent = this.audio.muted ? '🔇 MUTED' : '🔊 SFX';
+      document.getElementById('icon-audio-on')?.classList.toggle('hidden', this.audio.muted);
+      document.getElementById('icon-audio-off')?.classList.toggle('hidden', !this.audio.muted);
     });
 
     document.getElementById('btn-toggle-touch')?.addEventListener('click', () => {
@@ -1484,6 +1485,19 @@ export class XenobreakGame {
     this._refreshHUD();
   }
 
+  _getPerkSvg(id) {
+    const icons = {
+      overclock: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
+      jugger_core: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L4 5v6c0 5.5 3.4 9.5 8 11 4.6-1.5 8-5.5 8-11V5l-8-3z"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>',
+      sleight_hand: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><polyline points="21 3 21 9 15 9"/></svg>',
+      double_tap: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="5 17 11 12 5 7"/><polyline points="13 17 19 12 13 7"/></svg>',
+      deadshot: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2.5"/><line x1="12" y1="2" x2="12" y2="6"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="2" y1="12" x2="6" y2="12"/><line x1="18" y1="12" x2="22" y2="12"/></svg>',
+      stamin_up: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 15 12 9 18 15"/><polyline points="6 20 12 14 18 20"/></svg>',
+      ammo_pack: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="12" y1="11" x2="12" y2="16"/><line x1="9.5" y1="13.5" x2="14.5" y2="13.5"/></svg>',
+    };
+    return icons[id] || '';
+  }
+
   _renderArmoryGrid() {
     const wepGrid = document.getElementById('armory-weapons');
     const upgGrid = document.getElementById('armory-upgrades');
@@ -1503,8 +1517,8 @@ export class XenobreakGame {
               <span class="shop-tag" style="color:${w.color}">${w.category}</span>
               <span class="shop-price">${owned ? (equipped ? 'EQUIPPED' : 'EQUIP') : w.cost + ' PTS'}</span>
             </div>
-            <div class="shop-name">${w.name} ${oc > 0 ? `<span class="oc-stars">${'★'.repeat(oc)}</span>` : ''}</div>
-            <div class="shop-desc">DMG ${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''} · MAG ${this._getWeaponMagSize(id)} · KEY [${w.slot}]</div>
+            <div class="shop-name">${w.name} ${oc > 0 ? `<span class="oc-stars">MK.${oc}</span>` : ''}</div>
+            <div class="shop-desc">DMG ${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''} · MAG ${this._getWeaponMagSize(id)} · [${w.slot}]</div>
           </button>
         `;
       }).join('');
@@ -1520,7 +1534,7 @@ export class XenobreakGame {
         return `
           <button class="shop-card ${maxed ? 'maxed' : ''} ${!maxed && !canAfford ? 'locked' : ''}" data-kind="upgrade" data-id="${u.id}">
             <div class="shop-top">
-              <span class="shop-tag" style="color:${u.color}">${u.icon} ${maxed ? 'MAXED' : (u.maxLevel > 1 && !u.repeatable ? `TIER ${lvl}/${u.maxLevel}` : 'PERK')}</span>
+              <span class="shop-tag perk-tag-inline" style="color:${u.color}">${this._getPerkSvg(u.id)} ${maxed ? 'MAXED' : (u.maxLevel > 1 && !u.repeatable ? `TIER ${lvl}/${u.maxLevel}` : 'PERK')}</span>
               <span class="shop-price">${maxed ? 'OWNED' : cost + ' PTS'}</span>
             </div>
             <div class="shop-name">${title}</div>
@@ -1535,8 +1549,8 @@ export class XenobreakGame {
     });
   }
 
-  _showMedal(title, subtitle, color = '#ffe600') {
-    this.medalBanner = { title, subtitle, color, life: 2.8 };
+  _showMedal(title, subtitle, color = '#ffb300') {
+    this.medalBanner = { title, subtitle, color, life: 2.3 };
     const el = document.getElementById('medal-banner');
     if (el) {
       el.innerHTML = `<div class="medal-title" style="color:${color}">${title}</div><div class="medal-sub">${subtitle}</div>`;
@@ -1544,13 +1558,8 @@ export class XenobreakGame {
     }
   }
 
-  _pushKillFeed(text, color = '#ffffff') {
-    this.killFeed.unshift({ text, color, life: 5.5 });
-    if (this.killFeed.length > 5) this.killFeed.pop();
-    const el = document.getElementById('kill-feed');
-    if (el) {
-      el.innerHTML = this.killFeed.map((k) => `<div class="kf-line" style="border-left-color:${k.color}">${k.text}</div>`).join('');
-    }
+  _pushKillFeed() {
+    // Left-side kill feed removed intentionally for an uncluttered tactical horror view.
   }
 
   _refreshHUD() {
@@ -1560,27 +1569,27 @@ export class XenobreakGame {
 
     const set = (id, text) => { const e = document.getElementById(id); if (e) e.textContent = text; };
     set('hud-score', this.player.score.toLocaleString());
-    set('hud-wave', `WAVE ${this.wave}`);
-    set('hud-kills', `${this.player.kills} KILLS`);
-    set('hud-streak', `STREAK ${this.player.streak}`);
-    set('hud-hp-text', `${Math.ceil(this.player.hp)} / ${this.player.maxHp}`);
+    set('hud-wave', `W${this.wave}`);
+    set('hud-kills', `${this.player.kills} K`);
+    set('hud-streak', `${this.player.streak}`);
+    set('hud-hp-text', `${Math.ceil(this.player.hp)}`);
     set('hud-ammo-mag', String(slot.mag));
     set('hud-ammo-res', `/ ${slot.reserve}`);
-    set('hud-weapon-name', `${wep.name}${oc > 0 ? ' ' + '★'.repeat(oc) : ''}`);
-    set('hud-grenades', `FRAGS: ${this.player.grenades} [G]`);
+    set('hud-weapon-name', `${wep.name}${oc > 0 ? ' MK.' + oc : ''}`);
+    set('hud-grenades', `FRAGS ${this.player.grenades}`);
 
     const hpBar = document.getElementById('hud-hp-fill');
     if (hpBar) {
       const pct = Math.max(0, Math.min(100, (this.player.hp / this.player.maxHp) * 100));
       hpBar.style.width = pct + '%';
-      hpBar.style.background = pct < 35 ? '#ff1744' : pct < 65 ? '#ffae00' : '#39ff88';
+      hpBar.style.background = pct < 35 ? '#d32f2f' : pct < 65 ? '#ff9800' : '#26c6da';
     }
 
     const ksBox = document.getElementById('hud-killstreak');
     const tbStreak = document.getElementById('tb-streak');
     if (ksBox) {
       if (this.readyStreak) {
-        ksBox.textContent = `[Q] DEPLOY ${this.readyStreak.name}`;
+        ksBox.textContent = `[Q] ${this.readyStreak.name}`;
         ksBox.style.borderColor = this.readyStreak.color;
         ksBox.style.color = this.readyStreak.color;
         ksBox.classList.remove('hidden');
@@ -1597,14 +1606,14 @@ export class XenobreakGame {
       }
     }
 
-    // Active perk badges
+    // Compact mature SVG perk pills
     const perkRow = document.getElementById('hud-perks');
     if (perkRow) {
       const badges = [];
       for (const [id, lvl] of Object.entries(this.upgrades)) {
         if (!lvl || !UPGRADES[id]) continue;
         const u = UPGRADES[id];
-        badges.push(`<span class="perk-pill" style="border-color:${u.color};color:${u.color}">${u.icon} ${u.short}${lvl > 1 ? ' ' + lvl : ''}</span>`);
+        badges.push(`<span class="perk-pill" style="border-color:${u.color};color:${u.color}" title="${u.name}">${this._getPerkSvg(id)}${lvl > 1 ? `<span>${lvl}</span>` : ''}</span>`);
       }
       perkRow.innerHTML = badges.join('');
     }
