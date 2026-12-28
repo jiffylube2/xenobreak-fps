@@ -58,10 +58,10 @@ body.force-landscape {
 }
 
 body.force-landscape #game-root {
-  width: 100dvh;
-  height: 100vw;
+  width: var(--app-h, 100dvh);
+  height: var(--app-w, 100vw);
   transform-origin: 0 0;
-  transform: translateX(100vw) rotate(90deg);
+  transform: translateX(var(--app-w, 100vw)) rotate(90deg);
 }
 
 body.force-landscape .joy-base {
@@ -700,7 +700,7 @@ body.touch-active #kill-feed {
   padding: max(10px, var(--safe-top)) max(10px, var(--safe-right)) max(10px, var(--safe-bottom)) max(10px, var(--safe-left));
   background: rgba(7, 10, 20, 0.72);
   backdrop-filter: blur(7px);
-  touch-action: pan-y;
+  touch-action: pan-x pan-y;
 }
 
 .panel-card {
@@ -708,6 +708,7 @@ body.touch-active #kill-feed {
   max-height: 92%;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
   background: linear-gradient(160deg, rgba(16, 22, 42, 0.96), rgba(10, 14, 26, 0.97));
   border: 1px solid rgba(0, 245, 255, 0.38);
   border-radius: 16px;
@@ -1092,7 +1093,7 @@ body.touch-active #kill-feed {
     <!-- START & MULTIPLAYER LOBBY OVERLAY -->
     <section id="menu-overlay" class="modal-overlay">
       <div class="panel-card">
-        <div class="brand-eyebrow">OUTPOST NEON-9 • HUMANS VS. ALIENS ARCADE FPS</div>
+        <div class="brand-eyebrow">OUTPOST NEON-9 • HUMANS VS. ALIENS ARCADE FPS • v2.1 HORIZONTAL</div>
         <h1 class="brand-title">XENO<span>BREAK</span>: NEON CARNAGE</h1>
         <p class="brand-sub">
           Walkable 3D neon arena with Call of Duty gunplay, tactical slides, visceral blood &amp; gore,
@@ -4943,9 +4944,21 @@ class XenobreakGame {
   }
 
   _initPWA() {
-    // Register offline Service Worker (works on HTTPS / GitHub Pages / localhost)
+    // Register offline Service Worker and check for live updates immediately on iPhone Home Screen launch
     if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+        .then((reg) => { try { reg.update(); } catch {} })
+        .catch(() => {});
+      if (hadController) {
+        let reloaded = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!reloaded && this.mode === 'menu') {
+            reloaded = true;
+            window.location.reload();
+          }
+        });
+      }
     }
 
     // Show iPhone Home Screen install tip when browsing in iOS Safari (not yet standalone)
@@ -4965,13 +4978,18 @@ class XenobreakGame {
 
     // Always keep the game horizontal (landscape): if screen is portrait, auto-rotate #game-root 90deg!
     const syncOrientation = () => {
-      const isPortrait = window.innerHeight > window.innerWidth;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      document.documentElement.style.setProperty('--app-w', `${vw}px`);
+      document.documentElement.style.setProperty('--app-h', `${vh}px`);
+      const isPortrait = vh > vw;
       this.forceLandscape = isPortrait;
       document.body.classList.toggle('force-landscape', isPortrait);
       document.getElementById('rotate-banner')?.classList.add('hidden');
       requestAnimationFrame(() => this.renderer.resize());
     };
     window.addEventListener('resize', syncOrientation);
+    window.visualViewport?.addEventListener('resize', syncOrientation);
     window.addEventListener('orientationchange', () => setTimeout(syncOrientation, 160));
 
     // Auto-enable touch controls on iPhone/iPad/touchscreen devices

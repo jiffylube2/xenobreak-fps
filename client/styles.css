@@ -42,10 +42,10 @@ body.force-landscape {
 }
 
 body.force-landscape #game-root {
-  width: 100dvh;
-  height: 100vw;
+  width: var(--app-h, 100dvh);
+  height: var(--app-w, 100vw);
   transform-origin: 0 0;
-  transform: translateX(100vw) rotate(90deg);
+  transform: translateX(var(--app-w, 100vw)) rotate(90deg);
 }
 
 body.force-landscape .joy-base {
@@ -684,7 +684,7 @@ body.touch-active #kill-feed {
   padding: max(10px, var(--safe-top)) max(10px, var(--safe-right)) max(10px, var(--safe-bottom)) max(10px, var(--safe-left));
   background: rgba(7, 10, 20, 0.72);
   backdrop-filter: blur(7px);
-  touch-action: pan-y;
+  touch-action: pan-x pan-y;
 }
 
 .panel-card {
@@ -692,6 +692,7 @@ body.touch-active #kill-feed {
   max-height: 92%;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
   background: linear-gradient(160deg, rgba(16, 22, 42, 0.96), rgba(10, 14, 26, 0.97));
   border: 1px solid rgba(0, 245, 255, 0.38);
   border-radius: 16px;

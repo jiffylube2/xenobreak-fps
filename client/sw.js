@@ -1,5 +1,5 @@
-// Offline-capable Service Worker for XENOBREAK: Neon Carnage PWA
-const CACHE_NAME = 'xenobreak-pwa-v2';
+// Offline-capable Auto-Updating Service Worker for XENOBREAK: Neon Carnage iPhone PWA
+const CACHE_NAME = 'xenobreak-pwa-v3';
 const ASSETS = [
   './',
   './index.html',
@@ -31,8 +31,10 @@ self.addEventListener('fetch', (event) => {
   if (url.origin !== self.location.origin) return;
   if (url.pathname.startsWith('/api/')) return;
 
+  // Always bypass stale iOS HTTP cache when online so Home Screen PWA updates immediately
+  const req = new Request(event.request, { cache: 'no-cache' });
   event.respondWith(
-    fetch(event.request)
+    fetch(req)
       .then((res) => {
         if (res && res.status === 200) {
           const clone = res.clone();

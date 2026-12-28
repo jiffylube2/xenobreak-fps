@@ -357,9 +357,21 @@ export class XenobreakGame {
   }
 
   _initPWA() {
-    // Register offline Service Worker (works on HTTPS / GitHub Pages / localhost)
+    // Register offline Service Worker and check for live updates immediately on iPhone Home Screen launch
     if ('serviceWorker' in navigator && window.location.protocol !== 'file:') {
-      navigator.serviceWorker.register('./sw.js').catch(() => {});
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+        .then((reg) => { try { reg.update(); } catch {} })
+        .catch(() => {});
+      if (hadController) {
+        let reloaded = false;
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (!reloaded && this.mode === 'menu') {
+            reloaded = true;
+            window.location.reload();
+          }
+        });
+      }
     }
 
     // Show iPhone Home Screen install tip when browsing in iOS Safari (not yet standalone)
@@ -379,13 +391,18 @@ export class XenobreakGame {
 
     // Always keep the game horizontal (landscape): if screen is portrait, auto-rotate #game-root 90deg!
     const syncOrientation = () => {
-      const isPortrait = window.innerHeight > window.innerWidth;
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      document.documentElement.style.setProperty('--app-w', `${vw}px`);
+      document.documentElement.style.setProperty('--app-h', `${vh}px`);
+      const isPortrait = vh > vw;
       this.forceLandscape = isPortrait;
       document.body.classList.toggle('force-landscape', isPortrait);
       document.getElementById('rotate-banner')?.classList.add('hidden');
       requestAnimationFrame(() => this.renderer.resize());
     };
     window.addEventListener('resize', syncOrientation);
+    window.visualViewport?.addEventListener('resize', syncOrientation);
     window.addEventListener('orientationchange', () => setTimeout(syncOrientation, 160));
 
     // Auto-enable touch controls on iPhone/iPad/touchscreen devices
