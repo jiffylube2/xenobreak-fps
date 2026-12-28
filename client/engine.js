@@ -391,6 +391,176 @@ const SPRITE_FS = `
   }
 `;
 
+// 3D Modern Military Viewmodel Shader: machined gunmetal specular, matte polymer/Kevlar shading,
+// Fresnel edge definition, real-time 3D muzzle-flash bounce light, and articulated bolt/pump/mag animation
+const WEAPON_VS = `
+  attribute vec3 aPos;
+  attribute vec3 aNorm;
+  attribute vec3 aColor;
+  attribute float aPart;
+  attribute float aMetal;
+  uniform mat4 uProj;
+  uniform mat4 uModel;
+  uniform float uBoltBack;
+  uniform float uPumpBack;
+  uniform float uMagDrop;
+  uniform float uFlashScale;
+  uniform float uFlashSpin;
+  uniform vec3 uMuzzlePos;
+  varying vec3 vViewPos;
+  varying vec3 vNorm;
+  varying vec3 vColor;
+  varying float vPart;
+  varying float vMetal;
+  varying float vLocalZ;
+  void main() {
+    vec3 p = aPos;
+    vec3 n = aNorm;
+    if (aPart > 0.5 && aPart < 1.5) {
+      // Part 1: Reciprocating steel bolt carrier / slide / charging handle
+      p.z += uBoltBack;
+    } else if (aPart > 1.5 && aPart < 2.5) {
+      // Part 2: Shotgun pump forend + gripping support hand
+      p.z += uPumpBack;
+    } else if (aPart > 2.5 && aPart < 3.5) {
+      // Part 3: Detachable tactical magazine (drops out & seats back in on reload)
+      p.y -= uMagDrop * 0.26;
+      p.z += uMagDrop * 0.045;
+    } else if (aPart > 5.5) {
+      // Part 6: 3D multi-fin star muzzle flash at barrel tip
+      float sc = uFlashScale > 0.01 ? (0.45 + uFlashScale * 0.95) : 0.0;
+      vec3 rel = (p - uMuzzlePos) * sc;
+      float cs = cos(uFlashSpin);
+      float sn = sin(uFlashSpin);
+      p = uMuzzlePos + vec3(rel.x * cs - rel.y * sn, rel.x * sn + rel.y * cs, rel.z);
+    }
+    vec4 viewPos = uModel * vec4(p, 1.0);
+    vViewPos = viewPos.xyz;
+    vNorm = normalize((uModel * vec4(n, 0.0)).xyz);
+    vColor = aColor;
+    vPart = aPart;
+    vMetal = aMetal;
+    vLocalZ = aPos.z;
+    gl_Position = uProj * viewPos;
+  }
+`;
+
+const WEAPON_FS = `
+  precision mediump float;
+  uniform float uMuzzleFlash;
+  uniform vec3 uMuzzleViewPos;
+  uniform float uOverclock;
+  uniform float uTime;
+  varying vec3 vViewPos;
+  varying vec3 vNorm;
+  varying vec3 vColor;
+  varying float vPart;
+  varying float vMetal;
+  varying float vLocalZ;
+  void main() {
+    // Part 6: 3D incandescent muzzle flash bloom
+    if (vPart > 5.5) {
+      if (uMuzzleFlash < 0.01) discard;
+      vec3 fireCol = mix(vec3(1.0, 0.42, 0.08), vec3(1.0, 0.96, 0.84), clamp(vMetal, 0.0, 1.0));
+      gl_FragColor = vec4(fireCol * (1.25 + uMuzzleFlash * 0.55), clamp(uMuzzleFlash * 0.95, 0.0, 0.94));
+      return;
+    }
+
+    // Part 4: Self-illuminated tactical red-dot / holographic reticle, tritium sights & PEQ laser dot
+    if (vPart > 3.5 && vPart < 4.5) {
+      float pulse = 1.45 + 0.12 * sin(uTime * 14.0);
+      gl_FragColor = vec4(vColor * pulse, 1.0);
+      return;
+    }
+
+    vec3 n = normalize(vNorm);
+    vec3 V = normalize(-vViewPos);
+
+    // Part 5: Coated anti-reflective tactical optic glass lens (translucent so ADS stays crystal clear)
+    if (vPart > 4.5 && vPart < 5.5) {
+      float fres = pow(1.0 - max(dot(n, V), 0.0), 2.5);
+      vec3 lensCol = mix(vColor, vec3(0.28, 0.72, 0.88), fres * 0.55);
+      gl_FragColor = vec4(lensCol, 0.16 + fres * 0.22);
+      return;
+    }
+
+    // Studio-grade tactical gunmetal & polymer lighting in camera space
+    vec3 keyDir = normalize(vec3(0.36, 0.86, 0.44));
+    vec3 fillDir = normalize(vec3(-0.70, 0.26, 0.62));
+    vec3 backDir = normalize(vec3(0.15, -0.35, -0.92));
+
+    float keyDiff = max(dot(n, keyDir), 0.0);
+    float fillDiff = max(dot(n, fillDir), 0.0);
+    float backDiff = max(dot(n, backDir), 0.0);
+
+    vec3 keyH = normalize(keyDir + V);
+    vec3 fillH = normalize(fillDir + V);
+    float shininess = mix(14.0, 68.0, vMetal);
+    float specStr = mix(0.16, 0.92, vMetal);
+    float keySpec = pow(max(dot(n, keyH), 0.0), shininess) * specStr;
+    float fillSpec = pow(max(dot(n, fillH), 0.0), shininess * 0.6) * specStr * 0.35;
+    float fresnel = pow(1.0 - max(dot(n, V), 0.0), 3.0) * mix(0.16, 0.48, vMetal);
+
+    vec3 ambient = vec3(0.26, 0.29, 0.33);
+    vec3 diffuse = vec3(0.84, 0.87, 0.92) * keyDiff
+                 + vec3(0.34, 0.30, 0.26) * fillDiff
+                 + vec3(0.18, 0.22, 0.27) * backDiff;
+    vec3 specCol = mix(vec3(0.75, 0.78, 0.82), vColor * 1.45 + vec3(0.32), vMetal);
+    vec3 col = vColor * (ambient + diffuse)
+             + specCol * (keySpec + fillSpec)
+             + vec3(0.34, 0.40, 0.48) * fresnel;
+
+    // Real-time 3D muzzle flash warm orange bounce light across barrel, rails & gloved hands
+    if (uMuzzleFlash > 0.01) {
+      vec3 toMuz = uMuzzleViewPos - vViewPos;
+      float md = length(toMuz);
+      vec3 ML = toMuz / max(md, 0.001);
+      float mAtt = (uMuzzleFlash * 1.55) / (1.0 + md * md * 7.5);
+      float mDiff = max(dot(n, ML), 0.15);
+      vec3 mH = normalize(ML + V);
+      float mSpec = pow(max(dot(n, mH), 0.0), 26.0) * (0.35 + vMetal * 0.65);
+      col += vec3(1.0, 0.62, 0.22) * mAtt * (vColor * mDiff * 1.4 + mSpec);
+    }
+
+    // Subtle overclock heat-blued barrel & rail ember glow at higher upgrade tiers
+    if (uOverclock > 0.01 && vMetal > 0.55) {
+      float barrelHeat = smoothstep(-0.16, -0.44, vLocalZ) * uOverclock;
+      float throb = 0.78 + 0.22 * sin(uTime * 8.0);
+      col += vec3(0.95, 0.28, 0.05) * barrelHeat * 0.24 * throb;
+    }
+
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
+// View-space 4x4 transform matrix: Translate(tx,ty,tz) * RotateY(yaw) * RotateX(pitch) * RotateZ(roll)
+function mat4Viewmodel(tx, ty, tz, pitchX, yawY, rollZ) {
+  const cy = Math.cos(yawY), sy = Math.sin(yawY);
+  const cx = Math.cos(pitchX), sx = Math.sin(pitchX);
+  const cz = Math.cos(rollZ), sz = Math.sin(rollZ);
+  const out = new Float32Array(16);
+  out[0] = cy * cz + sy * sx * sz;
+  out[1] = cx * sz;
+  out[2] = -sy * cz + cy * sx * sz;
+  out[3] = 0;
+
+  out[4] = -cy * sz + sy * sx * cz;
+  out[5] = cx * cz;
+  out[6] = sy * sz + cy * sx * cz;
+  out[7] = 0;
+
+  out[8] = sy * cx;
+  out[9] = -sx;
+  out[10] = cy * cx;
+  out[11] = 0;
+
+  out[12] = tx;
+  out[13] = ty;
+  out[14] = tz;
+  out[15] = 1;
+  return out;
+}
+
 export class GameRenderer {
   constructor(glCanvas, hudCanvas) {
     this.glCanvas = glCanvas;
@@ -404,6 +574,7 @@ export class GameRenderer {
     this.textures = {};
     this.staticBatches = {};
     this.entityMeshes = {};
+    this.weaponMeshes = {};
     this.bloodDecals = [];
     this.particles = [];
     this.tracers = [];
@@ -413,6 +584,9 @@ export class GameRenderer {
 
     this.dynamicLight = { x: 0, y: 2, z: 0, color: [1, 0.72, 0.35], intensity: 0 };
     this.time = 0;
+    this.shotgunPumpTimer = 0;
+    this._prevMuzzleFlash = 0;
+    this._flashSpin = 0;
     this.contextLost = false;
     this._enabledAttribs = new Set();
 
@@ -426,10 +600,12 @@ export class GameRenderer {
       this.textures = {};
       this.staticBatches = {};
       this.entityMeshes = {};
+      this.weaponMeshes = {};
       this._initGL();
       this._uploadTextures();
       this._buildStaticArena();
       this._buildEntityModels();
+      this._buildWeaponModels();
       this.resize(true);
     }, false);
 
@@ -437,6 +613,7 @@ export class GameRenderer {
     this._uploadTextures();
     this._buildStaticArena();
     this._buildEntityModels();
+    this._buildWeaponModels();
     this.resize(true);
   }
 
@@ -483,6 +660,7 @@ export class GameRenderer {
     this.worldProg = this._createProgram(WORLD_VS, WORLD_FS);
     this.modelProg = this._createProgram(MODEL_VS, MODEL_FS);
     this.spriteProg = this._createProgram(SPRITE_VS, SPRITE_FS);
+    this.weaponProg = this._createProgram(WEAPON_VS, WEAPON_FS);
 
     this.wLoc = {
       aPos: gl.getAttribLocation(this.worldProg, 'aPos'),
@@ -534,6 +712,26 @@ export class GameRenderer {
       uFlashWhite: gl.getUniformLocation(this.spriteProg, 'uFlashWhite'),
       uOverrideColor: gl.getUniformLocation(this.spriteProg, 'uOverrideColor'),
       uOverrideMix: gl.getUniformLocation(this.spriteProg, 'uOverrideMix'),
+    };
+
+    this.vmLoc = {
+      aPos: gl.getAttribLocation(this.weaponProg, 'aPos'),
+      aNorm: gl.getAttribLocation(this.weaponProg, 'aNorm'),
+      aColor: gl.getAttribLocation(this.weaponProg, 'aColor'),
+      aPart: gl.getAttribLocation(this.weaponProg, 'aPart'),
+      aMetal: gl.getAttribLocation(this.weaponProg, 'aMetal'),
+      uProj: gl.getUniformLocation(this.weaponProg, 'uProj'),
+      uModel: gl.getUniformLocation(this.weaponProg, 'uModel'),
+      uBoltBack: gl.getUniformLocation(this.weaponProg, 'uBoltBack'),
+      uPumpBack: gl.getUniformLocation(this.weaponProg, 'uPumpBack'),
+      uMagDrop: gl.getUniformLocation(this.weaponProg, 'uMagDrop'),
+      uFlashScale: gl.getUniformLocation(this.weaponProg, 'uFlashScale'),
+      uMuzzleFlash: gl.getUniformLocation(this.weaponProg, 'uMuzzleFlash'),
+      uFlashSpin: gl.getUniformLocation(this.weaponProg, 'uFlashSpin'),
+      uMuzzlePos: gl.getUniformLocation(this.weaponProg, 'uMuzzlePos'),
+      uMuzzleViewPos: gl.getUniformLocation(this.weaponProg, 'uMuzzleViewPos'),
+      uOverclock: gl.getUniformLocation(this.weaponProg, 'uOverclock'),
+      uTime: gl.getUniformLocation(this.weaponProg, 'uTime'),
     };
 
     this.dynVbo = gl.createBuffer();
@@ -997,20 +1195,601 @@ export class GameRenderer {
       this.entityMeshes.wasp = upload(v);
     }
 
-    // 7. HUMAN TACTICAL MARINE (multiplayer teammate)
+    // 7. HUMAN TACTICAL MARINE (multiplayer teammate with 3D modern military carbine)
     {
       const v = [];
       const armor = [0.24, 0.29, 0.34];
       const dark = [0.14, 0.16, 0.19];
+      const fde = [0.46, 0.39, 0.29];
       addBox(v, 0, 0.58, 0, 0.34, 0.36, 0.22, armor, 0);
       addEllipsoid(v, 0, 0.88, 0, 0.13, 0.14, 0.14, armor, 3);
       addBox(v, 0, 0.89, 0.11, 0.18, 0.07, 0.06, [0.15, 0.88, 1.0], 4);
       addLimb(v, -0.10, 0.40, 0, -0.11, 0.0, 0, 0.075, 0.065, dark, 1);
       addLimb(v, 0.10, 0.40, 0, 0.11, 0.0, 0, 0.075, 0.065, dark, 2);
-      addLimb(v, -0.22, 0.68, 0, -0.20, 0.50, 0.20, 0.055, 0.045, armor, 1);
-      addLimb(v, 0.22, 0.68, 0, 0.20, 0.50, 0.20, 0.055, 0.045, armor, 2);
-      addBox(v, 0.04, 0.52, 0.28, 0.08, 0.10, 0.42, dark, 0);
+      addLimb(v, -0.22, 0.68, 0, -0.16, 0.52, 0.22, 0.055, 0.045, armor, 1);
+      addLimb(v, 0.22, 0.68, 0, 0.12, 0.52, 0.18, 0.055, 0.045, armor, 2);
+      // Teammate 3D tactical carbine (receiver + handguard + barrel + FDE mag + optic + stock)
+      addBox(v, 0.04, 0.54, 0.24, 0.055, 0.075, 0.26, dark, 0);
+      addBox(v, 0.04, 0.55, 0.44, 0.046, 0.052, 0.20, fde, 0);
+      addLimb(v, 0.04, 0.55, 0.52, 0.04, 0.55, 0.72, 0.014, 0.014, dark, 0);
+      addBox(v, 0.04, 0.44, 0.28, 0.036, 0.13, 0.06, fde, 0);
+      addBox(v, 0.04, 0.61, 0.24, 0.042, 0.048, 0.08, dark, 0);
+      addBox(v, 0.04, 0.52, 0.08, 0.045, 0.085, 0.14, dark, 0);
       this.entityMeshes.human_marine = upload(v);
+    }
+  }
+
+  // Build TRUE 3D Modern Military First-Person Weapon Viewmodels (11 floats/vert: pos3, norm3, col3, part1, metal1)
+  _buildWeaponModels() {
+    const gl = this.gl;
+
+    const upload = (verts, meta) => {
+      const vbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+      return { vbo, count: verts.length / 11, ...meta };
+    };
+
+    // Transform & push oriented 3D box (supports pistol grip, curved PMAG, angled stock, bipod, glove geometry)
+    const addRotatedBox = (arr, cx, cy, cz, w, h, d, rx, ry, rz, col, part = 0, metal = 0.65) => {
+      const hx = w * 0.5, hy = h * 0.5, hz = d * 0.5;
+      const sx = Math.sin(rx), cxr = Math.cos(rx);
+      const sy = Math.sin(ry), cyr = Math.cos(ry);
+      const sz = Math.sin(rz), czr = Math.cos(rz);
+      const rot = (x, y, z) => {
+        // Rz then Rx then Ry
+        const x1 = x * czr - y * sz;
+        const y1 = x * sz + y * czr;
+        const z1 = z;
+        const y2 = y1 * cxr - z1 * sx;
+        const z2 = y1 * sx + z1 * cxr;
+        const x2 = x1;
+        return [x2 * cyr + z2 * sy, y2, -x2 * sy + z2 * cyr];
+      };
+      const quad = (p0, p1, p2, p3, n) => {
+        const rn = rot(n[0], n[1], n[2]);
+        const pv = (p) => {
+          const rp = rot(p[0], p[1], p[2]);
+          arr.push(cx + rp[0], cy + rp[1], cz + rp[2], rn[0], rn[1], rn[2], col[0], col[1], col[2], part, metal);
+        };
+        pv(p0); pv(p1); pv(p2); pv(p0); pv(p2); pv(p3);
+      };
+      quad([-hx, -hy, hz], [hx, -hy, hz], [hx, hy, hz], [-hx, hy, hz], [0, 0, 1]);
+      quad([hx, -hy, -hz], [-hx, -hy, -hz], [-hx, hy, -hz], [hx, hy, -hz], [0, 0, -1]);
+      quad([-hx, -hy, -hz], [-hx, -hy, hz], [-hx, hy, hz], [-hx, hy, -hz], [-1, 0, 0]);
+      quad([hx, -hy, hz], [hx, -hy, -hz], [hx, hy, -hz], [hx, hy, hz], [1, 0, 0]);
+      quad([-hx, hy, hz], [hx, hy, hz], [hx, hy, -hz], [-hx, hy, -hz], [0, 1, 0]);
+      quad([-hx, -hy, -hz], [hx, -hy, -hz], [hx, -hy, hz], [-hx, -hy, hz], [0, -1, 0]);
+    };
+
+    const addBox = (arr, cx, cy, cz, w, h, d, col, part = 0, metal = 0.65) => {
+      addRotatedBox(arr, cx, cy, cz, w, h, d, 0, 0, 0, col, part, metal);
+    };
+
+    // Cylindrical barrel / suppressor / tube / scope aligned along Z axis (z0 to z1)
+    const addCylinderZ = (arr, cx, cy, z0, z1, r0, r1, col, part = 0, metal = 0.80, segs = 14, cap0 = true, cap1 = true, hollowWall = 0) => {
+      const pv = (x, y, z, nx, ny, nz) => arr.push(x, y, z, nx, ny, nz, col[0], col[1], col[2], part, metal);
+      const dz = z1 - z0;
+      const dr = r0 - r1;
+      const nLen = Math.hypot(dz, dr) || 1;
+      const nRad = Math.abs(dz) / nLen;
+      const nZ = (dz >= 0 ? dr : -dr) / nLen;
+
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2;
+        const a1 = ((i + 1) / segs) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0);
+        const c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const x00 = cx + c0 * r0, y00 = cy + s0 * r0;
+        const x10 = cx + c1 * r0, y10 = cy + s1 * r0;
+        const x01 = cx + c0 * r1, y01 = cy + s0 * r1;
+        const x11 = cx + c1 * r1, y11 = cy + s1 * r1;
+
+        pv(x00, y00, z0, c0 * nRad, s0 * nRad, nZ);
+        pv(x10, y10, z0, c1 * nRad, s1 * nRad, nZ);
+        pv(x11, y11, z1, c1 * nRad, s1 * nRad, nZ);
+        pv(x00, y00, z0, c0 * nRad, s0 * nRad, nZ);
+        pv(x11, y11, z1, c1 * nRad, s1 * nRad, nZ);
+        pv(x01, y01, z1, c0 * nRad, s0 * nRad, nZ);
+
+        // Optional hollow inner wall & rim rings (for open sniper scopes & wide muzzle bores!)
+        if (hollowWall > 0) {
+          const ir0 = Math.max(0.002, r0 - hollowWall);
+          const ir1 = Math.max(0.002, r1 - hollowWall);
+          const ix00 = cx + c0 * ir0, iy00 = cy + s0 * ir0;
+          const ix10 = cx + c1 * ir0, iy10 = cy + s1 * ir0;
+          const ix01 = cx + c0 * ir1, iy01 = cy + s0 * ir1;
+          const ix11 = cx + c1 * ir1, iy11 = cy + s1 * ir1;
+          // Inner bore wall (inward normals)
+          pv(ix00, iy00, z0, -c0, -s0, 0);
+          pv(ix11, iy11, z1, -c1, -s1, 0);
+          pv(ix10, iy10, z0, -c1, -s1, 0);
+          pv(ix00, iy00, z0, -c0, -s0, 0);
+          pv(ix01, iy01, z1, -c0, -s0, 0);
+          pv(ix11, iy11, z1, -c1, -s1, 0);
+          // Front & rear bevel rings
+          const nz0 = z0 > z1 ? 1 : -1;
+          pv(x00, y00, z0, 0, 0, nz0); pv(ix10, iy10, z0, 0, 0, nz0); pv(x10, y10, z0, 0, 0, nz0);
+          pv(x00, y00, z0, 0, 0, nz0); pv(ix00, iy00, z0, 0, 0, nz0); pv(ix10, iy10, z0, 0, 0, nz0);
+          pv(x01, y01, z1, 0, 0, -nz0); pv(x11, y11, z1, 0, 0, -nz0); pv(ix11, iy11, z1, 0, 0, -nz0);
+          pv(x01, y01, z1, 0, 0, -nz0); pv(ix11, iy11, z1, 0, 0, -nz0); pv(ix01, iy01, z1, 0, 0, -nz0);
+        } else {
+          if (cap0) {
+            const nz0 = z0 > z1 ? 1 : -1;
+            pv(cx, cy, z0, 0, 0, nz0);
+            pv(x10, y10, z0, 0, 0, nz0);
+            pv(x00, y00, z0, 0, 0, nz0);
+          }
+          if (cap1) {
+            const nz1 = z1 > z0 ? 1 : -1;
+            pv(cx, cy, z1, 0, 0, nz1);
+            pv(x01, y01, z1, 0, 0, nz1);
+            pv(x11, y11, z1, 0, 0, nz1);
+          }
+        }
+      }
+    };
+
+    // Cylindrical turret / foregrip / knob aligned along Y or X axis
+    const addCylinderY = (arr, cx, y0, y1, cz, r0, r1, col, part = 0, metal = 0.72, segs = 10) => {
+      const pv = (x, y, z, nx, ny, nz) => arr.push(x, y, z, nx, ny, nz, col[0], col[1], col[2], part, metal);
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2;
+        const a1 = ((i + 1) / segs) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0);
+        const c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const x00 = cx + c0 * r0, z00 = cz + s0 * r0;
+        const x10 = cx + c1 * r0, z10 = cz + s1 * r0;
+        const x01 = cx + c0 * r1, z01 = cz + s0 * r1;
+        const x11 = cx + c1 * r1, z11 = cz + s1 * r1;
+        pv(x00, y0, z00, c0, 0, s0); pv(x10, y0, z10, c1, 0, s1); pv(x11, y1, z11, c1, 0, s1);
+        pv(x00, y0, z00, c0, 0, s0); pv(x11, y1, z11, c1, 0, s1); pv(x01, y1, z01, c0, 0, s0);
+        pv(cx, y1, cz, 0, 1, 0); pv(x01, y1, z01, 0, 1, 0); pv(x11, y1, z11, 0, 1, 0);
+        pv(cx, y0, cz, 0, -1, 0); pv(x10, y0, z10, 0, -1, 0); pv(x00, y0, z00, 0, -1, 0);
+      }
+    };
+
+    const addCylinderX = (arr, x0, x1, cy, cz, r, col, part = 0, metal = 0.75, segs = 10) => {
+      const pv = (x, y, z, nx, ny, nz) => arr.push(x, y, z, nx, ny, nz, col[0], col[1], col[2], part, metal);
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2;
+        const a1 = ((i + 1) / segs) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0);
+        const c1 = Math.cos(a1), s1 = Math.sin(a1);
+        pv(x0, cy + c0 * r, cz + s0 * r, 0, c0, s0);
+        pv(x1, cy + c0 * r, cz + s0 * r, 0, c0, s0);
+        pv(x1, cy + c1 * r, cz + s1 * r, 0, c1, s1);
+        pv(x0, cy + c0 * r, cz + s0 * r, 0, c0, s0);
+        pv(x1, cy + c1 * r, cz + s1 * r, 0, c1, s1);
+        pv(x0, cy + c1 * r, cz + s1 * r, 0, c1, s1);
+        pv(x1, cy, cz, 1, 0, 0); pv(x1, cy + c0 * r, cz + s0 * r, 1, 0, 0); pv(x1, cy + c1 * r, cz + s1 * r, 1, 0, 0);
+        pv(x0, cy, cz, -1, 0, 0); pv(x0, cy + c1 * r, cz + s1 * r, -1, 0, 0); pv(x0, cy + c0 * r, cz + s0 * r, -1, 0, 0);
+      }
+    };
+
+    // Real 3D machined Picatinny top rail slots
+    const addRailTeeth = (arr, cx, yBase, zStart, zEnd, width, count, col, metal = 0.80) => {
+      const len = zEnd - zStart;
+      const step = len / count;
+      const toothD = Math.abs(step) * 0.54;
+      addBox(arr, cx, yBase, (zStart + zEnd) * 0.5, width * 0.84, 0.006, Math.abs(len), col, 0, metal);
+      for (let i = 0; i < count; i++) {
+        const z = zStart + (i + 0.5) * step;
+        addBox(arr, cx, yBase + 0.0055, z, width, 0.0055, toothD, col, 0, metal);
+      }
+    };
+
+    // Multi-fin 3D incandescent muzzle flash star geometry (Part 6, appended last for clean alpha blending)
+    const addMuzzleFlash = (arr, mx, my, mz, scale = 1.0) => {
+      const pushTri = (p0, p1, p2, heat) => {
+        arr.push(p0[0], p0[1], p0[2], 0, 0, 1, 1.0, 0.72, 0.24, 6, heat);
+        arr.push(p1[0], p1[1], p1[2], 0, 0, 1, 1.0, 0.52, 0.12, 6, heat * 0.5);
+        arr.push(p2[0], p2[1], p2[2], 0, 0, 1, 1.0, 0.52, 0.12, 6, heat * 0.5);
+      };
+      // 4 radial star spikes perpendicular to barrel + forward jet cone
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const rOut = (i % 2 === 0 ? 0.105 : 0.072) * scale;
+        const rW = 0.022 * scale;
+        const dx = Math.cos(a), dy = Math.sin(a);
+        const px = -dy * rW, py = dx * rW;
+        const tip = [mx + dx * rOut, my + dy * rOut, mz - 0.028 * scale];
+        const b1 = [mx + px, my + py, mz + 0.006 * scale];
+        const b2 = [mx - px, my - py, mz + 0.006 * scale];
+        pushTri(b1, b2, tip, 0.85);
+        pushTri(b2, b1, tip, 0.85);
+      }
+      // Forward supersonic flame jet fins
+      for (let i = 0; i < 4; i++) {
+        const a = (i / 4) * Math.PI;
+        const dx = Math.cos(a) * 0.038 * scale;
+        const dy = Math.sin(a) * 0.038 * scale;
+        const nose = [mx, my, mz - 0.18 * scale];
+        const s1 = [mx + dx, my + dy, mz];
+        const s2 = [mx - dx, my - dy, mz];
+        pushTri(s1, s2, nose, 1.0);
+        pushTri(s2, s1, nose, 1.0);
+      }
+    };
+
+    // Tactical operator gloved hands & olive/charcoal BDU forearms gripping pistol grip & handguard
+    const addTacticalHands = (arr, gripPos, supPos, supPart = 0) => {
+      const glove = [0.095, 0.105, 0.115];
+      const knuckle = [0.16, 0.175, 0.19];
+      const sleeve = [0.22, 0.25, 0.19];
+      // Right trigger hand & forearm
+      const [gx, gy, gz] = gripPos;
+      addRotatedBox(arr, gx + 0.008, gy - 0.005, gz + 0.015, 0.056, 0.068, 0.074, 0.22, -0.06, 0, glove, 0, 0.06);
+      addRotatedBox(arr, gx + 0.030, gy + 0.006, gz - 0.005, 0.014, 0.052, 0.045, 0.15, 0, 0, knuckle, 0, 0.18);
+      addRotatedBox(arr, gx + 0.055, gy - 0.085, gz + 0.145, 0.072, 0.068, 0.22, -0.45, -0.26, 0.12, sleeve, 0, 0.08);
+      // Left support hand & angled BDU forearm
+      const [sx, sy, sz] = supPos;
+      addRotatedBox(arr, sx - 0.006, sy - 0.018, sz, 0.064, 0.056, 0.084, 0.08, 0.12, -0.18, glove, supPart, 0.06);
+      addRotatedBox(arr, sx - 0.032, sy - 0.004, sz - 0.004, 0.014, 0.042, 0.064, 0, 0, 0, knuckle, supPart, 0.18);
+      addRotatedBox(arr, sx - 0.125, sy - 0.095, sz + 0.145, 0.074, 0.070, 0.26, -0.34, 0.56, -0.22, sleeve, supPart, 0.08);
+    };
+
+    // Authentic modern military material palette
+    const gunmetal = [0.17, 0.19, 0.22];
+    const darkSteel = [0.11, 0.13, 0.155];
+    const railSteel = [0.23, 0.26, 0.30];
+    const chromeBolt = [0.60, 0.64, 0.70];
+    const polymer = [0.10, 0.11, 0.12];
+    const fde = [0.47, 0.40, 0.30];
+    const fdeDark = [0.36, 0.30, 0.22];
+    const olive = [0.24, 0.28, 0.21];
+    const shellRed = [0.72, 0.10, 0.09];
+    const brass = [0.78, 0.62, 0.24];
+    const redDot = [1.0, 0.10, 0.14];
+    const tritium = [0.20, 1.0, 0.42];
+    const amberRet = [1.0, 0.68, 0.12];
+    const lensTint = [0.08, 0.22, 0.28];
+
+    // =========================================================================
+    // 1. VX-47 / M4A1 SOPMOD BLOCK II — Modern Military Tactical Assault Rifle
+    // =========================================================================
+    {
+      const v = [];
+      const opticY = 0.086;
+      const muzzlePos = [0, 0.024, -0.575];
+
+      // Forged upper & lower receiver
+      addBox(v, 0, 0.022, -0.005, 0.044, 0.042, 0.215, gunmetal, 0, 0.74);
+      addBox(v, 0, -0.018, 0.008, 0.040, 0.042, 0.165, gunmetal, 0, 0.72);
+      // Forward magwell flare
+      addBox(v, 0, -0.028, -0.048, 0.044, 0.048, 0.068, darkSteel, 0, 0.72);
+      // Brass deflector & forward assist on right side of receiver
+      addBox(v, 0.027, 0.020, 0.022, 0.012, 0.020, 0.018, darkSteel, 0, 0.78);
+      addCylinderZ(v, 0.026, 0.015, 0.042, 0.072, 0.007, 0.009, railSteel, 0, 0.85, 8);
+      // Ejection port recess & reciprocating chrome steel bolt carrier (Part 1)
+      addBox(v, 0.021, 0.023, -0.022, 0.006, 0.018, 0.072, [0.04, 0.045, 0.05], 0, 0.30);
+      addBox(v, 0.0225, 0.023, -0.024, 0.007, 0.015, 0.062, chromeBolt, 1, 0.96);
+      // T-handle charging latch at rear of upper receiver (Part 1)
+      addBox(v, 0, 0.040, 0.106, 0.042, 0.010, 0.016, railSteel, 1, 0.84);
+      // Full-length machined top Picatinny rail
+      addRailTeeth(v, 0, 0.044, 0.095, -0.345, 0.024, 22, railSteel, 0.82);
+
+      // Ventilated quad-rail / M-LOK handguard with Coyote FDE side rail panels
+      addBox(v, 0, 0.020, -0.232, 0.048, 0.048, 0.235, darkSteel, 0, 0.72);
+      addBox(v, -0.027, 0.020, -0.232, 0.008, 0.026, 0.195, fde, 0, 0.16);
+      addBox(v, 0.027, 0.020, -0.232, 0.008, 0.026, 0.195, fde, 0, 0.16);
+      addBox(v, 0, -0.008, -0.232, 0.024, 0.010, 0.220, railSteel, 0, 0.75);
+      // Angled tactical polymer foregrip
+      addRotatedBox(v, 0, -0.036, -0.245, 0.026, 0.056, 0.032, 0.35, 0, 0, polymer, 0, 0.10);
+
+      // Free-floating cylindrical steel barrel, gas block, flip-up front sight & slotted compensator brake
+      addCylinderZ(v, 0, 0.024, -0.345, -0.510, 0.0115, 0.0110, darkSteel, 0, 0.86, 14);
+      addBox(v, 0, 0.028, -0.365, 0.024, 0.034, 0.028, railSteel, 0, 0.82);
+      addBox(v, 0, 0.055, -0.365, 0.016, 0.024, 0.012, darkSteel, 0, 0.80);
+      addCylinderZ(v, 0, 0.024, -0.508, -0.562, 0.0155, 0.0145, railSteel, 0, 0.88, 12, true, true, 0.004);
+      // Muzzle brake side ports
+      addBox(v, 0, 0.024, -0.535, 0.033, 0.010, 0.030, [0.05, 0.055, 0.06], 0, 0.40);
+
+      // Side-mounted PEQ-15 Tactical Laser / IR Illuminator box on front top-right rail
+      addBox(v, 0.026, 0.044, -0.285, 0.036, 0.022, 0.072, fdeDark, 0, 0.22);
+      addCylinderZ(v, 0.033, 0.044, -0.320, -0.326, 0.0055, 0.0055, darkSteel, 0, 0.78, 8);
+      addBox(v, 0.033, 0.044, -0.327, 0.0045, 0.0045, 0.002, redDot, 4, 0.0);
+
+      // Curved 30-Round Coyote FDE PMAG Magazine (Part 3 — animates out/in during reload!)
+      addRotatedBox(v, 0, -0.078, -0.048, 0.027, 0.078, 0.056, -0.08, 0, 0, fde, 3, 0.16);
+      addRotatedBox(v, 0, -0.138, -0.058, 0.027, 0.068, 0.056, -0.22, 0, 0, fde, 3, 0.16);
+      addRotatedBox(v, 0, -0.172, -0.066, 0.031, 0.012, 0.060, -0.22, 0, 0, polymer, 3, 0.10);
+
+      // Ergonomic angled pistol grip, trigger guard & trigger
+      addRotatedBox(v, 0, -0.078, 0.068, 0.030, 0.098, 0.042, 0.36, 0, 0, polymer, 0, 0.08);
+      addBox(v, 0, -0.056, 0.018, 0.016, 0.006, 0.068, darkSteel, 0, 0.74);
+      addRotatedBox(v, 0, -0.042, 0.026, 0.006, 0.024, 0.007, 0.25, 0, 0, chromeBolt, 0, 0.90);
+
+      // Buffer tube & collapsible SOPMOD tactical buttstock
+      addCylinderZ(v, 0, 0.022, 0.095, 0.255, 0.0165, 0.0165, darkSteel, 0, 0.78, 12);
+      addBox(v, 0, 0.012, 0.225, 0.042, 0.074, 0.125, polymer, 0, 0.12);
+      addBox(v, 0, -0.022, 0.242, 0.038, 0.048, 0.095, fde, 0, 0.14);
+
+      // EOTech EXPS3 Holographic Sight (open hooded frame centered at y = opticY = 0.086)
+      addBox(v, 0, 0.057, -0.022, 0.036, 0.014, 0.078, darkSteel, 0, 0.76);
+      addBox(v, -0.022, opticY, -0.022, 0.007, 0.046, 0.064, gunmetal, 0, 0.76);
+      addBox(v, 0.022, opticY, -0.022, 0.007, 0.046, 0.064, gunmetal, 0, 0.76);
+      addBox(v, 0, opticY + 0.025, -0.022, 0.051, 0.007, 0.066, gunmetal, 0, 0.76);
+      // Glowing red holographic reticle center dot + cardinal micro-ticks (Part 4)
+      addBox(v, 0, opticY, -0.024, 0.0032, 0.0032, 0.002, redDot, 4, 0.0);
+      addBox(v, -0.009, opticY, -0.024, 0.004, 0.0014, 0.002, redDot, 4, 0.0);
+      addBox(v, 0.009, opticY, -0.024, 0.004, 0.0014, 0.002, redDot, 4, 0.0);
+      addBox(v, 0, opticY + 0.009, -0.024, 0.0014, 0.004, 0.002, redDot, 4, 0.0);
+      addBox(v, 0, opticY - 0.009, -0.024, 0.0014, 0.004, 0.002, redDot, 4, 0.0);
+
+      // Gloved operator hands
+      addTacticalHands(v, [0.004, -0.074, 0.066], [-0.008, -0.018, -0.245], 0);
+
+      // Translucent coated glass optic window (Part 5) & 3D muzzle flash (Part 6) appended last
+      addBox(v, 0, opticY, -0.022, 0.037, 0.040, 0.003, lensTint, 5, 0.5);
+      addMuzzleFlash(v, muzzlePos[0], muzzlePos[1], muzzlePos[2], 1.0);
+
+      this.weaponMeshes.pulse_rifle = upload(v, {
+        opticY,
+        muzzlePos,
+        hipPos: [0.19, -0.155, -0.37],
+        adsZ: -0.245,
+        boltTravel: 0.052,
+        recoilKickZ: 0.065,
+        recoilPitch: 0.135,
+      });
+    }
+
+    // =========================================================================
+    // 2. M880 BREACHER — Modern Military 12-Gauge Tactical Combat Shotgun
+    // =========================================================================
+    {
+      const v = [];
+      const opticY = 0.068;
+      const muzzlePos = [0, 0.032, -0.625];
+
+      // Heavy parkerized steel shotgun receiver
+      addBox(v, 0, 0.012, -0.012, 0.048, 0.058, 0.245, gunmetal, 0, 0.78);
+      // Right-side ejection port & reciprocating polished steel bolt (Part 1)
+      addBox(v, 0.023, 0.018, -0.032, 0.006, 0.022, 0.088, [0.04, 0.045, 0.05], 0, 0.30);
+      addBox(v, 0.0245, 0.018, -0.034, 0.007, 0.018, 0.076, chromeBolt, 1, 0.96);
+      // Top tactical Picatinny rail + open Ghost-Ring rear aperture sight + tritium front blade
+      addRailTeeth(v, 0, 0.042, 0.085, -0.115, 0.022, 10, railSteel, 0.82);
+      // Rear ghost ring ears (open center at y = opticY = 0.068)
+      addBox(v, -0.013, opticY - 0.004, 0.068, 0.005, 0.026, 0.014, darkSteel, 0, 0.80);
+      addBox(v, 0.013, opticY - 0.004, 0.068, 0.005, 0.026, 0.014, darkSteel, 0, 0.80);
+      addBox(v, 0, opticY + 0.010, 0.068, 0.030, 0.005, 0.012, darkSteel, 0, 0.80);
+      addBox(v, -0.0095, opticY, 0.076, 0.003, 0.003, 0.002, tritium, 4, 0.0);
+      addBox(v, 0.0095, opticY, 0.076, 0.003, 0.003, 0.002, tritium, 4, 0.0);
+
+      // Heavy cylindrical 12-gauge barrel + ventilated heat shield + toothed breacher standoff choke
+      addCylinderZ(v, 0, 0.032, -0.130, -0.565, 0.0155, 0.0150, darkSteel, 0, 0.86, 16, true, true, 0.0035);
+      // Perforated top barrel heat shroud
+      addBox(v, 0, 0.044, -0.295, 0.026, 0.010, 0.30, gunmetal, 0, 0.78);
+      // Toothed breacher standoff choke at muzzle
+      addCylinderZ(v, 0, 0.032, -0.562, -0.612, 0.0195, 0.0195, railSteel, 0, 0.88, 12, true, true, 0.0045);
+      // Front winged sight post with glowing tritium bead aligned at y = opticY
+      addBox(v, -0.010, opticY - 0.006, -0.542, 0.004, 0.024, 0.016, darkSteel, 0, 0.80);
+      addBox(v, 0.010, opticY - 0.006, -0.542, 0.004, 0.024, 0.016, darkSteel, 0, 0.80);
+      addBox(v, 0, opticY - 0.008, -0.542, 0.004, 0.016, 0.008, darkSteel, 0, 0.80);
+      addBox(v, 0, opticY, -0.538, 0.0042, 0.0042, 0.004, tritium, 4, 0.0);
+
+      // Full-length under-barrel cylindrical tubular magazine + steel barrel clamp + tactical light
+      addCylinderZ(v, 0, -0.002, -0.130, -0.525, 0.0145, 0.0145, gunmetal, 0, 0.82, 14);
+      addBox(v, 0, 0.015, -0.485, 0.036, 0.056, 0.024, railSteel, 0, 0.82);
+      addCylinderZ(v, 0.028, 0.002, -0.445, -0.535, 0.011, 0.013, darkSteel, 0, 0.76, 10);
+
+      // Left-side Tactical 4-Shell Side-Saddle Carrier (visible red 12ga buckshot shells + brass rims!)
+      addBox(v, -0.027, 0.012, -0.015, 0.008, 0.044, 0.125, polymer, 0, 0.14);
+      for (let i = 0; i < 4; i++) {
+        const sz = -0.060 + i * 0.030;
+        addCylinderY(v, -0.033, -0.014, 0.028, sz, 0.0085, 0.0085, shellRed, 0, 0.16, 10);
+        addCylinderY(v, -0.033, 0.028, 0.041, sz, 0.0092, 0.0092, brass, 0, 0.94, 10);
+      }
+
+      // Ribbed Polymer Pump-Action Forend (Part 2 — slides back & forth on every shot!)
+      addCylinderZ(v, 0, -0.003, -0.195, -0.390, 0.0245, 0.0235, polymer, 2, 0.10, 12);
+      for (let i = 0; i < 7; i++) {
+        const rz = -0.215 - i * 0.025;
+        addBox(v, 0, -0.006, rz, 0.052, 0.044, 0.011, fdeDark, 2, 0.14);
+      }
+
+      // Tactical pistol grip, trigger guard & heavy combat buttstock
+      addRotatedBox(v, 0, -0.068, 0.115, 0.034, 0.102, 0.044, 0.38, 0, 0, polymer, 0, 0.08);
+      addBox(v, 0, -0.036, 0.052, 0.018, 0.007, 0.072, darkSteel, 0, 0.76);
+      addRotatedBox(v, 0, -0.004, 0.225, 0.042, 0.076, 0.175, -0.08, 0, 0, polymer, 0, 0.10);
+
+      // Gloved operator hands (Left hand is Part 2 so it physically pumps the forend!)
+      addTacticalHands(v, [0.005, -0.064, 0.112], [-0.006, -0.016, -0.295], 2);
+
+      // 3D Muzzle Flash (massive 12ga blast bloom)
+      addMuzzleFlash(v, muzzlePos[0], muzzlePos[1], muzzlePos[2], 1.45);
+
+      this.weaponMeshes.shotgun = upload(v, {
+        opticY,
+        muzzlePos,
+        hipPos: [0.19, -0.155, -0.36],
+        adsZ: -0.275,
+        boltTravel: 0.068,
+        recoilKickZ: 0.105,
+        recoilPitch: 0.22,
+      });
+    }
+
+    // =========================================================================
+    // 3. KR-9 VECTOR — Modern Military Tactical PDW / SMG (.45 ACP)
+    // =========================================================================
+    {
+      const v = [];
+      const opticY = 0.084;
+      const muzzlePos = [0, 0.012, -0.455];
+
+      // Iconic two-tone angular KRISS Vector upper + deep forward-dropped lower recoil housing
+      addBox(v, 0, 0.026, -0.025, 0.044, 0.040, 0.245, gunmetal, 0, 0.72);
+      addBox(v, 0, -0.018, -0.092, 0.042, 0.062, 0.125, fde, 0, 0.18);
+      addRotatedBox(v, 0, -0.022, -0.022, 0.040, 0.056, 0.076, 0.34, 0, 0, fdeDark, 0, 0.18);
+      // Recessed side cooling vents
+      addBox(v, -0.022, 0.026, -0.095, 0.006, 0.016, 0.078, [0.05, 0.055, 0.06], 0, 0.30);
+      addBox(v, 0.022, 0.026, -0.095, 0.006, 0.016, 0.078, [0.05, 0.055, 0.06], 0, 0.30);
+      // Reciprocating steel bolt & left-side folding charging handle (Part 1)
+      addBox(v, 0.0225, 0.024, -0.042, 0.006, 0.014, 0.046, chromeBolt, 1, 0.94);
+      addCylinderX(v, -0.046, -0.020, 0.028, -0.088, 0.006, railSteel, 1, 0.85, 8);
+      // Full-length top Picatinny rail
+      addRailTeeth(v, 0, 0.047, 0.088, -0.145, 0.024, 14, railSteel, 0.82);
+
+      // Heavy cylindrical tactical military suppressor / barrel shroud with machined rings
+      addCylinderZ(v, 0, 0.012, -0.155, -0.440, 0.0195, 0.0195, darkSteel, 0, 0.82, 16, true, true, 0.004);
+      for (let i = 0; i < 4; i++) {
+        const rz = -0.20 - i * 0.055;
+        addCylinderZ(v, 0, 0.012, rz, rz - 0.012, 0.0215, 0.0215, railSteel, 0, 0.86, 16);
+      }
+
+      // Extended 38-round forward-canting stick magazine (Part 3)
+      addRotatedBox(v, 0, -0.108, -0.118, 0.024, 0.145, 0.036, 0.18, 0, 0, polymer, 3, 0.12);
+      addRotatedBox(v, 0, -0.178, -0.130, 0.028, 0.014, 0.042, 0.18, 0, 0, fdeDark, 3, 0.18);
+
+      // Compact vertical foregrip & right-side weapon tactical flashlight
+      addCylinderY(v, 0, -0.095, -0.042, -0.145, 0.013, 0.015, polymer, 0, 0.08, 10);
+      addCylinderZ(v, 0.029, 0.008, -0.105, -0.192, 0.0095, 0.0115, darkSteel, 0, 0.78, 10);
+
+      // Compact pistol grip & skeletonized side-folding tactical stock
+      addRotatedBox(v, 0, -0.048, 0.058, 0.030, 0.094, 0.040, 0.34, 0, 0, polymer, 0, 0.08);
+      addBox(v, 0, 0.022, 0.165, 0.032, 0.026, 0.145, polymer, 0, 0.12);
+      addBox(v, 0, -0.014, 0.215, 0.032, 0.068, 0.045, polymer, 0, 0.10);
+
+      // Compact Micro Red-Dot Reflex Sight (open frame centered at y = opticY = 0.084)
+      addBox(v, 0, 0.059, -0.025, 0.030, 0.012, 0.052, darkSteel, 0, 0.78);
+      addBox(v, -0.018, opticY, -0.025, 0.006, 0.038, 0.046, gunmetal, 0, 0.78);
+      addBox(v, 0.018, opticY, -0.025, 0.006, 0.038, 0.046, gunmetal, 0, 0.78);
+      addBox(v, 0, opticY + 0.020, -0.025, 0.042, 0.006, 0.048, gunmetal, 0, 0.78);
+      addBox(v, 0, opticY, -0.026, 0.0036, 0.0036, 0.002, redDot, 4, 0.0);
+
+      // Gloved operator hands
+      addTacticalHands(v, [0.004, -0.046, 0.056], [-0.006, -0.056, -0.148], 0);
+
+      // Coated reflex glass (Part 5) & tight 3D muzzle flash (Part 6)
+      addBox(v, 0, opticY, -0.025, 0.030, 0.032, 0.003, lensTint, 5, 0.5);
+      addMuzzleFlash(v, muzzlePos[0], muzzlePos[1], muzzlePos[2], 0.80);
+
+      this.weaponMeshes.smg = upload(v, {
+        opticY,
+        muzzlePos,
+        hipPos: [0.175, -0.148, -0.335],
+        adsZ: -0.235,
+        boltTravel: 0.038,
+        recoilKickZ: 0.048,
+        recoilPitch: 0.10,
+      });
+    }
+
+    // =========================================================================
+    // 4. X-99 / BARRETT M82A1 .50 BMG — Heavy Anti-Materiel Military Sniper Rifle
+    // =========================================================================
+    {
+      const v = [];
+      const opticY = 0.098;
+      const muzzlePos = [0, 0.024, -0.755];
+
+      // Massive heavy-duty forged upper & lower anti-materiel receiver
+      addBox(v, 0, 0.022, -0.025, 0.056, 0.054, 0.305, gunmetal, 0, 0.78);
+      addBox(v, 0, -0.018, 0.005, 0.050, 0.044, 0.255, fdeDark, 0, 0.24);
+      // Heavy steel bolt & oversized knurled bolt handle (Part 1)
+      addBox(v, 0.029, 0.024, -0.035, 0.008, 0.020, 0.095, chromeBolt, 1, 0.96);
+      addCylinderX(v, 0.028, 0.068, 0.022, -0.010, 0.007, railSteel, 1, 0.88, 8);
+      addCylinderY(v, 0.068, 0.012, 0.032, -0.010, 0.011, 0.011, darkSteel, 1, 0.85, 8);
+      // Full-length heavy Picatinny top rail
+      addRailTeeth(v, 0, 0.050, 0.115, -0.365, 0.028, 24, railSteel, 0.84);
+
+      // Ventilated heavy rectangular handguard shroud
+      addBox(v, 0, 0.022, -0.270, 0.052, 0.050, 0.205, gunmetal, 0, 0.76);
+      for (let i = 0; i < 4; i++) {
+        const vz = -0.200 - i * 0.042;
+        addBox(v, -0.027, 0.024, vz, 0.005, 0.014, 0.022, [0.04, 0.045, 0.05], 0, 0.30);
+        addBox(v, 0.027, 0.024, vz, 0.005, 0.014, 0.022, [0.04, 0.045, 0.05], 0, 0.30);
+      }
+
+      // Folded twin tactical steel bipod legs tucked along the front shroud
+      addCylinderZ(v, -0.034, -0.006, -0.345, -0.545, 0.008, 0.007, darkSteel, 0, 0.82, 8);
+      addCylinderZ(v, 0.034, -0.006, -0.345, -0.545, 0.008, 0.007, darkSteel, 0, 0.82, 8);
+      addBox(v, -0.034, -0.006, -0.550, 0.018, 0.022, 0.014, polymer, 0, 0.12);
+      addBox(v, 0.034, -0.006, -0.550, 0.018, 0.022, 0.014, polymer, 0, 0.12);
+
+      // Heavy fluted .50 BMG long barrel + iconic Barrett dual-baffle arrowhead muzzle brake!
+      addCylinderZ(v, 0, 0.024, -0.370, -0.665, 0.0165, 0.0145, darkSteel, 0, 0.88, 16);
+      // Iconic wedge/arrowhead dual-baffle muzzle brake
+      addBox(v, 0, 0.024, -0.705, 0.072, 0.038, 0.088, railSteel, 0, 0.88);
+      addBox(v, 0, 0.024, -0.684, 0.078, 0.018, 0.018, [0.04, 0.045, 0.05], 0, 0.40);
+      addBox(v, 0, 0.024, -0.720, 0.078, 0.018, 0.018, [0.04, 0.045, 0.05], 0, 0.40);
+
+      // Large heavy .50 BMG box magazine (Part 3)
+      addBox(v, 0, -0.082, -0.082, 0.036, 0.112, 0.110, darkSteel, 3, 0.74);
+      addBox(v, 0, -0.140, -0.082, 0.042, 0.014, 0.116, polymer, 3, 0.12);
+
+      // Heavy buttstock with rubber recoil pad & ergonomic pistol grip
+      addBox(v, 0, 0.008, 0.215, 0.048, 0.082, 0.185, gunmetal, 0, 0.74);
+      addBox(v, 0, 0.008, 0.308, 0.050, 0.088, 0.018, polymer, 0, 0.08);
+      addRotatedBox(v, 0, -0.074, 0.068, 0.032, 0.098, 0.044, 0.34, 0, 0, polymer, 0, 0.08);
+
+      // Tactical Magnified Sniper Scope (hollow open tube centered at y = opticY = 0.098!)
+      // Dual heavy scope mount rings
+      addBox(v, 0, 0.066, 0.030, 0.032, 0.032, 0.022, darkSteel, 0, 0.84);
+      addBox(v, 0, 0.066, -0.095, 0.032, 0.032, 0.022, darkSteel, 0, 0.84);
+      // Hollow open ocular eyepiece, 34mm main tube & flared objective bell so ADS looks cleanly through!
+      addCylinderZ(v, 0, opticY, 0.105, 0.040, 0.025, 0.022, darkSteel, 0, 0.78, 16, false, false, 0.0045);
+      addCylinderZ(v, 0, opticY, 0.042, -0.115, 0.020, 0.020, gunmetal, 0, 0.80, 16, false, false, 0.004);
+      addCylinderZ(v, 0, opticY, -0.112, -0.225, 0.020, 0.030, darkSteel, 0, 0.80, 16, false, false, 0.0045);
+      // Elevation & windage tactical scope turrets
+      addCylinderY(v, 0, opticY + 0.018, opticY + 0.038, -0.036, 0.011, 0.011, railSteel, 0, 0.86, 10);
+      addCylinderX(v, 0.018, 0.038, opticY, -0.036, 0.010, railSteel, 0, 0.86, 10);
+      // Illuminated tactical mil-dot sniper crosshair reticle inside scope (Part 4)
+      addBox(v, 0, opticY, -0.060, 0.024, 0.0014, 0.0015, amberRet, 4, 0.0);
+      addBox(v, 0, opticY, -0.060, 0.0014, 0.024, 0.0015, amberRet, 4, 0.0);
+      addBox(v, 0, opticY, -0.058, 0.0036, 0.0036, 0.002, redDot, 4, 0.0);
+
+      // Gloved operator hands
+      addTacticalHands(v, [0.005, -0.070, 0.066], [-0.010, -0.018, -0.240], 0);
+
+      // Translucent scope lens (Part 5) & colossal .50 BMG 3D muzzle flash (Part 6)
+      addCylinderZ(v, 0, opticY, -0.190, -0.194, 0.024, 0.024, lensTint, 5, 0.5, 14, true, true);
+      addMuzzleFlash(v, muzzlePos[0], muzzlePos[1], muzzlePos[2], 1.65);
+
+      this.weaponMeshes.railgun = upload(v, {
+        opticY,
+        muzzlePos,
+        hipPos: [0.20, -0.165, -0.38],
+        adsZ: -0.195,
+        boltTravel: 0.082,
+        recoilKickZ: 0.125,
+        recoilPitch: 0.24,
+      });
+    }
+
+    // =========================================================================
+    // 5. MODERN MILITARY TACTICAL COMBAT KNIFE (3D Melee Viewmodel)
+    // =========================================================================
+    {
+      const v = [];
+      // Blackened steel tactical tanto blade + razor chrome cutting bevel
+      addBox(v, 0, 0.012, -0.145, 0.007, 0.034, 0.185, darkSteel, 0, 0.86);
+      addRotatedBox(v, 0, 0.014, -0.258, 0.006, 0.028, 0.062, -0.32, 0, 0, darkSteel, 0, 0.88);
+      // Bright machined steel edge bevel
+      addBox(v, 0, -0.005, -0.150, 0.004, 0.008, 0.195, chromeBolt, 0, 0.98);
+      addRotatedBox(v, 0, 0.004, -0.262, 0.004, 0.008, 0.065, -0.32, 0, 0, chromeBolt, 0, 0.98);
+      // Spine serrations
+      for (let i = 0; i < 5; i++) {
+        addBox(v, 0, 0.031, -0.075 - i * 0.014, 0.007, 0.006, 0.007, railSteel, 0, 0.84);
+      }
+      // Heavy steel crossguard, ribbed olive/black tactical grip & steel pommel
+      addBox(v, 0, 0.008, -0.048, 0.018, 0.066, 0.014, gunmetal, 0, 0.84);
+      addBox(v, 0, 0.006, 0.022, 0.024, 0.034, 0.128, olive, 0, 0.10);
+      addBox(v, 0, 0.006, 0.092, 0.026, 0.038, 0.018, railSteel, 0, 0.84);
+      // Gloved operator hand & BDU forearm gripping knife
+      addRotatedBox(v, 0.006, 0.002, 0.024, 0.056, 0.058, 0.076, 0, 0, 0, [0.095, 0.105, 0.115], 0, 0.06);
+      addRotatedBox(v, 0.035, -0.042, 0.185, 0.072, 0.068, 0.24, -0.22, -0.18, 0, olive, 0, 0.08);
+      this.weaponMeshes.melee = upload(v, {
+        opticY: 0,
+        muzzlePos: [0, 0, -0.28],
+        hipPos: [0, 0, -0.34],
+        adsZ: -0.34,
+        boltTravel: 0,
+        recoilKickZ: 0,
+        recoilPitch: 0,
+      });
     }
   }
 
@@ -1216,6 +1995,7 @@ export class GameRenderer {
   updateEffects(dt) {
     this.time += dt;
     this.dynamicLight.intensity = Math.max(0, this.dynamicLight.intensity - dt * 16);
+    if (this.shotgunPumpTimer > 0) this.shotgunPumpTimer = Math.max(0, this.shotgunPumpTimer - dt);
 
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
@@ -1578,8 +2358,176 @@ export class GameRenderer {
     }
     gl.depthMask(true);
 
-    // 9. Draw Crisp 2D Tactical Weapon Viewmodel + Horror HUD Overlay!
+    // 9. Draw TRUE 3D Modern Military Weapon Viewmodel (or 3D Combat Knife on Melee) in WebGL!
+    this._draw3DWeaponViewmodel(state, aspect);
+
+    // 10. Draw Crisp Tactical HUD Overlay (Ejected Brass Casings, Crosshair, Hitmarker, Visor FX, Minimap)
     this._renderHUDCanvas(state, screenTags);
+  }
+
+  _draw3DWeaponViewmodel(state, aspect) {
+    const gl = this.gl;
+    if (!this.weaponProg || !this.weaponMeshes) return;
+
+    const flash = Math.max(0, state.muzzleFlash || 0);
+    // Trigger 3D shotgun pump-action rack right after a shotgun blast & randomize muzzle flash spin
+    if (flash > 0.72 && this._prevMuzzleFlash <= 0.72) {
+      this._flashSpin = Math.random() * Math.PI * 2;
+      if (state.weaponId === 'shotgun') {
+        this.shotgunPumpTimer = 0.44;
+      }
+    }
+    this._prevMuzzleFlash = flash;
+
+    // Clear depth buffer only so 3D weapon always renders cleanly in front of arena walls & enemies
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthMask(true);
+
+    const isMelee = (state.meleeAnim || 0) > 0.01;
+    const mesh = isMelee
+      ? this.weaponMeshes.melee
+      : (this.weaponMeshes[state.weaponId] || this.weaponMeshes.pulse_rifle);
+    if (!mesh) return;
+
+    const vmFov = isMelee ? 56 : (54 - (state.adsBlend || 0) * 10);
+    const proj = mat4Perspective(vmFov, aspect, 0.025, 10.0);
+
+    let modelMat;
+    let boltBack = 0;
+    let pumpBack = 0;
+    let magDrop = 0;
+    let muzzleFlash = 0;
+    let ocNorm = 0;
+
+    if (isMelee) {
+      const swing = Math.sin(state.meleeAnim * Math.PI);
+      const t = state.meleeAnim;
+      const tx = 0.28 - swing * 0.56;
+      const ty = -0.18 + Math.sin(t * Math.PI) * 0.14;
+      const tz = -0.34 - swing * 0.10;
+      const pitchX = -0.12 + swing * 0.28;
+      const yawY = 0.85 - swing * 2.05;
+      const rollZ = -0.45 + swing * 1.15;
+      modelMat = mat4Viewmodel(tx, ty, tz, pitchX, yawY, rollZ);
+    } else {
+      const ads = Math.max(0, Math.min(1, state.adsBlend || 0));
+      const recoil = Math.max(0, Math.min(1, state.recoilKick || 0));
+      const moveAmt = state.moveAmt || 0;
+      const walk = state.walkCycle || 0;
+      const sprintAmt = (state.sprinting && ads < 0.15 && !state.reloading) ? 1.0 : 0.0;
+
+      const bobScale = (1 - ads * 0.85) * moveAmt;
+      const bobX = Math.sin(walk) * 0.014 * bobScale;
+      const bobY = Math.abs(Math.cos(walk)) * 0.012 * bobScale;
+      const swayX = (state.swayX || 0) * 0.016 * (1 - ads * 0.72);
+      const swayY = (state.swayY || 0) * 0.014 * (1 - ads * 0.72);
+      const idleBreath = Math.sin(this.time * 2.1) * 0.0025 * (1 - ads * 0.7);
+
+      // Keep 3D hip position nicely framed on both widescreen desktop and narrow mobile portrait screens
+      const aspectScale = Math.min(1.0, Math.max(0.68, aspect / 1.15));
+      const hipX = mesh.hipPos[0] * aspectScale;
+      const hipY = mesh.hipPos[1];
+      const hipZ = mesh.hipPos[2];
+
+      // Smoothly interpolate from hipfire into exact 3D optic ADS alignment (x=0, y=-opticY)
+      let tx = hipX * (1 - ads) + bobX + swayX;
+      let ty = hipY * (1 - ads) + (-mesh.opticY) * ads - bobY + swayY + idleBreath;
+      let tz = hipZ * (1 - ads) + mesh.adsZ * ads;
+
+      let pitchX = -0.025 * (1 - ads);
+      let yawY = 0.068 * (1 - ads);
+      let rollZ = -0.03 * (1 - ads) - swayX * 1.8;
+
+      // Tactical sprint low-ready cant across chest
+      if (sprintAmt > 0) {
+        tx -= 0.065;
+        ty -= 0.048;
+        tz += 0.025;
+        pitchX -= 0.18;
+        yawY += 0.44;
+        rollZ += 0.28;
+      }
+
+      // 3-Stage articulated 3D reload animation (tilt weapon -> mag drops & inserts -> bolt/pump rack!)
+      if (state.reloading) {
+        const rp = Math.max(0, Math.min(1, state.reloadProgress || 0));
+        const tiltEnv = Math.sin(rp * Math.PI);
+        tx -= tiltEnv * 0.045;
+        ty -= tiltEnv * 0.055;
+        pitchX += tiltEnv * 0.24;
+        yawY += tiltEnv * 0.30;
+        rollZ += tiltEnv * 0.56;
+        // Magazine pulls out cleanly from rp 0.12..0.55 and slaps back home by rp 0.72
+        if (rp < 0.74) {
+          magDrop = Math.sin(Math.max(0, Math.min(1, (rp - 0.08) / 0.66)) * Math.PI);
+        }
+        // Final charging-handle bolt rack / shotgun pump at end of reload (rp 0.76..0.98)
+        if (rp > 0.74) {
+          const rackWave = Math.sin(((rp - 0.74) / 0.26) * Math.PI);
+          boltBack = mesh.boltTravel * rackWave;
+          if (state.weaponId === 'shotgun') {
+            pumpBack = 0.095 * rackWave;
+          }
+        }
+      }
+
+      // Recoil kickback, muzzle climb & reciprocating bolt carrier
+      const adsRecoilMult = 1 - ads * 0.42;
+      tz += recoil * mesh.recoilKickZ * adsRecoilMult;
+      ty += recoil * 0.008 * adsRecoilMult;
+      pitchX += recoil * mesh.recoilPitch * adsRecoilMult;
+      boltBack = Math.max(boltBack, recoil * mesh.boltTravel);
+
+      // Post-shot 12-gauge shotgun pump-action stroke (CHAK-CHUK!)
+      if (state.weaponId === 'shotgun' && this.shotgunPumpTimer > 0) {
+        // Active between timer 0.28s and 0.02s (~180ms after firing, synced with pump audio!)
+        const pNorm = 1 - this.shotgunPumpTimer / 0.44;
+        if (pNorm > 0.32 && pNorm < 0.94) {
+          const wave = Math.sin(((pNorm - 0.32) / 0.62) * Math.PI);
+          pumpBack = Math.max(pumpBack, wave * 0.098);
+          boltBack = Math.max(boltBack, wave * mesh.boltTravel);
+          rollZ += wave * 0.08;
+          pitchX += wave * 0.05;
+        }
+      }
+
+      modelMat = mat4Viewmodel(tx, ty, tz, pitchX, yawY, rollZ);
+      muzzleFlash = flash;
+      const ocTier = (state.weaponOverclock && state.weaponOverclock[state.weaponId]) || 0;
+      ocNorm = Math.min(1, ocTier / 3);
+    }
+
+    // Transform local muzzle point into view-space for real-time 3D muzzle-flash bounce lighting
+    const mp = mesh.muzzlePos;
+    const mvx = modelMat[0] * mp[0] + modelMat[4] * mp[1] + modelMat[8] * mp[2] + modelMat[12];
+    const mvy = modelMat[1] * mp[0] + modelMat[5] * mp[1] + modelMat[9] * mp[2] + modelMat[13];
+    const mvz = modelMat[2] * mp[0] + modelMat[6] * mp[1] + modelMat[10] * mp[2] + modelMat[14];
+
+    gl.useProgram(this.weaponProg);
+    gl.uniformMatrix4fv(this.vmLoc.uProj, false, proj);
+    gl.uniformMatrix4fv(this.vmLoc.uModel, false, modelMat);
+    gl.uniform1f(this.vmLoc.uBoltBack, boltBack);
+    gl.uniform1f(this.vmLoc.uPumpBack, pumpBack);
+    gl.uniform1f(this.vmLoc.uMagDrop, magDrop);
+    gl.uniform1f(this.vmLoc.uFlashScale, muzzleFlash);
+    gl.uniform1f(this.vmLoc.uMuzzleFlash, muzzleFlash);
+    gl.uniform1f(this.vmLoc.uFlashSpin, this._flashSpin);
+    gl.uniform3f(this.vmLoc.uMuzzlePos, mp[0], mp[1], mp[2]);
+    gl.uniform3f(this.vmLoc.uMuzzleViewPos, mvx, mvy, mvz);
+    gl.uniform1f(this.vmLoc.uOverclock, ocNorm);
+    gl.uniform1f(this.vmLoc.uTime, this.time);
+
+    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
+    const stride = 11 * 4;
+    this._setEnabledAttribs([this.vmLoc.aPos, this.vmLoc.aNorm, this.vmLoc.aColor, this.vmLoc.aPart, this.vmLoc.aMetal]);
+    if (this.vmLoc.aPos >= 0) gl.vertexAttribPointer(this.vmLoc.aPos, 3, gl.FLOAT, false, stride, 0);
+    if (this.vmLoc.aNorm >= 0) gl.vertexAttribPointer(this.vmLoc.aNorm, 3, gl.FLOAT, false, stride, 3 * 4);
+    if (this.vmLoc.aColor >= 0) gl.vertexAttribPointer(this.vmLoc.aColor, 3, gl.FLOAT, false, stride, 6 * 4);
+    if (this.vmLoc.aPart >= 0) gl.vertexAttribPointer(this.vmLoc.aPart, 1, gl.FLOAT, false, stride, 9 * 4);
+    if (this.vmLoc.aMetal >= 0) gl.vertexAttribPointer(this.vmLoc.aMetal, 1, gl.FLOAT, false, stride, 10 * 4);
+
+    gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
   }
 
   _projectToScreen(x, y, z, mvp) {
@@ -1836,246 +2784,26 @@ export class GameRenderer {
   }
 
   _drawWeaponViewmodel(ctx, w, h, state) {
-    const wep = WEAPONS[state.weaponId] || WEAPONS.pulse_rifle;
-    const ads = state.adsBlend;
-    const recoil = state.recoilKick;
-    const bobX = Math.sin(state.walkCycle) * 14 * state.moveAmt * (1 - ads * 0.8);
-    const bobY = Math.abs(Math.cos(state.walkCycle)) * 12 * state.moveAmt * (1 - ads * 0.8);
-    const sprintTilt = state.sprinting && ads < 0.1 ? 0.24 : 0;
-    const reloadDrop = state.reloading ? Math.sin(state.reloadProgress * Math.PI) * 155 : 0;
-    const meleeSwing = state.meleeAnim > 0 ? Math.sin(state.meleeAnim * Math.PI) : 0;
-    const ocTier = state.weaponOverclock[state.weaponId] || 0;
-    const pulse = 0.5 + 0.5 * Math.sin(this.time * 5.5);
-
-    // Ejected brass casings
+    // Weapons and combat knife are now rendered as true 3D WebGL modern military models in _draw3DWeaponViewmodel().
+    // Render spinning ejected brass casings / red 12-gauge shotgun hulls cleanly on the HUD overlay.
+    const isShotgun = state && state.weaponId === 'shotgun';
     for (const s of this.shellCasings) {
       ctx.save();
       ctx.translate(s.x * w, s.y * h);
       ctx.rotate(s.rot);
-      ctx.fillStyle = '#c9a24b';
-      ctx.fillRect(-6, -2.5, 12, 5);
-      ctx.fillStyle = '#f2dc9b';
-      ctx.fillRect(-4, -1.5, 7, 2);
-      ctx.restore();
-    }
-
-    // Tactical combat blade slash melee
-    if (meleeSwing > 0.01) {
-      ctx.save();
-      ctx.translate(w * (0.18 + meleeSwing * 0.68), h * (0.76 - meleeSwing * 0.32));
-      ctx.rotate(-0.85 + meleeSwing * 1.95);
-      const bladeG = ctx.createLinearGradient(-160, 0, 190, 0);
-      bladeG.addColorStop(0, '#2b333d');
-      bladeG.addColorStop(0.55, '#aeb9c7');
-      bladeG.addColorStop(1, '#ffffff');
-      ctx.fillStyle = bladeG;
-      ctx.beginPath();
-      ctx.moveTo(-165, 16); ctx.lineTo(155, -36); ctx.lineTo(195, 0); ctx.lineTo(-140, 38);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = '#5c6b7c';
-      ctx.lineWidth = 3;
-      ctx.stroke();
-      ctx.restore();
-      return;
-    }
-
-    const baseX = w * (0.70 - ads * 0.20) + bobX + state.swayX * 20;
-    const baseY = h * (0.93 - ads * 0.1) + bobY + recoil * 58 + reloadDrop + state.swayY * 15;
-    const scale = Math.min(w, h) / 565;
-
-    ctx.save();
-    ctx.translate(baseX, baseY);
-    ctx.scale(scale, scale);
-    const hipAngle = -0.20 * (1 - ads);
-    ctx.rotate(hipAngle + sprintTilt - recoil * 0.14);
-
-    const accent = ocTier >= 3 ? '#ff3d00' : ocTier === 2 ? '#ffb300' : ocTier === 1 ? '#ff7b00' : wep.color;
-
-    // Realistic hot gunfire & plasma muzzle flash
-    if (state.muzzleFlash > 0.01) {
-      const fx = 0;
-      const fy = -265;
-      const r = 105 + state.muzzleFlash * 78;
-      const g = ctx.createRadialGradient(fx, fy, 6, fx, fy, r);
-      g.addColorStop(0, '#ffffff');
-      g.addColorStop(0.28, '#ffd27d');
-      g.addColorStop(0.62, 'rgba(255, 115, 30, 0.45)');
-      g.addColorStop(1, 'rgba(255, 60, 10, 0)');
-      ctx.fillStyle = g;
-      ctx.beginPath(); ctx.arc(fx, fy, r, 0, Math.PI * 2); ctx.fill();
-    }
-
-    // Matte black tactical Kevlar support glove
-    if (ads < 0.72) {
-      ctx.save();
-      ctx.globalAlpha = 1 - ads * 0.8;
-      ctx.fillStyle = '#1a1e24';
-      ctx.strokeStyle = '#38414d';
-      ctx.lineWidth = 3.5;
-      ctx.beginPath(); ctx.ellipse(-62, -24, 36, 50, 0.35, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      ctx.restore();
-    }
-
-    if (state.weaponId === 'shotgun') {
-      // M880 HEAVY ALIEN-TECH BREACHER (brushed gunmetal steel + triple-bore shroud)
-      const cg = ctx.createLinearGradient(-72, -220, 72, 120);
-      cg.addColorStop(0, '#464f5c');
-      cg.addColorStop(0.5, '#262c34');
-      cg.addColorStop(1, '#12151a');
-      ctx.fillStyle = cg;
-      ctx.strokeStyle = '#6c798a';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(-64, 130); ctx.lineTo(-72, -140); ctx.lineTo(-46, -248);
-      ctx.lineTo(-16, -210); ctx.lineTo(16, -210); ctx.lineTo(46, -248);
-      ctx.lineTo(72, -140); ctx.lineTo(64, 130);
-      ctx.closePath();
-      ctx.fill(); ctx.stroke();
-
-      ctx.fillStyle = '#181c22';
-      ctx.fillRect(-50, -264, 24, 155);
-      ctx.fillRect(-12, -278, 24, 168);
-      ctx.fillRect(26, -264, 24, 155);
-      ctx.fillStyle = accent;
-      ctx.fillRect(-43, -254, 8, 120);
-      ctx.fillRect(-4, -268, 8, 132);
-      ctx.fillRect(34, -254, 8, 120);
-
-      const orbG = ctx.createRadialGradient(0, -110, 4, 0, -110, 36);
-      orbG.addColorStop(0, '#fff3d6');
-      orbG.addColorStop(0.45, accent);
-      orbG.addColorStop(1, 'rgba(255, 80, 0, 0)');
-      ctx.fillStyle = orbG;
-      ctx.beginPath(); ctx.arc(0, -110, 28 + pulse * 5, 0, Math.PI * 2); ctx.fill();
-    } else if (state.weaponId === 'smg') {
-      // KR-9 XENO-NEEDLER SMG (matte carbon-steel chassis + crystalline alloy needles)
-      const sg = ctx.createLinearGradient(-56, -200, 56, 120);
-      sg.addColorStop(0, '#3e4754');
-      sg.addColorStop(0.5, '#222730');
-      sg.addColorStop(1, '#111419');
-      ctx.fillStyle = sg;
-      ctx.strokeStyle = '#687687';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(-54, 125); ctx.lineTo(-58, -172); ctx.lineTo(-22, -246);
-      ctx.lineTo(22, -246); ctx.lineTo(58, -172); ctx.lineTo(54, 125);
-      ctx.closePath();
-      ctx.fill(); ctx.stroke();
-
-      for (let i = -3; i <= 3; i++) {
-        const nx = i * 15;
-        const ny = -195 + Math.abs(i) * 14;
-        ctx.fillStyle = i % 2 === 0 ? accent : '#90a4ae';
-        ctx.beginPath();
-        ctx.moveTo(nx - 5, ny + 22);
-        ctx.lineTo(nx + i * 2.5, ny - 38 - pulse * 6);
-        ctx.lineTo(nx + 5, ny + 22);
-        ctx.closePath();
-        ctx.fill();
+      if (isShotgun) {
+        ctx.fillStyle = '#b71c1c';
+        ctx.fillRect(-7, -3.2, 10, 6.4);
+        ctx.fillStyle = '#d4a64a';
+        ctx.fillRect(3, -3.4, 4.5, 6.8);
+      } else {
+        ctx.fillStyle = '#c9a24b';
+        ctx.fillRect(-6, -2.5, 12, 5);
+        ctx.fillStyle = '#f2dc9b';
+        ctx.fillRect(-4, -1.5, 7, 2);
       }
-      ctx.strokeStyle = '#90a4ae';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(-24, -222, 48, 30);
-      ctx.fillStyle = '#ff3d00';
-      ctx.beginPath(); ctx.arc(0, -207, 3.6, 0, Math.PI * 2); ctx.fill();
-    } else if (state.weaponId === 'railgun') {
-      // X-99 HEAVY RAIL CANNON (heavy titanium accelerator forks + plasma core)
-      const rg = ctx.createLinearGradient(-68, -220, 68, 120);
-      rg.addColorStop(0, '#4c5664');
-      rg.addColorStop(0.5, '#252b34');
-      rg.addColorStop(1, '#12161c');
-      ctx.fillStyle = rg;
-      ctx.strokeStyle = '#7c8a9c';
-      ctx.lineWidth = 3.5;
-      ctx.beginPath();
-      ctx.moveTo(-66, 130); ctx.lineTo(-62, -148); ctx.lineTo(62, -148); ctx.lineTo(66, 130);
-      ctx.closePath();
-      ctx.fill(); ctx.stroke();
-
-      ctx.fillStyle = '#36404d';
-      ctx.beginPath();
-      ctx.moveTo(-56, -138); ctx.lineTo(-64, -286); ctx.lineTo(-24, -286); ctx.lineTo(-22, -138); ctx.closePath();
-      ctx.moveTo(56, -138); ctx.lineTo(64, -286); ctx.lineTo(24, -286); ctx.lineTo(22, -138); ctx.closePath();
-      ctx.fill(); ctx.stroke();
-
-      ctx.fillStyle = accent;
-      ctx.fillRect(-12, -280, 24, 180);
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(-4, -280, 8, 180);
-
-      ctx.strokeStyle = '#8fa0b5';
-      ctx.lineWidth = 5;
-      ctx.beginPath(); ctx.arc(0, -184, 34, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = '#ff3d00';
-      ctx.beginPath(); ctx.arc(0, -184, 4.5, 0, Math.PI * 2); ctx.fill();
-    } else {
-      // VX-47 HEAVY ALIEN PULSE RIFLE (realistic dark gunmetal titanium + glowing plasma cooling vents)
-      const bodyG = ctx.createLinearGradient(-68, -210, 68, 120);
-      bodyG.addColorStop(0, '#485260');
-      bodyG.addColorStop(0.45, '#262d36');
-      bodyG.addColorStop(1, '#12161c');
-      ctx.fillStyle = bodyG;
-      ctx.strokeStyle = '#768496';
-      ctx.lineWidth = 3;
-
-      ctx.beginPath();
-      ctx.moveTo(-62, 130);
-      ctx.lineTo(-68, -125);
-      ctx.lineTo(-48, -250);
-      ctx.lineTo(-20, -264);
-      ctx.lineTo(-14, -210);
-      ctx.lineTo(14, -210);
-      ctx.lineTo(20, -264);
-      ctx.lineTo(48, -250);
-      ctx.lineTo(68, -125);
-      ctx.lineTo(62, 130);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Brushed metal center receiver rib
-      ctx.fillStyle = '#333c47';
-      ctx.fillRect(-18, -210, 36, 260);
-
-      // Glowing cooling vents along both sides
-      for (let y = -205; y <= -55; y += 30) {
-        ctx.fillStyle = '#11151a';
-        ctx.fillRect(-52, y - 2, 24, 14);
-        ctx.fillRect(28, y - 2, 24, 14);
-        ctx.fillStyle = accent;
-        ctx.fillRect(-48, y + 2, 16, 6);
-        ctx.fillRect(32, y + 2, 16, 6);
-      }
-
-      // Recessed plasma containment chamber
-      const coreG = ctx.createRadialGradient(0, -125, 3, 0, -125, 28);
-      coreG.addColorStop(0, '#ffffff');
-      coreG.addColorStop(0.45, accent);
-      coreG.addColorStop(1, 'rgba(0, 210, 255, 0)');
-      ctx.fillStyle = coreG;
-      ctx.beginPath(); ctx.arc(0, -125, 22 + pulse * 4, 0, Math.PI * 2); ctx.fill();
-
-      // Realistic tactical reflex optic housing
-      ctx.fillStyle = '#181d24';
-      ctx.strokeStyle = '#6c7a8c';
-      ctx.lineWidth = 4;
-      this._roundRect(ctx, -28, -230, 56, 36, 5); ctx.fill(); ctx.stroke();
-      ctx.fillStyle = 'rgba(0, 220, 255, 0.12)';
-      ctx.fillRect(-22, -224, 44, 24);
-      ctx.fillStyle = '#ff2e4c';
-      ctx.beginPath(); ctx.arc(0, -212, 3.4, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
     }
-
-    if (ocTier > 0) {
-      ctx.strokeStyle = accent;
-      ctx.lineWidth = 3 + ocTier;
-      ctx.globalAlpha = 0.45 + Math.sin(this.time * 10) * 0.25;
-      ctx.strokeRect(-58, -215, 116, 230);
-      ctx.globalAlpha = 1;
-    }
-
-    ctx.restore();
   }
 
   _roundRect(ctx, x, y, w, h, r) {

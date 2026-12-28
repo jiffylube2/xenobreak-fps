@@ -1,7 +1,8 @@
-// High-Impact Procedural Web Audio Engine for XENOBREAK: Neon Carnage
-// Features stereo arena reverb convolver, bass/presence mastering EQ + soft-clip punch bus,
-// thunderous multi-layered gunfire, visceral gore & carapace crunches, distinct buzzing/chittering
-// SFX for flying & crawling alien bugs, and unmistakable energetic SFX for every upgrade.
+// High-Impact Realistic Ballistic & Procedural Web Audio Engine for XENOBREAK
+// Features physical-acoustic firearm synthesis (Friedlander muzzle shockwaves, supersonic crack,
+// asymmetric gunpowder saturation, steel modal bolt/pump mechanics, concrete bunker early reflections,
+// ejected brass/hull casing bounces, low-ammo bolt-lock cues, weapon-specific reloads & bullet ricochets),
+// stereo arena reverb convolver, visceral gore & alien SFX, and unmistakable upgrade SFX.
 
 export class SoundEngine {
   constructor() {
@@ -17,6 +18,10 @@ export class SoundEngine {
     this.ambientNodes = null;
     this.ambientGain = null;
     this._activeVoices = 0;
+    this._gunBanks = {};
+    this._shellBanks = null;
+    this._lastShellTime = 0;
+    this._lastImpactTime = 0;
   }
 
   unlock() {
@@ -33,14 +38,14 @@ export class SoundEngine {
         const lowShelf = this.ctx.createBiquadFilter();
         lowShelf.type = 'lowshelf';
         lowShelf.frequency.value = 105;
-        lowShelf.gain.value = 4.5;
+        lowShelf.gain.value = 4.2;
 
         const highShelf = this.ctx.createBiquadFilter();
         highShelf.type = 'highshelf';
-        highShelf.frequency.value = 4200;
-        highShelf.gain.value = 3.0;
+        highShelf.frequency.value = 4400;
+        highShelf.gain.value = 2.6;
 
-        this.warmCurve = this._makeSoftClipCurve(1.45);
+        this.warmCurve = this._makeSoftClipCurve(1.42);
         const warmSat = this.ctx.createWaveShaper();
         warmSat.curve = this.warmCurve;
         warmSat.oversample = '2x';
@@ -48,12 +53,12 @@ export class SoundEngine {
         const comp = this.ctx.createDynamicsCompressor();
         comp.threshold.value = -10;
         comp.knee.value = 10;
-        comp.ratio.value = 5.5;
-        comp.attack.value = 0.002;
-        comp.release.value = 0.11;
+        comp.ratio.value = 5.2;
+        comp.attack.value = 0.003; // Preserve razor-sharp <3ms supersonic gunfire cracks
+        comp.release.value = 0.105;
 
         const makeup = this.ctx.createGain();
-        makeup.gain.value = 1.38;
+        makeup.gain.value = 1.36;
 
         this.master = this.ctx.createGain();
         this.master.gain.value = this.muted ? 0 : this.volume;
@@ -66,20 +71,26 @@ export class SoundEngine {
         makeup.connect(this.master);
         this.master.connect(this.ctx.destination);
 
-        // Parallel Stereo Arena Convolver Reverb for rich cinematic space & impact tails
+        // Parallel Stereo Concrete/Steel Arena Convolver Reverb for rich cinematic space & ballistic tails
         this.reverbSend = this.ctx.createGain();
-        this.reverbSend.gain.value = 0.3;
+        this.reverbSend.gain.value = 0.28;
         const convolver = this.ctx.createConvolver();
-        convolver.buffer = this._createArenaImpulse(0.58, 2.8);
+        convolver.buffer = this._createArenaImpulse(0.68, 2.65);
         const revTone = this.ctx.createBiquadFilter();
         revTone.type = 'lowpass';
-        revTone.frequency.value = 3600;
+        revTone.frequency.value = 3400;
         this.reverbSend.connect(convolver);
         convolver.connect(revTone);
         revTone.connect(lowShelf);
 
         this.noiseBuffer = this._createNoiseBuffer(3.0);
         this.distCurve = this._makeDistortionCurve(85);
+        this._gunBanks = {};
+        this._shellBanks = null;
+
+        // Pre-warm the default starter rifle bank on unlock for zero-latency first shot
+        this._getGunBank('pulse_rifle');
+        this._ensureShellBanks();
       }
       if (this.ctx && this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
@@ -126,21 +137,638 @@ export class SoundEngine {
     return buf;
   }
 
-  // Synthesize stereo metallic sci-fi arena impulse response for rich reverb depth
-  _createArenaImpulse(duration = 0.58, decay = 2.8) {
+  // Synthesize stereo concrete & steel tactical bunker impulse response with realistic early reflections
+  _createArenaImpulse(duration = 0.68, decay = 2.65) {
     const sr = this.ctx.sampleRate;
     const len = Math.floor(sr * duration);
     const buf = this.ctx.createBuffer(2, len, sr);
+    const tapTimesL = [0.011, 0.023, 0.039, 0.061, 0.094];
+    const tapTimesR = [0.014, 0.029, 0.047, 0.072, 0.108];
+    const tapGains = [0.55, 0.42, 0.30, 0.21, 0.14];
+
     for (let ch = 0; ch < 2; ch++) {
       const data = buf.getChannelData(ch);
+      const taps = ch === 0 ? tapTimesL : tapTimesR;
+      let lp = 0;
       for (let i = 0; i < len; i++) {
-        const env = Math.pow(1 - i / len, decay);
-        // Subtle early reflections + dense diffuse tail
-        const early = (i === Math.floor(sr * (0.018 + ch * 0.004)) || i === Math.floor(sr * (0.041 - ch * 0.005))) ? 0.85 : 0;
-        data[i] = ((Math.random() * 2 - 1) * env + early) * 0.55;
+        const progress = i / len;
+        const env = Math.pow(1 - progress, decay);
+        const white = Math.random() * 2 - 1;
+        // Progressive air + concrete HF damping over tail lifetime
+        const alpha = 0.42 - progress * 0.34;
+        lp += alpha * (white - lp);
+        data[i] = lp * env * 0.52;
+      }
+      // Stamp diffused concrete wall early reflections
+      for (let tIdx = 0; tIdx < taps.length; tIdx++) {
+        const start = Math.floor(sr * taps[tIdx]);
+        const spread = Math.floor(sr * 0.0045);
+        for (let j = 0; j < spread && start + j < len; j++) {
+          const w = (1 - j / spread) * tapGains[tIdx];
+          data[start + j] += (Math.random() * 2 - 1) * w * 0.45;
+        }
       }
     }
     return buf;
+  }
+
+  // ===== REALISTIC PHYSICAL-ACOUSTIC FIREARM PCM SYNTHESIS =====
+
+  _getGunBank(weaponId) {
+    if (!this.ctx) return null;
+    const key = (weaponId === 'shotgun' || weaponId === 'smg' || weaponId === 'railgun') ? weaponId : 'pulse_rifle';
+    if (!this._gunBanks[key]) {
+      const count = (key === 'shotgun' || key === 'railgun') ? 3 : 4;
+      const bank = [];
+      for (let i = 0; i < count; i++) {
+        bank.push(this._synthesizeGunshotBuffer(key, i));
+      }
+      this._gunBanks[key] = bank;
+    }
+    return this._gunBanks[key];
+  }
+
+  _ensureShellBanks() {
+    if (!this.ctx || this._shellBanks) return this._shellBanks;
+    this._shellBanks = {
+      brass: [
+        this._synthesizeShellBuffer('brass', 0),
+        this._synthesizeShellBuffer('brass', 1),
+        this._synthesizeShellBuffer('brass', 2),
+      ],
+      hull: [
+        this._synthesizeShellBuffer('hull', 0),
+        this._synthesizeShellBuffer('hull', 1),
+      ],
+    };
+    return this._shellBanks;
+  }
+
+  // Synthesize a complete stereo firearm discharge (Friedlander shockwave + supersonic crack +
+  // asymmetric gunpowder bark + steel modal action + stereo concrete bunker reflections & tail)
+  _synthesizeGunshotBuffer(weaponId, variantIndex = 0) {
+    const sr = this.ctx.sampleRate || 44100;
+    const vJitter = 0.94 + ((variantIndex * 0.043 + Math.random() * 0.06) % 0.12);
+
+    const profiles = {
+      // VX-47 PULSE: Heavy 7.62mm NATO military battle rifle (deep chest thump + gritty low-mid bark)
+      pulse_rifle: {
+        duration: 0.58,
+        riseTime: 0.00028,
+        tPos: 0.0052 * vJitter,
+        shockDecay: 1.48,
+        shockAmp: 1.05,
+        subFreq: 64 * vJitter,
+        subDecay: 0.048,
+        subAmp: 0.88,
+        crackDecay: 0.0085,
+        crackAmp: 0.92,
+        crackHp: 980,
+        bodyStartHz: 1380 * vJitter,
+        bodyEndHz: 185,
+        bodyQ: 0.84,
+        bodyDecay: 0.068,
+        bodyAmp: 1.92,
+        crackleProb: 0.026,
+        crackleDecay: 0.032,
+        crackleAmp: 0.42,
+        drivePos: 2.75,
+        driveNeg: 2.0,
+        boltEvents: [
+          { t: 0.0006, baseHz: 980, amp: 0.24, decay: 0.007 },
+          { t: 0.018, baseHz: 540 * vJitter, amp: 0.36, decay: 0.016 },
+          { t: 0.050, baseHz: 660 * vJitter, amp: 0.28, decay: 0.014 },
+        ],
+        tailDecay: 0.175,
+        tailAmp: 0.50,
+        tailStartHz: 740,
+        tailEndHz: 112,
+        reflScale: 0.48,
+        normPeak: 0.96,
+      },
+      // M880 BREACHER: Deep, booming 12-gauge military combat shotgun (massive sub slam + heavy low-mid roar)
+      shotgun: {
+        duration: 0.92,
+        riseTime: 0.00038,
+        tPos: 0.0094 * vJitter,
+        shockDecay: 1.32,
+        shockAmp: 1.25,
+        subFreq: 44 * vJitter,
+        subDecay: 0.092,
+        subAmp: 1.15,
+        crackDecay: 0.015,
+        crackAmp: 0.98,
+        crackHp: 720,
+        bodyStartHz: 1050 * vJitter,
+        bodyEndHz: 95,
+        bodyQ: 0.72,
+        bodyDecay: 0.125,
+        bodyAmp: 2.25,
+        crackleProb: 0.038,
+        crackleDecay: 0.064,
+        crackleAmp: 0.56,
+        drivePos: 3.3,
+        driveNeg: 2.35,
+        boltEvents: [
+          { t: 0.0007, baseHz: 740, amp: 0.30, decay: 0.010 },
+          { t: 0.026, baseHz: 430 * vJitter, amp: 0.34, decay: 0.020 },
+        ],
+        tailDecay: 0.29,
+        tailAmp: 0.72,
+        tailStartHz: 600,
+        tailEndHz: 76,
+        reflScale: 0.58,
+        normPeak: 0.99,
+      },
+      // KR-9 VECTOR: Heavy .45 ACP tactical military SMG (punchy, deep, aggressive rapid-fire thump)
+      smg: {
+        duration: 0.38,
+        riseTime: 0.00024,
+        tPos: 0.0033 * vJitter,
+        shockDecay: 1.65,
+        shockAmp: 0.90,
+        subFreq: 86 * vJitter,
+        subDecay: 0.030,
+        subAmp: 0.72,
+        crackDecay: 0.0058,
+        crackAmp: 0.90,
+        crackHp: 1320,
+        bodyStartHz: 1780 * vJitter,
+        bodyEndHz: 275,
+        bodyQ: 0.92,
+        bodyDecay: 0.042,
+        bodyAmp: 1.72,
+        crackleProb: 0.022,
+        crackleDecay: 0.022,
+        crackleAmp: 0.36,
+        drivePos: 2.45,
+        driveNeg: 1.85,
+        boltEvents: [
+          { t: 0.0005, baseHz: 1180, amp: 0.24, decay: 0.006 },
+          { t: 0.012, baseHz: 720 * vJitter, amp: 0.36, decay: 0.011 },
+          { t: 0.028, baseHz: 860 * vJitter, amp: 0.30, decay: 0.010 },
+        ],
+        tailDecay: 0.115,
+        tailAmp: 0.38,
+        tailStartHz: 860,
+        tailEndHz: 145,
+        reflScale: 0.40,
+        normPeak: 0.92,
+      },
+      // X-99 RAIL: Earth-shaking .50 BMG military anti-materiel cannon (colossal bass boom + heavy steel ring)
+      railgun: {
+        duration: 1.18,
+        riseTime: 0.00026,
+        tPos: 0.0112 * vJitter,
+        shockDecay: 1.22,
+        shockAmp: 1.32,
+        subFreq: 36 * vJitter,
+        subDecay: 0.145,
+        subAmp: 1.25,
+        crackDecay: 0.020,
+        crackAmp: 1.05,
+        crackHp: 820,
+        bodyStartHz: 1520 * vJitter,
+        bodyEndHz: 76,
+        bodyQ: 0.74,
+        bodyDecay: 0.165,
+        bodyAmp: 2.35,
+        crackleProb: 0.042,
+        crackleDecay: 0.09,
+        crackleAmp: 0.58,
+        drivePos: 3.45,
+        driveNeg: 2.5,
+        boltEvents: [
+          { t: 0.0006, baseHz: 560, amp: 0.38, decay: 0.018 },
+          { t: 0.010, baseHz: 1180 * vJitter, amp: 0.30, decay: 0.034 },
+        ],
+        railRing: true,
+        tailDecay: 0.42,
+        tailAmp: 0.80,
+        tailStartHz: 740,
+        tailEndHz: 62,
+        reflScale: 0.65,
+        normPeak: 0.99,
+      },
+    };
+
+    const p = profiles[weaponId] || profiles.pulse_rifle;
+    const len = Math.floor(sr * p.duration);
+    const dry = new Float32Array(len);
+    const mech = new Float32Array(len);
+
+    // Filter state variables (Cytomic TPT 2-pole SVF for combustion body, 1-pole filters for crack/sub/tail)
+    let bIc1 = 0;
+    let bIc2 = 0;
+    let crackLp = 0;
+    let subLp = 0;
+    let tailLp = 0;
+    let pink0 = 0;
+    let pink1 = 0;
+    let pink2 = 0;
+
+    const crackAlpha = Math.exp((-2 * Math.PI * Math.min(sr * 0.42, p.crackHp)) / sr);
+    const subAlpha = 1 - Math.exp((-2 * Math.PI * Math.min(sr * 0.42, p.subFreq * 1.45)) / sr);
+    const kBody = 1 / p.bodyQ;
+    const invSr = 1 / sr;
+
+    // Precompute damped modal ratios for heavy gunmetal steel action & deep anti-materiel barrel ring
+    const steelRatios = [1.0, 1.63, 2.57, 3.89, 5.41];
+    const railFreqs = [340 * vJitter, 695 * vJitter, 1240 * vJitter, 1980 * vJitter, 2860 * vJitter];
+
+    // Update filter coefficients at control rate (every 16 samples = ~3 kHz) for 10x faster zero-hitch synthesis
+    let a1 = 0, a2 = 0, a3 = 0, tAlpha = 0.05;
+    const subDecayStep = Math.exp(-invSr / p.subDecay);
+    const crackDecayStep = Math.exp(-invSr / p.crackDecay);
+    const crackleDecayStep = Math.exp(-invSr / p.crackleDecay);
+    const bodyDecayStep = Math.exp(-invSr / p.bodyDecay);
+    const tailDecayStep = Math.exp(-invSr / p.tailDecay);
+    let subEnv = 1.0;
+    let crackEnv = 1.0;
+    let crackleEnv = 1.0;
+    let bodyEnv = 1.0;
+    let tailEnv = 1.0;
+    const shockEndSample = Math.min(len, Math.ceil(p.tPos * 7.5 * sr));
+    const crackleEndSample = Math.min(len, Math.ceil(p.crackleDecay * 4.5 * sr));
+    const tailStartSample = Math.floor(0.008 * sr);
+    const subWaveEndSample = Math.floor(0.012 * sr);
+    const twoPiSub = 2 * Math.PI * p.subFreq * invSr;
+
+    for (let i = 0; i < len; i++) {
+      const t = i * invSr;
+      const white = Math.random() * 2 - 1;
+
+      // Fast 3-pole pink noise approximation for realistic turbulent propellant roar
+      pink0 = 0.997 * pink0 + white * 0.029;
+      pink1 = 0.985 * pink1 + white * 0.062;
+      pink2 = 0.950 * pink2 + white * 0.140;
+      const pink = (pink0 + pink1 + pink2 + white * 0.18) * 1.65;
+
+      // Control-rate filter cutoff updates (every 16 samples)
+      if ((i & 15) === 0) {
+        if (bodyEnv > 0.0008) {
+          const fc = Math.min(sr * 0.42, p.bodyEndHz + (p.bodyStartHz - p.bodyEndHz) * Math.exp(-t / (p.bodyDecay * 0.42)));
+          const g = Math.tan(Math.PI * fc * invSr);
+          a1 = 1 / (1 + g * (g + kBody));
+          a2 = g * a1;
+          a3 = g * a2;
+        }
+        if (i >= tailStartSample) {
+          const tailFc = Math.min(sr * 0.42, p.tailEndHz + (p.tailStartHz - p.tailEndHz) * Math.exp(-t / (p.tailDecay * 0.55)));
+          tAlpha = 1 - Math.exp(-2 * Math.PI * tailFc * invSr);
+        }
+      }
+
+      // 1) Friedlander Muzzle Overpressure Blast Wave (authentic asymmetric N-wave shockfront)
+      let shock = 0;
+      if (i < shockEndSample) {
+        if (t < p.riseTime) {
+          shock = t / p.riseTime;
+        } else {
+          const u = (t - p.riseTime) / p.tPos;
+          shock = (1 - u) * Math.exp(-p.shockDecay * u);
+        }
+        shock *= p.shockAmp;
+      }
+
+      // Secondary Mach shockwave doublet for hypersonic railgun slug
+      if (p.railRing && t >= 0.0052 && t < 0.028) {
+        const tm = t - 0.0052;
+        const um = tm / 0.0026;
+        shock += (1 - um) * Math.exp(-1.9 * um) * 0.72;
+      }
+
+      // 2) Tight Low-End Muzzle Pressure Thump (filtered impulse + tight damped chest body, not an 808 sine)
+      const subExc = (i < subWaveEndSample ? (Math.sin(twoPiSub * i) * 0.75 + pink * 0.55) : pink * 0.45) * subEnv;
+      subLp += subAlpha * (subExc - subLp);
+      const subLayer = subLp * p.subAmp;
+      subEnv *= subDecayStep;
+
+      // 3) Supersonic Uncorking Crack (razor-sharp high-passed broadband burst)
+      crackLp = crackAlpha * crackLp + (1 - crackAlpha) * white;
+      const crackHpOut = white - crackLp;
+      let crackLayer = crackHpOut * crackEnv * p.crackAmp;
+      crackEnv *= crackDecayStep;
+
+      // 4) Gunpowder Micro-Crackle (sparse velvet impulses that give real smokeless powder its dry tear)
+      if (i < crackleEndSample) {
+        if (Math.random() < p.crackleProb * crackleEnv) {
+          crackLayer += (Math.random() > 0.5 ? 1 : -1) * (0.65 + Math.random() * 0.7) * crackleEnv * p.crackleAmp;
+        }
+        crackleEnv *= crackleDecayStep;
+      }
+
+      // 5) Turbulent Propellant Combustion Bark (Cytomic TPT SVF sweeping bandpass as muzzle gas expands)
+      let bodyLayer = 0;
+      if (bodyEnv > 0.0008) {
+        const v3 = pink - bIc2;
+        const v1 = a1 * bIc1 + a2 * v3;
+        const v2 = bIc2 + a2 * bIc1 + a3 * v3;
+        bIc1 = 2 * v1 - bIc1;
+        bIc2 = 2 * v2 - bIc2;
+        bodyLayer = v1 * bodyEnv * p.bodyAmp;
+        bodyEnv *= bodyDecayStep;
+      }
+
+      // 6) Distant Rolling Low-Passed Thunder / Propellant Tail
+      let tailLayer = 0;
+      if (i >= tailStartSample) {
+        const ramp = Math.min(1, (t - 0.008) / 0.022);
+        tailLp += tAlpha * (pink - tailLp);
+        tailLayer = tailLp * tailEnv * ramp * p.tailAmp;
+        tailEnv *= tailDecayStep;
+      }
+
+      // Asymmetric acoustic overload / hot-mic waveshaping on core muzzle discharge
+      const rawCore = shock + subLayer + crackLayer + bodyLayer;
+      const shapedCore = rawCore >= 0
+        ? Math.tanh(rawCore * p.drivePos)
+        : Math.tanh(rawCore * p.driveNeg) * 0.88;
+
+      dry[i] = shapedCore + tailLayer;
+    }
+
+    // 7) Mechanical Gunmetal Action (dedicated damped-phasor modal loops over active sample windows)
+    for (let e = 0; e < p.boltEvents.length; e++) {
+      const ev = p.boltEvents[e];
+      const startIdx = Math.max(0, Math.floor(ev.t * sr));
+      const endIdx = Math.min(len, Math.ceil((ev.t + ev.decay * 5.5) * sr));
+      const impEnd = Math.min(endIdx, startIdx + Math.floor(0.0022 * sr));
+      for (let i = startIdx; i < impEnd; i++) {
+        const frac = 1 - (i - startIdx) / Math.max(1, impEnd - startIdx);
+        mech[i] += (Math.random() * 2 - 1) * frac * 0.9 * ev.amp;
+      }
+      for (let m = 0; m < steelRatios.length; m++) {
+        const mf = ev.baseHz * steelRatios[m];
+        if (mf >= sr * 0.44) continue;
+        const w = 2 * Math.PI * mf * invSr;
+        const decayTau = (ev.decay * (1.15 - m * 0.16)) / 2;
+        const r = Math.exp(-invSr / Math.max(0.002, decayTau));
+        const cosW = Math.cos(w) * r;
+        const sinW = Math.sin(w) * r;
+        const modeAmp = (0.28 / (1 + m * 0.45)) * ev.amp;
+        let re = 1.0, im = 0.0;
+        for (let i = startIdx; i < endIdx; i++) {
+          mech[i] += im * modeAmp;
+          const nRe = re * cosW - im * sinW;
+          im = re * sinW + im * cosW;
+          re = nRe;
+        }
+      }
+    }
+
+    // Titanium electromagnetic accelerator rail ringing + thermal gas vent hiss for X-99 Railgun
+    if (p.railRing) {
+      const ringEnd = Math.min(len, Math.floor(0.42 * sr));
+      for (let rIdx = 0; rIdx < railFreqs.length; rIdx++) {
+        const rf = railFreqs[rIdx];
+        if (rf >= sr * 0.44) continue;
+        const w = 2 * Math.PI * rf * invSr;
+        const r = Math.exp(-invSr / Math.max(0.02, (0.105 * (0.14 - rIdx * 0.02)) / (0.105 + 0.14 - rIdx * 0.02)));
+        const cosW = Math.cos(w) * r;
+        const sinW = Math.sin(w) * r;
+        const modeAmp = 0.11 / (1 + rIdx * 0.4);
+        let re = 1.0, im = 0.0;
+        const rampSamples = Math.max(1, Math.floor(0.0025 * sr));
+        for (let i = 0; i < ringEnd; i++) {
+          const ramp = i < rampSamples ? i / rampSamples : 1.0;
+          mech[i] += im * modeAmp * ramp;
+          const nRe = re * cosW - im * sinW;
+          im = re * sinW + im * cosW;
+          re = nRe;
+        }
+      }
+      // High-pressure thermal barrel vent hiss after massive rail discharge
+      const vStart = Math.floor(0.21 * sr);
+      const vEnd = Math.min(len, Math.floor(0.56 * sr));
+      let vLp = 0;
+      for (let i = vStart; i < vEnd; i++) {
+        const vt = (i - vStart) * invSr;
+        const vEnv = Math.sin(Math.min(1, vt / 0.05) * Math.PI * 0.5) * Math.exp(-vt / 0.095);
+        const w = Math.random() * 2 - 1;
+        vLp = crackAlpha * vLp + (1 - crackAlpha) * w;
+        mech[i] += (w - vLp) * vEnv * 0.16;
+      }
+    }
+
+    // 8) Stereo Concrete & Steel Bunker Early Reflections + Diffuse Slapback
+    const buf = this.ctx.createBuffer(2, len, sr);
+    const outL = buf.getChannelData(0);
+    const outR = buf.getChannelData(1);
+
+    const tapsL = [
+      { delay: Math.floor(sr * (0.013 + variantIndex * 0.0007)), gain: 0.30 * p.reflScale, damp: 0.55 },
+      { delay: Math.floor(sr * 0.031), gain: 0.23 * p.reflScale, damp: 0.36 },
+      { delay: Math.floor(sr * 0.058), gain: 0.18 * p.reflScale, damp: 0.24 },
+      { delay: Math.floor(sr * 0.096), gain: 0.13 * p.reflScale, damp: 0.16 },
+      { delay: Math.floor(sr * 0.148), gain: 0.09 * p.reflScale, damp: 0.11 },
+    ];
+    const tapsR = [
+      { delay: Math.floor(sr * (0.017 + variantIndex * 0.0006)), gain: 0.30 * p.reflScale, damp: 0.52 },
+      { delay: Math.floor(sr * 0.037), gain: 0.22 * p.reflScale, damp: 0.34 },
+      { delay: Math.floor(sr * 0.067), gain: 0.17 * p.reflScale, damp: 0.22 },
+      { delay: Math.floor(sr * 0.112), gain: 0.12 * p.reflScale, damp: 0.15 },
+      { delay: Math.floor(sr * 0.169), gain: 0.085 * p.reflScale, damp: 0.10 },
+    ];
+
+    const stateL = new Float32Array(tapsL.length);
+    const stateR = new Float32Array(tapsR.length);
+    let dcPrevInL = 0, dcPrevOutL = 0;
+    let dcPrevInR = 0, dcPrevOutR = 0;
+    let maxAbs = 0.0001;
+
+    for (let i = 0; i < len; i++) {
+      let reflL = 0;
+      let reflR = 0;
+      for (let k = 0; k < tapsL.length; k++) {
+        const idxL = i - tapsL[k].delay;
+        if (idxL >= 0) {
+          stateL[k] += tapsL[k].damp * (dry[idxL] - stateL[k]);
+          reflL += stateL[k] * tapsL[k].gain;
+        }
+        const idxR = i - tapsR[k].delay;
+        if (idxR >= 0) {
+          stateR[k] += tapsR[k].damp * (dry[idxR] - stateR[k]);
+          reflR += stateR[k] * tapsR[k].gain;
+        }
+      }
+
+      // Direct core centered + mechanical action subtly right-biased (ejection/bolt port on right)
+      const rawL = dry[i] + mech[i] * 0.82 + reflL;
+      const rawR = dry[i] + mech[i] * 1.05 + reflR;
+
+      // 1-pole DC blocker (~22Hz) so asymmetric clipping leaves zero DC pop
+      const yL = rawL - dcPrevInL + 0.996 * dcPrevOutL;
+      dcPrevInL = rawL;
+      dcPrevOutL = yL;
+      const yR = rawR - dcPrevInR + 0.996 * dcPrevOutR;
+      dcPrevInR = rawR;
+      dcPrevOutR = yR;
+
+      outL[i] = yL;
+      outR[i] = yR;
+      const aL = Math.abs(yL);
+      const aR = Math.abs(yR);
+      if (aL > maxAbs) maxAbs = aL;
+      if (aR > maxAbs) maxAbs = aR;
+    }
+
+    // Normalize cleanly to target peak + smooth 20ms tail fade-out
+    const scale = p.normPeak / maxAbs;
+    const fadeLen = Math.min(Math.floor(sr * 0.022), Math.floor(len * 0.2));
+    for (let i = 0; i < len; i++) {
+      let env = scale;
+      if (i >= len - fadeLen) {
+        env *= (len - i) / fadeLen;
+      }
+      outL[i] *= env;
+      outR[i] *= env;
+    }
+
+    return buf;
+  }
+
+  // Synthesize realistic ejected brass shell casing or 12-gauge plastic/brass hull bouncing on concrete
+  _synthesizeShellBuffer(kind = 'brass', variant = 0) {
+    const sr = this.ctx.sampleRate || 44100;
+    const duration = kind === 'hull' ? 0.34 : 0.28;
+    const len = Math.floor(sr * duration);
+    const buf = this.ctx.createBuffer(1, len, sr);
+    const data = buf.getChannelData(0);
+    const invSr = 1 / sr;
+    const vPitch = 0.92 + variant * 0.075 + Math.random() * 0.04;
+
+    // 3-4 physically decaying concrete micro-bounces
+    const bounces = kind === 'hull'
+      ? [
+          { t: 0.0, amp: 1.0 },
+          { t: 0.095 + variant * 0.015, amp: 0.56 },
+          { t: 0.165 + variant * 0.018, amp: 0.30 },
+          { t: 0.215 + variant * 0.014, amp: 0.15 },
+        ]
+      : [
+          { t: 0.0, amp: 1.0 },
+          { t: 0.078 + variant * 0.014, amp: 0.60 },
+          { t: 0.132 + variant * 0.016, amp: 0.34 },
+          { t: 0.172 + variant * 0.012, amp: 0.18 },
+        ];
+
+    // Inharmonic thin-walled brass cylinder modes vs hollow polymer 12ga shotgun hull + brass base
+    const modes = kind === 'hull'
+      ? [
+          { f: 420 * vPitch, d: 0.014, a: 0.62 },
+          { f: 785 * vPitch, d: 0.011, a: 0.45 },
+          { f: 1390 * vPitch, d: 0.008, a: 0.32 },
+          { f: 3920 * vPitch, d: 0.016, a: 0.24 },
+          { f: 6450 * vPitch, d: 0.012, a: 0.16 },
+        ]
+      : [
+          { f: 3580 * vPitch, d: 0.022, a: 0.52 },
+          { f: 5290 * vPitch, d: 0.019, a: 0.65 },
+          { f: 7420 * vPitch, d: 0.016, a: 0.56 },
+          { f: 9980 * vPitch, d: 0.012, a: 0.38 },
+          { f: 12650 * vPitch, d: 0.009, a: 0.22 },
+        ];
+
+    let maxAbs = 0.0001;
+    for (let i = 0; i < len; i++) {
+      const t = i * invSr;
+      let s = 0;
+      for (let b = 0; b < bounces.length; b++) {
+        const dt = t - bounces[b].t;
+        if (dt >= 0 && dt < 0.09) {
+          let hit = dt < 0.0012 ? (Math.random() * 2 - 1) * (1 - dt / 0.0012) * 0.35 : 0;
+          for (let m = 0; m < modes.length; m++) {
+            const md = modes[m];
+            if (md.f < sr * 0.45) {
+              hit += Math.sin(2 * Math.PI * md.f * dt + b * 1.1) * Math.exp(-dt / md.d) * md.a;
+            }
+          }
+          s += hit * bounces[b].amp;
+        }
+      }
+      data[i] = s;
+      const a = Math.abs(s);
+      if (a > maxAbs) maxAbs = a;
+    }
+
+    const scale = 0.85 / maxAbs;
+    const fadeLen = Math.min(Math.floor(sr * 0.015), Math.floor(len * 0.2));
+    for (let i = 0; i < len; i++) {
+      let env = scale;
+      if (i >= len - fadeLen) env *= (len - i) / fadeLen;
+      data[i] *= env;
+    }
+    return buf;
+  }
+
+  // Play a pre-synthesized AudioBuffer with pitch micro-variation, stereo pan, reverb send, & voice cleanup
+  _playBuffer(buffer, gainVal = 1.0, delay = 0, playbackRate = 1.0, reverbAmt = 0.2, pan = 0, highpassHz = 0, lowpassHz = 0, priority = false) {
+    if (!this.ctx || !buffer) return;
+    if (!priority && this._activeVoices >= 42) return;
+    if (priority && this._activeVoices >= 54) return;
+    const t = this.ctx.currentTime + Math.max(0, Number(delay) || 0);
+    const src = this.ctx.createBufferSource();
+    src.buffer = buffer;
+    src.playbackRate.value = Math.max(0.45, Math.min(2.2, Number(playbackRate) || 1.0));
+
+    let cur = src;
+    const nodes = [src];
+    if (highpassHz > 20) {
+      const hp = this.ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = highpassHz;
+      cur.connect(hp);
+      cur = hp;
+      nodes.push(hp);
+    }
+    if (lowpassHz > 80) {
+      const lp = this.ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = lowpassHz;
+      cur.connect(lp);
+      cur = lp;
+      nodes.push(lp);
+    }
+
+    const g = this.ctx.createGain();
+    g.gain.setValueAtTime(Math.max(0.001, Number(gainVal) || 0.001), t);
+    cur.connect(g);
+    nodes.push(g);
+    nodes.push(...this._connectOut(g, reverbAmt, pan));
+    this._bindVoiceCleanup(src, nodes);
+    src.start(t);
+  }
+
+  // Realistic inharmonic gunmetal click/clack modal burst (for reloads, bolt locks, dry fire, pump action)
+  _metalClick(baseHz = 1200, duration = 0.045, gainPeak = 0.35, delay = 0, reverb = 0.16, pan = 0.06) {
+    if (!this.ctx || this._activeVoices >= 44) return;
+    const t = this.ctx.currentTime + Math.max(0, Number(delay) || 0);
+    const dur = Math.max(0.015, Number(duration) || 0.04);
+    const peak = Math.max(0.001, Number(gainPeak) || 0.25);
+
+    // Tight high-frequency steel impact burst + 3 inharmonic damped steel partials
+    this._noise(Math.min(0.025, dur * 0.55), 'bandpass', Math.min(6200, baseHz * 2.4), Math.max(400, baseHz * 1.1), peak * 0.72, delay, 3.2, false, reverb, pan);
+
+    const ratios = [1.0, 1.71, 2.83];
+    for (let i = 0; i < ratios.length; i++) {
+      if (this._activeVoices >= 46) break;
+      const osc = this.ctx.createOscillator();
+      osc.type = i === 0 ? 'triangle' : 'sine';
+      const freq = Math.min(9500, Math.max(120, baseHz * ratios[i]));
+      osc.frequency.setValueAtTime(freq, t);
+      const g = this.ctx.createGain();
+      const pDur = dur * (1.0 - i * 0.22);
+      const pGain = peak * (0.34 / (1 + i * 0.55));
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.linearRampToValueAtTime(pGain, t + 0.0012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + pDur);
+      osc.connect(g);
+      const extra = this._connectOut(g, reverb, pan);
+      this._bindVoiceCleanup(osc, [osc, g, ...extra]);
+      osc.start(t);
+      osc.stop(t + pDur + 0.02);
+    }
   }
 
   _connectOut(node, reverbAmt = 0.22, pan = 0) {
@@ -348,7 +976,10 @@ export class SoundEngine {
     }
     nodes.push(...this._connectOut(g, reverb, pan));
     this._bindVoiceCleanup(src, nodes);
-    src.start(t);
+    const maxOffset = Math.max(0, (this.noiseBuffer.duration || 3.0) - dur - 0.08);
+    const offset = maxOffset > 0 ? Math.random() * maxOffset : 0;
+    src.loop = dur > (this.noiseBuffer.duration || 3.0) - 0.1;
+    src.start(t, offset);
     src.stop(t + dur + 0.04);
   }
 
@@ -500,55 +1131,146 @@ export class SoundEngine {
     }
   }
 
-  // THUNDEROUS, MULTI-LAYERED, LOUD TACTICAL & PLASMA GUNFIRE WITH STEREO ARENA REVERB
-  playWeaponFire(weaponId, overclockLevel = 0) {
+  // REALISTIC PHYSICAL-ACOUSTIC GUNFIRE: Friedlander shockwave, supersonic crack, gunpowder bark,
+  // steel bolt/pump mechanics, concrete bunker reflections, ejected brass/hull bounces & low-ammo cues
+  playWeaponFire(weaponId, overclockLevel = 0, opts = {}) {
     this.unlock();
     if (!this.ctx) return;
-    const ocPitch = 1 + overclockLevel * 0.08;
-    const jitter = 0.96 + Math.random() * 0.08;
+    const key = (weaponId === 'shotgun' || weaponId === 'smg' || weaponId === 'railgun') ? weaponId : 'pulse_rifle';
+    const bank = this._getGunBank(key);
+    if (!bank || !bank.length) return;
 
-    if (weaponId === 'pulse_rifle') {
-      // Heavy punchy assault rifle sub-kick + crisp plasma-bolt snap + loud crack + stereo room tail
-      this._tone('sine', 165 * jitter, 34, 0.14, 0.92, 0, 0.001, false, 0.22);
-      this._tone('triangle', 340 * jitter, 72, 0.08, 0.55, 0, 0.001, true, 0.25);
-      this._noise(0.105, 'bandpass', 1850 * jitter, 360, 0.84, 0, 0.68, true, 0.42);
-      this._noise(0.04, 'highpass', 3200, 1500, 0.56, 0, 0.9, false, 0.3);
-      // Subtle sci-fi pulse harmonic zing + brass bolt click
-      this._tone('sawtooth', 780 * ocPitch * jitter, 220, 0.055, 0.26, 0, 0.001, false, 0.28);
-      this._noise(0.28, 'lowpass', 820, 190, 0.3, 0.04, 0.75, false, 0.5);
-      if (overclockLevel > 0) {
-        this._tone('sawtooth', 640 * ocPitch, 130, 0.14, 0.36, 0, 0.002, true, 0.4);
-        this._tone('sine', 1480 * ocPitch, 520, 0.09, 0.24, 0.005, 0.002, false, 0.35);
-      }
-    } else if (weaponId === 'shotgun') {
-      // EARTH-SHAKING 12-GAUGE COMBAT BREACHER + CRISP METALLIC PUMP RACK
-      this._tone('sine', 118 * jitter, 20, 0.38, 1.0, 0, 0.001, false, 0.28);
-      this._tone('sawtooth', 92 * jitter, 24, 0.26, 0.75, 0, 0.001, true, 0.32);
-      this._noise(0.36, 'lowpass', 2400, 145, 0.98, 0, 0.62, true, 0.55);
-      this._noise(0.08, 'highpass', 2600, 900, 0.62, 0, 0.85, true, 0.38);
-      this._noise(0.52, 'lowpass', 640, 110, 0.38, 0.05, 0.7, false, 0.65);
-      if (overclockLevel > 0) {
-        this._tone('sawtooth', 420 * ocPitch, 85, 0.22, 0.38, 0, 0.002, true, 0.45);
-      }
-      // Loud iconic metallic pump rack: CHAK-CHUK!
-      this._noise(0.06, 'bandpass', 2400, 1350, 0.42, 0.24, 2.8, false, 0.22);
-      this._tone('triangle', 480, 290, 0.05, 0.24, 0.24, 0.002, false, 0.18);
-      this._noise(0.07, 'bandpass', 3200, 1650, 0.48, 0.33, 2.6, false, 0.24);
-      this._tone('triangle', 620, 860, 0.055, 0.26, 0.33, 0.002, false, 0.2);
-    } else if (weaponId === 'smg') {
-      // Punchy high-rate electric neon carbine bark
-      this._tone('sine', 210 * jitter, 48, 0.08, 0.72, 0, 0.001, false, 0.18);
-      this._tone('sawtooth', 520 * ocPitch * jitter, 140, 0.05, 0.32, 0, 0.001, true, 0.22);
-      this._noise(0.075, 'bandpass', 2450 * jitter, 680, 0.68, 0, 0.95, true, 0.32);
-      this._noise(0.16, 'lowpass', 720, 240, 0.2, 0.025, 0.85, false, 0.36);
-    } else if (weaponId === 'railgun') {
-      // APOCALYPTIC MAGNETIC RAILGUN THUNDERCLAP + HIGH-VOLTAGE HARMONIC SCREAM
-      this._tone('sine', 148, 18, 0.56, 1.0, 0, 0.001, false, 0.38);
-      this._tone('sawtooth', 1240 * ocPitch, 58, 0.42, 0.62, 0, 0.001, true, 0.55);
-      this._tone('triangle', 2480 * ocPitch, 420, 0.28, 0.38, 0.01, 0.002, false, 0.6);
-      this._noise(0.46, 'bandpass', 3200, 180, 0.92, 0, 0.75, true, 0.65);
-      this._noise(0.72, 'lowpass', 580, 90, 0.42, 0.07, 0.7, false, 0.72);
+    // Pick a different variation than the previous shot for zero machine-gun repetition
+    let idx = Math.floor(Math.random() * bank.length);
+    if (bank.length > 1 && idx === this._lastGunVariant) {
+      idx = (idx + 1) % bank.length;
     }
+    this._lastGunVariant = idx;
+
+    const rateJitter = 0.75 + Math.random() * 0.055; // Dropped pitch for heavier, authoritative military firearms
+    const gainJitter = 0.96 + Math.random() * 0.08;
+    const oc = Math.max(0, Number(overclockLevel) || 0);
+    const ocPitch = 1 + oc * 0.03;
+    const now = this.ctx.currentTime;
+
+    // Main stereo ballistic discharge (priority voice + military low-pass shaping to remove brittle highs)
+    if (key === 'pulse_rifle') {
+      this._playBuffer(bank[idx], 1.18 * gainJitter, 0, rateJitter, 0.22, 0, 0, 3200, true);
+    } else if (key === 'shotgun') {
+      this._playBuffer(bank[idx], 1.28 * gainJitter, 0, rateJitter * 0.96, 0.28, 0, 0, 2700, true);
+      // Heavy 12-gauge steel pump-action rack: deep CHAK -> CHUK
+      this._noise(0.058, 'bandpass', 1480, 760, 0.36, 0.225, 2.4, false, 0.16, 0.08);
+      this._metalClick(640, 0.042, 0.38, 0.23, 0.16, 0.08);
+      this._noise(0.064, 'bandpass', 1920, 980, 0.40, 0.345, 2.2, false, 0.18, 0.08);
+      this._metalClick(860, 0.048, 0.46, 0.355, 0.18, 0.08);
+      this._tone('sine', 118, 40, 0.055, 0.34, 0.355, 0.002, false, 0.14, 0.08);
+    } else if (key === 'smg') {
+      this._playBuffer(bank[idx], 1.04 * gainJitter, 0, rateJitter * 1.04, 0.16, 0, 0, 3600, true);
+    } else if (key === 'railgun') {
+      this._playBuffer(bank[idx], 1.30 * gainJitter, 0, rateJitter * 0.94, 0.34, 0, 0, 2900, true);
+      // Heavy .50-cal anti-materiel breech thud + deep mechanical discharge snap
+      this._noise(0.048, 'bandpass', 1650, 520, 0.36, 0, 1.2, true, 0.32, 0);
+      this._metalClick(820, 0.075, 0.32, 0.004, 0.28, 0);
+    }
+
+    // Overclock heavy overpressure military punch (deep gritty growl instead of high-pitched laser)
+    if (oc > 0) {
+      const ocGain = Math.min(0.26, 0.13 + oc * 0.045);
+      this._noise(0.075, 'bandpass', 1450 * ocPitch, 380, ocGain, 0.003, 1.6, true, 0.26, 0);
+      this._tone('sawtooth', 240 * ocPitch * rateJitter, 68, 0.085, ocGain * 0.65, 0.002, 0.002, true, 0.24, 0);
+    }
+
+    // Low-ammo metallic magazine spring cue + final-round bolt-catch lock-open clack (deeper military steel)
+    if (typeof opts.magLeft === 'number' && typeof opts.magSize === 'number' && opts.magSize > 0) {
+      const lowThreshold = opts.magSize <= 8 ? 2 : 6;
+      if (opts.magLeft === 0) {
+        // Distinct empty-magazine bolt-catch lock-open heavy steel clack
+        this._metalClick(980, 0.055, 0.42, 0.022, 0.18, 0.12);
+        this._metalClick(1460, 0.04, 0.26, 0.032, 0.16, 0.14);
+      } else if (opts.magLeft <= lowThreshold) {
+        // Subtle low-profile steel follower/spring click warning the player mag is almost dry
+        const urgency = 1 - (opts.magLeft - 1) / Math.max(1, lowThreshold);
+        const pingHz = (key === 'smg' ? 1320 : 1080) + urgency * 420;
+        this._metalClick(pingHz, 0.034, 0.14 + urgency * 0.12, 0.015, 0.12, 0.12);
+      }
+    }
+
+    // Ejected brass shell casings / 12ga shotgun hulls bouncing on concrete floor (panned right)
+    const shells = this._ensureShellBanks();
+    if (shells && key !== 'railgun') {
+      const minGap = key === 'shotgun' ? 0.25 : 0.095;
+      if (now - this._lastShellTime >= minGap) {
+        this._lastShellTime = now;
+        const isHull = key === 'shotgun';
+        const list = isHull ? shells.hull : shells.brass;
+        const sBuf = list[Math.floor(Math.random() * list.length)];
+        const dropDelay = isHull
+          ? (0.44 + Math.random() * 0.10) // ejected during pump stroke
+          : (0.31 + Math.random() * 0.15);
+        const shellRate = isHull
+          ? (0.82 + Math.random() * 0.10)
+          : (key === 'smg' ? 0.94 + Math.random() * 0.12 : 0.78 + Math.random() * 0.12);
+        const shellGain = isHull ? 0.24 : (key === 'smg' ? 0.14 : 0.18);
+        const shellPan = 0.36 + Math.random() * 0.28;
+        this._playBuffer(sBuf, shellGain, dropDelay, shellRate, 0.22, shellPan);
+      }
+    }
+  }
+
+  // Spatialized realistic bullet impacts on concrete walls, steel decks, & supply crates + ricochets
+  playBulletImpact(material = 'concrete', dist = 10, pan = 0) {
+    this.unlock();
+    if (!this.ctx || this._activeVoices >= 36) return;
+    const now = this.ctx.currentTime;
+    if (now - this._lastImpactTime < 0.038) return;
+    this._lastImpactTime = now;
+
+    const d = Math.max(1.0, Number(dist) || 10);
+    const atten = Math.max(0.10, Math.min(0.68, 1.05 / (1 + d * 0.12)));
+    const safePan = Math.max(-0.85, Math.min(0.85, Number(pan) || 0));
+    const jitter = 0.88 + Math.random() * 0.24;
+
+    if (material === 'metal') {
+      // Crisp steel bullet strike + spark snap
+      this._metalClick(1480 * jitter, 0.055, 0.42 * atten, 0, 0.24, safePan);
+      this._noise(0.032, 'highpass', 3200, 1400, 0.34 * atten, 0, 1.6, true, 0.20, safePan);
+      // 30% chance of classic high-velocity bullet ricochet whine
+      if (Math.random() < 0.30) {
+        const ricStart = (2900 + Math.random() * 1400) * jitter;
+        const ricEnd = ricStart * (0.34 + Math.random() * 0.18);
+        this._tone('sine', ricStart, ricEnd, 0.17, 0.22 * atten, 0.006, 0.003, false, 0.42, safePan);
+        this._tone('triangle', ricStart * 1.48, ricEnd * 1.32, 0.11, 0.10 * atten, 0.008, 0.003, false, 0.36, safePan);
+      }
+    } else if (material === 'crate') {
+      // Hollow composite/wood crate thwack + dry splinter crack
+      this._tone('triangle', 260 * jitter, 82, 0.045, 0.36 * atten, 0, 0.001, false, 0.18, safePan);
+      this._noise(0.055, 'bandpass', 1850 * jitter, 480, 0.42 * atten, 0, 1.8, true, 0.20, safePan);
+    } else {
+      // Concrete wall/pillar/floor chip + brief stone debris grit
+      this._noise(0.036, 'bandpass', 2400 * jitter, 640, 0.46 * atten, 0, 1.3, true, 0.24, safePan);
+      this._noise(0.085, 'highpass', 2800, 1200, 0.22 * atten, 0.014, 1.2, false, 0.22, safePan);
+      this._tone('sine', 190 * jitter, 62, 0.035, 0.26 * atten, 0, 0.001, false, 0.16, safePan);
+      if (Math.random() < 0.12) {
+        const ricStart = (2600 + Math.random() * 1100) * jitter;
+        this._tone('sine', ricStart, ricStart * 0.42, 0.14, 0.16 * atten, 0.008, 0.003, false, 0.38, safePan);
+      }
+    }
+  }
+
+  // Realistic weapon switch / draw foley (tactical sling rustle + safety/selector click + receiver heft)
+  playWeaponEquip(weaponId = 'pulse_rifle') {
+    this.unlock();
+    if (!this.ctx) return;
+    // Pre-warm the equipped weapon's gunshot bank so its first shot is instant
+    this._getGunBank(weaponId);
+    const heavy = weaponId === 'shotgun' || weaponId === 'railgun';
+    const light = weaponId === 'smg';
+    // Tactical gear / glove brush
+    this._noise(heavy ? 0.11 : 0.08, 'bandpass', light ? 1250 : 880, 310, heavy ? 0.28 : 0.22, 0, 1.4, false, 0.14, 0.06);
+    // Solid steel receiver heft
+    this._tone('sine', heavy ? 86 : 112, heavy ? 32 : 48, heavy ? 0.08 : 0.055, heavy ? 0.38 : 0.26, 0.035, 0.002, false, 0.12, 0.06);
+    // Heavy metallic safety / fire-selector click
+    this._metalClick(light ? 1280 : (heavy ? 720 : 960), 0.036, 0.32, 0.068, 0.14, 0.10);
   }
 
   playMelee(hit = false) {
@@ -612,32 +1334,83 @@ export class SoundEngine {
     }
   }
 
-  playReload(stage = 'start') {
+  playReload(stage = 'start', weaponId = 'pulse_rifle') {
     this.unlock();
     if (!this.ctx) return;
+    const key = (weaponId === 'shotgun' || weaponId === 'smg' || weaponId === 'railgun') ? weaponId : 'pulse_rifle';
+
+    if (key === 'shotgun') {
+      if (stage === 'start') {
+        // Breech / loading-gate flip + shell rattle
+        this._metalClick(740, 0.045, 0.42, 0, 0.16, 0.08);
+        this._noise(0.09, 'bandpass', 1240, 520, 0.30, 0.035, 2.0, false, 0.15, 0.08);
+      } else if (stage === 'mid') {
+        // Firm 12ga shells thumb-pressed into magazine tube (double shell feed clack)
+        this._tone('sine', 120, 48, 0.06, 0.46, 0, 0.002, false, 0.14, 0.08);
+        this._metalClick(920, 0.038, 0.40, 0.006, 0.16, 0.08);
+        this._tone('sine', 128, 52, 0.06, 0.44, 0.13, 0.002, false, 0.14, 0.08);
+        this._metalClick(1020, 0.038, 0.42, 0.136, 0.16, 0.08);
+      } else if (stage === 'end') {
+        // Heavy steel forend pump rack locking shell into chamber (deep CHAK-CHUK!)
+        this._noise(0.06, 'bandpass', 1520, 780, 0.42, 0, 2.4, false, 0.18, 0.08);
+        this._metalClick(640, 0.044, 0.44, 0.01, 0.18, 0.08);
+        this._noise(0.068, 'bandpass', 1980, 1020, 0.46, 0.115, 2.3, false, 0.20, 0.08);
+        this._metalClick(880, 0.05, 0.52, 0.125, 0.20, 0.08);
+        this._tone('sine', 112, 38, 0.065, 0.40, 0.125, 0.002, false, 0.16, 0.08);
+      }
+      return;
+    }
+
+    if (key === 'railgun') {
+      if (stage === 'start') {
+        // Heavy steel breech/mag latch release + pressurized vent hiss
+        this._metalClick(580, 0.058, 0.48, 0, 0.20, 0.06);
+        this._noise(0.18, 'bandpass', 1650, 620, 0.32, 0.025, 1.4, false, 0.22, 0.06);
+      } else if (stage === 'mid') {
+        // Heavy anti-materiel magazine/cell slammed into receiver + solid steel catch
+        this._tone('sine', 98, 32, 0.10, 0.68, 0, 0.002, false, 0.20, 0.06);
+        this._metalClick(720, 0.054, 0.50, 0.012, 0.20, 0.06);
+      } else if (stage === 'end') {
+        // Heavy bolt/breech clamp lock
+        this._metalClick(820, 0.058, 0.52, 0, 0.22, 0.06);
+        this._tone('sine', 118, 42, 0.085, 0.48, 0.008, 0.002, false, 0.18, 0.06);
+        this._noise(0.065, 'bandpass', 1550, 760, 0.36, 0.10, 2.2, false, 0.22, 0.06);
+        this._metalClick(1080, 0.044, 0.40, 0.14, 0.20, 0.06);
+      }
+      return;
+    }
+
+    // Military Assault Rifle (pulse_rifle) & Tactical SMG (smg) mechanical magazine reload
+    const smg = key === 'smg';
+    const pitchScale = smg ? 1.18 : 1.0;
+
     if (stage === 'start') {
-      // Crisp mag release latch + metallic slide-out
-      this._noise(0.06, 'bandpass', 2700, 1050, 0.52, 0, 2.8, false, 0.18);
-      this._tone('square', 390, 155, 0.07, 0.24, 0.018, 0.002, false, 0.15);
-      this._noise(0.08, 'bandpass', 1550, 650, 0.34, 0.065, 2.0, false, 0.18);
+      // Heavy thumb mag-release click + magazine sliding cleanly out of magwell
+      this._metalClick(920 * pitchScale, 0.038, 0.40, 0, 0.16, 0.08);
+      this._noise(smg ? 0.075 : 0.10, 'bandpass', 1480 * pitchScale, 540, 0.34, 0.032, 2.0, false, 0.16, 0.08);
+      this._tone('sine', 135 * pitchScale, 54, 0.05, 0.28, 0.04, 0.002, false, 0.12, 0.08);
     } else if (stage === 'mid') {
-      // Heavy loaded magazine slapped solidly into magwell
-      this._tone('sine', 185, 62, 0.1, 0.62, 0, 0.002, false, 0.18);
-      this._noise(0.065, 'bandpass', 2350, 1050, 0.54, 0.008, 2.4, false, 0.2);
+      // Solid loaded steel magazine seated into magwell + heavy mag-catch snap
+      this._noise(0.06, 'bandpass', 1240 * pitchScale, 620, 0.38, 0, 2.0, false, 0.16, 0.08);
+      this._tone('sine', 128 * pitchScale, 40, 0.09, 0.62, 0.006, 0.002, false, 0.16, 0.08);
+      this._metalClick(1060 * pitchScale, 0.046, 0.48, 0.014, 0.18, 0.08);
     } else if (stage === 'end') {
-      // Loud heavy steel charging-handle bolt rack (CHAK-CLACK!)
-      this._tone('triangle', 175, 74, 0.09, 0.52, 0, 0.002, false, 0.2);
-      this._noise(0.07, 'bandpass', 3100, 1600, 0.56, 0.035, 2.8, false, 0.22);
-      this._noise(0.065, 'bandpass', 3900, 2100, 0.52, 0.115, 3.2, false, 0.24);
-      this._tone('square', 580, 840, 0.048, 0.2, 0.125, 0.002, false, 0.22);
+      // Heavy steel charging-handle pull-back + bolt-carrier slam forward into battery (CHAK-CLACK!)
+      this._noise(0.058, 'bandpass', 1850 * pitchScale, 920, 0.44, 0, 2.5, false, 0.18, 0.08);
+      this._metalClick(780 * pitchScale, 0.042, 0.46, 0.008, 0.18, 0.08);
+      this._noise(0.056, 'bandpass', 2250 * pitchScale, 1180, 0.46, smg ? 0.088 : 0.112, 2.6, false, 0.20, 0.08);
+      this._metalClick(1040 * pitchScale, 0.052, 0.54, smg ? 0.095 : 0.12, 0.20, 0.08);
+      this._tone('sine', 122 * pitchScale, 42, 0.06, 0.42, smg ? 0.095 : 0.12, 0.002, false, 0.16, 0.08);
     }
   }
 
-  playDryFire() {
+  playDryFire(weaponId = 'pulse_rifle') {
     this.unlock();
     if (!this.ctx) return;
-    this._noise(0.03, 'bandpass', 4100, 2500, 0.52, 0, 4.0, false, 0.12);
-    this._tone('square', 1020, 460, 0.028, 0.26, 0, 0.001, false, 0.12);
+    // Heavy metallic firing pin / hammer click on an empty chamber
+    const base = weaponId === 'smg' ? 1320 : (weaponId === 'shotgun' ? 840 : 1080);
+    this._metalClick(base, 0.032, 0.46, 0, 0.12, 0.08);
+    this._noise(0.02, 'bandpass', 2200, 1050, 0.34, 0, 2.4, false, 0.10, 0.08);
   }
 
   playMaxAmmoDrop() {

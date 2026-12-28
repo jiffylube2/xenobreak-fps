@@ -974,7 +974,7 @@ export class XenobreakGame {
     this.weaponId = id;
     this.reloading = false;
     this.fireTimer = 0.14;
-    this.audio.playReload('start');
+    this.audio.playWeaponEquip(id);
     this._refreshHUD();
   }
 
@@ -990,7 +990,7 @@ export class XenobreakGame {
     const speedMult = this.upgrades.sleight_hand ? 0.48 : 1.0;
     this.reloadDuration = wep.reloadTime * speedMult;
     this.reloadTimer = this.reloadDuration;
-    this.audio.playReload('start');
+    this.audio.playReload('start', this.weaponId);
   }
 
   _getWeaponMagSize(wId) {
@@ -1159,7 +1159,7 @@ export class XenobreakGame {
         this.startReload();
       } else if (this.dryFireTimer <= 0) {
         this.dryFireTimer = 0.36;
-        this.audio.playDryFire();
+        this.audio.playDryFire(this.weaponId);
         // Auto-switch to another unlocked gun that still has ammo if available
         const alt = WEAPON_ORDER.find((id) => id !== this.weaponId && this.unlockedWeapons[id] && (this.ammo[id].mag > 0 || this.ammo[id].reserve > 0));
         if (alt) {
@@ -1181,7 +1181,10 @@ export class XenobreakGame {
     this.muzzleFlash = 1.0;
     this.screenShake = Math.max(this.screenShake, wep.recoilKick * 0.14);
 
-    this.audio.playWeaponFire(this.weaponId, oc);
+    this.audio.playWeaponFire(this.weaponId, oc, {
+      magLeft: slot.mag,
+      magSize: this._getWeaponMagSize(this.weaponId),
+    });
     this.renderer.ejectShell(oc > 0 ? '#ff6d00' : '#d4a64a');
 
     const flashCol = oc > 0 ? [1.0, 0.35, 0.15] : [1.0, 0.68, 0.25];
@@ -1279,10 +1282,14 @@ export class XenobreakGame {
       return firstNetHit;
     }
 
-    // Missed aliens — impact wall/floor sparks
+    // Missed aliens — impact wall/floor sparks + spatialized concrete/steel/crate bullet impact & ricochet
     this.renderer.addTracer(bx, by, bz, wallHit.x, wallHit.y, wallHit.z, tracerCol);
     if (wallHit.hit) {
       this.renderer.spawnSparks(wallHit.x, wallHit.y, wallHit.z, tracerCol, 7);
+      const tex = wallHit.box && typeof wallHit.box === 'object' ? wallHit.box.tex : 'floor';
+      const mat = (tex === 'platform' || tex === 'armory') ? 'metal' : (tex === 'crate' ? 'crate' : 'concrete');
+      const spatial = this._getSpatialAudio(wallHit.x, wallHit.z);
+      this.audio.playBulletImpact(mat, wallHit.dist, spatial.pan);
     }
     return null;
   }
@@ -2221,7 +2228,7 @@ export class XenobreakGame {
         const progress = 1 - this.reloadTimer / Math.max(0.01, this.reloadDuration);
         if (!this.reloadMidPlayed && progress >= 0.54) {
           this.reloadMidPlayed = true;
-          this.audio.playReload('mid');
+          this.audio.playReload('mid', this.weaponId);
         }
         if (this.reloadTimer <= 0) {
           this.reloading = false;
@@ -2230,7 +2237,7 @@ export class XenobreakGame {
           const need = Math.min(maxMag - slot.mag, slot.reserve);
           slot.mag += need;
           slot.reserve -= need;
-          this.audio.playReload('end');
+          this.audio.playReload('end', this.weaponId);
           this._refreshHUD();
         }
       }
