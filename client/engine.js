@@ -4761,6 +4761,42 @@ export class GameRenderer {
       this.shieldVestHoverMesh = upload(v, {});
     }
 
+    // 8C. CLEAR 3D REVIVAL BANDAGE (SQUARE-SHAPED STERILE WHITE PAD WITH BOLD RED ADDITION-SIGN CROSS '+')
+    {
+      const v = [];
+      const sterileWhite = [0.97, 0.98, 1.0];      // Crisp pure sterile medical white
+      const gauzeEdge = [0.85, 0.88, 0.92];        // Subtle beveled square gauze border for sharp 3D depth
+      const cornerClip = [0.76, 0.80, 0.86];       // Sealed sterile bandage corner seams
+      const redCross = [0.92, 0.06, 0.10];         // Bold bright medical crimson-red '+' cross
+      const redCrossEmissive = [1.0, 0.12, 0.16];  // Glowing red cross trim so it reads unmistakably in dark horror lighting
+
+      // Main square-shaped white 3D bandage block (centered at origin for clean hover rotation)
+      addBox(v, 0, 0, 0, 0.66, 0.66, 0.18, sterileWhite, 0, 0.15);
+      // Outer crisp square bandage seam frame (gives unmistakable square pillowed bandage silhouette)
+      addBox(v, 0, 0, 0, 0.72, 0.72, 0.11, gauzeEdge, 0, 0.10);
+      // Subtle sterile white corner seal tabs
+      for (const sx of [-1, 1]) {
+        for (const sy of [-1, 1]) {
+          addBox(v, sx * 0.27, sy * 0.27, 0, 0.12, 0.12, 0.195, cornerClip, 0, 0.18);
+        }
+      }
+      // Bold raised RED CROSS like an addition sign ('+') on BOTH front (-Z) and back (+Z) faces
+      for (const sz of [-1, 1]) {
+        const zFace = sz * 0.102;
+        // Vertical bar of '+'
+        addBox(v, 0, 0, zFace, 0.145, 0.44, 0.036, redCross, 4, 0.0);
+        // Horizontal bar of '+'
+        addBox(v, 0, 0, zFace, 0.44, 0.145, 0.036, redCross, 4, 0.0);
+        // Crisp inner bright-red core highlight
+        addBox(v, 0, 0, zFace + sz * 0.012, 0.105, 0.38, 0.018, redCrossEmissive, 4, 0.0);
+        addBox(v, 0, 0, zFace + sz * 0.012, 0.38, 0.105, 0.018, redCrossEmissive, 4, 0.0);
+      }
+      // Clean red cross band accent along top edge
+      addBox(v, 0, 0.34, 0, 0.14, 0.025, 0.14, redCross, 4, 0.0);
+
+      this.revivalBandageMesh = upload(v, {});
+    }
+
     // =========================================================================
     // 9. SPARK'S ARMORED PROTECTIVE BOX (HEAVY KENNEL BUNKER — ONLY SPARK CAN ENTER)
     // =========================================================================
@@ -5582,6 +5618,14 @@ export class GameRenderer {
         const vestY = ss.displayY + 0.90 * ssScale + hoverBob;
         const vestZ = ss.displayZ - 0.04 * ssScale;
         bindAndDraw(this.shieldVestHoverMesh, mat4Model(ss.displayX, vestY, vestZ, hoverYaw, ssScale * 1.04, ssScale * 1.04, 0));
+      }
+
+      // Draw Clear 3D Revival Bandage (square white pad with red '+' cross) hovering above the Armory Kiosk
+      if (this.revivalBandageMesh && MAP_CONFIG.armoryKiosk) {
+        const ak = MAP_CONFIG.armoryKiosk;
+        const revBob = Math.sin(this.time * 2.8 + 0.9) * 0.09;
+        const revYaw = this.time * 1.15;
+        bindAndDraw(this.revivalBandageMesh, mat4Model(ak.x, 3.68 + revBob, 45.35, revYaw, 1.12, 1.12, 0));
       }
 
       if (!state.isMenu) {

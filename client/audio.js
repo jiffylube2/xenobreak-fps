@@ -2445,6 +2445,14 @@ export class SoundEngine {
         this._noise(0.26, 'bandpass', 920, 2800, 0.32, 0.03, 2.2, false, 0.36);
         break;
 
+      case 'upgrade_revive':
+        // Revival Bandage medical defibrillator pulse + warm life-restoring major chord
+        this._tone('sine', 165, 330, 0.18, 0.58, 0, 0.004, false, 0.32);
+        this._tone('triangle', 523.25, 659.25, 0.32, 0.42, 0.06, 0.004, false, 0.46);
+        this._tone('sine', 783.99, 1046.5, 0.46, 0.38, 0.14, 0.005, false, 0.54);
+        this._noise(0.16, 'bandpass', 1800, 3200, 0.24, 0.02, 2.0, false, 0.26);
+        break;
+
       case 'upgrade_ammo':
         this._tone('sine', 145, 40, 0.2, 0.72, 0, 0.002, false, 0.25);
         this._noise(0.1, 'bandpass', 2000, 780, 0.5, 0.02, 2.1, false, 0.22);

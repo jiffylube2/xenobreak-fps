@@ -286,6 +286,11 @@
             <button id="btn-toggle-mp" class="btn-secondary home-sub-btn" type="button">MULTIPLAYER</button>
             <button id="btn-home-settings" class="btn-secondary home-sub-btn" type="button">SETTINGS</button>
           </div>
+
+          <div class="home-btn-row">
+            <button id="btn-open-storyline" class="btn-secondary home-sub-btn home-lore-btn" type="button">STORYLINE (6)</button>
+            <button id="btn-open-enemy-log" class="btn-secondary home-sub-btn home-lore-btn" type="button">ENEMY LOG</button>
+          </div>
         </div>
 
         <!-- Expandable Multiplayer Drawer (keeps 3D smoking soldier & aliens unobstructed by default) -->
@@ -434,6 +439,10 @@
             <span id="pause-challenges-badge" class="pause-challenges-badge">0/25</span>
           </button>
           <div class="pause-actions-row">
+            <button id="btn-pause-storyline" class="btn-secondary" type="button" style="flex:1;">STORYLINE (6)</button>
+            <button id="btn-pause-enemy-log" class="btn-secondary" type="button" style="flex:1;">ENEMY LOG</button>
+          </div>
+          <div class="pause-actions-row">
             <button id="btn-settings-reset" class="btn-secondary" type="button" style="flex:1;">RESET DEFAULTS</button>
             <button id="btn-pause-menu" class="btn-secondary" type="button" style="flex:1;">MAIN MENU</button>
           </div>
@@ -517,6 +526,87 @@
           <button id="btn-restart" class="btn-primary">RETRY</button>
           <button id="btn-back-menu" class="btn-secondary">MENU</button>
         </div>
+      </div>
+    </section>
+    <!-- 6-PART ILLUSTRATED & ANIMATED STORYLINE OVERLAY -->
+    <section id="storyline-overlay" class="modal-overlay lore-overlay hidden">
+      <div class="panel-card lore-card story-card">
+        <div class="lore-header">
+          <div>
+            <div class="brand-eyebrow" style="color:#ef4444;">STOLEN WORLD // 6-PART CAMPAIGN ARCHIVE</div>
+            <h2 class="lore-title">STORYLINE</h2>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <button id="btn-story-to-log" class="btn-secondary" type="button">ENEMY LOG</button>
+            <button id="btn-storyline-close" class="btn-secondary" type="button">CLOSE</button>
+          </div>
+        </div>
+
+        <div id="story-part-tabs" class="story-part-tabs" role="tablist" aria-label="Storyline Parts"></div>
+
+        <div id="story-stage" class="story-stage">
+          <div id="story-art-wrap" class="story-art-wrap">
+            <img id="story-art-img" class="story-art-img" src="./art/story_1.jpg" alt="Storyline artwork" />
+            <canvas id="story-fx-canvas" class="story-fx-canvas"></canvas>
+            <div id="story-fx-flash" class="story-fx-flash"></div>
+            <div class="story-vignette"></div>
+          </div>
+
+          <div class="story-stage-top">
+            <span id="story-part-badge" class="story-part-badge">PART I · ROUND 10 · SOLO BOSS</span>
+            <span id="story-scene-status" class="story-scene-status">ANIMATED SCENE</span>
+          </div>
+
+          <div id="story-caption-box" class="story-caption-box">
+            <div id="story-caption-speaker" class="story-caption-speaker">BIO-LAB 9 ALARM</div>
+            <div id="story-caption-text" class="story-caption-text">CONTAINMENT FAILURE // POPULATION: 0.</div>
+            <div class="story-beat-track"><div id="story-beat-fill" class="story-beat-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="story-controls-bar">
+          <div class="story-controls-left">
+            <button id="btn-story-prev" class="btn-secondary story-ctrl-btn" type="button">◀ PREV PART</button>
+            <button id="btn-story-play" class="btn-primary story-ctrl-btn" type="button">▶ PLAY SCENE</button>
+            <button id="btn-story-next" class="btn-secondary story-ctrl-btn" type="button">NEXT PART ▶</button>
+          </div>
+          <button id="btn-story-inspect-boss" class="btn-secondary story-ctrl-btn" type="button">INSPECT BOSS IN LOG</button>
+        </div>
+
+        <div class="story-dossier">
+          <div class="story-dossier-head">
+            <div>
+              <h3 id="story-chapter-title" class="story-chapter-title">BREACH AT BIO-LAB 9</h3>
+              <div id="story-chapter-sub" class="story-chapter-sub">SOLDIER VANCE &amp; SPARK VS. MOTHER OF NOTHING</div>
+            </div>
+            <span id="story-variation-pill" class="story-variation-pill"></span>
+          </div>
+          <p id="story-narrative" class="story-narrative"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPLETE ENEMY & BOSS LOG (BESTIARY) OVERLAY -->
+    <section id="enemy-log-overlay" class="modal-overlay lore-overlay hidden">
+      <div class="panel-card lore-card enemy-log-card">
+        <div class="lore-header">
+          <div>
+            <div class="brand-eyebrow" style="color:#ef4444;">BIO-LAB 9 // HOSTILE &amp; BOSS FIELD DOSSIER</div>
+            <h2 class="lore-title">ENEMY LOG</h2>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <button id="btn-log-to-story" class="btn-secondary" type="button">STORYLINE (6)</button>
+            <button id="btn-enemy-log-close" class="btn-secondary" type="button">CLOSE</button>
+          </div>
+        </div>
+
+        <div class="enemy-log-filters" role="tablist" aria-label="Filter Enemies">
+          <button type="button" class="enemy-filter-btn active" data-filter="all">ALL (15)</button>
+          <button type="button" class="enemy-filter-btn" data-filter="hostile">HOSTILES (7)</button>
+          <button type="button" class="enemy-filter-btn" data-filter="boss">BOSSES (8)</button>
+        </div>
+
+        <div id="enemy-log-grid" class="enemy-log-grid"></div>
       </div>
     </section>
   </main>

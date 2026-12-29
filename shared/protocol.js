@@ -368,8 +368,23 @@ export const UPGRADES = {
     sfx: 'upgrade_immunity',
     immunityTheme: true,
   },
+  revival_bandage: {
+    id: 'revival_bandage',
+    name: 'REVIVAL BANDAGE',
+    short: 'REVIVE',
+    desc: 'Square white trauma bandage with red cross (+). Auto-revives Soldier Vance from lethal damage with full HP, 3s immunity & shockwave knockback (500 PTS)',
+    baseCost: 500,
+    costScale: 1.0,
+    maxLevel: 1,
+    color: '#ef4444',
+    icon: '+',
+    sfx: 'upgrade_revive',
+    revivalTheme: true,
+  },
 };
 
+export const REVIVAL_BANDAGE_COST = 500;
+export const REVIVAL_IMMUNITY_DURATION = 3.0;
 export const IMMUNITY_DURATION = 5.0;
 export const IMMUNITY_COOLDOWN = 18.0;
 export const IMMUNITY_COST = 650;

@@ -25,6 +25,7 @@ export function buildStandaloneHtml() {
     'client/audio.js',
     'client/textures.js',
     'client/engine.js',
+    'client/lore.js',
     'client/network.js',
     'client/main.js',
   ];
@@ -75,6 +76,21 @@ export function buildStandaloneHtml() {
     const src = path.join(ROOT, `client/icons/icon-${sz}.png`);
     if (fs.existsSync(src)) {
       fs.copyFileSync(src, path.join(docsIconsDir, `icon-${sz}.png`));
+    }
+  }
+
+  // Copy 6-part storyline artworks and enemy/boss log portraits to docs/art/ and dist/art/
+  const srcArtDir = path.join(ROOT, 'client/art');
+  if (fs.existsSync(srcArtDir)) {
+    const docsArtDir = path.join(docsDir, 'art');
+    const distArtDir = path.join(distDir, 'art');
+    fs.mkdirSync(docsArtDir, { recursive: true });
+    fs.mkdirSync(distArtDir, { recursive: true });
+    for (const file of fs.readdirSync(srcArtDir)) {
+      if (/\.(jpg|jpeg|png|webp)$/i.test(file)) {
+        fs.copyFileSync(path.join(srcArtDir, file), path.join(docsArtDir, file));
+        fs.copyFileSync(path.join(srcArtDir, file), path.join(distArtDir, file));
+      }
     }
   }
 

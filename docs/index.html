@@ -2429,6 +2429,695 @@ body.touch-active .immunity-mini-btn { display: none !important; }
 }
 
 
+/* ===== REVIVAL BANDAGE — CLEAR 3D ROTATING SQUARE WHITE MODEL WITH RED '+' CROSS ===== */
+.shop-card-revival {
+  border-color: rgba(239, 68, 68, 0.58) !important;
+  background: linear-gradient(135deg, rgba(34, 14, 18, 0.94), rgba(18, 12, 16, 0.96)) !important;
+  box-shadow: 0 0 18px rgba(239, 68, 68, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.shop-card-revival:hover {
+  border-color: rgba(248, 113, 113, 0.92) !important;
+  box-shadow: 0 0 24px rgba(239, 68, 68, 0.34);
+}
+.shop-body-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.shop-body-copy {
+  flex: 1;
+  min-width: 0;
+}
+.revival-3d-stage {
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+  perspective: 220px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.revival-3d-cube {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  transform-style: preserve-3d;
+  animation: revivalSpin3D 5.5s linear infinite;
+}
+@keyframes revivalSpin3D {
+  0%   { transform: rotateX(-16deg) rotateY(0deg); }
+  50%  { transform: rotateX(-10deg) rotateY(180deg); }
+  100% { transform: rotateX(-16deg) rotateY(360deg); }
+}
+.revival-face {
+  position: absolute;
+  inset: 0;
+  box-sizing: border-box;
+  background: linear-gradient(145deg, #ffffff 0%, #f1f5f9 65%, #e2e8f0 100%);
+  border: 1.5px solid #cbd5e1;
+  border-radius: 4px;
+  box-shadow: inset 0 0 6px rgba(15, 23, 42, 0.14);
+}
+.revival-face.rf-front {
+  transform: translateZ(8px);
+}
+.revival-face.rf-back {
+  transform: rotateY(180deg) translateZ(8px);
+}
+.revival-face.rf-right {
+  width: 16px;
+  left: 13px;
+  background: linear-gradient(180deg, #e2e8f0, #cbd5e1);
+  transform: rotateY(90deg) translateZ(21px);
+  border-radius: 2px;
+}
+.revival-face.rf-left {
+  width: 16px;
+  left: 13px;
+  background: linear-gradient(180deg, #e2e8f0, #cbd5e1);
+  transform: rotateY(-90deg) translateZ(21px);
+  border-radius: 2px;
+}
+.revival-face.rf-top {
+  height: 16px;
+  top: 13px;
+  background: linear-gradient(90deg, #f8fafc, #e2e8f0);
+  transform: rotateX(90deg) translateZ(21px);
+  border-radius: 2px;
+}
+.revival-face.rf-bottom {
+  height: 16px;
+  top: 13px;
+  background: #cbd5e1;
+  transform: rotateX(-90deg) translateZ(21px);
+  border-radius: 2px;
+}
+.rf-cross-v,
+.rf-cross-h {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  background: linear-gradient(180deg, #ef4444, #b91c1c);
+  border-radius: 1.5px;
+  box-shadow: 0 0 6px rgba(220, 38, 38, 0.55);
+}
+.rf-cross-v {
+  width: 9px;
+  height: 26px;
+}
+.rf-cross-h {
+  width: 26px;
+  height: 9px;
+}
+
+/* ===== HOME MENU STORYLINE & ENEMY LOG BUTTONS ===== */
+.home-lore-btn {
+  border-color: rgba(239, 68, 68, 0.48) !important;
+  background: linear-gradient(180deg, rgba(48, 12, 18, 0.78), rgba(20, 8, 12, 0.88)) !important;
+  color: #fecaca !important;
+}
+.home-lore-btn:hover {
+  border-color: rgba(248, 113, 113, 0.9) !important;
+  background: linear-gradient(180deg, rgba(84, 16, 26, 0.88), rgba(34, 10, 14, 0.95)) !important;
+  color: #ffffff !important;
+}
+
+/* ===== 6-PART STORYLINE & ENEMY LOG OVERLAYS ===== */
+.lore-overlay {
+  padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  align-items: center;
+  justify-content: center;
+  background: rgba(5, 7, 11, 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  z-index: 65;
+}
+.lore-card {
+  width: min(1040px, 96vw) !important;
+  max-width: 1040px !important;
+  max-height: 92vh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 18px 20px !important;
+  background: linear-gradient(180deg, rgba(13, 16, 24, 0.97), rgba(8, 10, 15, 0.99)) !important;
+  border: 1px solid rgba(239, 68, 68, 0.34) !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78), 0 0 36px rgba(220, 38, 38, 0.12);
+}
+.lore-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.lore-title {
+  font-size: 24px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #f8fafc;
+  margin: 2px 0 0;
+}
+
+/* 6-Part Chapter Tabs */
+.story-part-tabs {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.story-tab-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  background: rgba(15, 23, 42, 0.65);
+  color: #cbd5e1;
+  cursor: pointer;
+  text-align: left;
+  transition: border-color 0.2s, background 0.2s, transform 0.15s;
+}
+.story-tab-btn:hover {
+  border-color: var(--part-accent, #ef4444);
+  background: rgba(30, 41, 59, 0.85);
+}
+.story-tab-btn.active {
+  border-color: var(--part-accent, #ef4444);
+  background: linear-gradient(135deg, rgba(30, 20, 28, 0.95), rgba(15, 23, 42, 0.95));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--part-accent, #ef4444) 35%, transparent);
+  color: #ffffff;
+}
+.story-tab-roman {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--part-accent, #ef4444);
+}
+.story-tab-boss {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  width: 100%;
+}
+
+/* Animated Cinema Stage */
+.story-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  background: #05070a;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.72), 0 0 28px color-mix(in srgb, var(--story-accent, #ef4444) 22%, transparent);
+}
+.story-art-wrap {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform-origin: center center;
+}
+.story-art-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  transform: scale(1.04);
+  will-change: transform, filter;
+}
+.story-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 2;
+}
+.story-fx-flash {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+}
+.story-vignette {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background: radial-gradient(ellipse at center, transparent 42%, rgba(4, 6, 10, 0.78) 100%),
+              linear-gradient(180deg, rgba(4, 6, 10, 0.45) 0%, transparent 26%, transparent 62%, rgba(4, 6, 10, 0.92) 100%);
+}
+
+/* Camera Motion Keyframes for Animated Scenes */
+.story-art-wrap.cam-zoom-slow .story-art-img { animation: storyZoomSlow 4.2s ease-out forwards; }
+.story-art-wrap.cam-pan-left .story-art-img { animation: storyPanLeft 4.2s ease-in-out forwards; }
+.story-art-wrap.cam-pan-right .story-art-img { animation: storyPanRight 4.2s ease-in-out forwards; }
+.story-art-wrap.cam-tilt-up .story-art-img { animation: storyTiltUp 4.2s ease-out forwards; }
+.story-art-wrap.cam-lunge-right .story-art-img { animation: storyLungeRight 3.6s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.story-art-wrap.cam-lunge-center .story-art-img { animation: storyLungeCenter 3.8s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+.story-art-wrap.cam-hero-clash .story-art-img { animation: storyHeroClash 4.2s ease-in-out forwards; }
+.story-art-wrap.fx-shake { animation: storyStageShake 0.48s linear 2; }
+
+@keyframes storyZoomSlow {
+  0%   { transform: scale(1.03); }
+  100% { transform: scale(1.13); }
+}
+@keyframes storyPanLeft {
+  0%   { transform: scale(1.16) translate(3.5%, 1%); }
+  100% { transform: scale(1.18) translate(-4.5%, -1%); }
+}
+@keyframes storyPanRight {
+  0%   { transform: scale(1.16) translate(-3.5%, 0.5%); }
+  100% { transform: scale(1.18) translate(4.5%, -1%); }
+}
+@keyframes storyTiltUp {
+  0%   { transform: scale(1.18) translate(0%, 4.5%); }
+  100% { transform: scale(1.14) translate(0%, -4%); }
+}
+@keyframes storyLungeRight {
+  0%   { transform: scale(1.06) translate(0%, 0%); }
+  35%  { transform: scale(1.24) translate(-5.5%, -2%); }
+  100% { transform: scale(1.16) translate(-2%, 0%); }
+}
+@keyframes storyLungeCenter {
+  0%   { transform: scale(1.04); }
+  40%  { transform: scale(1.24) translateY(-2%); }
+  100% { transform: scale(1.14); }
+}
+@keyframes storyHeroClash {
+  0%   { transform: scale(1.18) translate(-2%, 1%); filter: contrast(1.04); }
+  50%  { transform: scale(1.10) translate(1%, -1%); filter: contrast(1.14) saturate(1.15); }
+  100% { transform: scale(1.04) translate(0%, 0%); filter: contrast(1.05); }
+}
+@keyframes storyStageShake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-4px, 3px); }
+  40% { transform: translate(4px, -3px); }
+  60% { transform: translate(-3px, -2px); }
+  80% { transform: translate(3px, 2px); }
+}
+
+/* Scene FX Flashes */
+.story-fx-flash.fx-strobe-red {
+  background: radial-gradient(circle at 70% 25%, rgba(239, 68, 68, 0.38), transparent 65%);
+  animation: fxPulse 1.1s ease-in-out 3;
+}
+.story-fx-flash.fx-acid-mist {
+  background: radial-gradient(circle at 60% 60%, rgba(132, 255, 46, 0.28), transparent 68%);
+  animation: fxPulse 1.8s ease-in-out 2;
+}
+.story-fx-flash.fx-muzzle-flash {
+  background: radial-gradient(circle at 38% 55%, rgba(255, 224, 130, 0.45), transparent 52%);
+  animation: fxStrobe 0.32s ease-out 5;
+}
+.story-fx-flash.fx-fire-blast,
+.story-fx-flash.fx-shake-fire {
+  background: radial-gradient(circle at 75% 70%, rgba(255, 115, 0, 0.42), rgba(239, 68, 68, 0.16) 55%, transparent 78%);
+  animation: fxPulse 1.2s ease-out 3;
+}
+.story-fx-flash.fx-amber-flare,
+.story-fx-flash.fx-sand-gust {
+  background: linear-gradient(120deg, rgba(245, 158, 11, 0.24), transparent 55%, rgba(251, 191, 36, 0.22));
+  animation: fxPulse 1.8s ease-in-out 2;
+}
+.story-fx-flash.fx-cryo-flash {
+  background: radial-gradient(circle at 42% 72%, rgba(56, 189, 248, 0.42), transparent 62%);
+  animation: fxPulse 1.6s ease-out 2;
+}
+.story-fx-flash.fx-violet-surge {
+  background: radial-gradient(circle at 72% 35%, rgba(168, 85, 247, 0.38), rgba(236, 72, 153, 0.18) 50%, transparent 72%);
+  animation: fxPulse 1.4s ease-in-out 2;
+}
+.story-fx-flash.fx-lightning-flash {
+  background: linear-gradient(180deg, rgba(233, 213, 255, 0.55), rgba(168, 85, 247, 0.22) 55%, transparent);
+  animation: fxStrobe 0.42s ease-out 4;
+}
+@keyframes fxPulse {
+  0%, 100% { opacity: 0.12; }
+  50% { opacity: 0.92; }
+}
+@keyframes fxStrobe {
+  0% { opacity: 0.95; }
+  100% { opacity: 0; }
+}
+
+.story-stage-top {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  z-index: 6;
+  pointer-events: none;
+}
+.story-part-badge,
+.story-scene-status {
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  background: rgba(8, 11, 18, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+  backdrop-filter: blur(6px);
+}
+.story-scene-status.playing {
+  border-color: rgba(239, 68, 68, 0.75);
+  color: #fca5a5;
+}
+
+.story-caption-box {
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 14px;
+  z-index: 6;
+  padding: 10px 14px;
+  border-radius: 10px;
+  background: rgba(6, 9, 15, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  backdrop-filter: blur(8px);
+}
+.story-caption-speaker {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: var(--story-accent, #ef4444);
+  margin-bottom: 4px;
+}
+.story-caption-text {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.38;
+  color: #f8fafc;
+}
+.story-beat-track {
+  margin-top: 8px;
+  height: 3px;
+  width: 100%;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.25);
+  overflow: hidden;
+}
+.story-beat-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--story-accent, #ef4444);
+}
+
+.story-controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  flex-wrap: wrap;
+}
+.story-controls-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.story-ctrl-btn {
+  padding: 8px 14px !important;
+  font-size: 12px !important;
+}
+
+.story-dossier {
+  margin-top: 14px;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.56);
+  border: 1px solid rgba(148, 163, 184, 0.18);
+}
+.story-dossier-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.story-chapter-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  color: #f8fafc;
+}
+.story-chapter-sub {
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  color: #f87171;
+  margin-top: 2px;
+}
+.story-variation-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(239, 68, 68, 0.14);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  color: #fecaca;
+}
+.story-narrative {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.58;
+  color: #cbd5e1;
+}
+
+/* ===== ENEMY LOG (BESTIARY) GRID ===== */
+.enemy-log-filters {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+  flex-wrap: wrap;
+}
+.enemy-filter-btn {
+  padding: 7px 14px;
+  border-radius: 999px;
+  border: 1px solid rgba(148, 163, 184, 0.26);
+  background: rgba(15, 23, 42, 0.72);
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.enemy-filter-btn.active {
+  background: linear-gradient(135deg, #dc2626, #991b1b);
+  border-color: #f87171;
+  color: #ffffff;
+  box-shadow: 0 0 14px rgba(220, 38, 38, 0.42);
+}
+
+.enemy-log-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+  gap: 14px;
+}
+.enemy-dossier-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  overflow: hidden;
+  background: rgba(12, 16, 25, 0.92);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+.enemy-dossier-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--enemy-accent, #ef4444);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.52);
+}
+.enemy-dossier-card.is-boss {
+  border-color: color-mix(in srgb, var(--enemy-accent, #ef4444) 55%, rgba(255, 255, 255, 0.15));
+  background: linear-gradient(180deg, rgba(24, 14, 22, 0.95), rgba(11, 13, 21, 0.98));
+}
+.enemy-dossier-card.highlighted {
+  box-shadow: 0 0 0 2px var(--enemy-accent, #ef4444), 0 0 28px color-mix(in srgb, var(--enemy-accent, #ef4444) 55%, transparent);
+}
+.enemy-portrait-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  overflow: hidden;
+  background: #06080d;
+}
+.enemy-portrait-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.enemy-round-pill {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  background: rgba(6, 9, 15, 0.85);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #f8fafc;
+}
+.enemy-boss-badge {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.1em;
+  background: rgba(185, 28, 28, 0.92);
+  border: 1px solid #fca5a5;
+  color: #ffffff;
+}
+.enemy-dossier-body {
+  padding: 13px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+}
+.enemy-dossier-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.enemy-dossier-name {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  color: #f8fafc;
+}
+.enemy-score-pill {
+  font-size: 11px;
+  font-weight: 800;
+  color: #facc15;
+  white-space: nowrap;
+}
+.enemy-dossier-sub {
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.09em;
+  color: var(--enemy-accent, #f87171);
+  margin-top: -4px;
+}
+.enemy-dossier-desc {
+  margin: 0;
+  font-size: 12.5px;
+  line-height: 1.48;
+  color: #cbd5e1;
+}
+.enemy-weakness {
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: #93c5fd;
+  background: rgba(30, 58, 138, 0.22);
+  border-left: 2px solid #38bdf8;
+  padding: 6px 8px;
+  border-radius: 4px;
+}
+.enemy-attr-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 2px;
+}
+.enemy-attr-row {
+  display: grid;
+  grid-template-columns: 34px 1fr 48px;
+  align-items: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #94a3b8;
+}
+.enemy-attr-row strong {
+  text-align: right;
+  color: #f8fafc;
+  font-size: 11.5px;
+}
+.enemy-bar-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.18);
+  overflow: hidden;
+}
+.enemy-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+}
+.enemy-bar-fill.bar-hp { background: linear-gradient(90deg, #ef4444, #f87171); }
+.enemy-bar-fill.bar-dmg { background: linear-gradient(90deg, #f97316, #fbbf24); }
+.enemy-bar-fill.bar-spd { background: linear-gradient(90deg, #06b6d4, #38bdf8); }
+
+.enemy-attr-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  font-size: 10.5px;
+  color: #94a3b8;
+  padding-top: 4px;
+  border-top: 1px solid rgba(148, 163, 184, 0.14);
+}
+.enemy-attr-meta strong {
+  color: #e2e8f0;
+}
+.enemy-traits-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: auto;
+}
+.enemy-trait-chip {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid color-mix(in srgb, var(--enemy-accent, #ef4444) 40%, rgba(255, 255, 255, 0.12));
+  color: #e2e8f0;
+}
+
+@media (max-width: 760px) {
+  .story-part-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .lore-card {
+    padding: 14px 12px !important;
+  }
+  .story-caption-text {
+    font-size: 12.5px;
+  }
+  .enemy-log-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -2699,6 +3388,11 @@ body.touch-active .immunity-mini-btn { display: none !important; }
             <button id="btn-toggle-mp" class="btn-secondary home-sub-btn" type="button">MULTIPLAYER</button>
             <button id="btn-home-settings" class="btn-secondary home-sub-btn" type="button">SETTINGS</button>
           </div>
+
+          <div class="home-btn-row">
+            <button id="btn-open-storyline" class="btn-secondary home-sub-btn home-lore-btn" type="button">STORYLINE (6)</button>
+            <button id="btn-open-enemy-log" class="btn-secondary home-sub-btn home-lore-btn" type="button">ENEMY LOG</button>
+          </div>
         </div>
 
         <!-- Expandable Multiplayer Drawer (keeps 3D smoking soldier & aliens unobstructed by default) -->
@@ -2847,6 +3541,10 @@ body.touch-active .immunity-mini-btn { display: none !important; }
             <span id="pause-challenges-badge" class="pause-challenges-badge">0/25</span>
           </button>
           <div class="pause-actions-row">
+            <button id="btn-pause-storyline" class="btn-secondary" type="button" style="flex:1;">STORYLINE (6)</button>
+            <button id="btn-pause-enemy-log" class="btn-secondary" type="button" style="flex:1;">ENEMY LOG</button>
+          </div>
+          <div class="pause-actions-row">
             <button id="btn-settings-reset" class="btn-secondary" type="button" style="flex:1;">RESET DEFAULTS</button>
             <button id="btn-pause-menu" class="btn-secondary" type="button" style="flex:1;">MAIN MENU</button>
           </div>
@@ -2930,6 +3628,87 @@ body.touch-active .immunity-mini-btn { display: none !important; }
           <button id="btn-restart" class="btn-primary">RETRY</button>
           <button id="btn-back-menu" class="btn-secondary">MENU</button>
         </div>
+      </div>
+    </section>
+    <!-- 6-PART ILLUSTRATED & ANIMATED STORYLINE OVERLAY -->
+    <section id="storyline-overlay" class="modal-overlay lore-overlay hidden">
+      <div class="panel-card lore-card story-card">
+        <div class="lore-header">
+          <div>
+            <div class="brand-eyebrow" style="color:#ef4444;">STOLEN WORLD // 6-PART CAMPAIGN ARCHIVE</div>
+            <h2 class="lore-title">STORYLINE</h2>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <button id="btn-story-to-log" class="btn-secondary" type="button">ENEMY LOG</button>
+            <button id="btn-storyline-close" class="btn-secondary" type="button">CLOSE</button>
+          </div>
+        </div>
+
+        <div id="story-part-tabs" class="story-part-tabs" role="tablist" aria-label="Storyline Parts"></div>
+
+        <div id="story-stage" class="story-stage">
+          <div id="story-art-wrap" class="story-art-wrap">
+            <img id="story-art-img" class="story-art-img" src="./art/story_1.jpg" alt="Storyline artwork" />
+            <canvas id="story-fx-canvas" class="story-fx-canvas"></canvas>
+            <div id="story-fx-flash" class="story-fx-flash"></div>
+            <div class="story-vignette"></div>
+          </div>
+
+          <div class="story-stage-top">
+            <span id="story-part-badge" class="story-part-badge">PART I · ROUND 10 · SOLO BOSS</span>
+            <span id="story-scene-status" class="story-scene-status">ANIMATED SCENE</span>
+          </div>
+
+          <div id="story-caption-box" class="story-caption-box">
+            <div id="story-caption-speaker" class="story-caption-speaker">BIO-LAB 9 ALARM</div>
+            <div id="story-caption-text" class="story-caption-text">CONTAINMENT FAILURE // POPULATION: 0.</div>
+            <div class="story-beat-track"><div id="story-beat-fill" class="story-beat-fill"></div></div>
+          </div>
+        </div>
+
+        <div class="story-controls-bar">
+          <div class="story-controls-left">
+            <button id="btn-story-prev" class="btn-secondary story-ctrl-btn" type="button">◀ PREV PART</button>
+            <button id="btn-story-play" class="btn-primary story-ctrl-btn" type="button">▶ PLAY SCENE</button>
+            <button id="btn-story-next" class="btn-secondary story-ctrl-btn" type="button">NEXT PART ▶</button>
+          </div>
+          <button id="btn-story-inspect-boss" class="btn-secondary story-ctrl-btn" type="button">INSPECT BOSS IN LOG</button>
+        </div>
+
+        <div class="story-dossier">
+          <div class="story-dossier-head">
+            <div>
+              <h3 id="story-chapter-title" class="story-chapter-title">BREACH AT BIO-LAB 9</h3>
+              <div id="story-chapter-sub" class="story-chapter-sub">SOLDIER VANCE &amp; SPARK VS. MOTHER OF NOTHING</div>
+            </div>
+            <span id="story-variation-pill" class="story-variation-pill"></span>
+          </div>
+          <p id="story-narrative" class="story-narrative"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPLETE ENEMY & BOSS LOG (BESTIARY) OVERLAY -->
+    <section id="enemy-log-overlay" class="modal-overlay lore-overlay hidden">
+      <div class="panel-card lore-card enemy-log-card">
+        <div class="lore-header">
+          <div>
+            <div class="brand-eyebrow" style="color:#ef4444;">BIO-LAB 9 // HOSTILE &amp; BOSS FIELD DOSSIER</div>
+            <h2 class="lore-title">ENEMY LOG</h2>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <button id="btn-log-to-story" class="btn-secondary" type="button">STORYLINE (6)</button>
+            <button id="btn-enemy-log-close" class="btn-secondary" type="button">CLOSE</button>
+          </div>
+        </div>
+
+        <div class="enemy-log-filters" role="tablist" aria-label="Filter Enemies">
+          <button type="button" class="enemy-filter-btn active" data-filter="all">ALL (15)</button>
+          <button type="button" class="enemy-filter-btn" data-filter="hostile">HOSTILES (7)</button>
+          <button type="button" class="enemy-filter-btn" data-filter="boss">BOSSES (8)</button>
+        </div>
+
+        <div id="enemy-log-grid" class="enemy-log-grid"></div>
       </div>
     </section>
   </main>
@@ -3301,7 +4080,22 @@ const UPGRADES = {
     sfx: 'upgrade_immunity',
     immunityTheme: true,
   },
+  revival_bandage: {
+    id: 'revival_bandage',
+    name: 'REVIVAL BANDAGE',
+    short: 'REVIVE',
+    desc: 'Square white trauma bandage with red cross (+). Auto-revives Soldier Vance from lethal damage with full HP, 3s immunity & shockwave knockback (500 PTS)',
+    baseCost: 500,
+    costScale: 1.0,
+    maxLevel: 1,
+    color: '#ef4444',
+    icon: '+',
+    sfx: 'upgrade_revive',
+    revivalTheme: true,
+  },
 };
+const REVIVAL_BANDAGE_COST = 500;
+const REVIVAL_IMMUNITY_DURATION = 3.0;
 const IMMUNITY_DURATION = 5.0;
 const IMMUNITY_COOLDOWN = 18.0;
 const IMMUNITY_COST = 650;
@@ -6547,6 +7341,14 @@ class SoundEngine {
         this._tone('triangle', 329.63, 493.88, 0.36, 0.42, 0.05, 0.006, false, 0.48);
         this._tone('sine', 659.25, 987.77, 0.44, 0.34, 0.14, 0.006, false, 0.56);
         this._noise(0.26, 'bandpass', 920, 2800, 0.32, 0.03, 2.2, false, 0.36);
+        break;
+
+      case 'upgrade_revive':
+        // Revival Bandage medical defibrillator pulse + warm life-restoring major chord
+        this._tone('sine', 165, 330, 0.18, 0.58, 0, 0.004, false, 0.32);
+        this._tone('triangle', 523.25, 659.25, 0.32, 0.42, 0.06, 0.004, false, 0.46);
+        this._tone('sine', 783.99, 1046.5, 0.46, 0.38, 0.14, 0.005, false, 0.54);
+        this._noise(0.16, 'bandpass', 1800, 3200, 0.24, 0.02, 2.0, false, 0.26);
         break;
 
       case 'upgrade_ammo':
@@ -13579,6 +14381,42 @@ class GameRenderer {
       this.shieldVestHoverMesh = upload(v, {});
     }
 
+    // 8C. CLEAR 3D REVIVAL BANDAGE (SQUARE-SHAPED STERILE WHITE PAD WITH BOLD RED ADDITION-SIGN CROSS '+')
+    {
+      const v = [];
+      const sterileWhite = [0.97, 0.98, 1.0];      // Crisp pure sterile medical white
+      const gauzeEdge = [0.85, 0.88, 0.92];        // Subtle beveled square gauze border for sharp 3D depth
+      const cornerClip = [0.76, 0.80, 0.86];       // Sealed sterile bandage corner seams
+      const redCross = [0.92, 0.06, 0.10];         // Bold bright medical crimson-red '+' cross
+      const redCrossEmissive = [1.0, 0.12, 0.16];  // Glowing red cross trim so it reads unmistakably in dark horror lighting
+
+      // Main square-shaped white 3D bandage block (centered at origin for clean hover rotation)
+      addBox(v, 0, 0, 0, 0.66, 0.66, 0.18, sterileWhite, 0, 0.15);
+      // Outer crisp square bandage seam frame (gives unmistakable square pillowed bandage silhouette)
+      addBox(v, 0, 0, 0, 0.72, 0.72, 0.11, gauzeEdge, 0, 0.10);
+      // Subtle sterile white corner seal tabs
+      for (const sx of [-1, 1]) {
+        for (const sy of [-1, 1]) {
+          addBox(v, sx * 0.27, sy * 0.27, 0, 0.12, 0.12, 0.195, cornerClip, 0, 0.18);
+        }
+      }
+      // Bold raised RED CROSS like an addition sign ('+') on BOTH front (-Z) and back (+Z) faces
+      for (const sz of [-1, 1]) {
+        const zFace = sz * 0.102;
+        // Vertical bar of '+'
+        addBox(v, 0, 0, zFace, 0.145, 0.44, 0.036, redCross, 4, 0.0);
+        // Horizontal bar of '+'
+        addBox(v, 0, 0, zFace, 0.44, 0.145, 0.036, redCross, 4, 0.0);
+        // Crisp inner bright-red core highlight
+        addBox(v, 0, 0, zFace + sz * 0.012, 0.105, 0.38, 0.018, redCrossEmissive, 4, 0.0);
+        addBox(v, 0, 0, zFace + sz * 0.012, 0.38, 0.105, 0.018, redCrossEmissive, 4, 0.0);
+      }
+      // Clean red cross band accent along top edge
+      addBox(v, 0, 0.34, 0, 0.14, 0.025, 0.14, redCross, 4, 0.0);
+
+      this.revivalBandageMesh = upload(v, {});
+    }
+
     // =========================================================================
     // 9. SPARK'S ARMORED PROTECTIVE BOX (HEAVY KENNEL BUNKER — ONLY SPARK CAN ENTER)
     // =========================================================================
@@ -14400,6 +15238,14 @@ class GameRenderer {
         const vestY = ss.displayY + 0.90 * ssScale + hoverBob;
         const vestZ = ss.displayZ - 0.04 * ssScale;
         bindAndDraw(this.shieldVestHoverMesh, mat4Model(ss.displayX, vestY, vestZ, hoverYaw, ssScale * 1.04, ssScale * 1.04, 0));
+      }
+
+      // Draw Clear 3D Revival Bandage (square white pad with red '+' cross) hovering above the Armory Kiosk
+      if (this.revivalBandageMesh && MAP_CONFIG.armoryKiosk) {
+        const ak = MAP_CONFIG.armoryKiosk;
+        const revBob = Math.sin(this.time * 2.8 + 0.9) * 0.09;
+        const revYaw = this.time * 1.15;
+        bindAndDraw(this.revivalBandageMesh, mat4Model(ak.x, 3.68 + revBob, 45.35, revYaw, 1.12, 1.12, 0));
       }
 
       if (!state.isMenu) {
@@ -17015,6 +17861,468 @@ class GameRenderer {
 }
 
 
+// ===== client/lore.js =====
+// STOLEN WORLD — 6-Part Illustrated & Animated Storyline + Complete Enemy & Boss Field Log
+// Features Soldier Vance, Spark (Astronaut Black Lab Ally), and all 15 Hostiles & Apex Bosses.
+const STORY_CHAPTERS = [
+  {
+    part: 1,
+    roman: 'PART I',
+    title: 'BREACH AT BIO-LAB 9',
+    subtitle: 'SOLDIER VANCE & SPARK VS. MOTHER OF NOTHING',
+    roundTag: 'ROUND 10 · SOLO BOSS',
+    bossId: 'mother_of_nothing',
+    bossName: 'MOTHER OF NOTHING',
+    art: './art/story_1.jpg',
+    themeColor: '#dc2626',
+    particleStyle: 'acid_crimson',
+    variation: 'Standard Containment Kit — Vance (M4A1 SOPMOD) & Spark (Pristine White Astronaut Suit)',
+    narrative:
+      '03:14 AM. Every human life-sign inside Bio-Lab 9 flatlines in a single silent second. Population: 0. Sergeant Vance seals his visor as crimson emergency strobes paint the blood-slicked quarantine corridor. Beside him, the steel latch of the armored K-9 bunker blows open—Spark, his massive astronaut-armored black Labrador, leaps into the mist. From the floor grates rises a nine-foot pale, legless horror grinning from ear to ear, dripping boiling emerald venom. No horde follows it. Everything else in Sector 09 fled.',
+    sceneBeats: [
+      {
+        speaker: 'BIO-LAB 9 ALARM',
+        text: 'CONTAINMENT FAILURE // POPULATION: 0. ALL OTHER HOSTILES HAVE VANISHED.',
+        cam: 'zoom-slow',
+        fx: 'strobe-red',
+        duration: 3600,
+      },
+      {
+        speaker: 'SGT. VANCE',
+        text: '"Stay tight on my six, Spark. That thing isn\'t crawling—it\'s smiling at us."',
+        cam: 'pan-left',
+        fx: 'acid-mist',
+        duration: 3800,
+      },
+      {
+        speaker: 'MOTHER OF NOTHING',
+        text: 'THE 9-FOOT PALE SERPENT UNHINGES ITS JAW AND LUNGES OUT OF THE FOG!',
+        cam: 'lunge-right',
+        fx: 'shake-heavy',
+        duration: 3400,
+      },
+      {
+        speaker: 'SPARK & VANCE',
+        text: 'SPARK LEAPS MID-AIR WITH A THUNDEROUS GROWL AS VANCE UNLOADS HIS M4A1!',
+        cam: 'hero-clash',
+        fx: 'muzzle-flash',
+        duration: 4000,
+      },
+    ],
+  },
+  {
+    part: 2,
+    roman: 'PART II',
+    title: 'THE SILKEN ABYSS',
+    subtitle: 'SOLDIER VANCE & SPARK VS. THE ENDLESS HUNGER',
+    roundTag: 'ROUND 20 · SOLO BOSS',
+    bossId: 'broodmother',
+    bossName: 'THE ENDLESS HUNGER',
+    art: './art/story_2.jpg',
+    themeColor: '#f97316',
+    particleStyle: 'fire_webs',
+    variation: 'Reactor Breacher Kit — Vance (Power Slide + M870 Shotgun + Gas Can) & Spark (Web-Torn Suit)',
+    narrative:
+      'Deeper in the Central Containment Reactor, the steel catwalks disappear beneath suffocating curtains of wet, bone-white silk. Overhead, the rafters groan and snap. Eight bristling obsidian legs unfold from the darkness as The Endless Hunger drops—a smooth-and-hairy arachnid leviathan towering over the core. Vance kicks a leaking red gas can across the grating, drops into a sparking tactical power slide, and racks his M870 Breacher while Spark tears straight through the silk cocooned around the catwalk.',
+    sceneBeats: [
+      {
+        speaker: 'REACTOR CORE SENSORS',
+        text: 'THERMAL ANOMALY ABOVE CATWALK. MASSIVE ARACHNID SIGNATURE DETECTED.',
+        cam: 'tilt-up',
+        fx: 'web-shimmer',
+        duration: 3600,
+      },
+      {
+        speaker: 'THE ENDLESS HUNGER',
+        text: 'TWELVE CRIMSON EYES IGNITE IN THE RAFTERS AS VENOMOUS FANGS SNAP DOWN!',
+        cam: 'lunge-center',
+        fx: 'shake-heavy',
+        duration: 3500,
+      },
+      {
+        speaker: 'SGT. VANCE',
+        text: '"Eat twelve-gauge and high-octane, freak! Spark—flank the legs!"',
+        cam: 'pan-left',
+        fx: 'fire-blast',
+        duration: 3800,
+      },
+      {
+        speaker: 'CLIMAX · FIRE BLAST',
+        text: 'THE GAS CAN DETONATES IN A RING OF FLAME AS SPARK LUNGES THROUGH THE SILK!',
+        cam: 'hero-clash',
+        fx: 'shake-fire',
+        duration: 4000,
+      },
+    ],
+  },
+  {
+    part: 3,
+    roman: 'PART III',
+    title: 'SANDS OF THE STOLEN SKY',
+    subtitle: 'SOLDIER VANCE & SPARK VS. HOLLOW CELESTIAL',
+    roundTag: 'ROUND 30 · SOLO BOSS',
+    bossId: 'hollow_celestial',
+    bossName: 'HOLLOW CELESTIAL',
+    art: './art/story_3.jpg',
+    themeColor: '#f59e0b',
+    particleStyle: 'sandstorm',
+    variation: 'Desert Breach Kit — Vance (Akimbo Skull .50 AE Deagles) & Spark (Cracked Visor Charge)',
+    narrative:
+      'A blinding rupture tears open the upper concrete ceiling of Sector 09, flooding the bunker with an impossible alien desert storm. Golden-amber dust howls through the columns as an ancient sandstone carapace drags itself from the blinding light: the Hollow Celestial. Its empty ribcage burns like a miniature sun, and its serrated scorpion tail drips molten venom. With rifle magazines dry, Vance draws his twin Skull Desert Eagles while Spark charges headlong through the sandstorm with a fractured helmet visor.',
+    sceneBeats: [
+      {
+        speaker: 'ATMOSPHERIC BREACH',
+        text: 'CEILING COLLAPSE // ALIEN SANDSTORM FLOODING CONTAINMENT CHAMBER.',
+        cam: 'zoom-slow',
+        fx: 'sand-gust',
+        duration: 3600,
+      },
+      {
+        speaker: 'HOLLOW CELESTIAL',
+        text: 'THE DESERT SCORPION SOVEREIGN REARS ITS GOLDEN-CORE CHEST AND STINGER!',
+        cam: 'pan-right',
+        fx: 'amber-flare',
+        duration: 3600,
+      },
+      {
+        speaker: 'SGT. VANCE',
+        text: '"Dual .50 cals against a sand god... I\'ve had worse Tuesdays. Go, Spark!"',
+        cam: 'pan-left',
+        fx: 'muzzle-flash',
+        duration: 3700,
+      },
+      {
+        speaker: 'DUEL IN THE DUST',
+        text: 'THUNDERING .50 AE SHOTS SHATTER SANDSTONE ARMOR AS SPARK CLOSES THE GAP!',
+        cam: 'hero-clash',
+        fx: 'shake-heavy',
+        duration: 4000,
+      },
+    ],
+  },
+  {
+    part: 4,
+    roman: 'PART IV',
+    title: 'THE NECROTIC TIDE',
+    subtitle: 'SOLDIER VANCE & SPARK VS. PLAGUE LEVIATHAN',
+    roundTag: 'ROUND 40 · APEX BOSS',
+    bossId: 'leviathan',
+    bossName: 'PLAGUE LEVIATHAN',
+    art: './art/story_4.jpg',
+    themeColor: '#84cc16',
+    particleStyle: 'toxic_cryo',
+    variation: 'Cryo-Ordnance Kit — Vance (RPG-7 + Cryo Ice Grenade) & Spark (Acid-Splattered Flank Guard)',
+    narrative:
+      'The East Morgue Wing lies knee-deep in boiling green bio-sludge. Specimen tanks burst one by one, birthing a hovering skeletal wraith wrapped in ten barbed tentacles—the Plague Leviathan. Its blinding acid core turns the air itself corrosive. Vance hurls an experimental Cryo Ice Grenade into the flooded floor, flash-freezing the toxic tide beneath his boots, and shoulders an RPG-7 launcher while Spark splashes through the steaming ice-crust to tear away the Leviathan\'s grasping tendrils.',
+    sceneBeats: [
+      {
+        speaker: 'EAST MORGUE BIO-ALARM',
+        text: 'EXTREME CORROSIVE CONTAMINATION. FLOATING NECROTIC ENTITY DETECTED.',
+        cam: 'zoom-slow',
+        fx: 'acid-mist',
+        duration: 3600,
+      },
+      {
+        speaker: 'PLAGUE LEVIATHAN',
+        text: 'TEN BARBED TENTACLES WHIP THROUGH THE FOG AS ITS ACID CORE BLAZES!',
+        cam: 'pan-right',
+        fx: 'shake-heavy',
+        duration: 3600,
+      },
+      {
+        speaker: 'SGT. VANCE',
+        text: '"Cryo out—freeze the floor! Lock on that glowing ribcage with the RPG!"',
+        cam: 'pan-left',
+        fx: 'cryo-flash',
+        duration: 3800,
+      },
+      {
+        speaker: 'ROCKET IGNITION',
+        text: 'BACKBLAST ROARS THROUGH THE MORGUE AS SPARK SNARLS AT THE FROZEN TIDE!',
+        cam: 'hero-clash',
+        fx: 'fire-blast',
+        duration: 4000,
+      },
+    ],
+  },
+  {
+    part: 5,
+    roman: 'PART V',
+    title: 'SHADOWS OF THE IRON SLAUGHTER',
+    subtitle: 'SOLDIER VANCE & SPARK VS. REAPER & JUGGERNAUT',
+    roundTag: 'ROUNDS 50–60 · TWIN SIEGE',
+    bossId: 'reaper',
+    bossName: 'NIGHTMARE REAPER & OBSIDIAN JUGGERNAUT',
+    art: './art/story_5.jpg',
+    themeColor: '#a855f7',
+    particleStyle: 'molten_void',
+    variation: 'Overdrive Mobility Kit — Vance (Double Jump Aura + Aegis Shield + Vector .45) & Spark (Scorched Armor)',
+    narrative:
+      'In the furnace-lit West Slaughterhouse, the alien hive unleashes its deadliest executioners at once. The gaunt Nightmare Reaper blurs between hanging meat hooks with twin blood-soaked bone scythes, while the towering Obsidian Juggernaut smashes through bulkheads with molten vents roaring. Cornered against white-hot grates, Vance triggers his dark-green Aegis Immunity shield and rockets skyward on a reddish-purple Double Jump burst, raining .45 ACP Vector fire from above as Spark clamps his jaws around a severed scythe below.',
+    sceneBeats: [
+      {
+        speaker: 'SLAUGHTERHOUSE CORRIDOR',
+        text: 'MULTIPLE APEX SIGNATURES: SHADOW ASSASSIN & ARMORED SIEGE TITAN!',
+        cam: 'zoom-slow',
+        fx: 'fire-blast',
+        duration: 3600,
+      },
+      {
+        speaker: 'REAPER & JUGGERNAUT',
+        text: 'MOLTEN VENTS ERUPT AS TWIN SCYTHES SLASH ACROSS THE STEEL GRATING!',
+        cam: 'pan-left',
+        fx: 'shake-heavy',
+        duration: 3600,
+      },
+      {
+        speaker: 'SGT. VANCE',
+        text: '"Aegis active—going airborne! Spark, watch the big one\'s blind side!"',
+        cam: 'tilt-up',
+        fx: 'violet-surge',
+        duration: 3700,
+      },
+      {
+        speaker: 'AIRBORNE ASSAULT',
+        text: 'VANCE SPRAYS THE VECTOR MID-AIR WHILE SPARK RIPS A BLADE CLEAN OFF!',
+        cam: 'hero-clash',
+        fx: 'muzzle-flash',
+        duration: 4000,
+      },
+    ],
+  },
+  {
+    part: 6,
+    roman: 'PART VI',
+    title: 'THE UNENDING RECKONING',
+    subtitle: 'SOLDIER VANCE & SPARK VS. MAUL THE UNENDING',
+    roundTag: 'LEVEL 55 FINAL BOSS · + VOID OVERLORD',
+    bossId: 'maul_unending',
+    bossName: 'MAUL THE UNENDING',
+    art: './art/story_6.jpg',
+    themeColor: '#c084fc',
+    particleStyle: 'abyss_lightning',
+    variation: 'Final Stand Kit — Bandaged Vance (Revival Bandage + Overclocked Rifle) & Battle-Scarred Spark',
+    narrative:
+      'The roof of Sector 09 is gone—replaced by a torn violet hurricane where the winged Void Overlord circles in crackling lightning. Beneath the Overwatch Deck, the earth splits without a single sound. Maul the Unending rises in absolute, suffocating silence: a bug-serpent leviathan so colossal its armored coils wrap around themselves like a living fortress of mandibles and glowing ichor. Bleeding from a dozen wounds, Vance seals a square white Revival Bandage across his armor, raises his Overclocked rifle, and stands shoulder-to-shoulder with Spark for humanity\'s last breath.',
+    sceneBeats: [
+      {
+        speaker: 'SECTOR 09 OVERWATCH',
+        text: 'ABYSSAL SKY RUPTURED. SILENT LEVEL-55 LEVIATHAN RISING FROM THE CHASM.',
+        cam: 'zoom-slow',
+        fx: 'lightning-flash',
+        duration: 3700,
+      },
+      {
+        speaker: 'MAUL THE UNENDING',
+        text: 'ZERO SOUND. ONLY THE TREMOR OF INFINITE CHITIN COILS WRAPPING THE DECK.',
+        cam: 'lunge-center',
+        fx: 'shake-heavy',
+        duration: 3600,
+      },
+      {
+        speaker: 'SGT. VANCE',
+        text: '"Revival Bandage sealed. Overclock hot. One last fight, boy... let\'s take our world back."',
+        cam: 'pan-left',
+        fx: 'lightning-flash',
+        duration: 4000,
+      },
+      {
+        speaker: 'FINAL STAND',
+        text: 'OVERCLOCKED PLASMA FIRE & SPARK\'S DEFIANT HOWL PIERCE THE STOLEN WORLD!',
+        cam: 'hero-clash',
+        fx: 'shake-heavy',
+        duration: 4200,
+      },
+    ],
+  },
+];
+const ENEMY_LOG_ENTRIES = [
+  // ===== STANDARD HOSTILES (7) =====
+  {
+    id: 'skitter',
+    category: 'hostile',
+    roundInfo: 'ROUND 1+',
+    threat: 'STANDARD STALKER',
+    image: './art/enemy_skitter.jpg',
+    accent: '#ef4444',
+    description:
+      'Relentless, sinewy bipedal alien predator that hunts in tight packs through Bio-Lab 9 corridors. Uses rapid slashing claws and erratic flanking sprints to overwhelm distracted soldiers.',
+    weakness: 'Headshots (2x crit) and tight hipfire bursts drop them before melee range.',
+    traits: ['MELEE RUSHER', 'FAST SPRINT', 'PACK HUNTER'],
+  },
+  {
+    id: 'mauler',
+    category: 'hostile',
+    roundInfo: 'ROUND 2+',
+    threat: 'HEAVY BRUTE',
+    image: './art/enemy_mauler.jpg',
+    accent: '#ec4899',
+    description:
+      'Hulking bone-armored shock trooper infused with hot-magenta mutagenic ichor. Absorbs heavy rifle fire while closing distance to deliver bone-shattering overhead slams.',
+    weakness: 'M870 Breacher blasts, Dual Skull Deagles, or Cryo Freeze to halt its charge.',
+    traits: ['HEAVY ARMOR', 'HIGH DAMAGE', 'MELEE TANK'],
+  },
+  {
+    id: 'spitter',
+    category: 'hostile',
+    roundInfo: 'ROUND 2+',
+    threat: 'RANGED ACID',
+    image: './art/enemy_spitter.jpg',
+    accent: '#84cc16',
+    description:
+      'Bloated toxic xenomorph carrying a glowing acid throat sac. Hangs back behind pillars and lobs corrosive emerald bile globs from up to 17.5 meters away.',
+    weakness: 'Prioritize from range; slower movement makes its glowing sac an easy headshot target.',
+    traits: ['RANGED ACID', '17.5M REACH', 'TOXIC ICHOR'],
+  },
+  {
+    id: 'crawler',
+    category: 'hostile',
+    roundInfo: 'ROUND 1+',
+    threat: 'CARNIVORE BUG',
+    image: './art/enemy_crawler.jpg',
+    accent: '#f97316',
+    description:
+      'Massive, low-slung multi-legged carnivorous crawler with a gaping circular jaw lined with flesh-rending mandibles. Twice the bulk of standard swarm bugs, rushing ankles in waves.',
+    weakness: 'Low HP—clean up packs rapidly with Shotgun spreads, Frags, or Spark.',
+    traits: ['LOW PROFILE', 'MASSIVE CRAWLER', 'SWARM'],
+  },
+  {
+    id: 'flesheater_spider',
+    category: 'hostile',
+    roundInfo: 'SWARM VARIANT',
+    threat: 'ARACHNID SWARM',
+    image: './art/enemy_flesheater_spider.jpg',
+    accent: '#dc2626',
+    description:
+      'Blood-drenched scuttling arachnid with clustered crimson eyes and serrated venom fangs. Lightning-quick on steel grating and lethal when left unchecked in tight corners.',
+    weakness: 'Fragile carapace—one well-placed Vector burst or knife slash shatters it.',
+    traits: ['HIGH SPEED', 'SMALL HITBOX', 'BLOOD ICHOR'],
+  },
+  {
+    id: 'deformed_bug',
+    category: 'hostile',
+    roundInfo: 'ROUND 8+',
+    threat: 'MUTATED ELITE',
+    image: './art/enemy_deformed_bug.jpg',
+    accent: '#eab308',
+    description:
+      'Twisted Bio-Lab 9 mutation emerging after Round 7. Reinforced with asymmetrical armored carapace plates, +15% bonus health, and colossal jagged pincer claws that shear through shield vests.',
+    weakness: 'Aim for glowing yellow-green pustules or deploy Gas Can fire blasts.',
+    traits: ['+15% BONUS HP', 'CRUSHING PINCERS', 'ROUND 8+ ELITE'],
+  },
+  {
+    id: 'wasp',
+    category: 'hostile',
+    roundInfo: 'ROUND 3+',
+    threat: 'AERIAL INTERCEPTOR',
+    image: './art/enemy_wasp.jpg',
+    accent: '#06b6d4',
+    description:
+      'Oversized biomechanical hornet hovering 2.35 meters off the floor on iridescent veined wings. Darts above cover at blistering speed to stab soldiers with its electric cyan plasma stinger.',
+    weakness: 'Track overhead early with M4A1 or Vector; weak carapace drops fast to accurate fire.',
+    traits: ['FLYING (2.35M)', 'FASTEST HOSTILE', 'PLASMA STINGER'],
+  },
+
+  // ===== APEX BOSSES (8) =====
+  {
+    id: 'mother_of_nothing',
+    category: 'boss',
+    roundInfo: 'BOSS I · ROUND 10',
+    threat: 'SOLO VOID BOSS',
+    image: './art/boss_mother_of_nothing.jpg',
+    accent: '#22c55e',
+    description:
+      'A horrifying 9-foot-tall slender pale legless upright worm that drives every other alien out of Sector 09 before emerging in an eerie slow reveal. Smiles wide every 3.5 seconds to launch ferocious lunges while spitting lethal mouth poison.',
+    weakness: 'Sidestep its 3.5s smiling lunge windup and unleash headshots during recovery.',
+    traits: ['SOLO ROUND', '3.5s SMILING LUNGE', 'POISON SPIT', '9FT TALL'],
+  },
+  {
+    id: 'broodmother',
+    category: 'boss',
+    roundInfo: 'BOSS II · ROUND 20',
+    threat: 'SOLO ARACHNID BOSS',
+    image: './art/boss_broodmother.jpg',
+    accent: '#f97316',
+    description:
+      'The Endless Hunger—a colossal smooth-and-hairy 10.6m spider monstrosity that stalks the arena completely solo. Fires relentless 3-round venomous acid volleys while navigating pillars with terrifying speed.',
+    weakness: 'Use pillars to break 3-burst volleys and drop RPG-7 or Overclocked fire into its clustered eyes.',
+    traits: ['SOLO ROUND', '3-BURST VOLLEY', 'COLOSSAL (10.6M)', 'HAIRY 3D ARACHNID'],
+  },
+  {
+    id: 'hollow_celestial',
+    category: 'boss',
+    roundInfo: 'BOSS III · ROUND 30',
+    threat: 'DESERT SOVEREIGN',
+    image: './art/boss_hollow_celestial.jpg',
+    accent: '#f59e0b',
+    description:
+      'Colossal desert-sandstone celestial scorpion sovereign—10% stronger, faster, and deadlier than The Endless Hunger. Summons an eerie desert acoustic aura and sharp sandy HUD distortion while firing 3-round stinger barrages.',
+    weakness: 'Keep moving with Stamin-Up & Double Jump; unleash Spark to draw its pincers while hammering its glowing core.',
+    traits: ['SOLO ROUND', '+10% OVER R20', '3-BURST STINGER', 'DESERT AURA'],
+  },
+  {
+    id: 'leviathan',
+    category: 'boss',
+    roundInfo: 'BOSS IV · ROUND 40',
+    threat: 'NECROTIC WRAITH',
+    image: './art/boss_leviathan.jpg',
+    accent: '#84cc16',
+    description:
+      'Floating necrotic acid horror pulsing with a blinding toxic ribcage core and ten writhing barbed tentacles. Floods sightlines with relentless 4-shot corrosive barrages from 24 meters away.',
+    weakness: 'Freeze it with Cryo Ice Grenades and punish its exposed core with RPG-7 rockets.',
+    traits: ['4-BURST ACID', '24M RANGE', '10 TENTACLES', 'NECROTIC CORE'],
+  },
+  {
+    id: 'reaper',
+    category: 'boss',
+    roundInfo: 'BOSS V · ROUND 50',
+    threat: 'SHADOW ASSASSIN',
+    image: './art/boss_reaper.jpg',
+    accent: '#ef4444',
+    description:
+      'Gaunt, razor-bladed apex xenomorph stalker armed with twin curved bone scythes. The fastest ground boss in Sector 09, chaining relentless rush lunges with brutal 0.92s strike cadence.',
+    weakness: 'Trigger Aegis Immunity or Double Dash when it rushes, then shred it with Dual Skull Deagles.',
+    traits: ['ULTRA-FAST (4.15)', 'TWIN SCYTHES', 'RAPID 0.92s STRIKE'],
+  },
+  {
+    id: 'juggernaut',
+    category: 'boss',
+    roundInfo: 'BOSS VI · ROUND 60',
+    threat: 'SIEGE MONSTROSITY',
+    image: './art/boss_juggernaut.jpg',
+    accent: '#fb923c',
+    description:
+      'Towering iron-chitin armored siege titan with glowing molten furnace vents and 1,550 base HP. Its crushing 52-damage slams obliterate unshielded soldiers in seconds.',
+    weakness: 'Maintain Tier 5 Shield Vest + Revival Bandage and hammer its molten chest with Overclocked Tier 3 weapons.',
+    traits: ['1550 BASE HP', '52 MELEE DMG', 'MOLTEN VENTS', 'HEAVY SIEGE'],
+  },
+  {
+    id: 'overlord',
+    category: 'boss',
+    roundInfo: 'BOSS VII · ROUND 70',
+    threat: 'ABYSSAL DEITY',
+    image: './art/boss_overlord.jpg',
+    accent: '#c084fc',
+    description:
+      'Winged triple-skulled nightmare apex deity soaring 3.3 meters above the battlefield. Rains devastating 5-shot violet plasma volleys from the sky across a massive 25-meter engagement radius.',
+    weakness: 'Use elevated Overwatch cover and Deadshot Optics headshots to bring it down from the air.',
+    traits: ['FLYING BOSS', '5-BURST PLASMA', '25M RANGE', '1750 BASE HP'],
+  },
+  {
+    id: 'maul_unending',
+    category: 'boss',
+    roundInfo: 'FINAL BOSS · LEVEL 55',
+    threat: 'APEX LEVIATHAN',
+    image: './art/boss_maul_unending.jpg',
+    accent: '#a855f7',
+    description:
+      'The true nightmare behind Bio-Lab 9. Completely silent—no roar, no hiss—Maul the Unending is an impossibly enormous bug-serpent-worm hybrid so long and wide its armored chitin body coils around itself with 4,200 base HP and 58-damage crushing jaws.',
+    weakness: 'Bring every Armory advantage: Revival Bandage, Tier 5 Shield, Aegis Immunity, Spark, and Overclocked Mk.3 firepower.',
+    traits: ['FINAL BOSS (LV 55)', '4200 BASE HP', 'COMPLETELY SILENT', '5000 PT BOUNTY'],
+  },
+];
+
+
 // ===== client/network.js =====
 // WebSocket Multiplayer Client for XENOBREAK: Neon Carnage
 // Handles room discovery, creation/joining, 20Hz state sync, ping measurement,
@@ -17741,6 +19049,74 @@ class XenobreakGame {
       this.audio.unlock();
       this.audio.playUiTick();
       this.togglePause(true, true);
+    });
+
+    // Storyline (6 Parts + Animated Scenes) & Enemy Log (Bestiary) Triggers
+    document.getElementById('btn-open-storyline')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playUiTick();
+      this.openStoryline(0, 'menu');
+    });
+    document.getElementById('btn-open-enemy-log')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playUiTick();
+      this.openEnemyLog('all', 'menu');
+    });
+    document.getElementById('btn-pause-storyline')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playUiTick();
+      this.openStoryline(this._storyIndex || 0, 'paused');
+    });
+    document.getElementById('btn-pause-enemy-log')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playUiTick();
+      this.openEnemyLog(this._enemyLogFilter || 'all', 'paused');
+    });
+    document.getElementById('btn-storyline-close')?.addEventListener('click', () => {
+      this.audio.playUiTick();
+      this.closeLoreOverlays();
+    });
+    document.getElementById('btn-enemy-log-close')?.addEventListener('click', () => {
+      this.audio.playUiTick();
+      this.closeLoreOverlays();
+    });
+    document.getElementById('btn-story-to-log')?.addEventListener('click', () => {
+      this.audio.playUiTick();
+      this.openEnemyLog('boss', this._loreReturnOverlay || 'menu');
+    });
+    document.getElementById('btn-log-to-story')?.addEventListener('click', () => {
+      this.audio.playUiTick();
+      this.openStoryline(this._storyIndex || 0, this._loreReturnOverlay || 'menu');
+    });
+    document.getElementById('btn-story-prev')?.addEventListener('click', () => {
+      this.audio.playUiTick();
+      const idx = ((this._storyIndex || 0) - 1 + STORY_CHAPTERS.length) % STORY_CHAPTERS.length;
+      this.selectStoryPart(idx, true);
+    });
+    document.getElementById('btn-story-next')?.addEventListener('click', () => {
+      this.audio.playUiTick();
+      const idx = ((this._storyIndex || 0) + 1) % STORY_CHAPTERS.length;
+      this.selectStoryPart(idx, true);
+    });
+    document.getElementById('btn-story-play')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playUiTick();
+      if (this._storyPlaying) {
+        this._stopStoryAnimation(false);
+      } else {
+        this._startStoryAnimation();
+      }
+    });
+    document.getElementById('btn-story-inspect-boss')?.addEventListener('click', () => {
+      this.audio.playUiTick();
+      const ch = STORY_CHAPTERS[this._storyIndex || 0];
+      this.openEnemyLog('boss', this._loreReturnOverlay || 'menu', ch?.bossId || null);
+    });
+    document.querySelectorAll('#enemy-log-overlay .enemy-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.audio.playUiTick();
+        this._renderEnemyLog(btn.dataset.filter || 'all');
+      });
     });
 
     const controlsToggleBtn = document.getElementById('btn-toggle-controls');
@@ -18537,8 +19913,353 @@ class XenobreakGame {
     document.getElementById('challenges-overlay')?.classList.toggle('hidden', which !== 'challenges');
     document.getElementById('armory-overlay')?.classList.toggle('hidden', which !== 'armory');
     document.getElementById('gameover-overlay')?.classList.toggle('hidden', which !== 'gameover');
-    const hideHud = which === 'menu' || ((which === 'paused' || which === 'challenges') && this._pauseReturnMode === 'menu');
+    document.getElementById('storyline-overlay')?.classList.toggle('hidden', which !== 'storyline');
+    document.getElementById('enemy-log-overlay')?.classList.toggle('hidden', which !== 'enemy_log');
+    if (which !== 'storyline') this._stopStoryAnimation(true);
+    const hideHud =
+      which === 'menu' ||
+      which === 'storyline' ||
+      which === 'enemy_log' ||
+      ((which === 'paused' || which === 'challenges') && this._pauseReturnMode === 'menu');
     document.getElementById('hud-overlay')?.classList.toggle('hidden', hideHud);
+  }
+
+  // ===== 6-PART ILLUSTRATED & ANIMATED STORYLINE PLAYER =====
+  openStoryline(partIndex = 0, returnOverlay = 'menu') {
+    this._loreReturnOverlay = returnOverlay;
+    this._showOverlay('storyline');
+    this._renderStoryTabs();
+    this.selectStoryPart(partIndex, true);
+  }
+
+  closeLoreOverlays() {
+    this._stopStoryAnimation(true);
+    const target = this._loreReturnOverlay || 'menu';
+    this._showOverlay(target);
+  }
+
+  _renderStoryTabs() {
+    const tabsEl = document.getElementById('story-part-tabs');
+    if (!tabsEl) return;
+    tabsEl.innerHTML = STORY_CHAPTERS.map((ch, idx) => `
+      <button type="button" class="story-tab-btn ${idx === (this._storyIndex || 0) ? 'active' : ''}" data-part="${idx}" style="--part-accent:${ch.themeColor}">
+        <span class="story-tab-roman">${ch.roman}</span>
+        <span class="story-tab-boss">${ch.bossName}</span>
+      </button>
+    `).join('');
+    tabsEl.querySelectorAll('.story-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.audio.playUiTick();
+        this.selectStoryPart(Number(btn.dataset.part) || 0, true);
+      });
+    });
+  }
+
+  selectStoryPart(index, autoPlay = true) {
+    const idx = Math.max(0, Math.min(STORY_CHAPTERS.length - 1, index));
+    this._storyIndex = idx;
+    this._storyBeatIdx = 0;
+    const ch = STORY_CHAPTERS[idx];
+    if (!ch) return;
+
+    document.querySelectorAll('#story-part-tabs .story-tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', i === idx);
+    });
+
+    const img = document.getElementById('story-art-img');
+    if (img) {
+      img.src = ch.art;
+      img.alt = `${ch.roman}: ${ch.title} — ${ch.subtitle}`;
+    }
+    const stage = document.getElementById('story-stage');
+    if (stage) stage.style.setProperty('--story-accent', ch.themeColor);
+
+    const setText = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    };
+    setText('story-part-badge', `${ch.roman} · ${ch.roundTag}`);
+    setText('story-chapter-title', ch.title);
+    setText('story-chapter-sub', ch.subtitle);
+    setText('story-variation-pill', ch.variation);
+    setText('story-narrative', ch.narrative);
+
+    const inspectBtn = document.getElementById('btn-story-inspect-boss');
+    if (inspectBtn) inspectBtn.textContent = `INSPECT ${ch.bossName.split('&')[0].trim()} IN LOG`;
+
+    this._initStoryParticles(ch.particleStyle);
+    if (autoPlay) {
+      this._startStoryAnimation();
+    } else {
+      this._applyStoryBeat(ch, 0, false);
+    }
+  }
+
+  _startStoryAnimation() {
+    this._stopStoryAnimation(false);
+    const ch = STORY_CHAPTERS[this._storyIndex || 0];
+    if (!ch || !ch.sceneBeats?.length) return;
+    this._storyPlaying = true;
+    this._storyBeatIdx = 0;
+    const playBtn = document.getElementById('btn-story-play');
+    if (playBtn) playBtn.textContent = '❚❚ PAUSE SCENE';
+    const statusEl = document.getElementById('story-scene-status');
+    if (statusEl) {
+      statusEl.textContent = '● PLAYING SCENE';
+      statusEl.classList.add('playing');
+    }
+
+    const runBeat = (bIdx) => {
+      if (!this._storyPlaying) return;
+      const chapter = STORY_CHAPTERS[this._storyIndex || 0];
+      if (!chapter) return;
+      const beat = chapter.sceneBeats[bIdx % chapter.sceneBeats.length];
+      this._storyBeatIdx = bIdx % chapter.sceneBeats.length;
+      this._applyStoryBeat(chapter, this._storyBeatIdx, true);
+      this._storyBeatTimer = setTimeout(() => {
+        if (!this._storyPlaying) return;
+        runBeat((bIdx + 1) % chapter.sceneBeats.length);
+      }, beat.duration);
+    };
+
+    runBeat(0);
+    this._startStoryParticleLoop();
+  }
+
+  _stopStoryAnimation(stopParticles = false) {
+    this._storyPlaying = false;
+    if (this._storyBeatTimer) {
+      clearTimeout(this._storyBeatTimer);
+      this._storyBeatTimer = null;
+    }
+    const playBtn = document.getElementById('btn-story-play');
+    if (playBtn) playBtn.textContent = '▶ PLAY SCENE';
+    const statusEl = document.getElementById('story-scene-status');
+    if (statusEl) {
+      statusEl.textContent = 'ANIMATED SCENE';
+      statusEl.classList.remove('playing');
+    }
+    if (stopParticles && this._storyFxRaf) {
+      cancelAnimationFrame(this._storyFxRaf);
+      this._storyFxRaf = null;
+    }
+  }
+
+  _applyStoryBeat(ch, beatIdx, animateBar) {
+    const beat = ch.sceneBeats[beatIdx] || ch.sceneBeats[0];
+    if (!beat) return;
+    const spk = document.getElementById('story-caption-speaker');
+    const txt = document.getElementById('story-caption-text');
+    const fill = document.getElementById('story-beat-fill');
+    const artWrap = document.getElementById('story-art-wrap');
+    const flash = document.getElementById('story-fx-flash');
+
+    if (spk) spk.textContent = `${beat.speaker} · SCENE ${beatIdx + 1}/${ch.sceneBeats.length}`;
+    if (txt) txt.textContent = beat.text;
+
+    if (artWrap) {
+      artWrap.className = 'story-art-wrap';
+      void artWrap.offsetWidth;
+      artWrap.classList.add(`cam-${beat.cam}`);
+      if (beat.fx && beat.fx.startsWith('shake')) {
+        artWrap.classList.add('fx-shake');
+      }
+    }
+    if (flash) {
+      flash.className = 'story-fx-flash';
+      void flash.offsetWidth;
+      if (beat.fx) flash.classList.add(`fx-${beat.fx}`);
+    }
+    if (fill) {
+      fill.style.transition = 'none';
+      fill.style.width = '0%';
+      void fill.offsetWidth;
+      if (animateBar) {
+        fill.style.transition = `width ${beat.duration}ms linear`;
+        fill.style.width = '100%';
+      }
+    }
+  }
+
+  _initStoryParticles(style) {
+    this._storyParticleStyle = style || 'acid_crimson';
+    const count = 42;
+    this._storyParticles = [];
+    for (let i = 0; i < count; i++) {
+      this._storyParticles.push({
+        x: Math.random(),
+        y: Math.random(),
+        vx: (Math.random() - 0.5) * 0.0022,
+        vy: (Math.random() - 0.5) * 0.0022,
+        r: 1.2 + Math.random() * 2.8,
+        a: 0.25 + Math.random() * 0.65,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+    this._startStoryParticleLoop();
+  }
+
+  _startStoryParticleLoop() {
+    if (this._storyFxRaf) cancelAnimationFrame(this._storyFxRaf);
+    const canvas = document.getElementById('story-fx-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const tick = () => {
+      const overlay = document.getElementById('storyline-overlay');
+      if (!overlay || overlay.classList.contains('hidden')) {
+        this._storyFxRaf = null;
+        return;
+      }
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(320, Math.floor(rect.width));
+      const h = Math.max(180, Math.floor(rect.height));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      ctx.clearRect(0, 0, w, h);
+      const style = this._storyParticleStyle || 'acid_crimson';
+      const now = performance.now() * 0.001;
+
+      for (const p of this._storyParticles || []) {
+        if (style === 'sandstorm') {
+          p.x += 0.008 + Math.abs(p.vx) * 2.4;
+          p.y += Math.sin(now * 2 + p.phase) * 0.0015 + 0.0008;
+        } else if (style === 'fire_webs' || style === 'molten_void') {
+          p.x += Math.sin(now * 1.8 + p.phase) * 0.0014;
+          p.y -= 0.0024 + p.r * 0.0007;
+        } else if (style === 'toxic_cryo') {
+          p.x += Math.sin(now * 1.3 + p.phase) * 0.001;
+          p.y -= 0.0014;
+        } else if (style === 'abyss_lightning') {
+          p.x += Math.cos(now * 2.4 + p.phase) * 0.0018;
+          p.y -= 0.002;
+        } else {
+          p.x += p.vx;
+          p.y += 0.0018;
+        }
+        if (p.x > 1.05) p.x = -0.05;
+        if (p.x < -0.05) p.x = 1.05;
+        if (p.y > 1.05) p.y = -0.05;
+        if (p.y < -0.05) p.y = 1.05;
+
+        const px = p.x * w;
+        const py = p.y * h;
+        const pulse = 0.65 + 0.35 * Math.sin(now * 3.2 + p.phase);
+        let col = `rgba(132,255,46,${(p.a * pulse).toFixed(2)})`;
+        if (style === 'acid_crimson') {
+          col = p.phase > 3.1 ? `rgba(239,68,68,${(p.a * pulse).toFixed(2)})` : `rgba(118,255,3,${(p.a * pulse).toFixed(2)})`;
+        } else if (style === 'fire_webs') {
+          col = p.phase > 2.2 ? `rgba(251,146,60,${(p.a * pulse).toFixed(2)})` : `rgba(226,232,240,${(p.a * 0.45).toFixed(2)})`;
+        } else if (style === 'sandstorm') {
+          col = `rgba(245,192,98,${(p.a * 0.72).toFixed(2)})`;
+        } else if (style === 'toxic_cryo') {
+          col = p.phase > 3.0 ? `rgba(56,189,248,${(p.a * pulse).toFixed(2)})` : `rgba(132,255,46,${(p.a * pulse).toFixed(2)})`;
+        } else if (style === 'molten_void') {
+          col = p.phase > 3.2 ? `rgba(192,132,252,${(p.a * pulse).toFixed(2)})` : `rgba(255,109,0,${(p.a * pulse).toFixed(2)})`;
+        } else if (style === 'abyss_lightning') {
+          col = p.phase > 3.6 ? `rgba(192,132,252,${(p.a * pulse).toFixed(2)})` : `rgba(163,230,53,${(p.a * pulse).toFixed(2)})`;
+        }
+
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        if (style === 'sandstorm') {
+          ctx.ellipse(px, py, p.r * 3.2, p.r * 0.7, 0.12, 0, Math.PI * 2);
+        } else {
+          ctx.arc(px, py, p.r, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+      this._storyFxRaf = requestAnimationFrame(tick);
+    };
+    this._storyFxRaf = requestAnimationFrame(tick);
+  }
+
+  // ===== COMPLETE ENEMY & BOSS LOG (BESTIARY) =====
+  openEnemyLog(filter = 'all', returnOverlay = 'menu', highlightId = null) {
+    this._loreReturnOverlay = returnOverlay;
+    this._showOverlay('enemy_log');
+    this._renderEnemyLog(filter, highlightId);
+  }
+
+  _renderEnemyLog(filter = 'all', highlightId = null) {
+    this._enemyLogFilter = filter;
+    document.querySelectorAll('#enemy-log-overlay .enemy-filter-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.filter === filter);
+    });
+    const grid = document.getElementById('enemy-log-grid');
+    if (!grid) return;
+
+    const list = ENEMY_LOG_ENTRIES.filter((entry) => filter === 'all' || entry.category === filter);
+    grid.innerHTML = list.map((entry) => {
+      const spec = ALIEN_TYPES[entry.id];
+      if (!spec) return '';
+      const isBoss = Boolean(spec.boss);
+      const effectiveHp = spec.healthMult ? Math.round(spec.hp * spec.healthMult) : spec.hp;
+      const hpPct = isBoss
+        ? Math.min(100, Math.round((effectiveHp / 4200) * 100))
+        : Math.min(100, Math.round((effectiveHp / 175) * 100));
+      const dmgPct = Math.min(100, Math.round((spec.damage / 60) * 100));
+      const spdPct = Math.min(100, Math.round((spec.speed / 5.0) * 100));
+      const traitsHtml = (entry.traits || [])
+        .map((t) => `<span class="enemy-trait-chip">${t}</span>`)
+        .join('');
+      const subtitle = spec.bossTitle || entry.threat;
+      const rangeLabel = spec.ranged ? `${spec.attackRange}m (RANGED)` : `${spec.attackRange}m (MELEE)`;
+      return `
+        <article class="enemy-dossier-card ${isBoss ? 'is-boss' : ''} ${highlightId === entry.id ? 'highlighted' : ''}" data-enemy-id="${entry.id}" style="--enemy-accent:${entry.accent}">
+          <div class="enemy-portrait-wrap">
+            <img class="enemy-portrait-img" src="${entry.image}" alt="${spec.name}" loading="lazy" />
+            <span class="enemy-round-pill">${entry.roundInfo}</span>
+            ${isBoss ? '<span class="enemy-boss-badge">APEX BOSS</span>' : ''}
+          </div>
+          <div class="enemy-dossier-body">
+            <div class="enemy-dossier-head">
+              <h3 class="enemy-dossier-name">${spec.name}</h3>
+              <span class="enemy-score-pill">+${spec.score.toLocaleString()} PTS</span>
+            </div>
+            <div class="enemy-dossier-sub">${subtitle}</div>
+            <p class="enemy-dossier-desc">${entry.description}</p>
+            <div class="enemy-weakness"><strong>INTEL:</strong> ${entry.weakness}</div>
+
+            <div class="enemy-attr-bars">
+              <div class="enemy-attr-row">
+                <span>HP</span>
+                <div class="enemy-bar-track"><div class="enemy-bar-fill bar-hp" style="width:${hpPct}%"></div></div>
+                <strong>${effectiveHp.toLocaleString()}</strong>
+              </div>
+              <div class="enemy-attr-row">
+                <span>DMG</span>
+                <div class="enemy-bar-track"><div class="enemy-bar-fill bar-dmg" style="width:${dmgPct}%"></div></div>
+                <strong>${spec.damage}${spec.burstCount ? `×${spec.burstCount}` : ''}</strong>
+              </div>
+              <div class="enemy-attr-row">
+                <span>SPD</span>
+                <div class="enemy-bar-track"><div class="enemy-bar-fill bar-spd" style="width:${spdPct}%"></div></div>
+                <strong>${spec.speed.toFixed(2)}</strong>
+              </div>
+            </div>
+
+            <div class="enemy-attr-meta">
+              <span><strong>REACH:</strong> ${rangeLabel}</span>
+              <span><strong>CADENCE:</strong> ${spec.attackCooldown}s</span>
+              <span><strong>HEIGHT:</strong> ${spec.height}m</span>
+            </div>
+
+            <div class="enemy-traits-row">${traitsHtml}</div>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    if (highlightId) {
+      const target = grid.querySelector(`[data-enemy-id="${highlightId}"]`);
+      if (target) {
+        setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+      }
+    }
   }
 
   togglePause(forceState = null, fromMenu = false) {
@@ -20061,6 +21782,7 @@ class XenobreakGame {
       double_dash: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 12 4 7"/><polyline points="12 17 18 12 12 7"/><line x1="19" y1="12" x2="22" y2="12"/></svg>',
       double_jump: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12 12 5 19 12" stroke="#f43f5e"/><polyline points="5 19 12 12 19 19" stroke="#9333ea"/><line x1="12" y1="10" x2="12" y2="21" stroke="#c026d3" stroke-width="1.8" opacity="0.85"/></svg>',
       immunity_shield: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#86efac" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L4 5.5v5.5c0 5 3.3 9.2 8 10.5 4.7-1.3 8-5.5 8-10.5V5.5L12 2z" fill="rgba(20,83,45,0.65)"/><path d="M12 7.5v7M8.5 11h7"/></svg>',
+      revival_bandage: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none"><rect x="3" y="3" width="18" height="18" rx="2.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/><rect x="10" y="6" width="4" height="12" rx="0.6" fill="#dc2626"/><rect x="6" y="10" width="12" height="4" rx="0.6" fill="#dc2626"/></svg>',
     };
     return icons[id] || '';
   }
@@ -20165,6 +21887,20 @@ class XenobreakGame {
           ? 'shop-card-double-jump'
           : u.immunityTheme
           ? 'shop-card-immunity'
+          : u.revivalTheme
+          ? 'shop-card-revival'
+          : '';
+        const model3dHtml = u.revivalTheme
+          ? `<div class="revival-3d-stage" aria-hidden="true">
+               <div class="revival-3d-cube">
+                 <div class="revival-face rf-front"><span class="rf-cross-v"></span><span class="rf-cross-h"></span></div>
+                 <div class="revival-face rf-back"><span class="rf-cross-v"></span><span class="rf-cross-h"></span></div>
+                 <div class="revival-face rf-right"></div>
+                 <div class="revival-face rf-left"></div>
+                 <div class="revival-face rf-top"></div>
+                 <div class="revival-face rf-bottom"></div>
+               </div>
+             </div>`
           : '';
         return `
           <button class="shop-card ${themeClass} ${maxed ? 'maxed' : ''} ${(missingReq || (!maxed && !canAfford)) ? 'locked' : ''}" data-kind="upgrade" data-id="${u.id}">
@@ -20172,8 +21908,13 @@ class XenobreakGame {
               <span class="shop-tag perk-tag-inline" style="color:${u.color}">${iconHtml} ${tagText}</span>
               <span class="shop-price">${priceText}</span>
             </div>
-            <div class="shop-name">${title}</div>
-            <div class="shop-desc">${u.desc}</div>
+            <div class="shop-body-row">
+              <div class="shop-body-copy">
+                <div class="shop-name">${title}</div>
+                <div class="shop-desc">${u.desc}</div>
+              </div>
+              ${model3dHtml}
+            </div>
           </button>
         `;
       }).join('');
@@ -21093,6 +22834,36 @@ class XenobreakGame {
     }
 
     if (this.player.hp <= 0) {
+      if (this.upgrades.revival_bandage > 0) {
+        // Consume Revival Bandage: full HP restore, 3s immunity, shockwave knockback!
+        this.upgrades.revival_bandage = 0;
+        this.player.hp = this.player.maxHp;
+        this.player.regenDelay = 0;
+        this.immunityTimer = Math.max(this.immunityTimer || 0, REVIVAL_IMMUNITY_DURATION);
+        this.damageFlash = 0;
+        this.screenShake = 0.45;
+        this.audio.playUpgradeSfx('upgrade_revive');
+        this.audio.playBattleVoice('hp_recovered');
+        // Knock back nearby aliens with sterile shockwave
+        if (this.aliens) {
+          for (const a of this.aliens) {
+            if (a.hp <= 0) continue;
+            const dx = a.x - this.player.x;
+            const dz = a.z - this.player.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist < 9.5 && dist > 0.01) {
+              const push = (9.5 - dist) * 0.72;
+              a.x += (dx / dist) * push;
+              a.z += (dz / dist) * push;
+            }
+          }
+        }
+        this.renderer.spawnSparks(this.player.x, this.player.y + 1.0, this.player.z, [1.0, 0.98, 0.98], 18);
+        this.renderer.spawnSparks(this.player.x, this.player.y + 1.0, this.player.z, [0.95, 0.12, 0.14], 16);
+        this._showMedal('✚ REVIVAL BANDAGE TRIGGERED!', 'FULL HP RESTORED + 3s IMMUNITY (RE-BUY IN ARMORY FOR 500 PTS)', '#ef4444');
+        this._refreshHUD();
+        return;
+      }
       this.player.hp = 0;
       this.mode = 'gameover';
       this.audio.stopBossMusic();

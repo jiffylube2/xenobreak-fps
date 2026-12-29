@@ -29,6 +29,7 @@ import {
   MSG,
   NORMAL_JUMP_VELOCITY,
   POWERUP_DROP_CONFIG,
+  REVIVAL_IMMUNITY_DURATION,
   SHIELD_VEST_COST,
   SHIELD_VEST_MAX_TIER,
   SHIELD_VEST_PER_TIER,
@@ -47,6 +48,7 @@ import {
 } from '../shared/protocol.js';
 import { SoundEngine } from './audio.js';
 import { GameRenderer } from './engine.js';
+import { ENEMY_LOG_ENTRIES, STORY_CHAPTERS } from './lore.js';
 import { NetworkClient } from './network.js';
 
 export class XenobreakGame {
@@ -603,6 +605,74 @@ export class XenobreakGame {
       this.audio.unlock();
       this.audio.playUiTick();
       this.togglePause(true, true);
+    });
+
+    // Storyline (6 Parts + Animated Scenes) & Enemy Log (Bestiary) Triggers
+    document.getElementById('btn-open-storyline')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playUiTick();
+      this.openStoryline(0, 'menu');
+    });
+    document.getElementById('btn-open-enemy-log')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playUiTick();
+      this.openEnemyLog('all', 'menu');
+    });
+    document.getElementById('btn-pause-storyline')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playUiTick();
+      this.openStoryline(this._storyIndex || 0, 'paused');
+    });
+    document.getElementById('btn-pause-enemy-log')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playUiTick();
+      this.openEnemyLog(this._enemyLogFilter || 'all', 'paused');
+    });
+    document.getElementById('btn-storyline-close')?.addEventListener('click', () => {
+      this.audio.playUiTick();
+      this.closeLoreOverlays();
+    });
+    document.getElementById('btn-enemy-log-close')?.addEventListener('click', () => {
+      this.audio.playUiTick();
+      this.closeLoreOverlays();
+    });
+    document.getElementById('btn-story-to-log')?.addEventListener('click', () => {
+      this.audio.playUiTick();
+      this.openEnemyLog('boss', this._loreReturnOverlay || 'menu');
+    });
+    document.getElementById('btn-log-to-story')?.addEventListener('click', () => {
+      this.audio.playUiTick();
+      this.openStoryline(this._storyIndex || 0, this._loreReturnOverlay || 'menu');
+    });
+    document.getElementById('btn-story-prev')?.addEventListener('click', () => {
+      this.audio.playUiTick();
+      const idx = ((this._storyIndex || 0) - 1 + STORY_CHAPTERS.length) % STORY_CHAPTERS.length;
+      this.selectStoryPart(idx, true);
+    });
+    document.getElementById('btn-story-next')?.addEventListener('click', () => {
+      this.audio.playUiTick();
+      const idx = ((this._storyIndex || 0) + 1) % STORY_CHAPTERS.length;
+      this.selectStoryPart(idx, true);
+    });
+    document.getElementById('btn-story-play')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playUiTick();
+      if (this._storyPlaying) {
+        this._stopStoryAnimation(false);
+      } else {
+        this._startStoryAnimation();
+      }
+    });
+    document.getElementById('btn-story-inspect-boss')?.addEventListener('click', () => {
+      this.audio.playUiTick();
+      const ch = STORY_CHAPTERS[this._storyIndex || 0];
+      this.openEnemyLog('boss', this._loreReturnOverlay || 'menu', ch?.bossId || null);
+    });
+    document.querySelectorAll('#enemy-log-overlay .enemy-filter-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.audio.playUiTick();
+        this._renderEnemyLog(btn.dataset.filter || 'all');
+      });
     });
 
     const controlsToggleBtn = document.getElementById('btn-toggle-controls');
@@ -1399,8 +1469,353 @@ export class XenobreakGame {
     document.getElementById('challenges-overlay')?.classList.toggle('hidden', which !== 'challenges');
     document.getElementById('armory-overlay')?.classList.toggle('hidden', which !== 'armory');
     document.getElementById('gameover-overlay')?.classList.toggle('hidden', which !== 'gameover');
-    const hideHud = which === 'menu' || ((which === 'paused' || which === 'challenges') && this._pauseReturnMode === 'menu');
+    document.getElementById('storyline-overlay')?.classList.toggle('hidden', which !== 'storyline');
+    document.getElementById('enemy-log-overlay')?.classList.toggle('hidden', which !== 'enemy_log');
+    if (which !== 'storyline') this._stopStoryAnimation(true);
+    const hideHud =
+      which === 'menu' ||
+      which === 'storyline' ||
+      which === 'enemy_log' ||
+      ((which === 'paused' || which === 'challenges') && this._pauseReturnMode === 'menu');
     document.getElementById('hud-overlay')?.classList.toggle('hidden', hideHud);
+  }
+
+  // ===== 6-PART ILLUSTRATED & ANIMATED STORYLINE PLAYER =====
+  openStoryline(partIndex = 0, returnOverlay = 'menu') {
+    this._loreReturnOverlay = returnOverlay;
+    this._showOverlay('storyline');
+    this._renderStoryTabs();
+    this.selectStoryPart(partIndex, true);
+  }
+
+  closeLoreOverlays() {
+    this._stopStoryAnimation(true);
+    const target = this._loreReturnOverlay || 'menu';
+    this._showOverlay(target);
+  }
+
+  _renderStoryTabs() {
+    const tabsEl = document.getElementById('story-part-tabs');
+    if (!tabsEl) return;
+    tabsEl.innerHTML = STORY_CHAPTERS.map((ch, idx) => `
+      <button type="button" class="story-tab-btn ${idx === (this._storyIndex || 0) ? 'active' : ''}" data-part="${idx}" style="--part-accent:${ch.themeColor}">
+        <span class="story-tab-roman">${ch.roman}</span>
+        <span class="story-tab-boss">${ch.bossName}</span>
+      </button>
+    `).join('');
+    tabsEl.querySelectorAll('.story-tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.audio.playUiTick();
+        this.selectStoryPart(Number(btn.dataset.part) || 0, true);
+      });
+    });
+  }
+
+  selectStoryPart(index, autoPlay = true) {
+    const idx = Math.max(0, Math.min(STORY_CHAPTERS.length - 1, index));
+    this._storyIndex = idx;
+    this._storyBeatIdx = 0;
+    const ch = STORY_CHAPTERS[idx];
+    if (!ch) return;
+
+    document.querySelectorAll('#story-part-tabs .story-tab-btn').forEach((b, i) => {
+      b.classList.toggle('active', i === idx);
+    });
+
+    const img = document.getElementById('story-art-img');
+    if (img) {
+      img.src = ch.art;
+      img.alt = `${ch.roman}: ${ch.title} — ${ch.subtitle}`;
+    }
+    const stage = document.getElementById('story-stage');
+    if (stage) stage.style.setProperty('--story-accent', ch.themeColor);
+
+    const setText = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    };
+    setText('story-part-badge', `${ch.roman} · ${ch.roundTag}`);
+    setText('story-chapter-title', ch.title);
+    setText('story-chapter-sub', ch.subtitle);
+    setText('story-variation-pill', ch.variation);
+    setText('story-narrative', ch.narrative);
+
+    const inspectBtn = document.getElementById('btn-story-inspect-boss');
+    if (inspectBtn) inspectBtn.textContent = `INSPECT ${ch.bossName.split('&')[0].trim()} IN LOG`;
+
+    this._initStoryParticles(ch.particleStyle);
+    if (autoPlay) {
+      this._startStoryAnimation();
+    } else {
+      this._applyStoryBeat(ch, 0, false);
+    }
+  }
+
+  _startStoryAnimation() {
+    this._stopStoryAnimation(false);
+    const ch = STORY_CHAPTERS[this._storyIndex || 0];
+    if (!ch || !ch.sceneBeats?.length) return;
+    this._storyPlaying = true;
+    this._storyBeatIdx = 0;
+    const playBtn = document.getElementById('btn-story-play');
+    if (playBtn) playBtn.textContent = '❚❚ PAUSE SCENE';
+    const statusEl = document.getElementById('story-scene-status');
+    if (statusEl) {
+      statusEl.textContent = '● PLAYING SCENE';
+      statusEl.classList.add('playing');
+    }
+
+    const runBeat = (bIdx) => {
+      if (!this._storyPlaying) return;
+      const chapter = STORY_CHAPTERS[this._storyIndex || 0];
+      if (!chapter) return;
+      const beat = chapter.sceneBeats[bIdx % chapter.sceneBeats.length];
+      this._storyBeatIdx = bIdx % chapter.sceneBeats.length;
+      this._applyStoryBeat(chapter, this._storyBeatIdx, true);
+      this._storyBeatTimer = setTimeout(() => {
+        if (!this._storyPlaying) return;
+        runBeat((bIdx + 1) % chapter.sceneBeats.length);
+      }, beat.duration);
+    };
+
+    runBeat(0);
+    this._startStoryParticleLoop();
+  }
+
+  _stopStoryAnimation(stopParticles = false) {
+    this._storyPlaying = false;
+    if (this._storyBeatTimer) {
+      clearTimeout(this._storyBeatTimer);
+      this._storyBeatTimer = null;
+    }
+    const playBtn = document.getElementById('btn-story-play');
+    if (playBtn) playBtn.textContent = '▶ PLAY SCENE';
+    const statusEl = document.getElementById('story-scene-status');
+    if (statusEl) {
+      statusEl.textContent = 'ANIMATED SCENE';
+      statusEl.classList.remove('playing');
+    }
+    if (stopParticles && this._storyFxRaf) {
+      cancelAnimationFrame(this._storyFxRaf);
+      this._storyFxRaf = null;
+    }
+  }
+
+  _applyStoryBeat(ch, beatIdx, animateBar) {
+    const beat = ch.sceneBeats[beatIdx] || ch.sceneBeats[0];
+    if (!beat) return;
+    const spk = document.getElementById('story-caption-speaker');
+    const txt = document.getElementById('story-caption-text');
+    const fill = document.getElementById('story-beat-fill');
+    const artWrap = document.getElementById('story-art-wrap');
+    const flash = document.getElementById('story-fx-flash');
+
+    if (spk) spk.textContent = `${beat.speaker} · SCENE ${beatIdx + 1}/${ch.sceneBeats.length}`;
+    if (txt) txt.textContent = beat.text;
+
+    if (artWrap) {
+      artWrap.className = 'story-art-wrap';
+      void artWrap.offsetWidth;
+      artWrap.classList.add(`cam-${beat.cam}`);
+      if (beat.fx && beat.fx.startsWith('shake')) {
+        artWrap.classList.add('fx-shake');
+      }
+    }
+    if (flash) {
+      flash.className = 'story-fx-flash';
+      void flash.offsetWidth;
+      if (beat.fx) flash.classList.add(`fx-${beat.fx}`);
+    }
+    if (fill) {
+      fill.style.transition = 'none';
+      fill.style.width = '0%';
+      void fill.offsetWidth;
+      if (animateBar) {
+        fill.style.transition = `width ${beat.duration}ms linear`;
+        fill.style.width = '100%';
+      }
+    }
+  }
+
+  _initStoryParticles(style) {
+    this._storyParticleStyle = style || 'acid_crimson';
+    const count = 42;
+    this._storyParticles = [];
+    for (let i = 0; i < count; i++) {
+      this._storyParticles.push({
+        x: Math.random(),
+        y: Math.random(),
+        vx: (Math.random() - 0.5) * 0.0022,
+        vy: (Math.random() - 0.5) * 0.0022,
+        r: 1.2 + Math.random() * 2.8,
+        a: 0.25 + Math.random() * 0.65,
+        phase: Math.random() * Math.PI * 2,
+      });
+    }
+    this._startStoryParticleLoop();
+  }
+
+  _startStoryParticleLoop() {
+    if (this._storyFxRaf) cancelAnimationFrame(this._storyFxRaf);
+    const canvas = document.getElementById('story-fx-canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const tick = () => {
+      const overlay = document.getElementById('storyline-overlay');
+      if (!overlay || overlay.classList.contains('hidden')) {
+        this._storyFxRaf = null;
+        return;
+      }
+      const rect = canvas.getBoundingClientRect();
+      const w = Math.max(320, Math.floor(rect.width));
+      const h = Math.max(180, Math.floor(rect.height));
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w;
+        canvas.height = h;
+      }
+      ctx.clearRect(0, 0, w, h);
+      const style = this._storyParticleStyle || 'acid_crimson';
+      const now = performance.now() * 0.001;
+
+      for (const p of this._storyParticles || []) {
+        if (style === 'sandstorm') {
+          p.x += 0.008 + Math.abs(p.vx) * 2.4;
+          p.y += Math.sin(now * 2 + p.phase) * 0.0015 + 0.0008;
+        } else if (style === 'fire_webs' || style === 'molten_void') {
+          p.x += Math.sin(now * 1.8 + p.phase) * 0.0014;
+          p.y -= 0.0024 + p.r * 0.0007;
+        } else if (style === 'toxic_cryo') {
+          p.x += Math.sin(now * 1.3 + p.phase) * 0.001;
+          p.y -= 0.0014;
+        } else if (style === 'abyss_lightning') {
+          p.x += Math.cos(now * 2.4 + p.phase) * 0.0018;
+          p.y -= 0.002;
+        } else {
+          p.x += p.vx;
+          p.y += 0.0018;
+        }
+        if (p.x > 1.05) p.x = -0.05;
+        if (p.x < -0.05) p.x = 1.05;
+        if (p.y > 1.05) p.y = -0.05;
+        if (p.y < -0.05) p.y = 1.05;
+
+        const px = p.x * w;
+        const py = p.y * h;
+        const pulse = 0.65 + 0.35 * Math.sin(now * 3.2 + p.phase);
+        let col = `rgba(132,255,46,${(p.a * pulse).toFixed(2)})`;
+        if (style === 'acid_crimson') {
+          col = p.phase > 3.1 ? `rgba(239,68,68,${(p.a * pulse).toFixed(2)})` : `rgba(118,255,3,${(p.a * pulse).toFixed(2)})`;
+        } else if (style === 'fire_webs') {
+          col = p.phase > 2.2 ? `rgba(251,146,60,${(p.a * pulse).toFixed(2)})` : `rgba(226,232,240,${(p.a * 0.45).toFixed(2)})`;
+        } else if (style === 'sandstorm') {
+          col = `rgba(245,192,98,${(p.a * 0.72).toFixed(2)})`;
+        } else if (style === 'toxic_cryo') {
+          col = p.phase > 3.0 ? `rgba(56,189,248,${(p.a * pulse).toFixed(2)})` : `rgba(132,255,46,${(p.a * pulse).toFixed(2)})`;
+        } else if (style === 'molten_void') {
+          col = p.phase > 3.2 ? `rgba(192,132,252,${(p.a * pulse).toFixed(2)})` : `rgba(255,109,0,${(p.a * pulse).toFixed(2)})`;
+        } else if (style === 'abyss_lightning') {
+          col = p.phase > 3.6 ? `rgba(192,132,252,${(p.a * pulse).toFixed(2)})` : `rgba(163,230,53,${(p.a * pulse).toFixed(2)})`;
+        }
+
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        if (style === 'sandstorm') {
+          ctx.ellipse(px, py, p.r * 3.2, p.r * 0.7, 0.12, 0, Math.PI * 2);
+        } else {
+          ctx.arc(px, py, p.r, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+      this._storyFxRaf = requestAnimationFrame(tick);
+    };
+    this._storyFxRaf = requestAnimationFrame(tick);
+  }
+
+  // ===== COMPLETE ENEMY & BOSS LOG (BESTIARY) =====
+  openEnemyLog(filter = 'all', returnOverlay = 'menu', highlightId = null) {
+    this._loreReturnOverlay = returnOverlay;
+    this._showOverlay('enemy_log');
+    this._renderEnemyLog(filter, highlightId);
+  }
+
+  _renderEnemyLog(filter = 'all', highlightId = null) {
+    this._enemyLogFilter = filter;
+    document.querySelectorAll('#enemy-log-overlay .enemy-filter-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.filter === filter);
+    });
+    const grid = document.getElementById('enemy-log-grid');
+    if (!grid) return;
+
+    const list = ENEMY_LOG_ENTRIES.filter((entry) => filter === 'all' || entry.category === filter);
+    grid.innerHTML = list.map((entry) => {
+      const spec = ALIEN_TYPES[entry.id];
+      if (!spec) return '';
+      const isBoss = Boolean(spec.boss);
+      const effectiveHp = spec.healthMult ? Math.round(spec.hp * spec.healthMult) : spec.hp;
+      const hpPct = isBoss
+        ? Math.min(100, Math.round((effectiveHp / 4200) * 100))
+        : Math.min(100, Math.round((effectiveHp / 175) * 100));
+      const dmgPct = Math.min(100, Math.round((spec.damage / 60) * 100));
+      const spdPct = Math.min(100, Math.round((spec.speed / 5.0) * 100));
+      const traitsHtml = (entry.traits || [])
+        .map((t) => `<span class="enemy-trait-chip">${t}</span>`)
+        .join('');
+      const subtitle = spec.bossTitle || entry.threat;
+      const rangeLabel = spec.ranged ? `${spec.attackRange}m (RANGED)` : `${spec.attackRange}m (MELEE)`;
+      return `
+        <article class="enemy-dossier-card ${isBoss ? 'is-boss' : ''} ${highlightId === entry.id ? 'highlighted' : ''}" data-enemy-id="${entry.id}" style="--enemy-accent:${entry.accent}">
+          <div class="enemy-portrait-wrap">
+            <img class="enemy-portrait-img" src="${entry.image}" alt="${spec.name}" loading="lazy" />
+            <span class="enemy-round-pill">${entry.roundInfo}</span>
+            ${isBoss ? '<span class="enemy-boss-badge">APEX BOSS</span>' : ''}
+          </div>
+          <div class="enemy-dossier-body">
+            <div class="enemy-dossier-head">
+              <h3 class="enemy-dossier-name">${spec.name}</h3>
+              <span class="enemy-score-pill">+${spec.score.toLocaleString()} PTS</span>
+            </div>
+            <div class="enemy-dossier-sub">${subtitle}</div>
+            <p class="enemy-dossier-desc">${entry.description}</p>
+            <div class="enemy-weakness"><strong>INTEL:</strong> ${entry.weakness}</div>
+
+            <div class="enemy-attr-bars">
+              <div class="enemy-attr-row">
+                <span>HP</span>
+                <div class="enemy-bar-track"><div class="enemy-bar-fill bar-hp" style="width:${hpPct}%"></div></div>
+                <strong>${effectiveHp.toLocaleString()}</strong>
+              </div>
+              <div class="enemy-attr-row">
+                <span>DMG</span>
+                <div class="enemy-bar-track"><div class="enemy-bar-fill bar-dmg" style="width:${dmgPct}%"></div></div>
+                <strong>${spec.damage}${spec.burstCount ? `×${spec.burstCount}` : ''}</strong>
+              </div>
+              <div class="enemy-attr-row">
+                <span>SPD</span>
+                <div class="enemy-bar-track"><div class="enemy-bar-fill bar-spd" style="width:${spdPct}%"></div></div>
+                <strong>${spec.speed.toFixed(2)}</strong>
+              </div>
+            </div>
+
+            <div class="enemy-attr-meta">
+              <span><strong>REACH:</strong> ${rangeLabel}</span>
+              <span><strong>CADENCE:</strong> ${spec.attackCooldown}s</span>
+              <span><strong>HEIGHT:</strong> ${spec.height}m</span>
+            </div>
+
+            <div class="enemy-traits-row">${traitsHtml}</div>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    if (highlightId) {
+      const target = grid.querySelector(`[data-enemy-id="${highlightId}"]`);
+      if (target) {
+        setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+      }
+    }
   }
 
   togglePause(forceState = null, fromMenu = false) {
@@ -2923,6 +3338,7 @@ export class XenobreakGame {
       double_dash: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 12 4 7"/><polyline points="12 17 18 12 12 7"/><line x1="19" y1="12" x2="22" y2="12"/></svg>',
       double_jump: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12 12 5 19 12" stroke="#f43f5e"/><polyline points="5 19 12 12 19 19" stroke="#9333ea"/><line x1="12" y1="10" x2="12" y2="21" stroke="#c026d3" stroke-width="1.8" opacity="0.85"/></svg>',
       immunity_shield: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#86efac" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L4 5.5v5.5c0 5 3.3 9.2 8 10.5 4.7-1.3 8-5.5 8-10.5V5.5L12 2z" fill="rgba(20,83,45,0.65)"/><path d="M12 7.5v7M8.5 11h7"/></svg>',
+      revival_bandage: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none"><rect x="3" y="3" width="18" height="18" rx="2.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.6"/><rect x="10" y="6" width="4" height="12" rx="0.6" fill="#dc2626"/><rect x="6" y="10" width="12" height="4" rx="0.6" fill="#dc2626"/></svg>',
     };
     return icons[id] || '';
   }
@@ -3027,6 +3443,20 @@ export class XenobreakGame {
           ? 'shop-card-double-jump'
           : u.immunityTheme
           ? 'shop-card-immunity'
+          : u.revivalTheme
+          ? 'shop-card-revival'
+          : '';
+        const model3dHtml = u.revivalTheme
+          ? `<div class="revival-3d-stage" aria-hidden="true">
+               <div class="revival-3d-cube">
+                 <div class="revival-face rf-front"><span class="rf-cross-v"></span><span class="rf-cross-h"></span></div>
+                 <div class="revival-face rf-back"><span class="rf-cross-v"></span><span class="rf-cross-h"></span></div>
+                 <div class="revival-face rf-right"></div>
+                 <div class="revival-face rf-left"></div>
+                 <div class="revival-face rf-top"></div>
+                 <div class="revival-face rf-bottom"></div>
+               </div>
+             </div>`
           : '';
         return `
           <button class="shop-card ${themeClass} ${maxed ? 'maxed' : ''} ${(missingReq || (!maxed && !canAfford)) ? 'locked' : ''}" data-kind="upgrade" data-id="${u.id}">
@@ -3034,8 +3464,13 @@ export class XenobreakGame {
               <span class="shop-tag perk-tag-inline" style="color:${u.color}">${iconHtml} ${tagText}</span>
               <span class="shop-price">${priceText}</span>
             </div>
-            <div class="shop-name">${title}</div>
-            <div class="shop-desc">${u.desc}</div>
+            <div class="shop-body-row">
+              <div class="shop-body-copy">
+                <div class="shop-name">${title}</div>
+                <div class="shop-desc">${u.desc}</div>
+              </div>
+              ${model3dHtml}
+            </div>
           </button>
         `;
       }).join('');
@@ -3955,6 +4390,36 @@ export class XenobreakGame {
     }
 
     if (this.player.hp <= 0) {
+      if (this.upgrades.revival_bandage > 0) {
+        // Consume Revival Bandage: full HP restore, 3s immunity, shockwave knockback!
+        this.upgrades.revival_bandage = 0;
+        this.player.hp = this.player.maxHp;
+        this.player.regenDelay = 0;
+        this.immunityTimer = Math.max(this.immunityTimer || 0, REVIVAL_IMMUNITY_DURATION);
+        this.damageFlash = 0;
+        this.screenShake = 0.45;
+        this.audio.playUpgradeSfx('upgrade_revive');
+        this.audio.playBattleVoice('hp_recovered');
+        // Knock back nearby aliens with sterile shockwave
+        if (this.aliens) {
+          for (const a of this.aliens) {
+            if (a.hp <= 0) continue;
+            const dx = a.x - this.player.x;
+            const dz = a.z - this.player.z;
+            const dist = Math.hypot(dx, dz);
+            if (dist < 9.5 && dist > 0.01) {
+              const push = (9.5 - dist) * 0.72;
+              a.x += (dx / dist) * push;
+              a.z += (dz / dist) * push;
+            }
+          }
+        }
+        this.renderer.spawnSparks(this.player.x, this.player.y + 1.0, this.player.z, [1.0, 0.98, 0.98], 18);
+        this.renderer.spawnSparks(this.player.x, this.player.y + 1.0, this.player.z, [0.95, 0.12, 0.14], 16);
+        this._showMedal('✚ REVIVAL BANDAGE TRIGGERED!', 'FULL HP RESTORED + 3s IMMUNITY (RE-BUY IN ARMORY FOR 500 PTS)', '#ef4444');
+        this._refreshHUD();
+        return;
+      }
       this.player.hp = 0;
       this.mode = 'gameover';
       this.audio.stopBossMusic();
