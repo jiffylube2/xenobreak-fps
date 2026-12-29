@@ -2181,6 +2181,80 @@ export class SoundEngine {
     }
   }
 
+  // Loud, guttural, intimidating dog growl + aggressive snarl when Spark deploys or lunges to attack!
+  playSparkGrowl(intense = false, pan = 0) {
+    this.unlock();
+    if (!this.ctx) return;
+    const now = this.ctx.currentTime;
+    const dur = intense ? 0.92 : 0.62;
+    const vol = intense ? 1.15 : 0.92;
+    const v = 0.94 + Math.random() * 0.12;
+
+    // 1. Deep resonant canine chest rumble with rolling 28 Hz guttural throat flutter
+    const osc = this.ctx.createOscillator();
+    const osc2 = this.ctx.createOscillator();
+    const lfo = this.ctx.createOscillator();
+    const lfoGain = this.ctx.createGain();
+    const filter = this.ctx.createBiquadFilter();
+    const gain = this.ctx.createGain();
+
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(84 * v, now);
+    osc.frequency.exponentialRampToValueAtTime(118 * v, now + dur * 0.28);
+    osc.frequency.exponentialRampToValueAtTime(54 * v, now + dur);
+
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(46 * v, now);
+    osc2.frequency.exponentialRampToValueAtTime(64 * v, now + dur * 0.32);
+    osc2.frequency.exponentialRampToValueAtTime(34 * v, now + dur);
+
+    lfo.type = 'sawtooth';
+    lfo.frequency.setValueAtTime(intense ? 31 : 26, now);
+    lfo.frequency.linearRampToValueAtTime(21, now + dur);
+    lfoGain.gain.setValueAtTime(32, now);
+    lfo.connect(lfoGain);
+    lfoGain.connect(osc.frequency);
+
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(320 * v, now);
+    filter.frequency.exponentialRampToValueAtTime(540 * v, now + dur * 0.3);
+    filter.frequency.exponentialRampToValueAtTime(210 * v, now + dur);
+    filter.Q.value = 2.4;
+
+    gain.gain.setValueAtTime(0.001, now);
+    gain.gain.linearRampToValueAtTime(0.76 * vol, now + 0.045);
+    gain.gain.setValueAtTime(0.72 * vol, now + dur * 0.62);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+    osc.connect(filter);
+    osc2.connect(filter);
+    filter.connect(gain);
+    gain.connect(this.masterGain);
+
+    osc.start(now);
+    osc2.start(now);
+    lfo.start(now);
+    osc.stop(now + dur + 0.04);
+    osc2.stop(now + dur + 0.04);
+    lfo.stop(now + dur + 0.04);
+
+    // 2. Aggressive snarling breath rasp + sub-bass chest thump + optional fierce bark snap
+    this._noise(dur * 0.85, 'bandpass', 1150 * v, 420 * v, 0.58 * vol, 0.02, 1.9, true, 0.32, pan || 0);
+    this._tone('sine', 78, 32, dur * 0.72, 0.68 * vol, 0, 0.006, false, 0.28, pan || 0);
+    if (intense) {
+      this._monsterVocal(210 * v, 88 * v, 36, 95, 0.42, 0.74 * vol, 0.06, 0.34, pan || 0);
+    }
+  }
+
+  // Gruesome jaw-clamp + wet flesh tear crunch when Spark chews up enemies
+  playSparkBite(pan = 0) {
+    this.unlock();
+    if (!this.ctx) return;
+    this.playBloodGore(true);
+    this._noise(0.16, 'bandpass', 2400, 520, 0.68, 0, 2.0, true, 0.28, pan || 0);
+    this._tone('sawtooth', 148, 52, 0.14, 0.58, 0, 0.003, true, 0.24, pan || 0);
+  }
+
   // Spine-chilling horror film violin/metal stinger + sub-bass dread boom on close-range ambush!
   playHorrorStinger(intensity = 1.0, pan = 0) {
     this.unlock();
@@ -2570,10 +2644,17 @@ export class SoundEngine {
         ],
       },
       boss_broodmother: {
-        priority: 3, cooldown: 8000, tag: 'BOSS BREACH',
+        priority: 4, cooldown: 8000, tag: 'ROUND 20 // SOLO BOSS',
         lines: [
-          'The Endless Hunger is in the sector! Watch out for its flesheater spider swarm!',
-          'The Endless Hunger just breached with flesheater spiders — burn them down!',
+          'The Endless Hunger is in the sector — massive hairy spider hunting alone! Stay off its fangs!',
+          'Contact! Colossal spider boss breached solo! Do not let those jaws close!',
+        ],
+      },
+      spark_deploy: {
+        priority: 3, cooldown: 6000, tag: 'SPARK DEPLOYED',
+        lines: [
+          'Spark is out of the armored box! Tear them apart, boy!',
+          'Spark unleashed! Go get them!',
         ],
       },
       boss_hollow_celestial: {

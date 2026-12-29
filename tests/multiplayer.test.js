@@ -34,6 +34,7 @@ import {
   SHIELD_VEST_COST,
   SHIELD_VEST_MAX_TIER,
   SHIELD_VEST_PER_TIER,
+  SPARK_CONFIG,
   TEAMS,
   UPGRADES,
   WEAPONS,
@@ -42,6 +43,7 @@ import {
   getUpgradeCost,
   getWaveEnemyCount,
   getWaveIntermissionDuration,
+  resolveHorizontalCollision,
 } from '../shared/protocol.js';
 import { FLOOR_BLOOD_FADE_DURATION, GameRenderer, computeFloorBloodFade } from '../client/engine.js';
 
@@ -97,14 +99,16 @@ function testWaveAndBossRules() {
   for (let r = 6; r <= 13; r++) {
     assert.equal(getWaveEnemyCount(r), 35, `Round ${r} should have 35 enemies`);
   }
-  // Increases by +10 per round starting at Round 14
-  assert.equal(getWaveEnemyCount(14), 45);
-  assert.equal(getWaveEnemyCount(15), 55);
-  assert.equal(getWaveEnemyCount(16), 65);
-  assert.equal(getWaveEnemyCount(20), 105);
-  // Caps at 500 enemies (Round 60+)
-  assert.equal(getWaveEnemyCount(59), 495);
-  assert.equal(getWaveEnemyCount(60), 500);
+  // Rounds 14-21: back to 30 total enemies per round
+  for (let r = 14; r <= 21; r++) {
+    assert.equal(getWaveEnemyCount(r), 30, `Round ${r} should have 30 enemies`);
+  }
+  // Rounds 22-31 & 32-50: consistent 35 total enemies per round until Round 50
+  for (let r = 22; r <= 50; r++) {
+    assert.equal(getWaveEnemyCount(r), 35, `Round ${r} should have 35 enemies`);
+  }
+  // After Round 50: scales up by +10 per round, capping at 500
+  assert.equal(getWaveEnemyCount(51), 45);
   assert.equal(getWaveEnemyCount(100), 500);
 
   // Intermission duration: 7s through Round 15, shortening to 4s after Round 15
@@ -310,7 +314,7 @@ function testWaveAndBossRules() {
   assert.equal(r10Aliens[0].name, 'MOTHER OF NOTHING');
   assert.equal(r10Room.waveRemainingToSpawn, 0, 'Expected 0 remaining wave enemies on Round 10 solo boss round');
 
-  // Boss 2 (Wave 20: The Endless Hunger): scaled down ~13%, 20% faster, spawns 50 flesheater spiders with her (+ 2 Pinchers on R8+)
+  // Boss 2 (Wave 20: The Endless Hunger): smooth & hairy colossal spider boss, fights completely SOLO (50 flesheater spiders removed!)
   assert.equal(getBossForWave(20), 'broodmother');
   const boss2 = ALIEN_TYPES.broodmother;
   assert.equal(boss2.name, 'THE ENDLESS HUNGER');
@@ -318,9 +322,11 @@ function testWaveAndBossRules() {
   assert.equal(boss2.radius, 5.44);
   assert.equal(boss2.scale, 8.05);
   assert.equal(boss2.speed, 3.3);
-  assert.deepEqual(boss2.spawnWithMinions, { type: 'flesheater_spider', count: 50 });
+  assert.equal(boss2.soloRound, true, 'Round 20 boss must fight completely solo');
+  assert.equal(boss2.spawnWithMinions, undefined, 'Round 20 boss must not spawn 50 flesheater spiders');
+  assert.ok(!boss2.summonsMites, 'Round 20 boss must not summon flesheater spiders');
 
-  // Verify GameRoom spawns The Endless Hunger + 50 flesheater spiders + 2 deformed bugs on Round 20
+  // Verify GameRoom spawns ONLY The Endless Hunger on Round 20 (0 flesheater spiders, 0 deformed bugs, 0 remaining wave enemies)
   const room = new GameRoom('TEST', 'host_1', { mode: MODES.COOP });
   room._startWave(20);
   const aliens = [...room.aliens.values()];
@@ -328,9 +334,40 @@ function testWaveAndBossRules() {
   const spiders = aliens.filter((a) => a.type === 'flesheater_spider');
   const r20Bugs = aliens.filter((a) => a.type === 'deformed_bug');
   assert.equal(broodmothers.length, 1, 'Expected 1 Broodmother on Round 20');
-  assert.equal(spiders.length, 50, 'Expected 50 flesheater spiders spawned with Broodmother');
-  assert.equal(r20Bugs.length, 2, 'Expected 2 deformed bugs spawned on Round 20');
-  assert.equal(room.waveRemainingToSpawn, 102, 'Expected 102 remaining enemies after Boss 2 + 2 Deformed Bugs spawn on Round 20');
+  assert.equal(spiders.length, 0, 'Expected 0 flesheater spiders on Round 20');
+  assert.equal(r20Bugs.length, 0, 'Expected 0 deformed bugs on Round 20 solo boss round');
+  assert.equal(room.waveRemainingToSpawn, 0, 'Expected 0 remaining wave enemies on Round 20 solo boss round');
+
+  // Shield Station +25% bigger, Wallbuy front-only visibility, and Spark Astronaut Black Lab & Armored Box
+  assert.equal(MAP_CONFIG.shieldStation.scale, 1.25, 'Shield Vest Station must be 25% bigger (scale 1.25)');
+  assert.ok(MAP_CONFIG.sparkBox, 'Spark Armored Protective Box must exist on map');
+  assert.equal(SPARK_CONFIG.activeDuration, 30.0, 'Spark must fight for 30 seconds');
+  assert.equal(SPARK_CONFIG.height, ALIEN_TYPES.crawler.height, 'Spark must be as big as Flesheaters');
+  assert.equal(SPARK_CONFIG.radius, ALIEN_TYPES.crawler.radius, 'Spark must match Flesheater footprint');
+  // Verify only Spark can enter his armored box (normal collision pushes players/enemies out; ignoreSparkBox=true allows Spark in)
+  const sb = MAP_CONFIG.sparkBox;
+  const pushedOut = resolveHorizontalCollision(sb.x, 0, sb.z, 0.45, 0.55, false);
+  assert.ok(Math.hypot(pushedOut.x - sb.x, pushedOut.z - sb.z) > 0.5, 'Players/enemies must be blocked from entering Spark box');
+  const sparkInside = resolveHorizontalCollision(sb.x, 0, sb.z, 0.45, 0.55, true);
+  assert.ok(Math.hypot(sparkInside.x - sb.x, sparkInside.z - sb.z) < 0.01, 'Spark must be allowed inside his armored box');
+  // Verify wallbuy front-only visibility helper
+  const ww0 = MAP_CONFIG.wallWeapons[0];
+  const [nx, , nz] = ww0.normal;
+  assert.equal(
+    GameRenderer.prototype._isPlayerInFrontOfWallBuy({ isMenu: false, player: { x: ww0.x + nx * 2.5, y: ww0.floorY, z: ww0.z + nz * 2.5 } }, ww0),
+    true,
+    'Wallbuy must be visible when standing directly in front of it'
+  );
+  assert.equal(
+    GameRenderer.prototype._isPlayerInFrontOfWallBuy({ isMenu: false, player: { x: ww0.x + nx * 12.0, y: ww0.floorY, z: ww0.z + nz * 12.0 } }, ww0),
+    false,
+    'Wallbuy must be hidden when far away'
+  );
+  assert.equal(
+    GameRenderer.prototype._isPlayerInFrontOfWallBuy({ isMenu: false, player: { x: ww0.x - nx * 2.0, y: ww0.floorY, z: ww0.z - nz * 2.0 } }, ww0),
+    false,
+    'Wallbuy must be hidden when behind the wall'
+  );
 
   // Boss 3 (Wave 30: Hollow Celestial): Scorpion boss, 10% stronger than Round 20 boss, special music, sandy sharp HUD, spawns ALONE
   assert.equal(getBossForWave(30), 'hollow_celestial');

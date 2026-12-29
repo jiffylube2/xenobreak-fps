@@ -747,6 +747,7 @@ body.touch-active #battle-comms-hud {
 
 #wallbuy-prompt,
 #shield-prompt,
+#spark-prompt,
 #kiosk-prompt {
   position: absolute;
   bottom: 138px;
@@ -775,6 +776,13 @@ body.touch-active #battle-comms-hud {
   box-shadow: 0 0 24px rgba(56, 189, 248, 0.45);
   text-shadow: 0 0 10px rgba(56, 189, 248, 0.65);
 }
+#spark-prompt {
+  background: rgba(18, 12, 6, 0.94);
+  border-color: #ff9100;
+  color: #ffd54f;
+  box-shadow: 0 0 24px rgba(255, 145, 0, 0.45);
+  text-shadow: 0 0 10px rgba(255, 145, 0, 0.65);
+}
 #kiosk-prompt {
   border-color: rgba(234, 179, 8, 0.72);
   color: var(--amber);
@@ -783,8 +791,43 @@ body.touch-active #battle-comms-hud {
 }
 #wallbuy-prompt:active,
 #shield-prompt:active,
+#spark-prompt:active,
 #kiosk-prompt:active {
   transform: translateX(-50%) scale(0.96);
+}
+
+.spark-call-btn {
+  align-self: flex-start;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  padding: 5px 10px;
+  border-radius: 6px;
+  border: 1.5px solid #38bdf8;
+  background: rgba(8, 16, 28, 0.88);
+  color: #7dd3fc;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.35);
+  transition: transform 0.1s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.spark-call-btn.active {
+  border-color: #ff9100;
+  background: rgba(28, 14, 4, 0.92);
+  color: #ffd54f;
+  box-shadow: 0 0 16px rgba(255, 145, 0, 0.45);
+}
+.spark-call-btn.cooldown {
+  border-color: rgba(148, 163, 184, 0.45);
+  background: rgba(12, 16, 22, 0.78);
+  color: #94a3b8;
+  box-shadow: none;
+}
+.spark-call-btn:active {
+  transform: scale(0.95);
 }
 
 /* Bottom Left Health, 5-Tier Shield Vest & Perks */

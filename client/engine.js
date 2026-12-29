@@ -2433,79 +2433,272 @@ export class GameRenderer {
       this.entityMeshes.human_marine = upload(v);
     }
 
-    // ===== 6 MORE UNIQUE HORROR BOSS 3D MODELS (7 TOTAL BOSSES EVERY 10 ROUNDS) =====
-
-    // BOSS 2 (Wave 20): ABYSSAL BROODMOTHER — Ultra-detailed colossal armored arachnid queen with ribbed egg-sac abdomen, bone crown, 8 recessed eyes, serrated venom pincers & 8 triple-segment scythe legs!
+    // 7B. SPARK — Massive, Intense, Intimidating Black Labrador Dog in a Pressurized Combat Astronaut Space Suit!
     {
       const v = [];
-      const shell = [0.12, 0.09, 0.16];
-      const armor = [0.24, 0.15, 0.28];
-      const carapaceTrim = [0.34, 0.22, 0.38];
-      const venom = [0.44, 1.0, 0.14];
-      const venomHot = [0.78, 1.0, 0.28];
-      const bone = [0.88, 0.80, 0.64];
-      const blood = [0.70, 0.025, 0.06];
+      const labBlack = [0.042, 0.045, 0.054];     // Glossy jet-black Labrador coat
+      const labSheen = [0.10, 0.11, 0.13];        // Subtle muscle highlight on black fur
+      const suitWhite = [0.88, 0.90, 0.94];       // Pressurized NASA-white spacesuit torso & limbs
+      const suitGrey = [0.36, 0.39, 0.44];        // Ribbed pressure-suit joints & under-armor
+      const suitArmor = [0.16, 0.18, 0.22];       // Tactical charcoal chest/shoulder armor plates
+      const nasaOrange = [1.0, 0.38, 0.06];       // Mission-orange astronaut suit trim
+      const goldTrim = [0.92, 0.72, 0.22];        // Gold-anodized astronaut helmet ring & clasps
+      const fangWhite = [0.96, 0.94, 0.88];       // Razor-sharp canine fangs
+      const gumRed = [0.68, 0.06, 0.09];          // Snarling crimson gums & tongue
+      const eyeFierce = [1.0, 0.56, 0.08];        // Blazing intense molten-amber predator eyes (HDR)
+      const hudCyan = [0.16, 0.94, 1.0];          // Astronaut helmet & backpack telemetry glow (HDR)
 
-      // Sculpted segmented cephalothorax with overlapping beveled obsidian-violet carapace plates
-      addEllipsoid(v, 0, 0.44, 0.08, 0.39, 0.24, 0.46, shell, 0, 14, 10);
-      for (let i = 0; i < 4; i++) {
-        const pz = -0.14 + i * 0.16;
-        addRotBox(v, 0, 0.62 - Math.abs(i - 1.5) * 0.022, pz, 0.56 - Math.abs(i - 1.5) * 0.08, 0.068, 0.14, 0.18, 0, 0, armor, 0);
-      }
-      // Regal 7-spire jagged arachnid bone tiara/crown rising behind head!
-      for (let i = -3; i <= 3; i++) {
-        const h = 1.02 - Math.abs(i) * 0.065;
-        addLimb(v, i * 0.095, 0.62, 0.08, i * 0.165, h, -0.12, 0.036, 0.006, bone, 0, 7);
-      }
-      // Enormous multi-chambered pulsing egg/venom abdomen caged by 4 curved armored rib arches + 5 egg pods + twin venomous spinneret stingers!
-      addEllipsoid(v, 0, 0.68, -0.40, 0.38, 0.32, 0.46, venom, 4, 14, 10);
-      for (let i = 0; i < 4; i++) {
-        const rz = -0.16 - i * 0.16;
-        const rad = 0.35 - Math.abs(i - 1.5) * 0.05;
-        addRing(v, 0, 0.68, rz, rad, 0.032, 'z', carapaceTrim, 0, 14, 6);
-      }
-      for (const [ex, ey, ez, er] of [
-        [-0.30, 0.60, -0.32, 0.16], [0.30, 0.60, -0.32, 0.16],
-        [-0.24, 0.80, -0.48, 0.13], [0.24, 0.80, -0.48, 0.13],
-        [0.0, 0.94, -0.40, 0.14],
-      ]) {
-        addEllipsoid(v, ex, ey, ez, er, er * 0.9, er * 1.05, venomHot, 4, 9, 7);
-      }
-      addLimb(v, -0.14, 0.66, -0.80, -0.26, 0.78, -1.06, 0.044, 0.008, bone, 0, 7);
-      addLimb(v, 0.14, 0.66, -0.80, 0.26, 0.78, -1.06, 0.044, 0.008, bone, 0, 7);
-
-      // Horrifying layered armored spider head + brow visor + 8 blazing crimson spider eyes + pedipalps + serrated bloody venom mandibles!
-      addEllipsoid(v, 0, 0.48, 0.48, 0.26, 0.19, 0.24, armor, 3, 14, 10);
-      addRotBox(v, 0, 0.60, 0.56, 0.40, 0.055, 0.15, 0.28, 0, 0, carapaceTrim, 3);
-      for (const [ex, ey, ez, er] of [
-        [-0.145, 0.525, 0.65, 0.054], [0.145, 0.525, 0.65, 0.054],
-        [-0.052, 0.565, 0.68, 0.044], [0.052, 0.565, 0.68, 0.044],
-        [-0.228, 0.485, 0.57, 0.038], [0.228, 0.485, 0.57, 0.038],
-        [-0.095, 0.625, 0.60, 0.032], [0.095, 0.625, 0.60, 0.032],
-      ]) {
-        addEllipsoid(v, ex, ey, ez, er, er * 0.9, er * 0.9, [1.0, 0.08, 0.10], 4, 8, 6);
-      }
+      // 1. Massive, Muscular Pressurized Astronaut Space Suit Torso (quadruped predator stance, facing +Z)
+      addEllipsoid(v, 0, 0.52, 0.16, 0.28, 0.25, 0.34, suitWhite, 0, 16, 12);   // Deep broad barrel chest
+      addEllipsoid(v, 0, 0.50, -0.22, 0.22, 0.20, 0.32, suitWhite, 0, 14, 10);  // Muscular tucked waist & hindquarters
+      // Armored tactical chest harness & mission-orange shoulder stripes
+      addRotBox(v, 0, 0.50, 0.30, 0.44, 0.28, 0.18, 0.24, 0, 0, suitArmor, 0);
+      addBox(v, 0, 0.54, 0.39, 0.18, 0.14, 0.04, hudCyan, 4);                   // Glowing chest telemetry core
       for (const s of [-1, 1]) {
-        // Massive double-jointed serrated blood-drenched mandibles + glowing green venom fangs
-        addLimb(v, s * 0.23, 0.36, 0.56, s * 0.37, 0.30, 0.82, 0.064, 0.038, bone, 3, 8);
-        addLimb(v, s * 0.37, 0.30, 0.82, s * 0.10, 0.20, 1.05, 0.038, 0.008, blood, 3, 8);
-        addLimb(v, s * 0.28, 0.26, 0.88, s * 0.16, 0.25, 0.92, 0.018, 0.004, bone, 3, 5);
-        addLimb(v, s * 0.12, 0.36, 0.66, s * 0.08, 0.22, 0.80, 0.022, 0.005, venom, 4, 6); // glowing venom fang
-        // Articulated armored pedipalps flanking mandibles
-        addLimb(v, s * 0.30, 0.45, 0.52, s * 0.48, 0.48, 0.72, 0.030, 0.018, carapaceTrim, 3, 7);
-        addLimb(v, s * 0.48, 0.48, 0.72, s * 0.44, 0.28, 0.88, 0.018, 0.006, bone, 3, 6);
+        addRotBox(v, s * 0.25, 0.56, 0.18, 0.09, 0.20, 0.30, 0, 0, s * 0.18, nasaOrange, 0);
+        addRotBox(v, s * 0.21, 0.54, -0.22, 0.08, 0.16, 0.24, 0, 0, s * 0.14, suitGrey, 0);
       }
-      // 8 towering 3-segment blade-tipped armored arachnid legs with knee spikes & dorsal chitin spines!
-      for (const zOff of [-0.30, -0.10, 0.10, 0.30]) {
-        const reach = 0.84 + (zOff > 0 ? 0.12 : 0);
+
+      // 2. Astronaut Life-Support Backpack (PLSS) with Dual Thruster Nozzles & Glowing Power Cores
+      addRotBox(v, 0, 0.77, -0.02, 0.36, 0.18, 0.42, suitWhite, 0, 0);
+      addBox(v, 0, 0.86, -0.02, 0.28, 0.05, 0.34, suitArmor, 0);
+      addBox(v, 0, 0.80, -0.24, 0.24, 0.10, 0.04, nasaOrange, 0);
+      for (const s of [-1, 1]) {
+        // Dual pressurized oxygen tanks + glowing cyan power strips + rear thruster bells
+        addLimb(v, s * 0.14, 0.78, 0.16, s * 0.14, 0.78, -0.24, 0.068, 0.068, suitGrey, 0, 10);
+        addBox(v, s * 0.19, 0.78, -0.02, 0.03, 0.045, 0.28, hudCyan, 4);
+        addLimb(v, s * 0.12, 0.74, -0.24, s * 0.14, 0.72, -0.34, 0.042, 0.056, suitArmor, 0, 8);
+        addEllipsoid(v, s * 0.14, 0.72, -0.34, 0.035, 0.035, 0.02, nasaOrange, 4, 8, 6);
+      }
+
+      // 3. Gold-Anodized Astronaut Neck Collar & Open Combat Helmet Ring (frames his snarling Black Lab head!)
+      addRing(v, 0, 0.68, 0.42, 0.20, 0.038, 'z', goldTrim, 3, 16, 8);
+      addRing(v, 0, 0.74, 0.56, 0.24, 0.024, 'z', suitWhite, 3, 16, 8);
+      addRing(v, 0, 0.74, 0.59, 0.245, 0.014, 'z', hudCyan, 4, 16, 6); // Glowing holographic visor rim
+      // Curved upper astronaut helmet dome arching over the top & back of his head (open in front so his fangs & eyes terrify!)
+      addEllipsoid(v, 0, 0.85, 0.48, 0.23, 0.14, 0.22, suitWhite, 3, 14, 10);
+      addBox(v, 0, 0.96, 0.48, 0.09, 0.04, 0.24, nasaOrange, 3);
+      for (const s of [-1, 1]) {
+        // Side helmet comms pods with gold hinge bolts
+        addEllipsoid(v, s * 0.24, 0.76, 0.50, 0.05, 0.075, 0.075, suitArmor, 3, 10, 8);
+        addEllipsoid(v, s * 0.27, 0.76, 0.50, 0.025, 0.035, 0.035, goldTrim, 3, 8, 6);
+      }
+
+      // 4. Intense, Intimidating Jet-Black Labrador Head, Broad Snout, Folded Ears, Blazing Eyes & Bared Fangs!
+      addEllipsoid(v, 0, 0.74, 0.54, 0.18, 0.16, 0.20, labBlack, 3, 16, 12);     // Broad muscular black Lab skull
+      addEllipsoid(v, 0, 0.79, 0.62, 0.14, 0.07, 0.12, labSheen, 3, 12, 8);      // Furrowed aggressive brow ridge
+      // Broad square Labrador muzzle (upper snout + glossy black nose)
+      addEllipsoid(v, 0, 0.71, 0.74, 0.115, 0.082, 0.16, labBlack, 3, 14, 10);
+      addEllipsoid(v, 0, 0.73, 0.89, 0.058, 0.042, 0.042, [0.02, 0.02, 0.025], 3, 10, 8); // Glossy wet nose
+      // Snarling open lower jaw + crimson mouth cavity & tongue
+      addRotBox(v, 0, 0.59, 0.73, 0.17, 0.065, 0.24, 0.26, 0, 0, labBlack, 3);
+      addEllipsoid(v, 0, 0.635, 0.74, 0.082, 0.035, 0.14, gumRed, 3, 10, 6);
+      // 4 long razor-sharp white canine fangs + inner incisors (ready to chew enemies gruesomely!)
+      for (const s of [-1, 1]) {
+        // Upper long predator canines
+        addLimb(v, s * 0.072, 0.68, 0.83, s * 0.070, 0.59, 0.85, 0.020, 0.004, fangWhite, 3, 7);
+        // Lower canines
+        addLimb(v, s * 0.058, 0.59, 0.81, s * 0.062, 0.66, 0.83, 0.017, 0.004, fangWhite, 3, 7);
+        // Side carnassial teeth
+        addLimb(v, s * 0.082, 0.67, 0.74, s * 0.080, 0.615, 0.74, 0.014, 0.004, fangWhite, 3, 6);
+        addLimb(v, s * 0.078, 0.67, 0.68, s * 0.076, 0.625, 0.68, 0.013, 0.004, fangWhite, 3, 6);
+      }
+      // Blazing fierce molten-amber predator eyes angled inward under furrowed black brow
+      for (const s of [-1, 1]) {
+        addEllipsoid(v, s * 0.088, 0.785, 0.695, 0.034, 0.024, 0.028, eyeFierce, 4, 10, 8);
+        // Classic folded triangular black Labrador ears pinned back fiercely inside helmet sides
+        addRotBox(v, s * 0.185, 0.71, 0.52, 0.055, 0.17, 0.13, -0.18, 0, s * 0.28, labBlack, 3);
+      }
+
+      // 5. Four Heavily Muscled Articulated Galloping Legs in Pressurized Spacesuit Sleeves & Heavy Titanium Space Boots!
+      const dogLegs = [
+        { x: -0.22, zHip: 0.28,  zKnee: 0.34,  zPaw: 0.32,  part: 1, front: true },
+        { x:  0.22, zHip: 0.28,  zKnee: 0.34,  zPaw: 0.32,  part: 2, front: true },
+        { x: -0.20, zHip: -0.32, zKnee: -0.44, zPaw: -0.36, part: 2, front: false },
+        { x:  0.20, zHip: -0.32, zKnee: -0.44, zPaw: -0.36, part: 1, front: false },
+      ];
+      for (const lg of dogLegs) {
+        // Muscular shoulder/thigh cuff
+        addEllipsoid(v, lg.x, 0.44, lg.zHip, 0.095, 0.11, 0.11, suitWhite, lg.part, 10, 8);
+        // Upper armored leg sleeve
+        addLimb(v, lg.x, 0.44, lg.zHip, lg.x, 0.24, lg.zKnee, 0.078, 0.058, suitWhite, lg.part, 10);
+        // Ribbed charcoal pressure knee joint
+        addEllipsoid(v, lg.x, 0.24, lg.zKnee, 0.062, 0.055, 0.062, suitGrey, lg.part, 8, 6);
+        // Lower leg shin with orange cuff ring
+        addLimb(v, lg.x, 0.24, lg.zKnee, lg.x, 0.07, lg.zPaw, 0.055, 0.048, suitArmor, lg.part, 10);
+        addRing(v, lg.x, 0.13, lg.zPaw, 0.052, 0.016, 'y', nasaOrange, lg.part, 10, 5);
+        // Heavy titanium traction space-boot paw + 3 metallic claws
+        addEllipsoid(v, lg.x, 0.045, lg.zPaw + 0.04, 0.078, 0.048, 0.11, suitArmor, lg.part, 10, 8);
+        for (const cx of [-0.042, 0, 0.042]) {
+          addLimb(v, lg.x + cx, 0.035, lg.zPaw + 0.12, lg.x + cx, 0.01, lg.zPaw + 0.18, 0.015, 0.004, fangWhite, lg.part, 6);
+        }
+      }
+
+      // 6. Thick Black Labrador Otter Tail emerging from pressurized tail cuff
+      addRing(v, 0, 0.54, -0.50, 0.075, 0.022, 'z', goldTrim, 0, 10, 5);
+      addLimb(v, 0, 0.54, -0.50, 0, 0.62, -0.78, 0.062, 0.038, labBlack, 0, 10);
+      addLimb(v, 0, 0.62, -0.78, 0, 0.68, -0.98, 0.038, 0.016, labBlack, 0, 8);
+
+      this.entityMeshes.spark_dog = upload(v);
+    }
+
+    // ===== 6 MORE UNIQUE HORROR BOSS 3D MODELS (7 TOTAL BOSSES EVERY 10 ROUNDS) =====
+
+    // BOSS 2 (Wave 20): THE ENDLESS HUNGER — Terrifying, realistic, smooth-yet-hairy colossal predator spider (solo boss)
+    // Glossy obsidian-charcoal smooth anatomical cephalothorax & bulbous velvety abdomen with crimson markings, dense spider setae/hairs across body & legs, 8 glistening predator eyes, hairy chelicerae with curved venom fangs, fuzzy pedipalps & 8 multi-segmented hairy arachnid legs!
+    {
+      const v = [];
+      const smoothObsidian = [0.055, 0.050, 0.062]; // Smooth glossy jet-black chitin
+      const velvetDark = [0.085, 0.072, 0.082];     // Velvety dark charcoal-umber abdomen
+      const chitinSheen = [0.14, 0.11, 0.13];       // Subtle smooth carapace highlight
+      const hairDark = [0.16, 0.11, 0.09];          // Dense dark tarantula bristles
+      const hairRusset = [0.28, 0.13, 0.08];        // Burnt-russet sensory leg & abdomen hairs
+      const crimsonMark = [0.58, 0.025, 0.045];     // Deep blood-crimson widow hourglass/vein marking
+      const fangJet = [0.04, 0.03, 0.04];           // Glossy razor-black venom fangs
+      const fangBlood = [0.68, 0.02, 0.04];         // Blood-slick fang tips
+      const venomGlow = [0.45, 1.0, 0.16];          // Dripping toxic green venom beads
+      const eyeRed = [1.0, 0.06, 0.08];             // Glistening predator spider eyes
+      const eyeCore = [1.0, 0.42, 0.18];            // Inner ocular glare
+
+      // 1. Smooth anatomical cephalothorax (prosoma) with subtle fovea depression & tapered pedicel waist
+      addEllipsoid(v, 0, 0.44, 0.14, 0.34, 0.21, 0.42, smoothObsidian, 0, 18, 14);
+      addEllipsoid(v, 0, 0.51, 0.22, 0.24, 0.13, 0.26, chitinSheen, 0, 16, 12);
+      // Narrow organic pedicel waist connecting prosoma to abdomen
+      addEllipsoid(v, 0, 0.45, -0.24, 0.11, 0.095, 0.14, smoothObsidian, 0, 12, 8);
+
+      // 2. Massive, smooth, bulbous velvety-black spider abdomen (opisthosoma) with subtle blood-crimson dorsal markings
+      addEllipsoid(v, 0, 0.62, -0.66, 0.45, 0.37, 0.56, velvetDark, 0, 20, 16);
+      addEllipsoid(v, 0, 0.55, -0.62, 0.41, 0.28, 0.48, smoothObsidian, 0, 16, 12);
+      // Subtle sinister crimson hourglass / jagged dorsal predator pattern embedded smoothly into the abdomen
+      addEllipsoid(v, 0, 0.96, -0.56, 0.11, 0.035, 0.16, crimsonMark, 0, 12, 8);
+      addEllipsoid(v, 0, 0.94, -0.78, 0.15, 0.035, 0.19, crimsonMark, 0, 12, 8);
+      for (const s of [-1, 1]) {
+        addEllipsoid(v, s * 0.22, 0.84, -0.66, 0.075, 0.03, 0.18, crimsonMark, 0, 10, 8);
+      }
+      // Realistic twin hairy rear spinnerets at the tip of the abdomen
+      for (const s of [-1, 1]) {
+        addLimb(v, s * 0.09, 0.54, -1.16, s * 0.15, 0.50, -1.34, 0.042, 0.016, smoothObsidian, 0, 8);
+        addLimb(v, s * 0.15, 0.50, -1.34, s * 0.18, 0.48, -1.42, 0.014, 0.004, hairRusset, 0, 6);
+      }
+
+      // 3. Realistic Hairy Coat (fine tapered spider setae/bristles across smooth abdomen & cephalothorax flanks)
+      for (let i = 0; i < 42; i++) {
+        const phi = (i * 2.39996); // golden angle spiral for natural organic hair distribution
+        const t = (i + 0.5) / 42;
+        const elev = -0.15 + t * 1.45;
+        const cx = Math.cos(phi) * Math.cos(elev);
+        const cy = Math.sin(elev);
+        const cz = Math.sin(phi) * Math.cos(elev);
+        const bx = cx * 0.43;
+        const by = 0.62 + cy * 0.35;
+        const bz = -0.66 + cz * 0.54;
+        const hLen = 0.10 + (i % 3) * 0.035;
+        const col = i % 3 === 0 ? hairRusset : hairDark;
+        addLimb(v, bx, by, bz, bx + cx * hLen, by + cy * hLen + 0.02, bz + cz * hLen - 0.04, 0.013, 0.0022, col, 0, 5);
+      }
+      // Bristling hairs around the rim of the smooth cephalothorax
+      for (let i = 0; i < 16; i++) {
+        const ang = (i / 16) * Math.PI * 2;
+        const bx = Math.cos(ang) * 0.31;
+        const bz = 0.14 + Math.sin(ang) * 0.38;
+        const col = i % 2 === 0 ? hairDark : hairRusset;
+        addLimb(v, bx, 0.46, bz, bx * 1.24, 0.54, bz + Math.sin(ang) * 0.08, 0.012, 0.002, col, 0, 5);
+      }
+
+      // 4. Terrifying Realistic Spider Face: smooth ocular tubercle, 8 glistening predator eyes, hairy chelicerae, curved fangs & fuzzy pedipalps
+      addEllipsoid(v, 0, 0.48, 0.47, 0.24, 0.17, 0.21, smoothObsidian, 3, 16, 12);
+      addEllipsoid(v, 0, 0.57, 0.54, 0.17, 0.08, 0.13, chitinSheen, 3, 12, 10);
+      // 8 realistic spider eyes (2 huge forward primary predator eyes + 2 mid + 4 lateral eyes)
+      for (const [ex, ey, ez, er, core] of [
+        [-0.072, 0.535, 0.655, 0.056, true],  [0.072, 0.535, 0.655, 0.056, true],
+        [-0.165, 0.520, 0.610, 0.038, false], [0.165, 0.520, 0.610, 0.038, false],
+        [-0.032, 0.600, 0.635, 0.028, false], [0.032, 0.600, 0.635, 0.028, false],
+        [-0.128, 0.592, 0.585, 0.030, false], [0.128, 0.592, 0.585, 0.030, false],
+      ]) {
+        addEllipsoid(v, ex, ey, ez, er, er * 0.94, er * 0.85, eyeRed, 4, 10, 8);
+        if (core) {
+          addEllipsoid(v, ex, ey + 0.01, ez + er * 0.55, er * 0.42, er * 0.42, er * 0.35, eyeCore, 4, 8, 6);
+        }
+      }
+      // Massive twin hairy chelicerae (jaw bulbs) + long razor-curved glossy black/blood fangs + venom beads + hairy pedipalps
+      for (const s of [-1, 1]) {
+        // Muscular hairy chelicera bulb
+        addEllipsoid(v, s * 0.11, 0.38, 0.61, 0.095, 0.12, 0.10, velvetDark, 3, 12, 10);
+        for (let h = 0; h < 4; h++) {
+          const hy = 0.32 + h * 0.04;
+          addLimb(v, s * 0.15, hy, 0.66, s * 0.21, hy - 0.02, 0.74, 0.010, 0.002, hairRusset, 3, 5);
+        }
+        // Curved glossy black-to-blood spider venom fang
+        addLimb(v, s * 0.11, 0.31, 0.66, s * 0.14, 0.20, 0.78, 0.042, 0.022, fangJet, 3, 10);
+        addLimb(v, s * 0.14, 0.20, 0.78, s * 0.04, 0.12, 0.88, 0.022, 0.004, fangBlood, 3, 10);
+        // Dripping glowing green venom droplet at fang tip
+        addEllipsoid(v, s * 0.045, 0.115, 0.875, 0.018, 0.024, 0.018, venomGlow, 4, 8, 6);
+
+        // Fuzzy 3-segment articulated pedipalps (tactile spider feelers)
+        addLimb(v, s * 0.23, 0.42, 0.52, s * 0.42, 0.49, 0.72, 0.042, 0.032, velvetDark, 3, 9);
+        addLimb(v, s * 0.42, 0.49, 0.72, s * 0.46, 0.30, 0.92, 0.032, 0.020, smoothObsidian, 3, 9);
+        addLimb(v, s * 0.46, 0.30, 0.92, s * 0.34, 0.16, 1.02, 0.020, 0.008, hairDark, 3, 8);
+        // Pedipalp sensory hairs
+        for (let ph = 0; ph < 4; ph++) {
+          const t = (ph + 1) / 5;
+          const px = s * (0.42 + (0.46 - 0.42) * t);
+          const py = 0.49 + (0.30 - 0.49) * t;
+          const pz = 0.72 + (0.92 - 0.72) * t;
+          addLimb(v, px, py, pz, px + s * 0.075, py + 0.03, pz + 0.04, 0.009, 0.002, hairRusset, 3, 5);
+        }
+      }
+
+      // 5. Eight Realistic Smooth-Jointed Hairy Arachnid Legs (4 pairs, radiating naturally with bristling hairs on femur & tibia!)
+      const legConfigs = [
+        { z0: 0.32,  zKnee: 0.64,  zMid: 0.86,  zTip: 1.02,  reach: 0.94, kneeY: 0.84 },
+        { z0: 0.16,  zKnee: 0.28,  zMid: 0.38,  zTip: 0.46,  reach: 1.04, kneeY: 0.88 },
+        { z0: -0.02, zKnee: -0.14, zMid: -0.24, zTip: -0.34, reach: 1.02, kneeY: 0.86 },
+        { z0: -0.20, zKnee: -0.58, zMid: -0.84, zTip: -1.06, reach: 0.96, kneeY: 0.82 },
+      ];
+      for (let li = 0; li < legConfigs.length; li++) {
+        const lc = legConfigs[li];
         for (const s of [-1, 1]) {
-          const p = s < 0 ? 1 : 2;
-          addEllipsoid(v, s * 0.34, 0.45, zOff, 0.072, 0.064, 0.064, armor, p, 8, 6);
-          addLimb(v, s * 0.34, 0.45, zOff, s * reach, 0.76, zOff + 0.05, 0.060, 0.038, shell, p, 8);
-          addEllipsoid(v, s * reach, 0.76, zOff + 0.05, 0.052, 0.052, 0.052, carapaceTrim, p, 7, 5);
-          addLimb(v, s * reach, 0.76, zOff + 0.05, s * (reach + 0.08), 0.92, zOff + 0.02, 0.024, 0.005, bone, p, 6);
-          addLimb(v, s * reach, 0.76, zOff + 0.05, s * (reach + 0.12), 0.34, zOff + 0.10, 0.038, 0.024, armor, p, 8);
-          addLimb(v, s * (reach + 0.12), 0.34, zOff + 0.10, s * (reach + 0.20), 0.0, zOff + 0.15, 0.024, 0.007, bone, p, 7);
+          // Alternate left/right pairs across parts 1 and 2 for realistic alternating spider gait
+          const p = ((li + (s < 0 ? 0 : 1)) % 2 === 0) ? 1 : 2;
+          const x0 = s * 0.28;
+          const y0 = 0.42;
+          const xKnee = s * lc.reach;
+          const yKnee = lc.kneeY;
+          const xMid = s * (lc.reach + 0.24);
+          const yMid = 0.36;
+          const xTip = s * (lc.reach + 0.36);
+          const yTip = 0.0;
+
+          // Smooth coxa & trochanter socket
+          addEllipsoid(v, x0, y0, lc.z0, 0.068, 0.060, 0.064, smoothObsidian, p, 10, 8);
+          // Smooth arched femur
+          addLimb(v, x0, y0, lc.z0, xKnee, yKnee, lc.zKnee, 0.058, 0.042, smoothObsidian, p, 10);
+          // Smooth patella knee joint
+          addEllipsoid(v, xKnee, yKnee, lc.zKnee, 0.048, 0.048, 0.048, chitinSheen, p, 10, 8);
+          // Smooth descending tibia
+          addLimb(v, xKnee, yKnee, lc.zKnee, xMid, yMid, lc.zMid, 0.042, 0.026, velvetDark, p, 10);
+          // Smooth metatarsus + razor tarsus claw
+          addLimb(v, xMid, yMid, lc.zMid, xTip, yTip, lc.zTip, 0.025, 0.007, smoothObsidian, p, 9);
+
+          // Bristling realistic spider hairs along the femur & tibia!
+          for (let h = 1; h <= 4; h++) {
+            const t = h / 5;
+            const fx = x0 + (xKnee - x0) * t;
+            const fy = y0 + (yKnee - y0) * t;
+            const fz = lc.z0 + (lc.zKnee - lc.z0) * t;
+            const hCol = h % 2 === 0 ? hairRusset : hairDark;
+            addLimb(v, fx, fy, fz, fx + s * 0.04, fy + 0.095, fz - 0.03, 0.011, 0.002, hCol, p, 5);
+            addLimb(v, fx, fy, fz, fx + s * 0.06, fy - 0.065, fz + 0.04, 0.010, 0.002, hairDark, p, 5);
+          }
+          for (let h = 1; h <= 4; h++) {
+            const t = h / 5;
+            const tx = xKnee + (xMid - xKnee) * t;
+            const ty = yKnee + (yMid - yKnee) * t;
+            const tz = lc.zKnee + (lc.zMid - lc.zKnee) * t;
+            const hCol = h % 2 === 1 ? hairRusset : hairDark;
+            addLimb(v, tx, ty, tz, tx + s * 0.085, ty + 0.04, tz + (li < 2 ? 0.04 : -0.04), 0.010, 0.002, hCol, p, 5);
+            addLimb(v, tx, ty, tz, tx - s * 0.045, ty - 0.04, tz - 0.03, 0.009, 0.002, hairDark, p, 5);
+          }
         }
       }
       this.entityMeshes.broodmother = upload(v);
@@ -4349,58 +4542,151 @@ export class GameRenderer {
     }
 
     // =========================================================================
-    // 8. 3D 5-TIER BALLISTIC SHIELD VEST DISPLAY STATION (BESIDE ARMORY BOX)
+    // 8. 3D 5-TIER BALLISTIC SHIELD VEST DISPLAY STATION (25% BIGGER, BLUE BAY + HOVERING BLACK DETAILED VEST)
     // =========================================================================
     {
       const v = [];
-      const rackSteel = [0.14, 0.17, 0.22];
-      const rackTrim = [0.26, 0.31, 0.38];
-      const vestNavy = [0.10, 0.18, 0.28];
-      const vestPlate = [0.16, 0.26, 0.40];
-      const vestStrap = [0.12, 0.14, 0.17];
+      const rackSteel = [0.10, 0.13, 0.18];
+      const rackTrim = [0.22, 0.28, 0.36];
+      const blueBack = [0.06, 0.32, 0.85];
+      const shieldBlue = [0.12, 0.62, 1.0];
       const shieldCyan = [0.18, 0.86, 1.0];
       const shieldBright = [0.68, 0.96, 1.0];
 
-      // Armored backboard display frame sitting on the pedestal beside the Armory Box
-      addBox(v, 0, 0.86, 0.36, 1.56, 1.72, 0.12, rackSteel, 0, 0.65);
-      addBox(v, 0, 1.72, 0.30, 1.62, 0.09, 0.22, rackTrim, 0, 0.82);
-      addBox(v, -0.78, 0.86, 0.30, 0.09, 1.72, 0.22, rackTrim, 0, 0.82);
-      addBox(v, 0.78, 0.86, 0.30, 0.09, 1.72, 0.22, rackTrim, 0, 0.82);
-      // Glowing electric-cyan perimeter strips around the Shield Vest Station
-      addBox(v, 0, 1.64, 0.22, 1.48, 0.045, 0.045, shieldCyan, 4, 0.0);
-      addBox(v, 0, 0.06, 0.22, 1.48, 0.045, 0.045, shieldCyan, 4, 0.0);
-      addBox(v, -0.72, 0.86, 0.22, 0.045, 1.60, 0.045, shieldCyan, 4, 0.0);
-      addBox(v, 0.72, 0.86, 0.22, 0.045, 1.60, 0.045, shieldCyan, 4, 0.0);
-
-      // Center steel display mannequin post
-      addBox(v, 0, 0.42, 0.04, 0.14, 0.84, 0.14, rackTrim, 0, 0.82);
-
-      // 3D Tactical Ballistic Shield Vest (armored torso carrier + layered chest plate + shoulder straps + cummerbunds)
-      addBox(v, 0, 0.88, 0.02, 0.72, 0.76, 0.30, vestNavy, 0, 0.25);
-      addBox(v, 0, 0.90, -0.15, 0.54, 0.62, 0.09, vestPlate, 0, 0.58);
-      addBox(v, 0, 0.90, 0.18, 0.54, 0.62, 0.08, vestPlate, 0, 0.58);
-      // Shoulder armor straps & collar guard
-      addBox(v, -0.25, 1.29, 0.02, 0.18, 0.14, 0.34, vestStrap, 0, 0.20);
-      addBox(v, 0.25, 1.29, 0.02, 0.18, 0.14, 0.34, vestStrap, 0, 0.20);
-      addBox(v, 0, 1.26, 0.10, 0.42, 0.12, 0.10, vestPlate, 0, 0.45);
-      // Side armored ballistic ribs & front tactical armor pouches
-      addBox(v, -0.40, 0.76, 0.02, 0.10, 0.36, 0.26, vestPlate, 0, 0.45);
-      addBox(v, 0.40, 0.76, 0.02, 0.10, 0.36, 0.26, vestPlate, 0, 0.45);
-      addBox(v, -0.17, 0.68, -0.21, 0.14, 0.20, 0.07, vestStrap, 0, 0.18);
-      addBox(v, 0.0, 0.68, -0.21, 0.14, 0.20, 0.07, vestStrap, 0, 0.18);
-      addBox(v, 0.17, 0.68, -0.21, 0.14, 0.20, 0.07, vestStrap, 0, 0.18);
-
-      // Glowing neon-cyan ballistic energy shield emblem across chest plate
-      addBox(v, 0, 0.96, -0.21, 0.28, 0.26, 0.03, shieldCyan, 4, 0.0);
-      addBox(v, 0, 0.96, -0.225, 0.16, 0.15, 0.02, shieldBright, 4, 0.0);
+      // Armored display chamber frame sitting on the enlarged pedestal beside the Armory Box
+      addBox(v, 0, 0.88, 0.38, 1.62, 1.76, 0.12, rackSteel, 0, 0.68);
+      addBox(v, 0, 1.76, 0.28, 1.70, 0.10, 0.30, rackTrim, 0, 0.84);
+      addBox(v, -0.82, 0.88, 0.28, 0.10, 1.76, 0.30, rackTrim, 0, 0.84);
+      addBox(v, 0.82, 0.88, 0.28, 0.10, 1.76, 0.30, rackTrim, 0, 0.84);
+      // Radiant electric-blue holographic backlight panel behind the hovering black vest
+      addBox(v, 0, 0.86, 0.29, 1.42, 1.48, 0.03, blueBack, 4, 0.0);
+      addBox(v, 0, 0.86, 0.26, 1.12, 1.18, 0.02, shieldBlue, 4, 0.0);
+      // Glowing electric-blue/cyan perimeter light rails around the Shield Vest Station
+      addBox(v, 0, 1.68, 0.16, 1.54, 0.05, 0.05, shieldCyan, 4, 0.0);
+      addBox(v, 0, 0.06, 0.16, 1.54, 0.05, 0.05, shieldCyan, 4, 0.0);
+      addBox(v, -0.75, 0.88, 0.16, 0.05, 1.66, 0.05, shieldCyan, 4, 0.0);
+      addBox(v, 0.75, 0.88, 0.16, 0.05, 1.66, 0.05, shieldCyan, 4, 0.0);
+      // Anti-gravity magnetic levitation emitter pad at bottom center (no pole — vest hovers freely!)
+      addBox(v, 0, 0.05, -0.02, 0.76, 0.08, 0.62, rackTrim, 0, 0.86);
+      addBox(v, 0, 0.10, -0.02, 0.56, 0.03, 0.44, shieldCyan, 4, 0.0);
+      addBox(v, 0, 0.12, -0.02, 0.34, 0.02, 0.28, shieldBright, 4, 0.0);
 
       // 5 glowing horizontal Shield Tier Indicator Bars displayed across the top header!
       for (let t = 0; t < 5; t++) {
-        const bx = -0.48 + t * 0.24;
-        addBox(v, bx, 1.50, 0.14, 0.18, 0.09, 0.06, shieldBright, 4, 0.0);
+        const bx = -0.50 + t * 0.25;
+        addBox(v, bx, 1.54, 0.12, 0.19, 0.095, 0.06, shieldBright, 4, 0.0);
       }
 
       this.shieldVestMesh = upload(v, {});
+    }
+
+    // 8B. HOVERING CLEAR 3D BLACK DETAILED TACTICAL BALLISTIC VEST (floats & gently rotates inside the blue bay!)
+    {
+      const v = [];
+      const jetBlack = [0.05, 0.055, 0.065];       // Deep matte tactical black Cordura carrier
+      const carbonPlate = [0.09, 0.10, 0.115];     // Hard ceramic SAPI armor plates
+      const gunmetalTrim = [0.22, 0.24, 0.28];     // Crisp metallic buckles, D-rings & plate bevels
+      const webbingBlack = [0.13, 0.14, 0.16];     // Raised horizontal MOLLE webbing strips
+      const kevlarStitch = [0.17, 0.185, 0.21];    // Subtle edge highlights so every detail is crystal clear
+      const buckleSteel = [0.46, 0.50, 0.56];      // Metallic shoulder quick-release clasps
+
+      // Core armored black torso carrier (centered at y = 0 for clean hover rotation)
+      addBox(v, 0, 0.0, 0.0, 0.68, 0.72, 0.26, jetBlack, 0, 0.22);
+      // Sculpted front & rear SAPI ballistic ceramic plates with tapered upper chest cut
+      addBox(v, 0, -0.02, -0.145, 0.52, 0.56, 0.065, carbonPlate, 0, 0.52);
+      addBox(v, 0, 0.28, -0.14, 0.38, 0.14, 0.06, carbonPlate, 0, 0.52);
+      addBox(v, 0, -0.02, 0.145, 0.52, 0.56, 0.065, carbonPlate, 0, 0.52);
+      addBox(v, 0, 0.28, 0.14, 0.38, 0.14, 0.06, carbonPlate, 0, 0.52);
+      // Crisp beveled plate frame edges for sharp 3D silhouette readability against the blue glow
+      addBox(v, 0, 0.0, -0.182, 0.44, 0.46, 0.014, kevlarStitch, 0, 0.62);
+      addBox(v, 0, 0.0, 0.182, 0.44, 0.46, 0.014, kevlarStitch, 0, 0.62);
+
+      // Detailed horizontal MOLLE webbing rows across front chest & lower abdomen
+      for (let row = 0; row < 5; row++) {
+        const wy = -0.22 + row * 0.095;
+        addBox(v, 0, wy, -0.192, 0.46, 0.028, 0.018, webbingBlack, 0, 0.30);
+        addBox(v, 0, wy, 0.192, 0.46, 0.028, 0.018, webbingBlack, 0, 0.30);
+      }
+      // Upper chest tactical Velcro ID panel & drag handle on back
+      addBox(v, 0, 0.22, -0.186, 0.28, 0.10, 0.02, gunmetalTrim, 0, 0.42);
+      addBox(v, 0, 0.30, 0.185, 0.20, 0.04, 0.035, gunmetalTrim, 0, 0.65);
+
+      // Padded black tactical shoulder straps with metallic quick-release buckles & armored collar guard
+      for (const s of [-1, 1]) {
+        addBox(v, s * 0.24, 0.40, 0.0, 0.16, 0.12, 0.32, jetBlack, 0, 0.20);
+        addBox(v, s * 0.24, 0.465, 0.0, 0.13, 0.03, 0.28, gunmetalTrim, 0, 0.55);
+        // Front quick-release metallic buckle clasp
+        addBox(v, s * 0.22, 0.31, -0.165, 0.085, 0.075, 0.04, buckleSteel, 0, 0.88);
+        // Side ballistic cummerbunds + rigid side SAPI plate pouches
+        addBox(v, s * 0.37, -0.12, 0.0, 0.09, 0.34, 0.24, carbonPlate, 0, 0.42);
+        addBox(v, s * 0.42, -0.12, 0.0, 0.025, 0.24, 0.18, webbingBlack, 0, 0.30);
+      }
+      // Sculpted armored throat & rear neck collar guard
+      addBox(v, 0, 0.38, 0.12, 0.34, 0.13, 0.07, carbonPlate, 0, 0.46);
+      addBox(v, 0, 0.36, -0.12, 0.26, 0.08, 0.05, gunmetalTrim, 0, 0.46);
+
+      // 3 detailed front tactical black magazine/utility pouches with retention flaps & metal snaps
+      for (const px of [-0.17, 0.0, 0.17]) {
+        addBox(v, px, -0.18, -0.22, 0.135, 0.22, 0.075, jetBlack, 0, 0.20);
+        addBox(v, px, -0.09, -0.258, 0.125, 0.06, 0.022, gunmetalTrim, 0, 0.48);
+        addBox(v, px, -0.12, -0.268, 0.03, 0.03, 0.015, buckleSteel, 0, 0.90);
+      }
+
+      // Lower groin ballistic armor flap
+      addBox(v, 0, -0.42, -0.12, 0.34, 0.14, 0.06, carbonPlate, 0, 0.44);
+
+      this.shieldVestHoverMesh = upload(v, {});
+    }
+
+    // =========================================================================
+    // 9. SPARK'S ARMORED PROTECTIVE BOX (HEAVY KENNEL BUNKER — ONLY SPARK CAN ENTER)
+    // =========================================================================
+    {
+      const v = [];
+      const armorDark = [0.11, 0.13, 0.16];
+      const armorPlate = [0.20, 0.24, 0.29];
+      const armorTrim = [0.34, 0.38, 0.44];
+      const hazardGold = [0.95, 0.72, 0.10];
+      const hazardDark = [0.08, 0.08, 0.09];
+      const doorSteel = [0.15, 0.18, 0.22];
+      const sparkCyan = [0.15, 0.92, 1.0];
+      const sparkAmber = [1.0, 0.52, 0.10];
+
+      // Heavy armored bunker shell (2.5m wide x 2.3m tall x 2.2m deep, front faces -Z toward arena)
+      addBox(v, 0, 1.12, 0.08, 2.48, 2.24, 2.04, armorDark, 0, 0.72);
+      // Beveled armored roof canopy & heavy corner reinforcement pillars
+      addBox(v, 0, 2.28, 0.0, 2.62, 0.16, 2.30, armorPlate, 0, 0.84);
+      for (const sx of [-1.22, 1.22]) {
+        for (const sz of [-1.02, 1.06]) {
+          addBox(v, sx, 1.14, sz, 0.24, 2.26, 0.24, armorTrim, 0, 0.88);
+        }
+      }
+      // Side armored ventilation louvers & bolted armor plating
+      for (const sx of [-1.26, 1.26]) {
+        addBox(v, sx, 1.15, 0.02, 0.06, 1.55, 1.48, armorPlate, 0, 0.78);
+        for (let lv = 0; lv < 4; lv++) {
+          addBox(v, sx + (sx < 0 ? -0.04 : 0.04), 1.45 - lv * 0.22, 0.02, 0.03, 0.08, 1.12, armorDark, 0, 0.55);
+        }
+      }
+      // Reinforced Front Blast-Door Frame (-Z face) with black/yellow hazard chevron trim
+      addBox(v, 0, 1.96, -1.04, 2.36, 0.36, 0.20, armorPlate, 0, 0.82);
+      addBox(v, -0.96, 0.98, -1.04, 0.44, 1.96, 0.20, armorPlate, 0, 0.82);
+      addBox(v, 0.96, 0.98, -1.04, 0.44, 1.96, 0.20, armorPlate, 0, 0.82);
+      // Hazard warning stripe bar along top lintel
+      for (let i = -4; i <= 4; i++) {
+        addBox(v, i * 0.24, 1.84, -1.15, 0.12, 0.12, 0.04, i % 2 === 0 ? hazardGold : hazardDark, 0, 0.45);
+      }
+      // Armored kennel blast door recessed inside frame + glowing tactical viewport slit
+      addBox(v, 0, 0.88, -0.98, 1.48, 1.72, 0.14, doorSteel, 0, 0.76);
+      addBox(v, 0, 1.38, -1.06, 1.06, 0.20, 0.05, sparkCyan, 4, 0.0);
+      addBox(v, 0, 0.88, -1.06, 1.32, 0.08, 0.05, armorTrim, 0, 0.88);
+      addBox(v, 0, 0.38, -1.06, 1.32, 0.08, 0.05, armorTrim, 0, 0.88);
+      // Top glowing status beacon strip (visible across the south staging bay)
+      addBox(v, 0, 2.40, -0.65, 1.25, 0.12, 0.24, sparkAmber, 4, 0.0);
+      addBox(v, -0.82, 2.40, -0.65, 0.18, 0.14, 0.26, sparkCyan, 4, 0.0);
+      addBox(v, 0.82, 2.40, -0.65, 0.18, 0.14, 0.26, sparkCyan, 4, 0.0);
+
+      this.sparkBoxMesh = upload(v, {});
     }
   }
 
@@ -4940,6 +5226,20 @@ export class GameRenderer {
     }
   }
 
+  _isPlayerInFrontOfWallBuy(state, ww) {
+    if (!state || state.isMenu || !state.player || !ww) return false;
+    const p = state.player;
+    const [nx, , nz] = ww.normal || [0, 0, 1];
+    const dx = p.x - ww.x;
+    const dz = p.z - ww.z;
+    const dVert = Math.abs((p.y || 0) - (ww.floorY || 0));
+    if (dVert > 2.2) return false;
+    const forwardDist = dx * nx + dz * nz;
+    if (forwardDist < 0.1 || forwardDist > 5.5) return false;
+    const lateralDist = Math.abs(dx * -nz + dz * nx);
+    return lateralDist <= 4.2;
+  }
+
   _drawWallWeapons(proj, viewMat, mvp, state, screenTags) {
     const gl = this.gl;
     if (!this.weaponProg || !this.wallWeaponMeshes || !MAP_CONFIG.wallWeapons) return;
@@ -4962,16 +5262,8 @@ export class GameRenderer {
     const stride = 11 * 4;
     this._setEnabledAttribs([this.vmLoc.aPos, this.vmLoc.aNorm, this.vmLoc.aColor, this.vmLoc.aPart, this.vmLoc.aMetal]);
 
-    for (const ww of MAP_CONFIG.wallWeapons) {
-      const mesh = this.wallWeaponMeshes[ww.id];
-      if (!mesh) continue;
-      const [nx, , nz] = ww.normal;
-      // Rotate so local +X (right side of gun) points outward along wall normal
-      const yaw = Math.atan2(-nz, nx);
-      const scale = ww.id === 'railgun' ? 2.15 : 2.38;
-      const worldMat = mat4Model(ww.x, ww.y, ww.z, yaw, scale, scale, 0);
+    const bindAndDraw = (mesh, worldMat) => {
       const mvMat = mat4Multiply(viewMat, worldMat);
-
       gl.uniformMatrix4fv(this.vmLoc.uModel, false, mvMat);
       gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
       if (this.vmLoc.aPos >= 0) gl.vertexAttribPointer(this.vmLoc.aPos, 3, gl.FLOAT, false, stride, 0);
@@ -4980,43 +5272,52 @@ export class GameRenderer {
       if (this.vmLoc.aPart >= 0) gl.vertexAttribPointer(this.vmLoc.aPart, 1, gl.FLOAT, false, stride, 9 * 4);
       if (this.vmLoc.aMetal >= 0) gl.vertexAttribPointer(this.vmLoc.aMetal, 1, gl.FLOAT, false, stride, 10 * 4);
       gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+    };
 
-      // Project bright, far-visible wall-buy label when within 38 units (skip on home menu diorama)
-      if (!state.isMenu) {
-        const sp = this._projectToScreen(ww.x + nx * 0.35, ww.y + 0.72, ww.z + nz * 0.35, mvp);
-        if (sp && sp.dist < 38.0) {
-          const wep = WEAPONS[ww.id];
-          const owned = state.unlockedWeapons && state.unlockedWeapons[ww.id];
-          const label = owned
-            ? `${wep.name} AMMO · ${ww.ammoCost} PTS`
-            : `${wep.name} · ${wep.cost} PTS`;
-          screenTags.push({
-            ...sp,
-            isWallBuy: true,
-            label,
-            subLabel: owned ? 'WALL RESUPPLY [E]' : 'WALL BUY [E]',
-            color: owned ? '#39ff14' : (wep.color || '#ffd54f'),
-          });
-        }
+    // Wall weapon buys are ONLY visible when standing in front of them on the wall (otherwise shown as box icons on minimap)
+    for (const ww of MAP_CONFIG.wallWeapons) {
+      if (!this._isPlayerInFrontOfWallBuy(state, ww)) continue;
+      const mesh = this.wallWeaponMeshes[ww.id];
+      if (!mesh) continue;
+      const [nx, , nz] = ww.normal;
+      // Rotate so local +X (right side of gun) points outward along wall normal
+      const yaw = Math.atan2(-nz, nx);
+      const scale = ww.id === 'railgun' ? 2.15 : 2.38;
+      bindAndDraw(mesh, mat4Model(ww.x, ww.y, ww.z, yaw, scale, scale, 0));
+
+      const sp = this._projectToScreen(ww.x + nx * 0.35, ww.y + 0.72, ww.z + nz * 0.35, mvp);
+      if (sp && sp.dist < 8.0) {
+        const wep = WEAPONS[ww.id];
+        const owned = state.unlockedWeapons && state.unlockedWeapons[ww.id];
+        const label = owned
+          ? `${wep.name} AMMO · ${ww.ammoCost} PTS`
+          : `${wep.name} · ${wep.cost} PTS`;
+        screenTags.push({
+          ...sp,
+          isWallBuy: true,
+          label,
+          subLabel: owned ? 'WALL RESUPPLY [E]' : 'WALL BUY [E]',
+          color: owned ? '#39ff14' : (wep.color || '#ffd54f'),
+        });
       }
     }
 
-    // Draw the 3D 5-Tier Shield Vest Station right beside the South Armory Box!
+    // Draw the 25% BIGGER 3D 5-Tier Shield Vest Station + Hovering Black Detailed 3D Vest inside the Blue!
     const ss = MAP_CONFIG.shieldStation;
     if (ss && this.shieldVestMesh) {
-      const worldMat = mat4Model(ss.displayX, ss.displayY, ss.displayZ, 0, 1.0, 1.0, 0);
-      const mvMat = mat4Multiply(viewMat, worldMat);
-      gl.uniformMatrix4fv(this.vmLoc.uModel, false, mvMat);
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.shieldVestMesh.vbo);
-      if (this.vmLoc.aPos >= 0) gl.vertexAttribPointer(this.vmLoc.aPos, 3, gl.FLOAT, false, stride, 0);
-      if (this.vmLoc.aNorm >= 0) gl.vertexAttribPointer(this.vmLoc.aNorm, 3, gl.FLOAT, false, stride, 3 * 4);
-      if (this.vmLoc.aColor >= 0) gl.vertexAttribPointer(this.vmLoc.aColor, 3, gl.FLOAT, false, stride, 6 * 4);
-      if (this.vmLoc.aPart >= 0) gl.vertexAttribPointer(this.vmLoc.aPart, 1, gl.FLOAT, false, stride, 9 * 4);
-      if (this.vmLoc.aMetal >= 0) gl.vertexAttribPointer(this.vmLoc.aMetal, 1, gl.FLOAT, false, stride, 10 * 4);
-      gl.drawArrays(gl.TRIANGLES, 0, this.shieldVestMesh.count);
+      const ssScale = ss.scale || 1.25;
+      bindAndDraw(this.shieldVestMesh, mat4Model(ss.displayX, ss.displayY, ss.displayZ, 0, ssScale, ssScale, 0));
+
+      if (this.shieldVestHoverMesh) {
+        const hoverBob = Math.sin(this.time * 2.5) * 0.085;
+        const hoverYaw = Math.sin(this.time * 1.15) * 0.36;
+        const vestY = ss.displayY + 0.90 * ssScale + hoverBob;
+        const vestZ = ss.displayZ - 0.04 * ssScale;
+        bindAndDraw(this.shieldVestHoverMesh, mat4Model(ss.displayX, vestY, vestZ, hoverYaw, ssScale * 1.04, ssScale * 1.04, 0));
+      }
 
       if (!state.isMenu) {
-        const sp = this._projectToScreen(ss.displayX, ss.displayY + 2.15, ss.displayZ - 0.3, mvp);
+        const sp = this._projectToScreen(ss.displayX, ss.displayY + 2.25 * ssScale, ss.displayZ - 0.3, mvp);
         if (sp && sp.dist < 40.0) {
           const curTier = (state.player && state.player.shieldTier) || 0;
           const curShield = (state.player && state.player.shield) || 0;
@@ -5039,6 +5340,41 @@ export class GameRenderer {
             label,
             subLabel,
             color: '#38bdf8',
+          });
+        }
+      }
+    }
+
+    // Draw Spark's Armored Protective Box beside the South Armory (only Spark can enter!)
+    const sb = MAP_CONFIG.sparkBox;
+    if (sb && this.sparkBoxMesh) {
+      bindAndDraw(this.sparkBoxMesh, mat4Model(sb.x, sb.y || 0, sb.z, 0, 1.0, 1.0, 0));
+      if (!state.isMenu && state.spark) {
+        const sp = this._projectToScreen(sb.x, (sb.y || 0) + 2.85, sb.z - 0.85, mvp);
+        if (sp && sp.dist < 36.0) {
+          const sk = state.spark;
+          let label = '🐾 SPARK ARMORED BOX';
+          let subLabel = 'READY · CALL [X] OR AUTO-DEPLOY';
+          let col = '#38bdf8';
+          if (sk.state === 'active') {
+            label = `🐾 SPARK HUNTING · ${Math.ceil(sk.activeTimer)}s`;
+            subLabel = 'PROTECTIVE BOX OPEN — ONLY SPARK ACCESS';
+            col = '#ff9100';
+          } else if (sk.state === 'retreating') {
+            label = '🐾 SPARK RETREATING TO BOX';
+            subLabel = 'RETURNING TO ARMORED SHELTER';
+            col = '#ffd54f';
+          } else if (sk.cooldownTimer > 0) {
+            label = `🐾 SPARK IN ARMORED BOX · ${Math.ceil(sk.cooldownTimer)}s`;
+            subLabel = 'RECHARGING INSIDE ARMORED SHELTER';
+            col = '#94a3b8';
+          }
+          screenTags.push({
+            ...sp,
+            isWallBuy: true,
+            label,
+            subLabel,
+            color: col,
           });
         }
       }
@@ -5539,11 +5875,12 @@ export class GameRenderer {
     const coreVerts = [];
     const coreWave = 0.5 + 0.5 * Math.sin(this.time * 3.4);
     this._pushBillboard(coreVerts, 0, 1.1, 2.5, 1.2 + coreWave * 0.22, 6.2, flatRight, worldUp, [0.95, 0.12, 0.12, 0.20]);
-    // Bright glowing volumetric halos around every Wall-Buy weapon station so they shine vividly across the map!
+    // Wall-buy glow halos ONLY appear when standing in front of that wall-buy; Shield Station gets +25% larger electric-blue glow!
     if (!state.isMenu && MAP_CONFIG.wallWeapons) {
       const wallGlowVerts = [];
       for (let i = 0; i < MAP_CONFIG.wallWeapons.length; i++) {
         const ww = MAP_CONFIG.wallWeapons[i];
+        if (!this._isPlayerInFrontOfWallBuy(state, ww)) continue;
         const [nx, , nz] = ww.normal;
         const mesh = this.wallWeaponMeshes[ww.id];
         const ac = (mesh && mesh.accentCol) || [0.25, 1.0, 0.35];
@@ -5551,19 +5888,20 @@ export class GameRenderer {
         const gx = ww.x + nx * 0.28;
         const gy = ww.y - 0.1;
         const gz = ww.z + nz * 0.28;
-        // Wide outer radiant aura + bright inner hotspot + vertical beacon beam
-        this._pushBillboard(wallGlowVerts, gx, gy - 1.65, gz, 4.4 * pulse, 3.6 * pulse, viewData.right, viewData.up, [ac[0], ac[1], ac[2], 0.52 * pulse]);
-        this._pushBillboard(wallGlowVerts, gx, gy - 0.85, gz, 2.2 * pulse, 1.85 * pulse, viewData.right, viewData.up, [Math.min(1, ac[0] + 0.45), Math.min(1, ac[1] + 0.45), Math.min(1, ac[2] + 0.45), 0.72 * pulse]);
-        this._pushBillboard(wallGlowVerts, gx, (ww.floorY || 0) + 0.05, gz, 1.25 * pulse, 3.2, flatRight, worldUp, [ac[0], ac[1], ac[2], 0.28 * pulse]);
+        this._pushBillboard(wallGlowVerts, gx, gy - 1.45, gz, 3.6 * pulse, 3.0 * pulse, viewData.right, viewData.up, [ac[0], ac[1], ac[2], 0.45 * pulse]);
+        this._pushBillboard(wallGlowVerts, gx, gy - 0.80, gz, 2.0 * pulse, 1.7 * pulse, viewData.right, viewData.up, [Math.min(1, ac[0] + 0.45), Math.min(1, ac[1] + 0.45), Math.min(1, ac[2] + 0.45), 0.65 * pulse]);
       }
-      // Radiant electric-blue glow halo on the 5-Tier Shield Vest Station beside the Armory Box!
+      // Radiant electric-blue glow halo (25% bigger) framing the hovering black detailed vest!
       if (MAP_CONFIG.shieldStation) {
         const ss = MAP_CONFIG.shieldStation;
-        const spulse = 0.85 + 0.20 * Math.sin(this.time * 4.8);
-        this._pushBillboard(wallGlowVerts, ss.displayX, ss.displayY - 0.5, ss.displayZ - 0.35, 3.8 * spulse, 3.4 * spulse, viewData.right, viewData.up, [0.16, 0.82, 1.0, 0.48 * spulse]);
-        this._pushBillboard(wallGlowVerts, ss.displayX, 0.05, ss.displayZ - 0.35, 1.3 * spulse, 3.4, flatRight, worldUp, [0.22, 0.88, 1.0, 0.28 * spulse]);
+        const ssScale = ss.scale || 1.25;
+        const spulse = 0.88 + 0.18 * Math.sin(this.time * 4.6);
+        this._pushBillboard(wallGlowVerts, ss.displayX, ss.displayY - 0.35 * ssScale, ss.displayZ - 0.35, 3.8 * ssScale * spulse, 3.5 * ssScale * spulse, viewData.right, viewData.up, [0.12, 0.72, 1.0, 0.56 * spulse]);
+        this._pushBillboard(wallGlowVerts, ss.displayX, 0.05, ss.displayZ - 0.35, 1.35 * ssScale * spulse, 3.5 * ssScale, flatRight, worldUp, [0.18, 0.85, 1.0, 0.32 * spulse]);
       }
-      this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, wallGlowVerts, { fog: 0.04 });
+      if (wallGlowVerts.length) {
+        this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, wallGlowVerts, { fog: 0.04 });
+      }
     }
     for (const a of state.aliens) {
       if (a.hp > 0 && a.flying) {
@@ -5608,7 +5946,7 @@ export class GameRenderer {
       });
     }
 
-    // 4. Draw TRUE 3D Articulated Enemy Models (including all 7 Unique Bosses) + 3D Multiplayer Teammates!
+    // 4. Draw TRUE 3D Articulated Enemy Models (including all 7 Unique Bosses) + 3D Multiplayer Teammates + SPARK Astronaut Dog Ally!
     const entities = [];
     for (const a of state.aliens) {
       if (a.hp <= 0) continue;
@@ -5619,6 +5957,11 @@ export class GameRenderer {
       if (!rp.alive) continue;
       const dx = rp.x - cam.x, dz = rp.z - cam.z;
       entities.push({ kind: 'player', distSq: dx * dx + dz * dz, data: rp });
+    }
+    if (state.spark && (state.spark.state === 'active' || state.spark.state === 'retreating')) {
+      const sk = state.spark;
+      const dx = sk.x - cam.x, dz = sk.z - cam.z;
+      entities.push({ kind: 'spark', distSq: dx * dx + dz * dz, data: sk });
     }
     entities.sort((a, b) => b.distSq - a.distSq);
 
@@ -5634,12 +5977,13 @@ export class GameRenderer {
         const dist = Math.sqrt(ent.distSq);
         const animSpeed = a.type === 'mother_of_nothing'
           ? (isMotherLunging ? 9.5 : 3.2)
+          : a.type === 'broodmother' ? 7.6
           : a.type === 'maul_unending' ? 4.4 : a.type === 'hollow_celestial' ? 10.6 : a.flying ? (a.boss ? 14 : 28) : a.crawler ? 15.3 : a.type === 'skitter' ? 11.5 : 8.2;
         const animPhase = isFrozen ? (a.frozenPhase !== undefined ? a.frozenPhase : (a.animOffset || 0) * 6.28) : (this.time * animSpeed + (a.animOffset || 0) * 6.28);
         const lungeBoost = (!isFrozen && a.lungeTimer > 0) ? (a.type === 'mother_of_nothing' ? 0.72 : 0.55) : 0;
         const attackAmt = isFrozen ? 0 : Math.min(1.25, (a.attackAnim > 0 ? Math.min(1, a.attackAnim * 3.2) : 0) + lungeBoost);
-        const baseTwitch = a.type === 'mother_of_nothing' ? (isMotherLunging ? 0.95 : 0.24) : a.type === 'maul_unending' ? 0.32 : a.type === 'hollow_celestial' ? 0.88 : a.type === 'skitter' || a.type === 'reaper' ? 1.15 : a.crawler ? 1.05 : a.type === 'spitter' || a.type === 'leviathan' ? 0.85 : a.boss ? 0.65 : 0.75;
-        const proxBoost = dist < 8.5 ? (1.0 - dist / 8.5) * 0.9 : 0;
+        const baseTwitch = a.type === 'mother_of_nothing' ? (isMotherLunging ? 0.95 : 0.24) : a.type === 'broodmother' ? 0.22 : a.type === 'maul_unending' ? 0.32 : a.type === 'hollow_celestial' ? 0.88 : a.type === 'skitter' || a.type === 'reaper' ? 1.15 : a.crawler ? 1.05 : a.type === 'spitter' || a.type === 'leviathan' ? 0.85 : a.boss ? 0.65 : 0.75;
+        const proxBoost = dist < 8.5 ? (1.0 - dist / 8.5) * (a.type === 'broodmother' ? 0.25 : 0.9) : 0;
         const twitch = isFrozen ? 0 : (baseTwitch + proxBoost + attackAmt * 0.8);
         const scaleY = a.height;
         const scaleXZ = a.type === 'mother_of_nothing'
@@ -5679,6 +6023,36 @@ export class GameRenderer {
               isFrozen,
               isHollowCelestial: a.type === 'hollow_celestial',
             });
+          }
+        }
+      } else if (ent.kind === 'spark') {
+        const sk = ent.data;
+        const mesh = this.entityMeshes.spark_dog;
+        if (mesh) {
+          // Massive Flesheater-sized Black Lab Astronaut Dog with fast predatory gallop & ferocious bite lunge!
+          const scaleY = sk.height || 1.88;
+          const scaleXZ = scaleY * 1.16;
+          const attackAmt = sk.attackAnim > 0 ? Math.min(1.15, sk.attackAnim * 3.8) : 0;
+          const gallopSpeed = sk.sprintBoost > 0 ? 22.0 : 17.5;
+          const modelMat = mat4Model(sk.x, sk.y || 0, sk.z, sk.yaw || 0, scaleY, scaleXZ, attackAmt * 0.34);
+          this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, {
+            animPhase: this.time * gallopSpeed,
+            attack: attackAmt,
+            twitch: attackAmt > 0.1 ? 0.55 : 0.14,
+          });
+          if (!state.isMenu) {
+            const sp = this._projectToScreen(sk.x, (sk.y || 0) + scaleY + 0.35, sk.z, mvp);
+            if (sp && sp.dist < 42.0) {
+              screenTags.push({
+                ...sp,
+                hp: Math.max(1, sk.activeTimer || 1),
+                maxHp: sk.maxActiveDuration || 30,
+                label: sk.state === 'retreating'
+                  ? '🐾 SPARK · RETREATING'
+                  : `🐾 SPARK · ${Math.ceil(sk.activeTimer || 0)}s`,
+                isTeammate: true,
+              });
+            }
           }
         }
       } else {
@@ -7314,6 +7688,46 @@ export class GameRenderer {
       const bw = Math.max(2, b.w * scale);
       const bd = Math.max(2, b.d * scale);
       ctx.fillRect(bx, by, bw, bd);
+    }
+
+    // Wall Weapon Buys — crisp BOX icons on the minimap (gold/amber to buy, bright green if owned)
+    for (const ww of MAP_CONFIG.wallWeapons || []) {
+      const wx = toMapX(ww.x);
+      const wy = toMapY(ww.z);
+      const owned = Boolean(state.unlockedWeapons && state.unlockedWeapons[ww.id]);
+      const bs = 6.2;
+      ctx.fillStyle = owned ? '#39ff14' : '#ffd54f';
+      ctx.fillRect(wx - bs * 0.5, wy - bs * 0.5, bs, bs);
+      ctx.strokeStyle = '#090b10';
+      ctx.lineWidth = 1.1;
+      ctx.strokeRect(wx - bs * 0.5, wy - bs * 0.5, bs, bs);
+      // Inner crate bar detail so it unmistakably reads as a box icon
+      ctx.fillStyle = '#090b10';
+      ctx.fillRect(wx - bs * 0.25, wy - 0.6, bs * 0.5, 1.2);
+    }
+
+    // Spark's Armored Protective Box — armored cyan square at south staging bay
+    if (MAP_CONFIG.sparkBox) {
+      const sbx = toMapX(MAP_CONFIG.sparkBox.x);
+      const sby = toMapY(MAP_CONFIG.sparkBox.z);
+      ctx.fillStyle = '#0ea5e9';
+      ctx.fillRect(sbx - 3.6, sby - 3.6, 7.2, 7.2);
+      ctx.strokeStyle = '#e0f2fe';
+      ctx.lineWidth = 1.0;
+      ctx.strokeRect(sbx - 3.6, sby - 3.6, 7.2, 7.2);
+    }
+
+    // Spark live marker when deployed & hunting enemies
+    if (state.spark && (state.spark.state === 'active' || state.spark.state === 'retreating')) {
+      const skx = toMapX(state.spark.x);
+      const sky = toMapY(state.spark.z);
+      ctx.fillStyle = state.spark.state === 'retreating' ? '#ffd54f' : '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(skx, sky, 4.4, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
     }
 
     // Minimalist Enemies — solid bright RED dots (Hollow Celestial renders as a sharp sandy-gold diamond)

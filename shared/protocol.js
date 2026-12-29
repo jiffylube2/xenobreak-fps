@@ -380,36 +380,51 @@ export const DEFORMED_BUG_START_WAVE = 8; // Spawns after Round 7 (Round 8 and b
 export const DEFORMED_BUG_COUNT_PER_WAVE = 2;
 export const DEFORMED_BUG_HEALTH_MULT = 1.15; // +15% more health
 
+export const SPARK_CONFIG = {
+  name: 'SPARK',
+  activeDuration: 30.0,
+  cooldown: 22.0,
+  autoTriggerDelay: 4.5,
+  speed: 11.8,
+  callSpeed: 14.5,
+  biteDamage: 95,
+  biteInterval: 0.36,
+  biteRange: 2.45,
+  height: 1.88,   // Same towering size as Flesheaters
+  radius: 1.12,   // Same massive footprint as Flesheaters
+  scale: 1.70,
+};
+
 export const GAME_UPDATES = [
+  {
+    tag: 'NEW',
+    title: 'SPARK — ASTRONAUT BLACK LAB ALLY',
+    detail: 'Flesheater-sized armored astronaut black lab bursts from his armored box for 30s to gruesomely chew enemies with loud growls ([X] to call or auto-activates).',
+  },
+  {
+    tag: 'BOSS',
+    title: 'ROUND 20: SOLO HAIRY SPIDER BOSS',
+    detail: 'Terrifying new smooth & hairy 3D arachnid rendering for The Endless Hunger — now fights completely solo (50 flesheater spiders removed).',
+  },
+  {
+    tag: 'NEW',
+    title: '25% BIGGER SHIELD STATION & HOVER VEST',
+    detail: 'Enlarged blue ballistic shield station with a clear hovering 3D black tactical vest inside.',
+  },
+  {
+    tag: 'BALANCE',
+    title: 'ROUND SCALING & STEALTH WALLBUYS',
+    detail: 'R14-21 = 30 enemies, R22-50 = 35 enemies/round. Wall buys now appear only when standing in front of them or as box icons on the minimap.',
+  },
   {
     tag: 'BOSS',
     title: 'ROUND 10: MOTHER OF NOTHING',
     detail: '9-ft pale legless worm solo boss with 30s eerie slow reveal, smiling 3.5s lunges & mouth poison spit.',
   },
   {
-    tag: 'NEW',
-    title: 'ARMOR CLINK SFX & BLUE EDGE SHINE',
-    detail: 'Distinct clink SFX as 5 shield tiers crack, louder unique break sound & luminous blue screen-edge shine.',
-  },
-  {
-    tag: 'NEW',
-    title: 'DOUBLE JUMP ARMORY UPGRADE',
-    detail: 'Buy Double Jump for 500 PTS — leap 2x normal height with a reddish-purple aura & deep purple-red Armory icon.',
-  },
-  {
-    tag: 'NEW',
-    title: 'PAUSED CHALLENGES MENU',
-    detail: 'Challenges moved off the gameplay HUD into a dedicated Challenges screen inside the Pause menu.',
-  },
-  {
     tag: 'BOSS',
     title: 'ROUND 30: HOLLOW CELESTIAL',
     detail: 'Colossal desert scorpion solo boss (+10% over R20) with custom desert music & sharp sandy HUD.',
-  },
-  {
-    tag: 'ARSENAL',
-    title: 'RPG-7, 5-TIER SHIELD & CRYO',
-    detail: 'Unlock RPG-7 at 5,000 PTS spent, 3,000-pt Dismember powerup, 5-tier Shield Vest, Cryo Grenades & Gas Cans.',
   },
 ];
 
@@ -453,12 +468,14 @@ export function getBossForWave(waveNum) {
   return BOSS_ROSTER[(Math.floor(waveNum / 10) - 1) % BOSS_ROSTER.length];
 }
 
-// Rounds 1-5 have 25 enemies, Rounds 6-13 have 35 enemies (25 + 10 extra), then +10 per round from Round 14 onward, capping at 500.
+// Rounds 1-5: 25 enemies, Rounds 6-13: 35 enemies, Rounds 14-21: 30 enemies, Rounds 22-50: consistent 35 enemies, Round 51+: +10/round up to 500.
 export function getWaveEnemyCount(waveNum) {
   const round = Math.max(1, Math.floor(waveNum || 1));
   if (round <= 5) return 25;
   if (round <= 13) return 35;
-  return Math.min(500, 35 + (round - 13) * 10);
+  if (round <= 21) return 30;
+  if (round <= 50) return 35;
+  return Math.min(500, 35 + (round - 50) * 10);
 }
 
 // 7-second intermission between rounds through Round 15, shortening to 4 seconds after Round 15 (Round 16+).
@@ -642,7 +659,7 @@ export const ALIEN_TYPES = {
     boss: true,
     scale: 1.9,
   },
-  // Boss 2 (Wave 20): The Endless Hunger — Colossal arachnid horror (scaled down 13%, 20% faster) that spits triple venom & spawns 50 flesheater spiders
+  // Boss 2 (Wave 20): The Endless Hunger — Terrifying smooth & hairy colossal spider boss that hunts completely alone (50 flesheater spiders removed)
   broodmother: {
     id: 'broodmother',
     name: 'THE ENDLESS HUNGER',
@@ -663,8 +680,7 @@ export const ALIEN_TYPES = {
     boss: true,
     ranged: true,
     burstCount: 3,
-    summonsMites: true,
-    spawnWithMinions: { type: 'flesheater_spider', count: 50 },
+    soloRound: true,
     scale: 8.05, // ~13% smaller than 9.25
   },
   // Boss 3 (Wave 30): HOLLOW CELESTIAL — Colossal desert-sandstone celestial scorpion, 10% stronger than Round 20 boss, spawns completely alone with special music & sandy sharp HUD
@@ -828,7 +844,8 @@ export const MAP_CONFIG = {
   wallHeight: 8.4,
   playerSpawn: { x: 0, y: 0, z: 36.25, yaw: 0 },
   armoryKiosk: { x: 0, y: 0, z: 43.5, radius: 3.6 },
-  shieldStation: { x: 3.6, y: 0, z: 43.5, displayX: 3.6, displayY: 1.15, displayZ: 45.45, radius: 3.1 },
+  shieldStation: { x: 3.85, y: 0, z: 43.4, displayX: 3.85, displayY: 1.44, displayZ: 45.45, radius: 3.5, scale: 1.25 },
+  sparkBox: { x: -4.4, y: 0, z: 45.2, doorX: -4.4, doorZ: 43.25, radius: 3.8 },
   wallWeapons: [
     {
       id: 'pulse_rifle',
@@ -938,9 +955,10 @@ export const MAP_CONFIG = {
     { x: 32.5, z: 1.25, w: 3.0, d: 3.0, y0: 0, y1: 1.15, tex: 'crate', tint: [0.74, 0.70, 0.64] },
     { x: 38.1, z: 34.4, w: 3.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.74, 0.70, 0.64] },
 
-    // South Armory Terminal + Adjacent 5-Tier Shield Vest Display Station
+    // South Armory Terminal + Adjacent 25% Larger 5-Tier Shield Vest Display Station + Spark's Armored Protective Box (only Spark can enter)
     { x: 0, z: 45.5, w: 4.2, d: 1.6, y0: 0, y1: 3.0, tex: 'armory', tint: [0.88, 0.88, 0.88] },
-    { x: 3.6, z: 45.5, w: 2.0, d: 1.5, y0: 0, y1: 1.15, tex: 'platform', tint: [0.58, 0.74, 0.90] },
+    { x: 3.85, z: 45.5, w: 2.5, d: 1.88, y0: 0, y1: 1.44, tex: 'platform', tint: [0.50, 0.72, 0.94] },
+    { x: -4.4, z: 45.2, w: 2.5, d: 2.2, y0: 0, y1: 2.3, tex: 'crate', tint: [0.34, 0.38, 0.44], sparkBox: true },
 
     // Overhead Subterranean Steel Catwalk Girders & Horror Ceiling Rafters
     { x: 0, z: -22.5, w: 52.5, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
@@ -979,7 +997,7 @@ export function getRampHeightAt(x, z) {
   return maxY;
 }
 
-export function resolveHorizontalCollision(x, y, z, radius, stepHeight = 0.55) {
+export function resolveHorizontalCollision(x, y, z, radius, stepHeight = 0.55, ignoreSparkBox = false) {
   let rx = x;
   let rz = z;
   const limit = MAP_CONFIG.halfSize - radius - 0.1;
@@ -988,6 +1006,8 @@ export function resolveHorizontalCollision(x, y, z, radius, stepHeight = 0.55) {
 
   for (let pass = 0; pass < 2; pass++) {
     for (const b of MAP_CONFIG.boxes) {
+      // Only Spark may enter/exit his armored protective box
+      if (ignoreSparkBox && b.sparkBox) continue;
       // Skip overhead arches or ledges we are standing above or can step onto
       if (b.y0 > y + 1.65) continue;
       if (b.y1 <= y + stepHeight) continue;
