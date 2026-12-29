@@ -1097,41 +1097,8 @@ export class GameRenderer {
   }
 
   _initMenuDiorama() {
-    // 22 animated 3D aliens stalking out of the dark horror corridor behind the smoking 3D soldier!
-    const roster = [
-      // Close flankers framing both sides of the soldier's shoulders
-      { type: 'skitter', x: -3.2, z: 14.8, speed: 1.05, height: 1.88, laneX: -3.2, zMin: -12, zMax: 17.8 },
-      { type: 'skitter', x: 3.6, z: 15.6, speed: 1.15, height: 1.92, laneX: 3.6, zMin: -12, zMax: 18.0 },
-      { type: 'crawler', x: -1.6, z: 16.5, speed: 1.45, height: 0.96, crawler: true, laneX: -1.6, zMin: -10, zMax: 18.4 },
-      { type: 'crawler', x: 2.3, z: 14.2, speed: 1.38, height: 0.94, crawler: true, laneX: 2.3, zMin: -10, zMax: 18.2 },
-      // Mid-corridor pack surging forward around the central crates & pillars
-      { type: 'spitter', x: -4.8, z: 11.4, speed: 0.92, height: 1.85, laneX: -4.8, zMin: -14, zMax: 17.4 },
-      { type: 'mauler', x: 5.2, z: 11.8, speed: 0.85, height: 2.38, laneX: 5.2, zMin: -14, zMax: 17.2 },
-      { type: 'skitter', x: -0.6, z: 12.2, speed: 1.22, height: 1.86, laneX: -0.6, zMin: -13, zMax: 17.2 },
-      { type: 'crawler', x: 0.9, z: 10.6, speed: 1.50, height: 0.96, crawler: true, laneX: 0.9, zMin: -12, zMax: 18.1 },
-      { type: 'spitter', x: 4.1, z: 8.6, speed: 0.95, height: 1.88, laneX: 4.1, zMin: -15, zMax: 17.5 },
-      { type: 'skitter', x: -2.5, z: 8.1, speed: 1.18, height: 1.90, laneX: -2.5, zMin: -14, zMax: 17.6 },
-      { type: 'mauler', x: -5.6, z: 6.4, speed: 0.88, height: 2.42, laneX: -5.6, zMin: -15, zMax: 17.0 },
-      { type: 'crawler', x: -3.8, z: 6.8, speed: 1.42, height: 0.94, crawler: true, laneX: -3.8, zMin: -13, zMax: 18.2 },
-      { type: 'skitter', x: 2.1, z: 5.4, speed: 1.26, height: 1.88, laneX: 2.1, zMin: -15, zMax: 17.6 },
-      { type: 'crawler', x: 5.6, z: 4.9, speed: 1.35, height: 0.95, crawler: true, laneX: 5.6, zMin: -14, zMax: 18.0 },
-      { type: 'spitter', x: -1.4, z: 3.2, speed: 0.90, height: 1.86, laneX: -1.4, zMin: -16, zMax: 17.2 },
-      { type: 'skitter', x: 6.4, z: 2.4, speed: 1.12, height: 1.94, laneX: 6.4, zMin: -16, zMax: 17.4 },
-      { type: 'mauler', x: 3.2, z: -0.8, speed: 0.84, height: 2.46, laneX: 3.2, zMin: -17, zMax: 17.0 },
-      // Overhead swooping Plasma Wasps (2x larger) under the ceiling steel girders
-      { type: 'wasp', x: -3.4, z: 12.6, y: 3.15, speed: 1.30, height: 1.76, flying: true, hoverHeight: 3.15, laneX: -3.4, zMin: -13, zMax: 17.5 },
-      { type: 'wasp', x: 3.1, z: 9.2, y: 3.55, speed: 1.40, height: 1.72, flying: true, hoverHeight: 3.55, laneX: 3.1, zMin: -14, zMax: 17.5 },
-      { type: 'wasp', x: -0.5, z: 5.8, y: 3.95, speed: 1.25, height: 1.80, flying: true, hoverHeight: 3.95, laneX: -0.5, zMin: -15, zMax: 17.5 },
-      // Looming Horror Bosses towering in the crimson mist at the back of the corridor!
-      { type: 'tyrant', x: -2.2, z: 1.6, speed: 0.62, height: 3.65, boss: true, laneX: -2.2, zMin: -16, zMax: 14.5 },
-      { type: 'reaper', x: 2.4, z: -3.4, speed: 0.72, height: 3.55, boss: true, laneX: 2.4, zMin: -18, zMax: 14.2 },
-    ];
-    this.menuAliens = roster.map((a, idx) => ({
-      ...a,
-      y: a.y || 0,
-      animOffset: idx * 0.73,
-      weavePhase: idx * 1.17,
-    }));
+    // Menu enemies removed — keep the dark corridor clean behind Sgt. Vance
+    this.menuAliens = [];
     this.menuSmoke = [];
   }
 
@@ -3886,6 +3853,63 @@ export class GameRenderer {
     }
 
     // =========================================================================
+    // 4B. RPG-7 GRENADE LAUNCHER (3D Shoulder-Fired Rocket Tube + Warhead)
+    // =========================================================================
+    {
+      const v = [];
+      const opticY = 0.078;
+      const muzzlePos = [0, 0.015, -0.58];
+      const tubeGreen = [0.18, 0.24, 0.14];
+      const woodGuard = [0.42, 0.24, 0.11];
+      const warheadOlive = [0.22, 0.29, 0.16];
+      const warheadBand = [0.88, 0.62, 0.12];
+
+      // Main cylindrical steel launch tube + flared rear exhaust bell
+      addCylinderZ(v, 0, 0.015, 0.36, -0.42, 0.036, 0.036, gunmetal, 0, 0.78, 16, true, true);
+      addCylinderZ(v, 0, 0.015, 0.44, 0.35, 0.052, 0.036, darkSteel, 0, 0.80, 16, false, false, 0.006);
+      // Center wooden/heat-shield grip sleeve wrapped around tube
+      addCylinderZ(v, 0, 0.015, 0.10, -0.18, 0.044, 0.044, woodGuard, 0, 0.18, 14, true, true);
+      // Reinforced steel barrel bands
+      addCylinderZ(v, 0, 0.015, 0.115, 0.095, 0.047, 0.047, darkSteel, 0, 0.84, 14, true, true);
+      addCylinderZ(v, 0, 0.015, -0.175, -0.195, 0.047, 0.047, darkSteel, 0, 0.84, 14, true, true);
+      addCylinderZ(v, 0, 0.015, -0.39, -0.425, 0.043, 0.046, darkSteel, 0, 0.85, 14, true, true);
+
+      // Protruding PG-7V high-explosive warhead loaded into front muzzle!
+      addCylinderZ(v, 0, 0.015, -0.41, -0.47, 0.022, 0.048, warheadOlive, 0, 0.42, 14, true, true);
+      addCylinderZ(v, 0, 0.015, -0.47, -0.52, 0.048, 0.050, warheadOlive, 0, 0.44, 14, true, true);
+      addCylinderZ(v, 0, 0.015, -0.52, -0.59, 0.050, 0.012, tubeGreen, 0, 0.48, 14, true, true);
+      // High-visibility yellow explosive hazard stripe + red impact fuze tip
+      addCylinderZ(v, 0, 0.015, -0.495, -0.512, 0.051, 0.051, warheadBand, 0, 0.25, 14, true, true);
+      addCylinderZ(v, 0, 0.015, -0.585, -0.615, 0.012, 0.005, [0.95, 0.20, 0.08], 4, 0.2, 10, true, true);
+
+      // Dual pistol grips (trigger grip + forward stabilizing grip)
+      addRotatedBox(v, 0, -0.068, 0.045, 0.032, 0.095, 0.042, 0.28, 0, 0, woodGuard, 0, 0.14);
+      addRotatedBox(v, 0, -0.064, -0.155, 0.030, 0.086, 0.038, -0.12, 0, 0, polymer, 0, 0.10);
+      addBox(v, 0, -0.035, 0.015, 0.016, 0.022, 0.055, darkSteel, 0, 0.80);
+
+      // Flip-up iron sight leaf + glowing red/amber aiming post
+      addBox(v, 0, 0.066, -0.28, 0.026, 0.048, 0.006, darkSteel, 0, 0.82);
+      addBox(v, 0, 0.064, 0.02, 0.024, 0.038, 0.006, darkSteel, 0, 0.82);
+      addBox(v, 0, opticY, -0.278, 0.005, 0.012, 0.005, redDot, 4, 0.0);
+
+      // Gloved operator hands
+      addTacticalHands(v, [0.005, -0.066, 0.042], [-0.006, -0.060, -0.152], 0);
+
+      // Fiery backblast/muzzle flash cone (Part 6)
+      addMuzzleFlash(v, muzzlePos[0], muzzlePos[1], muzzlePos[2], 1.75);
+
+      this.weaponMeshes.rpg = upload(v, {
+        opticY,
+        muzzlePos,
+        hipPos: [0.22, -0.17, -0.34],
+        adsZ: -0.22,
+        boltTravel: 0.02,
+        recoilKickZ: 0.16,
+        recoilPitch: 0.28,
+      });
+    }
+
+    // =========================================================================
     // 5. MODERN MILITARY TACTICAL COMBAT KNIFE (3D Melee Viewmodel)
     // =========================================================================
     {
@@ -5399,6 +5423,7 @@ export class GameRenderer {
     const iceGrenVerts = [];
     const gasCanVerts = [];
     const cigVerts = [];
+    const rpgVerts = [];
     for (const pr of state.projectiles) {
       if (pr.kind === 'acid') {
         const col = pr.color || [1, 1, 1, 1];
@@ -5409,6 +5434,8 @@ export class GameRenderer {
         this._pushBillboard(gasCanVerts, pr.x, pr.y - 0.35, pr.z, 0.82, 0.82, viewData.right, viewData.up, [1, 1, 1, 1]);
       } else if (pr.kind === 'cigarette') {
         this._pushBillboard(cigVerts, pr.x, pr.y - 0.18, pr.z, 0.42, 0.42, viewData.right, viewData.up, [1, 1, 1, 1]);
+      } else if (pr.kind === 'rpg_rocket') {
+        this._pushBillboard(rpgVerts, pr.x, pr.y - 0.35, pr.z, 0.92, 0.92, viewData.right, viewData.up, [1, 1, 1, 1]);
       } else {
         this._pushBillboard(grenVerts, pr.x, pr.y - 0.24, pr.z, 0.56, 0.56, viewData.right, viewData.up, [1, 1, 1, 1]);
       }
@@ -5418,27 +5445,43 @@ export class GameRenderer {
     this._drawSpriteQuads(this.textures.iceGrenade, mvp, camPos, camDir, iceGrenVerts, { fog: 0.10 });
     this._drawSpriteQuads(this.textures.gasCan, mvp, camPos, camDir, gasCanVerts, { fog: 0.18 });
     this._drawSpriteQuads(this.textures.cigarette, mvp, camPos, camDir, cigVerts, { fog: 0.10 });
+    this._drawSpriteQuads(this.textures.rpgRocket, mvp, camPos, camDir, rpgVerts, { fog: 0.08 });
 
     if (state.pickups && state.pickups.length > 0) {
       const ammoVerts = [];
       const healthVerts = [];
       const nukeVerts = [];
+      const megaVerts = [];
       for (const pk of state.pickups) {
-        const bob = Math.sin(this.time * 4.8 + pk.phase) * 0.24;
-        const pulse = 1.62 + Math.sin(this.time * 6.5 + pk.phase) * 0.18;
+        const isMega = pk.kind === 'mega_wipe';
+        const bob = Math.sin(this.time * (isMega ? 5.8 : 4.8) + pk.phase) * (isMega ? 0.32 : 0.24);
+        const pulse = (isMega ? 2.25 : 1.62) + Math.sin(this.time * 6.5 + pk.phase) * (isMega ? 0.28 : 0.18);
         const blink = pk.life < 5.0 && Math.floor(this.time * 10) % 2 === 0 ? 0.35 : 1.0;
-        const target = pk.kind === 'max_health' ? healthVerts : pk.kind === 'nuke' ? nukeVerts : ammoVerts;
+        const target = pk.kind === 'max_health' ? healthVerts : pk.kind === 'nuke' ? nukeVerts : isMega ? megaVerts : ammoVerts;
         this._pushBillboard(target, pk.x, pk.y + 0.35 + bob, pk.z, pulse, pulse, flatRight, worldUp, [1, 1, 1, blink]);
-        const sp = this._projectToScreen(pk.x, pk.y + 2.05 + bob, pk.z, mvp);
-        if (sp && sp.dist < 44) {
-          const label = pk.kind === 'max_health' ? '♥ MAX HEALTH' : pk.kind === 'nuke' ? '☢ NUKE BOMB!' : '✦ MAX AMMO';
-          const color = pk.kind === 'max_health' ? '#39ff88' : pk.kind === 'nuke' ? '#ff6d00' : '#ffd54f';
+        const sp = this._projectToScreen(pk.x, pk.y + (isMega ? 2.55 : 2.05) + bob, pk.z, mvp);
+        if (sp && sp.dist < (isMega ? 68 : 44)) {
+          const label = pk.kind === 'max_health'
+            ? '♥ MAX HEALTH'
+            : pk.kind === 'nuke'
+            ? '☢ NUKE BOMB!'
+            : isMega
+            ? '⚡ MEGA WIPEOUT!'
+            : '✦ MAX AMMO';
+          const color = pk.kind === 'max_health'
+            ? '#39ff88'
+            : pk.kind === 'nuke'
+            ? '#ff6d00'
+            : isMega
+            ? '#e879f9'
+            : '#ffd54f';
           screenTags.push({ ...sp, hp: 1, maxHp: 1, label, pickupColor: color, isPickup: true });
         }
       }
       this._drawSpriteQuads(this.textures.maxAmmo, mvp, camPos, camDir, ammoVerts, { fog: 0.14 });
       this._drawSpriteQuads(this.textures.maxHealth, mvp, camPos, camDir, healthVerts, { fog: 0.14 });
       this._drawSpriteQuads(this.textures.nukeBomb, mvp, camPos, camDir, nukeVerts, { fog: 0.14 });
+      this._drawSpriteQuads(this.textures.megaPowerup, mvp, camPos, camDir, megaVerts, { fog: 0.08 });
     }
 
     // 6. Bullet Tracers

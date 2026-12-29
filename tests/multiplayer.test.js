@@ -14,14 +14,18 @@ import {
   GOLD_KILL_MILESTONE,
   GRENADE_PACK_COUNT,
   MAP_CONFIG,
+  MEGA_POWERUP_POINTS,
   MSG,
   MODES,
   POWERUP_DROP_CONFIG,
+  RPG_SPEND_UNLOCK,
   SHIELD_VEST_COST,
   SHIELD_VEST_MAX_TIER,
   SHIELD_VEST_PER_TIER,
   TEAMS,
   UPGRADES,
+  WEAPONS,
+  WEAPON_ORDER,
   getBossForWave,
   getUpgradeCost,
   getWaveEnemyCount,
@@ -98,10 +102,29 @@ function testWaveAndBossRules() {
   assert.equal(getWaveIntermissionDuration(16), 4.0);
   assert.equal(getWaveIntermissionDuration(50), 4.0);
 
-  // Plasma Wasps 2x bigger
+  // Plasma Wasps 2x bigger & scaled to 75 pts
   assert.equal(ALIEN_TYPES.wasp.height, 1.68);
   assert.equal(ALIEN_TYPES.wasp.radius, 0.96);
   assert.equal(ALIEN_TYPES.wasp.scale, 1.44);
+  assert.equal(ALIEN_TYPES.wasp.score, 75);
+
+  // Flesheaters (renamed from Xeno-Mites): 2x bigger & scaled to 150 pts
+  assert.equal(ALIEN_TYPES.crawler.name, 'FLESHEATER');
+  assert.equal(ALIEN_TYPES.crawler.radius, 1.12);
+  assert.equal(ALIEN_TYPES.crawler.height, 1.88);
+  assert.equal(ALIEN_TYPES.crawler.scale, 1.70);
+  assert.equal(ALIEN_TYPES.crawler.score, 150);
+
+  // Maul the Unending moved to Level 55
+  assert.equal(getBossForWave(55), 'maul_unending');
+  assert.notEqual(getBossForWave(100), 'maul_unending');
+
+  // RPG-7 Grenade Launcher (5000 pts spent unlock) & 3000-pt Mega Powerup
+  assert.equal(RPG_SPEND_UNLOCK, 5000);
+  assert.equal(MEGA_POWERUP_POINTS, 3000);
+  assert.ok(WEAPON_ORDER.includes('rpg'));
+  assert.equal(WEAPONS.rpg.unlockSpendRequired, 5000);
+  assert.equal(WEAPONS.rpg.explosive, true);
 
   // Challenge System, 75-kill Gold Milestone & 7500-point Cryo Ice Grenade (3s freeze)
   assert.equal(GOLD_KILL_MILESTONE, 75);
@@ -110,14 +133,22 @@ function testWaveAndBossRules() {
   assert.equal(getUpgradeCost('cryo_grenade', 0), 7500);
   assert.equal(CRYO_FREEZE_DURATION, 3.0);
 
-  // Verify GameRoom Cryo Ice Grenade purchase (7500 pts) & 3-second alien freeze
+  // Verify GameRoom Cryo Ice Grenade purchase (7500 pts) & RPG unlock after spending 5000+ pts
   const cryoRoom = new GameRoom('CRYO', 'host_c', { mode: MODES.COOP });
   const fakeWs = { readyState: 1, send() {} };
   const added = cryoRoom.addPlayer(fakeWs, 'p_cryo', 'VANCE', TEAMS.HUMAN);
   added.player.score = 7500;
+  // RPG should be locked before spending 5000 points
+  cryoRoom.handleMessage('p_cryo', { type: MSG.BUY_UPGRADE, kind: 'weapon', id: 'rpg' });
+  assert.ok(!added.player.unlockedWeapons.rpg);
+  // Buying Cryo Grenade spends 7500 points (>= 5000), unlocking RPG in Armory
   cryoRoom.handleMessage('p_cryo', { type: MSG.BUY_UPGRADE, kind: 'upgrade', id: 'cryo_grenade' });
   assert.equal(added.player.upgrades.cryo_grenade, 1);
   assert.equal(added.player.score, 0);
+  assert.equal(added.player.pointsSpent, 7500);
+  cryoRoom.handleMessage('p_cryo', { type: MSG.BUY_UPGRADE, kind: 'weapon', id: 'rpg' });
+  assert.equal(added.player.unlockedWeapons.rpg, true);
+  assert.equal(added.player.weaponId, 'rpg');
   const frozenAlien = cryoRoom._spawnAlien('mauler');
   const startX = frozenAlien.x;
   const startZ = frozenAlien.z;

@@ -96,11 +96,12 @@ export class GameRoom {
       alive: true,
       score: 500,
       totalScore: 500,
+      pointsSpent: 0,
       kills: 0,
       streak: 0,
       weaponId: 'pulse_rifle',
       unlockedWeapons: { pulse_rifle: true },
-      overclock: { pulse_rifle: 0, shotgun: 0, smg: 0, railgun: 0 },
+      overclock: { pulse_rifle: 0, shotgun: 0, smg: 0, railgun: 0, rpg: 0 },
       upgrades: {},
       uavUntil: 0,
       overdriveUntil: 0,
@@ -308,11 +309,24 @@ export class GameRoom {
         this.sendTo(player, MSG.UPGRADE_CONFIRMED, { kind: 'weapon', id: wep.id, score: player.score, equippedOnly: true });
         return;
       }
+      if (wep.unlockSpendRequired) {
+        if ((player.pointsSpent || 0) < wep.unlockSpendRequired) {
+          this.sendTo(player, MSG.UPGRADE_CONFIRMED, { ok: false, reason: `Spend ${wep.unlockSpendRequired} points to unlock`, score: player.score });
+          return;
+        }
+        player.unlockedWeapons[wep.id] = true;
+        player.weaponId = wep.id;
+        this.sendTo(player, MSG.UPGRADE_CONFIRMED, {
+          ok: true, kind: 'weapon', id: wep.id, score: player.score, sfx: 'weapon_unlock',
+        });
+        return;
+      }
       if (player.score < wep.cost) {
         this.sendTo(player, MSG.UPGRADE_CONFIRMED, { ok: false, reason: 'Insufficient points', score: player.score });
         return;
       }
       player.score -= wep.cost;
+      player.pointsSpent = (player.pointsSpent || 0) + wep.cost;
       player.unlockedWeapons[wep.id] = true;
       player.weaponId = wep.id;
       this.sendTo(player, MSG.UPGRADE_CONFIRMED, {
@@ -330,6 +344,7 @@ export class GameRoom {
         return;
       }
       player.score -= cost;
+      player.pointsSpent = (player.pointsSpent || 0) + cost;
       this.sendTo(player, MSG.UPGRADE_CONFIRMED, {
         ok: true, kind: 'wall_ammo', id: msg.id, score: player.score, sfx: 'upgrade_ammo',
       });
@@ -350,6 +365,7 @@ export class GameRoom {
         return;
       }
       player.score -= cost;
+      player.pointsSpent = (player.pointsSpent || 0) + cost;
       player.overclock[wId] = currentLevel + 1;
       this.sendTo(player, MSG.UPGRADE_CONFIRMED, {
         ok: true, kind: 'upgrade', id: 'overclock', weaponId: wId, level: currentLevel + 1,
@@ -373,6 +389,7 @@ export class GameRoom {
         return;
       }
       player.score -= SHIELD_VEST_COST;
+      player.pointsSpent = (player.pointsSpent || 0) + SHIELD_VEST_COST;
       if (canUpgrade) {
         player.shieldTier = curTier + 1;
         player.upgrades.shield_vest = player.shieldTier;
@@ -401,6 +418,7 @@ export class GameRoom {
       return;
     }
     player.score -= cost;
+    player.pointsSpent = (player.pointsSpent || 0) + cost;
     if (!upg.repeatable) {
       player.upgrades[msg.id] = currentLevel + 1;
     }

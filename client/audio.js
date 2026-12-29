@@ -1188,6 +1188,19 @@ export class SoundEngine {
   playWeaponFire(weaponId, overclockLevel = 0, opts = {}) {
     this.unlock();
     if (!this.ctx) return;
+    if (weaponId === 'rpg') {
+      // RPG-7 Grenade Launcher: deep hollow launch tube THOOMP + blazing rocket booster whoosh!
+      const oc = Math.max(0, Number(overclockLevel) || 0);
+      this._tone('sine', 128, 34, 0.28, 0.92, 0, 0.004, true, 0.36, 0);
+      this._tone('triangle', 220, 58, 0.16, 0.54, 0, 0.003, true, 0.28, 0);
+      this._noise(0.52, 'bandpass', 920, 260, 0.78, 0.012, 0.85, true, 0.42, 0);
+      this._noise(0.22, 'lowpass', 480, 110, 0.70, 0, 0.7, true, 0.36, 0);
+      this._metalClick(460, 0.045, 0.32, 0.004, 0.22, 0.06);
+      if (oc > 0) {
+        this._tone('sawtooth', 180 * (1 + oc * 0.06), 46, 0.18, 0.24, 0.005, 0.004, true, 0.26, 0);
+      }
+      return;
+    }
     const key = (weaponId === 'shotgun' || weaponId === 'smg' || weaponId === 'railgun') ? weaponId : 'pulse_rifle';
     const bank = this._getGunBank(key);
     if (!bank || !bank.length) return;
@@ -2067,7 +2080,7 @@ export class SoundEngine {
       crawlers: {
         priority: 1, cooldown: 12000, tag: 'LOW CONTACT',
         lines: [
-          'Watch the floor! Mites rushing low!',
+          'Watch the floor! Flesheaters rushing low!',
           'Crawlers at your boots — stomp them out!',
         ],
       },
@@ -2121,10 +2134,17 @@ export class SoundEngine {
         ],
       },
       boss_maul_unending: {
-        priority: 4, cooldown: 10000, tag: 'LEVEL 100 // FINAL BOSS',
+        priority: 4, cooldown: 10000, tag: 'LEVEL 55 // FINAL BOSS',
         lines: [
           'Dead silence... oh god. Maul the Unending is here. It is wrapped around itself!',
-          'Not a single sound... Level one hundred. Maul the Unending just breached the floor!',
+          'Not a single sound... Level fifty-five. Maul the Unending just breached the floor!',
+        ],
+      },
+      pickup_mega: {
+        priority: 4, cooldown: 5000, tag: 'MEGA WIPEOUT',
+        lines: [
+          'Mega Powerup triggered! Every hostile in the round is vaporized!',
+          'Total round annihilation! Sector nine wiped clean!',
         ],
       },
       gas_ignite: {

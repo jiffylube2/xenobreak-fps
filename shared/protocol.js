@@ -145,9 +145,38 @@ export const WEAPONS = {
     adsZoom: 38,
     sfx: 'railgun',
   },
+  rpg: {
+    id: 'rpg',
+    slot: 5,
+    name: 'RPG-7 GRENADE LAUNCHER',
+    category: 'HEAVY EXPLOSIVE LAUNCHER',
+    cost: 0,
+    unlockSpendRequired: 5000,
+    unlockedByDefault: false,
+    damage: 340,
+    headshotMult: 1.25,
+    blastRadius: 8.5,
+    explosive: true,
+    projectileSpeed: 36,
+    fireRate: 1.25,
+    magSize: 1,
+    maxReserve: 12,
+    reloadTime: 2.3,
+    pellets: 1,
+    spreadHip: 0.014,
+    spreadAds: 0.002,
+    recoilPitch: 0.14,
+    recoilKick: 0.65,
+    range: 95,
+    auto: false,
+    color: '#ff3d00',
+    muzzleColor: [1.0, 0.48, 0.12],
+    adsZoom: 56,
+    sfx: 'rpg',
+  },
 };
 
-export const WEAPON_ORDER = ['pulse_rifle', 'shotgun', 'smg', 'railgun'];
+export const WEAPON_ORDER = ['pulse_rifle', 'shotgun', 'smg', 'railgun', 'rpg'];
 
 export const UPGRADES = {
   overclock: {
@@ -309,6 +338,8 @@ export const SHIELD_VEST_COST = 250;
 export const SHIELD_VEST_PER_TIER = 40;
 export const GAS_CAN_PACK_COUNT = 4;
 export const GRENADE_PACK_COUNT = 3;
+export const RPG_SPEND_UNLOCK = 5000;
+export const MEGA_POWERUP_POINTS = 3000;
 
 // +50% more Max Health & Max Ammo supply drop frequency and weighting
 export const POWERUP_DROP_CONFIG = {
@@ -325,7 +356,7 @@ export const CHALLENGES = [
   { id: 'headshots_10', title: 'HEADHUNTER', desc: 'Land 10 headshot kills', type: 'headshots', target: 10, reward: 500 },
   { id: 'melee_5', title: 'BLADE RUNNER', desc: 'Get 5 blade melee kills', type: 'melee_kills', target: 5, reward: 550 },
   { id: 'wasps_6', title: 'WASP SWATTER', desc: 'Shoot down 6 Plasma Wasps', type: 'wasp_kills', target: 6, reward: 500 },
-  { id: 'explosive_6', title: 'DEMOLITIONIST', desc: 'Eliminate 6 enemies with Frags or Fire', type: 'explosive_kills', target: 6, reward: 600 },
+  { id: 'explosive_6', title: 'DEMOLITIONIST', desc: 'Eliminate 6 enemies with Frags, RPG or Fire', type: 'explosive_kills', target: 6, reward: 600 },
   { id: 'multikill_4', title: 'RAPID CARNAGE', desc: 'Score 4 Double Kills or higher', type: 'multi_kills', target: 4, reward: 600 },
   { id: 'rounds_2', title: 'HOLD THE LINE', desc: 'Clear 2 rounds', type: 'rounds_cleared', target: 2, reward: 650 },
   { id: 'kills_40', title: 'SWARM BREAKER', desc: 'Eliminate 40 enemies', type: 'kills', target: 40, reward: 750 },
@@ -333,7 +364,7 @@ export const CHALLENGES = [
   { id: 'cryo_freeze_6', title: 'ABSOLUTE ZERO', desc: 'Freeze 6 enemies with Ice Grenades', type: 'cryo_freezes', target: 6, reward: 900, requiresCryo: true },
 ];
 
-// Killstreaks & UAV removed — replaced by Nightmare Boss Gauntlet every 10 rounds + Level 100 Final Boss: Maul the Unending
+// Killstreaks & UAV removed — replaced by Nightmare Boss Gauntlet every 10 rounds + Level 55 Final Boss: Maul the Unending
 export const BOSS_ROSTER = [
   'tyrant',
   'broodmother',
@@ -345,7 +376,7 @@ export const BOSS_ROSTER = [
 ];
 
 export function getBossForWave(waveNum) {
-  if (waveNum === 100) return 'maul_unending';
+  if (waveNum === 55) return 'maul_unending';
   if (waveNum < 10 || waveNum % 10 !== 0) return null;
   return BOSS_ROSTER[(Math.floor(waveNum / 10) - 1) % BOSS_ROSTER.length];
 }
@@ -416,21 +447,21 @@ export const ALIEN_TYPES = {
   },
   crawler: {
     id: 'crawler',
-    name: 'XENO-MITE',
+    name: 'FLESHEATER',
     hp: 34,
     speed: 3.94, // 15% slower crawling bug
     damage: 9,
-    attackRange: 1.95,
+    attackRange: 2.35,
     attackCooldown: 0.78,
-    radius: 0.56, // Larger crawly bug hitbox
-    height: 0.94, // ~30% bigger crawly bug model
+    radius: 1.12, // 2x bigger than 0.56
+    height: 1.88, // 2x bigger than 0.94
     widthRatio: 1.48,
-    score: 100,
+    score: 150,
     bloodColor: '#e00028',
     ichorColor: '#66ff00',
     headRatio: 0.54,
     crawler: true,
-    scale: 0.85,
+    scale: 1.70, // 2x bigger than 0.85
   },
   flesheater_spider: {
     id: 'flesheater_spider',
@@ -461,7 +492,7 @@ export const ALIEN_TYPES = {
     radius: 0.96,        // 2x bigger than 0.48
     height: 1.68,        // 2x bigger than 0.84
     widthRatio: 1.42,
-    score: 100,
+    score: 75,
     bloodColor: '#ff0066',
     ichorColor: '#00f5ff',
     headRatio: 0.56,
@@ -617,11 +648,11 @@ export const ALIEN_TYPES = {
     hoverHeight: 3.3,
     scale: 2.1,
   },
-  // FINAL BOSS (Level 100): Maul the Unending — Silent, enormous bug-snake-worm hybrid so long and wide he wraps around himself
+  // FINAL BOSS (Level 55): Maul the Unending — Silent, enormous bug-snake-worm hybrid so long and wide he wraps around himself
   maul_unending: {
     id: 'maul_unending',
     name: 'MAUL THE UNENDING',
-    bossTitle: 'FINAL BOSS // LEVEL 100 — SILENT COILING BUG-SERPENT LEVIATHAN',
+    bossTitle: 'FINAL BOSS // LEVEL 55 — SILENT COILING BUG-SERPENT LEVIATHAN',
     hp: 4200,
     speed: 3.15,
     damage: 58,

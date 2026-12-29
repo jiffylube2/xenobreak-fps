@@ -11,9 +11,11 @@ import {
   GOLD_KILL_MILESTONE,
   GRENADE_PACK_COUNT,
   MAP_CONFIG,
+  MEGA_POWERUP_POINTS,
   MODES,
   MSG,
   POWERUP_DROP_CONFIG,
+  RPG_SPEND_UNLOCK,
   SHIELD_VEST_COST,
   SHIELD_VEST_MAX_TIER,
   SHIELD_VEST_PER_TIER,
@@ -224,6 +226,8 @@ export class XenobreakGame {
       regenDelay: 0,
       score: 500,
       totalScore: 500,
+      pointsEarned: 0,
+      pointsSpent: 0,
       kills: 0,
       headshots: 0,
       streak: 0,
@@ -239,8 +243,9 @@ export class XenobreakGame {
 
     this.camera = { x: 0, y: 1.62, z: MAP_CONFIG.playerSpawn.z, yaw: 0, pitch: 0, roll: 0, fov: 74 };
     this.weaponId = 'pulse_rifle';
-    this.unlockedWeapons = { pulse_rifle: true, shotgun: false, smg: false, railgun: false };
-    this.weaponOverclock = { pulse_rifle: 0, shotgun: 0, smg: 0, railgun: 0 };
+    this.unlockedWeapons = { pulse_rifle: true, shotgun: false, smg: false, railgun: false, rpg: false };
+    this.weaponOverclock = { pulse_rifle: 0, shotgun: 0, smg: 0, railgun: 0, rpg: 0 };
+    this._megaPowerupsSpawned = 0;
     this.ammo = {};
     for (const id of WEAPON_ORDER) {
       this.ammo[id] = { mag: WEAPONS[id].magSize, reserve: WEAPONS[id].maxReserve };
@@ -386,6 +391,7 @@ export class XenobreakGame {
       if (code === 'Digit2') this.switchWeapon('shotgun');
       if (code === 'Digit3') this.switchWeapon('smg');
       if (code === 'Digit4') this.switchWeapon('railgun');
+      if (code === 'Digit5') this.switchWeapon('rpg');
       if (code === 'KeyV') this.performMelee();
       if (code === 'KeyG') this.throwGrenade();
       if (code === 'KeyF') this.throwGasCan();
@@ -1014,10 +1020,6 @@ export class XenobreakGame {
       });
     };
 
-    bindTap('tb-ads', (el) => {
-      this.touchAds = !this.touchAds;
-      el.classList.toggle('active', this.touchAds);
-    });
     bindTap('tb-jump', () => {
       if (this.player.grounded) {
         this.player.vy = 7.4;
@@ -1529,6 +1531,75 @@ export class XenobreakGame {
     this.reloading = false;
   }
 
+  _recordPointsSpent(amount) {
+    const spent = Math.max(0, Number(amount) || 0);
+    if (spent <= 0) return;
+    this.player.pointsSpent = (this.player.pointsSpent || 0) + spent;
+    if (!this.unlockedWeapons.rpg && this.player.pointsSpent >= RPG_SPEND_UNLOCK) {
+      this.unlockedWeapons.rpg = true;
+      this.audio.playUpgradeSfx('weapon_unlock');
+      this.audio.playBattleVoice('weapon_buy');
+      this._showMedal(
+        'RPG-7 GRENADE LAUNCHER UNLOCKED!',
+        `${RPG_SPEND_UNLOCK.toLocaleString()} PTS SPENT · EQUIP IN ARMORY OR PRESS [5]`,
+        WEAPONS.rpg.color
+      );
+      this._renderArmoryGrid();
+    }
+  }
+
+  _awardPoints(pts, dropPos = null) {
+    const gain = Math.max(0, Number(pts) || 0);
+    if (gain <= 0) return;
+    this.player.score += gain;
+    this.player.totalScore += gain;
+    this.player.pointsEarned = (this.player.pointsEarned || 0) + gain;
+
+    const nextMilestone = ((this._megaPowerupsSpawned || 0) + 1) * MEGA_POWERUP_POINTS;
+    if (!this.isMultiplayer && this.player.pointsEarned >= nextMilestone) {
+      this._megaPowerupsSpawned = (this._megaPowerupsSpawned || 0) + 1;
+      let sx;
+      let sy;
+      let sz;
+      if (dropPos && Number.isFinite(dropPos.x) && Number.isFinite(dropPos.z)) {
+        sx = dropPos.x;
+        sy = Math.max(0, dropPos.y || 0);
+        sz = dropPos.z;
+      } else {
+        const fwdX = -Math.sin(this.player.yaw);
+        const fwdZ = -Math.cos(this.player.yaw);
+        const res = resolveHorizontalCollision(
+          this.player.x + fwdX * 4.5,
+          this.player.z + fwdZ * 4.5,
+          0.6,
+          this.player.y
+        );
+        sx = res.x;
+        sz = res.z;
+        sy = getFloorHeightAt(sx, this.player.y, sz, 0.5);
+      }
+      this.spawnMegaPowerup(sx, sy, sz);
+    }
+  }
+
+  spawnMegaPowerup(x, y, z) {
+    this.pickups.push({
+      kind: 'mega_wipe',
+      x,
+      y: Math.max(0, y),
+      z,
+      life: 45.0,
+      phase: Math.random() * Math.PI * 2,
+    });
+    this.audio.playMaxAmmoDrop();
+    this._showMedal(
+      '⚡ MEGA POWERUP SPAWNED!',
+      `${MEGA_POWERUP_POINTS.toLocaleString()} PTS OBTAINED · GRAB TO WIPE ALL ENEMIES IN ROUND!`,
+      '#e879f9'
+    );
+    this._pushKillFeed('⚡ MEGA POWERUP SPAWNED — WALK OVER TO WIPE THE ENTIRE ROUND!', '#e879f9');
+  }
+
   spawnPowerupDrop(x, y, z, forcedKind = null) {
     let kind = forcedKind;
     if (!kind) {
@@ -1543,13 +1614,16 @@ export class XenobreakGame {
         kind = pool[Math.floor(Math.random() * pool.length)];
       }
     }
-    if (this.pickups.length >= POWERUP_DROP_CONFIG.maxActivePickups) this.pickups.shift();
+    if (this.pickups.length >= POWERUP_DROP_CONFIG.maxActivePickups) {
+      const evictIdx = this.pickups.findIndex((p) => p.kind !== 'mega_wipe');
+      if (evictIdx >= 0) this.pickups.splice(evictIdx, 1);
+    }
     this.pickups.push({
       kind,
       x,
       y: Math.max(0, y),
       z,
-      life: 26.0,
+      life: kind === 'mega_wipe' ? 45.0 : 26.0,
       phase: Math.random() * Math.PI * 2,
     });
     this.waveDropsSpawned = (this.waveDropsSpawned || 0) + 1;
@@ -1559,8 +1633,10 @@ export class XenobreakGame {
       ? '+ MAX HEALTH DROPPED — WALK OVER TO HEAL!'
       : kind === 'nuke'
       ? '☢ NUKE BOMB DROPPED — WALK OVER TO DETONATE!'
+      : kind === 'mega_wipe'
+      ? '⚡ MEGA POWERUP SPAWNED — WALK OVER TO WIPE THE ENTIRE ROUND!'
       : 'MAX AMMO CRATE DROPPED — WALK OVER TO COLLECT!';
-    const col = kind === 'max_health' ? '#22c55e' : kind === 'nuke' ? '#f97316' : '#eab308';
+    const col = kind === 'max_health' ? '#22c55e' : kind === 'nuke' ? '#f97316' : kind === 'mega_wipe' ? '#e879f9' : '#eab308';
     this._pushKillFeed(msg, col);
   }
 
@@ -1607,6 +1683,51 @@ export class XenobreakGame {
       return;
     }
 
+    if (kind === 'mega_wipe') {
+      this.audio.playNukeExplosion();
+      this.audio.playBattleVoice('pickup_mega');
+      this.nukeFlash = 1.25;
+      this.screenShake = 1.1;
+      this.renderer.setDynamicLight(this.player.x, 6.5, this.player.z, [0.92, 0.35, 1.0], 26.0);
+      this._showPowerupBanner('MEGA POWERUP ACTIVATED', 'MEGA WIPEOUT!', 'ALL ENEMIES IN ROUND ELIMINATED!', '#e879f9');
+      this.scorePopups.push({
+        pointsText: '⚡ MEGA WIPEOUT!',
+        label: 'ENTIRE ROUND ELIMINATED',
+        color: '#e879f9',
+        life: 2.5,
+        maxLife: 2.5,
+        offsetX: 0,
+        offsetY: -20,
+      });
+
+      // Obliterate every active enemy on the map AND clear all remaining spawns for this round!
+      const doomed = [...this.aliens];
+      const unspawnedLeft = Math.max(0, this.waveRemaining || 0);
+      let screamCount = 0;
+      for (const a of doomed) {
+        this.renderer.spawnExplosion(a.x, a.y + a.height * 0.5, a.z, [0.92, 0.38, 1.0]);
+        this.renderer.spawnBloodBurst(a.x, a.y + a.height * 0.5, a.z, 36, true, a.ichorColor);
+        this.renderer.addBloodDecal(a.x, a.y + 0.012, a.z, [0, 1, 0], 2.9, false);
+        if (screamCount < 4) {
+          this.audio.playAlienSound(a.type, 'death');
+          screamCount++;
+        }
+        this.player.kills += 1;
+        this._advanceChallenge('kills', 1);
+        if (a.type === 'wasp') this._advanceChallenge('wasp_kills', 1);
+      }
+      if (unspawnedLeft > 0) {
+        this.player.kills += unspawnedLeft;
+        this._advanceChallenge('kills', unspawnedLeft);
+      }
+      this._checkGoldMilestone();
+      this.aliens = [];
+      this.waveRemaining = 0;
+      this._pushKillFeed('⚡ MEGA POWERUP! ALL ENEMIES IN THE ROUND VAPORIZED!', '#e879f9');
+      this._refreshHUD();
+      return;
+    }
+
     if (kind === 'nuke') {
       this.audio.playNukeExplosion();
       this.audio.playBattleVoice('pickup_nuke');
@@ -1614,8 +1735,7 @@ export class XenobreakGame {
       this.screenShake = 0.95;
       this.renderer.setDynamicLight(this.player.x, 6.0, this.player.z, [1.0, 0.85, 0.3], 22.0);
       this._showPowerupBanner('TACTICAL NUKE DETONATED', 'NUKE!', 'ALL HOSTILES VAPORIZED • +400 BONUS', '#f97316');
-      this.player.score += 400;
-      this.player.totalScore += 400;
+      this._awardPoints(400);
       this.scorePopups.push({
         pointsText: '+400 NUKE!',
         label: 'HOSTILES ELIMINATED',
@@ -1715,14 +1835,37 @@ export class XenobreakGame {
     const spread = spreadBase * (this.upgrades.deadshot ? 0.55 : 1.0);
     this.currentSpread = Math.min(0.12, spread + this.recoilKick * 0.04);
 
-    const netHits = [];
-    for (let p = 0; p < wep.pellets; p++) {
-      const hitInfo = this._castBulletRay(wep, spread, oc, flashCol);
-      if (hitInfo) netHits.push(hitInfo);
-    }
+    if (wep.explosive) {
+      const cp = Math.cos(this.camera.pitch);
+      const dx = -Math.sin(this.camera.yaw) * cp;
+      const dy = Math.sin(this.camera.pitch);
+      const dz = -Math.cos(this.camera.yaw) * cp;
+      const rightX = Math.cos(this.camera.yaw);
+      const rightZ = -Math.sin(this.camera.yaw);
+      const spd = wep.projectileSpeed || 36;
+      this.projectiles.push({
+        kind: 'rpg_rocket',
+        x: this.camera.x + rightX * (0.18 * (1 - this.adsBlend)) + dx * 0.75,
+        y: this.camera.y - 0.12 + dy * 0.75,
+        z: this.camera.z + rightZ * (0.18 * (1 - this.adsBlend)) + dz * 0.75,
+        vx: dx * spd,
+        vy: dy * spd,
+        vz: dz * spd,
+        life: 3.2,
+        damage: Math.round(wep.damage * (1 + oc * 0.45) * (this.upgrades.double_tap ? 1.2 : 1.0)),
+        blastRadius: wep.blastRadius || 8.5,
+      });
+      this.screenShake = Math.max(this.screenShake, 0.34);
+    } else {
+      const netHits = [];
+      for (let p = 0; p < wep.pellets; p++) {
+        const hitInfo = this._castBulletRay(wep, spread, oc, flashCol);
+        if (hitInfo) netHits.push(hitInfo);
+      }
 
-    if (this.isMultiplayer && netHits.length > 0) {
-      this.net.sendShoot(this.weaponId, netHits);
+      if (this.isMultiplayer && netHits.length > 0) {
+        this.net.sendShoot(this.weaponId, netHits);
+      }
     }
 
     // Immediate automatic reload when final round of magazine is fired
@@ -1903,8 +2046,7 @@ export class XenobreakGame {
       if (headshot) pts += 50;
       if (dist < 4.8) pts += 40;
 
-      this.player.score += pts;
-      this.player.totalScore += pts;
+      this._awardPoints(pts, { x: alien.x, y: alien.y, z: alien.z });
       this.player.kills += 1;
       if (headshot) this.player.headshots += 1;
       this.player.streak += 1;
@@ -1955,8 +2097,7 @@ export class XenobreakGame {
       const done = this.activeChallenge;
       this.challengesCompleted += 1;
       if (!this.isMultiplayer) {
-        this.player.score += done.reward;
-        this.player.totalScore += done.reward;
+        this._awardPoints(done.reward);
       }
       this.audio.playChallengeComplete();
       this._showMedal(`CHALLENGE COMPLETE: ${done.title}`, `+${done.reward} BONUS PTS`, '#facc15');
@@ -2275,6 +2416,7 @@ export class XenobreakGame {
       return;
     }
     this.player.score -= cost;
+    this._recordPointsSpent(cost);
     this._refillWeaponMag(ww.id);
     if (this.weaponId !== ww.id) this.switchWeapon(ww.id);
     this.audio.playUpgradeSfx('upgrade_ammo');
@@ -2299,16 +2441,36 @@ export class XenobreakGame {
         this._renderArmoryGrid();
         return;
       }
-      if (this.player.score < wep.cost) {
-        this.audio.playUpgradeSfx('error');
-        return;
+      if (wep.unlockSpendRequired) {
+        const spent = this.player.pointsSpent || 0;
+        if (spent < wep.unlockSpendRequired) {
+          this.audio.playUpgradeSfx('error');
+          const remain = wep.unlockSpendRequired - spent;
+          this._showMedal(
+            `${wep.name} LOCKED`,
+            `SPEND ${remain.toLocaleString()} MORE PTS TO UNLOCK (${spent.toLocaleString()}/${wep.unlockSpendRequired.toLocaleString()})`,
+            '#ef4444'
+          );
+          return;
+        }
+        this.unlockedWeapons[id] = true;
+        this.switchWeapon(id);
+        this.audio.playUpgradeSfx('weapon_unlock');
+        this.audio.playBattleVoice('weapon_buy');
+        this._showMedal(`${wep.name} UNLOCKED`, 'NEW WEAPON EQUIPPED!', wep.color);
+      } else {
+        if (this.player.score < wep.cost) {
+          this.audio.playUpgradeSfx('error');
+          return;
+        }
+        this.player.score -= wep.cost;
+        this.unlockedWeapons[id] = true;
+        this._recordPointsSpent(wep.cost);
+        this.switchWeapon(id);
+        this.audio.playUpgradeSfx('weapon_unlock');
+        this.audio.playBattleVoice('weapon_buy');
+        this._showMedal(`${wep.name} UNLOCKED`, 'NEW WEAPON EQUIPPED!', wep.color);
       }
-      this.player.score -= wep.cost;
-      this.unlockedWeapons[id] = true;
-      this.switchWeapon(id);
-      this.audio.playUpgradeSfx('weapon_unlock');
-      this.audio.playBattleVoice('weapon_buy');
-      this._showMedal(`${wep.name} UNLOCKED`, 'NEW WEAPON EQUIPPED!', wep.color);
     } else {
       const upg = UPGRADES[id];
       if (!upg) return;
@@ -2332,6 +2494,7 @@ export class XenobreakGame {
           return;
         }
         this.player.score -= cost;
+        this._recordPointsSpent(cost);
         if (canUpgrade) {
           const nextTier = curTier + 1;
           this.player.shieldTier = nextTier;
@@ -2366,6 +2529,7 @@ export class XenobreakGame {
         return;
       }
       this.player.score -= cost;
+      this._recordPointsSpent(cost);
       if (id === 'overclock') {
         this.weaponOverclock[this.weaponId] = curLvl + 1;
         this._refillWeaponMag(this.weaponId);
@@ -2427,20 +2591,28 @@ export class XenobreakGame {
     if (ptsEl) ptsEl.textContent = `${this.player.score.toLocaleString()} PTS`;
 
     if (wepGrid) {
+      const spent = this.player.pointsSpent || 0;
       wepGrid.innerHTML = WEAPON_ORDER.map((id) => {
         const w = WEAPONS[id];
         const owned = this.unlockedWeapons[id];
         const equipped = this.weaponId === id;
         const oc = this.weaponOverclock[id] || 0;
-        const canAfford = this.player.score >= w.cost;
+        const isSpendUnlock = Boolean(w.unlockSpendRequired);
+        const canUnlock = isSpendUnlock ? spent >= w.unlockSpendRequired : this.player.score >= w.cost;
+        const priceLabel = owned
+          ? (equipped ? 'EQUIPPED' : 'EQUIP')
+          : isSpendUnlock
+          ? `SPEND ${spent.toLocaleString()}/${w.unlockSpendRequired.toLocaleString()} PTS`
+          : `${w.cost} PTS`;
+        const descExtra = w.explosive ? ` · BLAST ${w.blastRadius}M` : '';
         return `
-          <button class="shop-card ${equipped ? 'equipped' : ''} ${!owned && !canAfford ? 'locked' : ''}" data-kind="weapon" data-id="${id}">
+          <button class="shop-card ${equipped ? 'equipped' : ''} ${!owned && !canUnlock ? 'locked' : ''}" data-kind="weapon" data-id="${id}">
             <div class="shop-top">
               <span class="shop-tag" style="color:${w.color}">${w.category}</span>
-              <span class="shop-price">${owned ? (equipped ? 'EQUIPPED' : 'EQUIP') : w.cost + ' PTS'}</span>
+              <span class="shop-price">${priceLabel}</span>
             </div>
             <div class="shop-name">${w.name} ${oc > 0 ? `<span class="oc-stars">MK.${oc}</span>` : ''}</div>
-            <div class="shop-desc">DMG ${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''} · MAG ${this._getWeaponMagSize(id)} · [${w.slot}]</div>
+            <div class="shop-desc">DMG ${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''}${descExtra} · MAG ${this._getWeaponMagSize(id)} · [${w.slot}]</div>
           </button>
         `;
       }).join('');
@@ -3149,6 +3321,78 @@ export class XenobreakGame {
           this.projectiles.splice(i, 1);
         } else if (pr.life <= 0 || pr.y <= 0.05 || hitWall.hit) {
           this.renderer.spawnSparks(pr.x, Math.max(0.1, pr.y), pr.z, [0.46, 1.0, 0.05], 10);
+          this.projectiles.splice(i, 1);
+        }
+      } else if (pr.kind === 'rpg_rocket') {
+        pr.life -= dt;
+        const stepLen = Math.hypot(pr.vx * dt, pr.vy * dt, pr.vz * dt);
+        const dirX = pr.vx / Math.max(0.001, Math.hypot(pr.vx, pr.vy, pr.vz));
+        const dirY = pr.vy / Math.max(0.001, Math.hypot(pr.vx, pr.vy, pr.vz));
+        const dirZ = pr.vz / Math.max(0.001, Math.hypot(pr.vx, pr.vy, pr.vz));
+        const hitWall = raycastMap(pr.x, pr.y, pr.z, dirX, dirY, dirZ, stepLen + 0.45);
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
+        pr.z += pr.vz * dt;
+        // Blazing rocket booster trail sparks
+        this.renderer.spawnSparks(pr.x, pr.y, pr.z, [1.0, 0.56, 0.14], 2);
+
+        let impactAlien = false;
+        for (const a of this.aliens) {
+          if (a.hp <= 0) continue;
+          if (
+            Math.hypot(a.x - pr.x, a.z - pr.z) < (a.radius || 0.6) + 0.75 &&
+            pr.y >= a.y - 0.3 &&
+            pr.y <= a.y + a.height + 0.4
+          ) {
+            impactAlien = true;
+            break;
+          }
+        }
+        const fy = getFloorHeightAt(pr.x, pr.y, pr.z, 0.2);
+        if (pr.life <= 0 || hitWall.hit || impactAlien || pr.y <= fy + 0.12) {
+          const ex = hitWall.hit ? hitWall.x : pr.x;
+          const ey = hitWall.hit ? hitWall.y : Math.max(fy + 0.2, pr.y);
+          const ez = hitWall.hit ? hitWall.z : pr.z;
+          const radius = pr.blastRadius || 8.5;
+          this.audio.playExplosion();
+          this.renderer.spawnExplosion(ex, ey, ez, [1.0, 0.42, 0.06]);
+          this.renderer.setDynamicLight(ex, ey + 1.2, ez, [1.0, 0.55, 0.12], 18.0);
+          this.screenShake = Math.max(this.screenShake, 0.68);
+          let rpgKills = 0;
+          const netHits = [];
+          for (const a of [...this.aliens]) {
+            const d = Math.hypot(a.x - ex, a.z - ez);
+            if (d <= radius) {
+              const falloff = Math.max(0.35, 1 - (d / (radius * 1.15)));
+              const dmg = Math.round((pr.damage || 340) * falloff);
+              if (this.isMultiplayer) {
+                netHits.push({ targetKind: 'alien', targetId: a.id, headshot: false, hx: a.x, hy: a.y + 1, hz: a.z });
+              } else {
+                const killed = this._applySoloAlienHit(
+                  a,
+                  { id: 'rpg', damage: dmg, headshotMult: 1 },
+                  0,
+                  false,
+                  a.x,
+                  a.y + a.height * 0.5,
+                  a.z,
+                  (a.x - ex) / Math.max(0.1, d),
+                  0.4,
+                  (a.z - ez) / Math.max(0.1, d)
+                );
+                if (killed) {
+                  rpgKills++;
+                  this._advanceChallenge('explosive_kills', 1);
+                }
+              }
+            }
+          }
+          if (this.isMultiplayer && netHits.length > 0) {
+            this.net.sendShoot('rpg', netHits);
+          }
+          if (rpgKills >= 2) {
+            this.audio.playBattleVoice('frag_multikill');
+          }
           this.projectiles.splice(i, 1);
         }
       } else if (pr.kind === 'grenade') {

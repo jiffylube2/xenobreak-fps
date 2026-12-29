@@ -1,7 +1,7 @@
 {
   "name": "xenobreak-fps",
   "version": "1.0.0",
-  "description": "STOLEN WORLD — Vibrant 3D sci-fi horror FPS (Humans vs. Aliens) with CoD-style mechanics, visceral gore, throwable gas can fire blasts, Level 100 boss Maul the Unending, and launchable WebSocket multiplayer.",
+  "description": "STOLEN WORLD — Vibrant 3D sci-fi horror FPS (Humans vs. Aliens) with CoD-style mechanics, visceral gore, throwable gas can fire blasts, Level 55 boss Maul the Unending, and launchable WebSocket multiplayer.",
   "type": "module",
   "main": "server/index.js",
   "scripts": {

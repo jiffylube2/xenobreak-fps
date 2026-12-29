@@ -72,7 +72,7 @@ body.force-landscape #game-root {
 
 body.force-landscape .joy-base { width: 112px; height: 112px; }
 body.force-landscape .joy-knob { width: 48px; height: 48px; margin-left: -24px; margin-top: -24px; }
-body.force-landscape .touch-actions-right { transform: scale(0.92); transform-origin: bottom right; }
+body.force-landscape .touch-actions-right { transform: scale(0.80); transform-origin: bottom right; }
 body.force-landscape .menu-grid { grid-template-columns: 1fr 1fr; }
 
 #gl-canvas, #hud-canvas {
@@ -946,6 +946,8 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   right: max(10px, calc(var(--safe-right) + 6px));
   bottom: max(10px, calc(var(--safe-bottom) + 6px));
   width: 268px; height: 244px; pointer-events: none;
+  transform: scale(0.86);
+  transform-origin: bottom right;
 }
 
 .tb-btn {
@@ -959,8 +961,6 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
 }
 .tb-btn:active, .tb-btn.active { transform: scale(0.92); border-color: #ffffff; background: rgba(220, 38, 38, 0.65); }
 .tb-fire { right: 8px; bottom: 26px; width: 96px; height: 96px; background: rgba(185, 28, 28, 0.88); border-color: rgba(252, 165, 165, 0.85); box-shadow: 0 0 22px rgba(220, 38, 38, 0.45); }
-.tb-ads { right: 116px; bottom: 90px; width: 66px; height: 66px; color: var(--ice); }
-.tb-ads.active { background: rgba(56, 189, 248, 0.42); color: #ffffff; }
 .tb-jump {
   right: 116px; bottom: 14px; width: 64px; height: 64px;
   background: #2563eb;
@@ -974,7 +974,19 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   border-color: #93c5fd;
   color: #000000;
 }
-.tb-slide { right: 192px; bottom: 16px; width: 60px; height: 60px; }
+.tb-slide {
+  right: 192px; bottom: 16px; width: 64px; height: 64px;
+  background: #9333ea;
+  border-color: #7e22ce;
+  color: #000000;
+  backdrop-filter: none;
+  box-shadow: 0 4px 16px rgba(147, 51, 234, 0.55);
+}
+.tb-slide:active, .tb-slide.active {
+  background: #7e22ce;
+  border-color: #d8b4fe;
+  color: #000000;
+}
 .tb-reload { right: 16px; bottom: 134px; width: 64px; height: 64px; color: var(--amber); border-color: rgba(234, 179, 8, 0.65); }
 .tb-swap { right: 92px; bottom: 168px; width: 60px; height: 60px; color: var(--ice); }
 .tb-melee { right: 192px; bottom: 88px; width: 64px; height: 64px; color: #f87171; border-color: rgba(248, 113, 113, 0.65); }
@@ -1408,7 +1420,7 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
 @media (max-height: 460px) {
   .joy-base { width: 112px; height: 112px; }
   .joy-knob { width: 48px; height: 48px; margin-left: -24px; margin-top: -24px; }
-  .touch-actions-right { transform: scale(0.94); transform-origin: bottom right; }
+  .touch-actions-right { transform: scale(0.82); transform-origin: bottom right; }
   body.touch-active .hud-bottom-left, body.touch-active .hud-bottom-right { bottom: 6px; }
   .home-sidebar { width: min(286px, 44vw); padding: 12px 14px; }
   .brand-title { font-size: 28px; }
@@ -1657,25 +1669,14 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
               <circle cx="12" cy="12" r="2.4" fill="currentColor"/>
             </svg>
           </button>
-          <button id="tb-ads" class="tb-btn tb-ads" type="button" aria-label="Aim Down Sights">
-            <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4">
-              <circle cx="12" cy="12" r="8"/>
-              <circle cx="12" cy="12" r="3"/>
-              <line x1="12" y1="1" x2="12" y2="5"/>
-              <line x1="12" y1="19" x2="12" y2="23"/>
-              <line x1="1" y1="12" x2="5" y2="12"/>
-              <line x1="19" y1="12" x2="23" y2="12"/>
-            </svg>
-          </button>
           <button id="tb-jump" class="tb-btn tb-jump" type="button" aria-label="Jump">
             <svg viewBox="0 0 24 24" width="34" height="34" fill="#000000" aria-hidden="true">
               <path d="M12 4L4.5 12H9.5V20H14.5V12H19.5L12 4Z"/>
             </svg>
           </button>
           <button id="tb-slide" class="tb-btn tb-slide" type="button" aria-label="Slide">
-            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
-              <polyline points="5 7 12 14 19 7"/>
-              <line x1="4" y1="18" x2="20" y2="18"/>
+            <svg viewBox="0 0 24 24" width="34" height="34" fill="#000000" aria-hidden="true">
+              <path d="M12 20L4.5 12H9.5V4H14.5V12H19.5L12 20Z"/>
             </svg>
           </button>
           <button id="tb-reload" class="tb-btn tb-reload" type="button" aria-label="Reload">
@@ -1804,7 +1805,7 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
           <div><kbd>LMB</kbd> Fire · <kbd>RMB</kbd> Aim</div>
           <div><kbd>SHIFT</kbd> Sprint · <kbd>C</kbd> Slide</div>
           <div><kbd>SPACE</kbd> Jump · <kbd>R</kbd> Reload</div>
-          <div><kbd>1-4</kbd> Swap · <kbd>V</kbd> Knife</div>
+          <div><kbd>1-5</kbd> Swap · <kbd>V</kbd> Knife</div>
           <div><kbd>G</kbd> Frag · <kbd>F</kbd> Gas Can</div>
           <div><kbd>Q</kbd> Ice Grenade (Armory)</div>
           <div><kbd>E</kbd> Wall Gun · <kbd>B</kbd> Armory</div>
@@ -1814,7 +1815,7 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
 
       <div class="home-scene-tag">
         <div class="scene-tag-top">OPERATIVE // SGT. VANCE</div>
-        <div class="scene-tag-sub">M4A1 SOPMOD · 22 HOSTILES CLOSING</div>
+        <div class="scene-tag-sub">M4A1 SOPMOD · SECTOR 09 STANDBY</div>
       </div>
     </section>
 
@@ -2095,8 +2096,37 @@ const WEAPONS = {
     adsZoom: 38,
     sfx: 'railgun',
   },
+  rpg: {
+    id: 'rpg',
+    slot: 5,
+    name: 'RPG-7 GRENADE LAUNCHER',
+    category: 'HEAVY EXPLOSIVE LAUNCHER',
+    cost: 0,
+    unlockSpendRequired: 5000,
+    unlockedByDefault: false,
+    damage: 340,
+    headshotMult: 1.25,
+    blastRadius: 8.5,
+    explosive: true,
+    projectileSpeed: 36,
+    fireRate: 1.25,
+    magSize: 1,
+    maxReserve: 12,
+    reloadTime: 2.3,
+    pellets: 1,
+    spreadHip: 0.014,
+    spreadAds: 0.002,
+    recoilPitch: 0.14,
+    recoilKick: 0.65,
+    range: 95,
+    auto: false,
+    color: '#ff3d00',
+    muzzleColor: [1.0, 0.48, 0.12],
+    adsZoom: 56,
+    sfx: 'rpg',
+  },
 };
-const WEAPON_ORDER = ['pulse_rifle', 'shotgun', 'smg', 'railgun'];
+const WEAPON_ORDER = ['pulse_rifle', 'shotgun', 'smg', 'railgun', 'rpg'];
 const UPGRADES = {
   overclock: {
     id: 'overclock',
@@ -2256,6 +2286,8 @@ const SHIELD_VEST_COST = 250;
 const SHIELD_VEST_PER_TIER = 40;
 const GAS_CAN_PACK_COUNT = 4;
 const GRENADE_PACK_COUNT = 3;
+const RPG_SPEND_UNLOCK = 5000;
+const MEGA_POWERUP_POINTS = 3000;
 
 // +50% more Max Health & Max Ammo supply drop frequency and weighting
 const POWERUP_DROP_CONFIG = {
@@ -2271,7 +2303,7 @@ const CHALLENGES = [
   { id: 'headshots_10', title: 'HEADHUNTER', desc: 'Land 10 headshot kills', type: 'headshots', target: 10, reward: 500 },
   { id: 'melee_5', title: 'BLADE RUNNER', desc: 'Get 5 blade melee kills', type: 'melee_kills', target: 5, reward: 550 },
   { id: 'wasps_6', title: 'WASP SWATTER', desc: 'Shoot down 6 Plasma Wasps', type: 'wasp_kills', target: 6, reward: 500 },
-  { id: 'explosive_6', title: 'DEMOLITIONIST', desc: 'Eliminate 6 enemies with Frags or Fire', type: 'explosive_kills', target: 6, reward: 600 },
+  { id: 'explosive_6', title: 'DEMOLITIONIST', desc: 'Eliminate 6 enemies with Frags, RPG or Fire', type: 'explosive_kills', target: 6, reward: 600 },
   { id: 'multikill_4', title: 'RAPID CARNAGE', desc: 'Score 4 Double Kills or higher', type: 'multi_kills', target: 4, reward: 600 },
   { id: 'rounds_2', title: 'HOLD THE LINE', desc: 'Clear 2 rounds', type: 'rounds_cleared', target: 2, reward: 650 },
   { id: 'kills_40', title: 'SWARM BREAKER', desc: 'Eliminate 40 enemies', type: 'kills', target: 40, reward: 750 },
@@ -2279,7 +2311,7 @@ const CHALLENGES = [
   { id: 'cryo_freeze_6', title: 'ABSOLUTE ZERO', desc: 'Freeze 6 enemies with Ice Grenades', type: 'cryo_freezes', target: 6, reward: 900, requiresCryo: true },
 ];
 
-// Killstreaks & UAV removed — replaced by Nightmare Boss Gauntlet every 10 rounds + Level 100 Final Boss: Maul the Unending
+// Killstreaks & UAV removed — replaced by Nightmare Boss Gauntlet every 10 rounds + Level 55 Final Boss: Maul the Unending
 const BOSS_ROSTER = [
   'tyrant',
   'broodmother',
@@ -2290,7 +2322,7 @@ const BOSS_ROSTER = [
   'overlord',
 ];
 function getBossForWave(waveNum) {
-  if (waveNum === 100) return 'maul_unending';
+  if (waveNum === 55) return 'maul_unending';
   if (waveNum < 10 || waveNum % 10 !== 0) return null;
   return BOSS_ROSTER[(Math.floor(waveNum / 10) - 1) % BOSS_ROSTER.length];
 }
@@ -2360,21 +2392,21 @@ const ALIEN_TYPES = {
   },
   crawler: {
     id: 'crawler',
-    name: 'XENO-MITE',
+    name: 'FLESHEATER',
     hp: 34,
     speed: 3.94, // 15% slower crawling bug
     damage: 9,
-    attackRange: 1.95,
+    attackRange: 2.35,
     attackCooldown: 0.78,
-    radius: 0.56, // Larger crawly bug hitbox
-    height: 0.94, // ~30% bigger crawly bug model
+    radius: 1.12, // 2x bigger than 0.56
+    height: 1.88, // 2x bigger than 0.94
     widthRatio: 1.48,
-    score: 100,
+    score: 150,
     bloodColor: '#e00028',
     ichorColor: '#66ff00',
     headRatio: 0.54,
     crawler: true,
-    scale: 0.85,
+    scale: 1.70, // 2x bigger than 0.85
   },
   flesheater_spider: {
     id: 'flesheater_spider',
@@ -2405,7 +2437,7 @@ const ALIEN_TYPES = {
     radius: 0.96,        // 2x bigger than 0.48
     height: 1.68,        // 2x bigger than 0.84
     widthRatio: 1.42,
-    score: 100,
+    score: 75,
     bloodColor: '#ff0066',
     ichorColor: '#00f5ff',
     headRatio: 0.56,
@@ -2561,11 +2593,11 @@ const ALIEN_TYPES = {
     hoverHeight: 3.3,
     scale: 2.1,
   },
-  // FINAL BOSS (Level 100): Maul the Unending — Silent, enormous bug-snake-worm hybrid so long and wide he wraps around himself
+  // FINAL BOSS (Level 55): Maul the Unending — Silent, enormous bug-snake-worm hybrid so long and wide he wraps around himself
   maul_unending: {
     id: 'maul_unending',
     name: 'MAUL THE UNENDING',
-    bossTitle: 'FINAL BOSS // LEVEL 100 — SILENT COILING BUG-SERPENT LEVIATHAN',
+    bossTitle: 'FINAL BOSS // LEVEL 55 — SILENT COILING BUG-SERPENT LEVIATHAN',
     hp: 4200,
     speed: 3.15,
     damage: 58,
@@ -4093,6 +4125,19 @@ class SoundEngine {
   playWeaponFire(weaponId, overclockLevel = 0, opts = {}) {
     this.unlock();
     if (!this.ctx) return;
+    if (weaponId === 'rpg') {
+      // RPG-7 Grenade Launcher: deep hollow launch tube THOOMP + blazing rocket booster whoosh!
+      const oc = Math.max(0, Number(overclockLevel) || 0);
+      this._tone('sine', 128, 34, 0.28, 0.92, 0, 0.004, true, 0.36, 0);
+      this._tone('triangle', 220, 58, 0.16, 0.54, 0, 0.003, true, 0.28, 0);
+      this._noise(0.52, 'bandpass', 920, 260, 0.78, 0.012, 0.85, true, 0.42, 0);
+      this._noise(0.22, 'lowpass', 480, 110, 0.70, 0, 0.7, true, 0.36, 0);
+      this._metalClick(460, 0.045, 0.32, 0.004, 0.22, 0.06);
+      if (oc > 0) {
+        this._tone('sawtooth', 180 * (1 + oc * 0.06), 46, 0.18, 0.24, 0.005, 0.004, true, 0.26, 0);
+      }
+      return;
+    }
     const key = (weaponId === 'shotgun' || weaponId === 'smg' || weaponId === 'railgun') ? weaponId : 'pulse_rifle';
     const bank = this._getGunBank(key);
     if (!bank || !bank.length) return;
@@ -4972,7 +5017,7 @@ class SoundEngine {
       crawlers: {
         priority: 1, cooldown: 12000, tag: 'LOW CONTACT',
         lines: [
-          'Watch the floor! Mites rushing low!',
+          'Watch the floor! Flesheaters rushing low!',
           'Crawlers at your boots — stomp them out!',
         ],
       },
@@ -5026,10 +5071,17 @@ class SoundEngine {
         ],
       },
       boss_maul_unending: {
-        priority: 4, cooldown: 10000, tag: 'LEVEL 100 // FINAL BOSS',
+        priority: 4, cooldown: 10000, tag: 'LEVEL 55 // FINAL BOSS',
         lines: [
           'Dead silence... oh god. Maul the Unending is here. It is wrapped around itself!',
-          'Not a single sound... Level one hundred. Maul the Unending just breached the floor!',
+          'Not a single sound... Level fifty-five. Maul the Unending just breached the floor!',
+        ],
+      },
+      pickup_mega: {
+        priority: 4, cooldown: 5000, tag: 'MEGA WIPEOUT',
+        lines: [
+          'Mega Powerup triggered! Every hostile in the round is vaporized!',
+          'Total round annihilation! Sector nine wiped clean!',
         ],
       },
       gas_ignite: {
@@ -5572,6 +5624,8 @@ function createArenaTextures() {
     maxAmmo: createMaxAmmoCrateHD(),
     maxHealth: createMaxHealthDropHD(),
     nukeBomb: createNukeBombDropHD(),
+    megaPowerup: createMegaPowerupDropHD(),
+    rpgRocket: createRpgRocketTexture(),
   };
 }
 
@@ -6640,6 +6694,92 @@ function createNukeBombDropHD() {
   ctx.fillText('NUKE!', cx, 434);
   return canvas;
 }
+
+function createMegaPowerupDropHD() {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.clearRect(0, 0, 512, 512);
+  const cx = 256, cy = 248;
+
+  // Radiant purple-gold mega nova aura
+  const glow = ctx.createRadialGradient(cx, cy, 24, cx, cy, 248);
+  glow.addColorStop(0, 'rgba(255, 255, 255, 1.0)');
+  glow.addColorStop(0.28, 'rgba(232, 121, 249, 0.92)');
+  glow.addColorStop(0.58, 'rgba(147, 51, 234, 0.65)');
+  glow.addColorStop(0.82, 'rgba(250, 204, 21, 0.35)');
+  glow.addColorStop(1, 'rgba(147, 51, 234, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(cx, cy, 248, 0, Math.PI * 2); ctx.fill();
+
+  // Outer energy starburst ring
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = '#fde047';
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const r = i % 2 === 0 ? 156 : 112;
+    if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  ctx.closePath();
+  const coreGrad = ctx.createRadialGradient(0, 0, 12, 0, 0, 140);
+  coreGrad.addColorStop(0, '#ffffff');
+  coreGrad.addColorStop(0.35, '#f0abfc');
+  coreGrad.addColorStop(0.7, '#9333ea');
+  coreGrad.addColorStop(1, '#4c1d95');
+  ctx.fillStyle = coreGrad;
+  ctx.fill();
+  ctx.stroke();
+
+  // Bold golden lightning bolt emblem in center
+  ctx.fillStyle = '#fef08a';
+  ctx.strokeStyle = '#1e0a3c';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(16, -92);
+  ctx.lineTo(-56, 8);
+  ctx.lineTo(-4, 8);
+  ctx.lineTo(-22, 94);
+  ctx.lineTo(58, -12);
+  ctx.lineTo(4, -12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = '#fef08a';
+  ctx.strokeStyle = '#2e1065';
+  ctx.lineWidth = 10;
+  ctx.font = '900 42px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.strokeText('MEGA WIPE!', cx, 444);
+  ctx.fillText('MEGA WIPE!', cx, 444);
+  return canvas;
+}
+
+function createRpgRocketTexture() {
+  const { canvas, ctx } = makeCanvas(256, 256);
+  ctx.clearRect(0, 0, 256, 256);
+  const cx = 128, cy = 128;
+  const g = ctx.createRadialGradient(cx, cy, 8, cx, cy, 118);
+  g.addColorStop(0, 'rgba(255, 255, 230, 1.0)');
+  g.addColorStop(0.3, 'rgba(255, 160, 40, 0.92)');
+  g.addColorStop(0.62, 'rgba(255, 58, 12, 0.55)');
+  g.addColorStop(1, 'rgba(255, 30, 0, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(cx, cy, 118, 0, Math.PI * 2); ctx.fill();
+
+  // Dark olive warhead core with glowing red tip
+  ctx.fillStyle = '#2d3b22';
+  ctx.strokeStyle = '#ffb300';
+  ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(cx, cy, 34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ff3d00';
+  ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI * 2); ctx.fill();
+  return canvas;
+}
+
 
 
 // ===== client/engine.js =====
@@ -7736,41 +7876,8 @@ class GameRenderer {
   }
 
   _initMenuDiorama() {
-    // 22 animated 3D aliens stalking out of the dark horror corridor behind the smoking 3D soldier!
-    const roster = [
-      // Close flankers framing both sides of the soldier's shoulders
-      { type: 'skitter', x: -3.2, z: 14.8, speed: 1.05, height: 1.88, laneX: -3.2, zMin: -12, zMax: 17.8 },
-      { type: 'skitter', x: 3.6, z: 15.6, speed: 1.15, height: 1.92, laneX: 3.6, zMin: -12, zMax: 18.0 },
-      { type: 'crawler', x: -1.6, z: 16.5, speed: 1.45, height: 0.96, crawler: true, laneX: -1.6, zMin: -10, zMax: 18.4 },
-      { type: 'crawler', x: 2.3, z: 14.2, speed: 1.38, height: 0.94, crawler: true, laneX: 2.3, zMin: -10, zMax: 18.2 },
-      // Mid-corridor pack surging forward around the central crates & pillars
-      { type: 'spitter', x: -4.8, z: 11.4, speed: 0.92, height: 1.85, laneX: -4.8, zMin: -14, zMax: 17.4 },
-      { type: 'mauler', x: 5.2, z: 11.8, speed: 0.85, height: 2.38, laneX: 5.2, zMin: -14, zMax: 17.2 },
-      { type: 'skitter', x: -0.6, z: 12.2, speed: 1.22, height: 1.86, laneX: -0.6, zMin: -13, zMax: 17.2 },
-      { type: 'crawler', x: 0.9, z: 10.6, speed: 1.50, height: 0.96, crawler: true, laneX: 0.9, zMin: -12, zMax: 18.1 },
-      { type: 'spitter', x: 4.1, z: 8.6, speed: 0.95, height: 1.88, laneX: 4.1, zMin: -15, zMax: 17.5 },
-      { type: 'skitter', x: -2.5, z: 8.1, speed: 1.18, height: 1.90, laneX: -2.5, zMin: -14, zMax: 17.6 },
-      { type: 'mauler', x: -5.6, z: 6.4, speed: 0.88, height: 2.42, laneX: -5.6, zMin: -15, zMax: 17.0 },
-      { type: 'crawler', x: -3.8, z: 6.8, speed: 1.42, height: 0.94, crawler: true, laneX: -3.8, zMin: -13, zMax: 18.2 },
-      { type: 'skitter', x: 2.1, z: 5.4, speed: 1.26, height: 1.88, laneX: 2.1, zMin: -15, zMax: 17.6 },
-      { type: 'crawler', x: 5.6, z: 4.9, speed: 1.35, height: 0.95, crawler: true, laneX: 5.6, zMin: -14, zMax: 18.0 },
-      { type: 'spitter', x: -1.4, z: 3.2, speed: 0.90, height: 1.86, laneX: -1.4, zMin: -16, zMax: 17.2 },
-      { type: 'skitter', x: 6.4, z: 2.4, speed: 1.12, height: 1.94, laneX: 6.4, zMin: -16, zMax: 17.4 },
-      { type: 'mauler', x: 3.2, z: -0.8, speed: 0.84, height: 2.46, laneX: 3.2, zMin: -17, zMax: 17.0 },
-      // Overhead swooping Plasma Wasps (2x larger) under the ceiling steel girders
-      { type: 'wasp', x: -3.4, z: 12.6, y: 3.15, speed: 1.30, height: 1.76, flying: true, hoverHeight: 3.15, laneX: -3.4, zMin: -13, zMax: 17.5 },
-      { type: 'wasp', x: 3.1, z: 9.2, y: 3.55, speed: 1.40, height: 1.72, flying: true, hoverHeight: 3.55, laneX: 3.1, zMin: -14, zMax: 17.5 },
-      { type: 'wasp', x: -0.5, z: 5.8, y: 3.95, speed: 1.25, height: 1.80, flying: true, hoverHeight: 3.95, laneX: -0.5, zMin: -15, zMax: 17.5 },
-      // Looming Horror Bosses towering in the crimson mist at the back of the corridor!
-      { type: 'tyrant', x: -2.2, z: 1.6, speed: 0.62, height: 3.65, boss: true, laneX: -2.2, zMin: -16, zMax: 14.5 },
-      { type: 'reaper', x: 2.4, z: -3.4, speed: 0.72, height: 3.55, boss: true, laneX: 2.4, zMin: -18, zMax: 14.2 },
-    ];
-    this.menuAliens = roster.map((a, idx) => ({
-      ...a,
-      y: a.y || 0,
-      animOffset: idx * 0.73,
-      weavePhase: idx * 1.17,
-    }));
+    // Menu enemies removed — keep the dark corridor clean behind Sgt. Vance
+    this.menuAliens = [];
     this.menuSmoke = [];
   }
 
@@ -10525,6 +10632,63 @@ class GameRenderer {
     }
 
     // =========================================================================
+    // 4B. RPG-7 GRENADE LAUNCHER (3D Shoulder-Fired Rocket Tube + Warhead)
+    // =========================================================================
+    {
+      const v = [];
+      const opticY = 0.078;
+      const muzzlePos = [0, 0.015, -0.58];
+      const tubeGreen = [0.18, 0.24, 0.14];
+      const woodGuard = [0.42, 0.24, 0.11];
+      const warheadOlive = [0.22, 0.29, 0.16];
+      const warheadBand = [0.88, 0.62, 0.12];
+
+      // Main cylindrical steel launch tube + flared rear exhaust bell
+      addCylinderZ(v, 0, 0.015, 0.36, -0.42, 0.036, 0.036, gunmetal, 0, 0.78, 16, true, true);
+      addCylinderZ(v, 0, 0.015, 0.44, 0.35, 0.052, 0.036, darkSteel, 0, 0.80, 16, false, false, 0.006);
+      // Center wooden/heat-shield grip sleeve wrapped around tube
+      addCylinderZ(v, 0, 0.015, 0.10, -0.18, 0.044, 0.044, woodGuard, 0, 0.18, 14, true, true);
+      // Reinforced steel barrel bands
+      addCylinderZ(v, 0, 0.015, 0.115, 0.095, 0.047, 0.047, darkSteel, 0, 0.84, 14, true, true);
+      addCylinderZ(v, 0, 0.015, -0.175, -0.195, 0.047, 0.047, darkSteel, 0, 0.84, 14, true, true);
+      addCylinderZ(v, 0, 0.015, -0.39, -0.425, 0.043, 0.046, darkSteel, 0, 0.85, 14, true, true);
+
+      // Protruding PG-7V high-explosive warhead loaded into front muzzle!
+      addCylinderZ(v, 0, 0.015, -0.41, -0.47, 0.022, 0.048, warheadOlive, 0, 0.42, 14, true, true);
+      addCylinderZ(v, 0, 0.015, -0.47, -0.52, 0.048, 0.050, warheadOlive, 0, 0.44, 14, true, true);
+      addCylinderZ(v, 0, 0.015, -0.52, -0.59, 0.050, 0.012, tubeGreen, 0, 0.48, 14, true, true);
+      // High-visibility yellow explosive hazard stripe + red impact fuze tip
+      addCylinderZ(v, 0, 0.015, -0.495, -0.512, 0.051, 0.051, warheadBand, 0, 0.25, 14, true, true);
+      addCylinderZ(v, 0, 0.015, -0.585, -0.615, 0.012, 0.005, [0.95, 0.20, 0.08], 4, 0.2, 10, true, true);
+
+      // Dual pistol grips (trigger grip + forward stabilizing grip)
+      addRotatedBox(v, 0, -0.068, 0.045, 0.032, 0.095, 0.042, 0.28, 0, 0, woodGuard, 0, 0.14);
+      addRotatedBox(v, 0, -0.064, -0.155, 0.030, 0.086, 0.038, -0.12, 0, 0, polymer, 0, 0.10);
+      addBox(v, 0, -0.035, 0.015, 0.016, 0.022, 0.055, darkSteel, 0, 0.80);
+
+      // Flip-up iron sight leaf + glowing red/amber aiming post
+      addBox(v, 0, 0.066, -0.28, 0.026, 0.048, 0.006, darkSteel, 0, 0.82);
+      addBox(v, 0, 0.064, 0.02, 0.024, 0.038, 0.006, darkSteel, 0, 0.82);
+      addBox(v, 0, opticY, -0.278, 0.005, 0.012, 0.005, redDot, 4, 0.0);
+
+      // Gloved operator hands
+      addTacticalHands(v, [0.005, -0.066, 0.042], [-0.006, -0.060, -0.152], 0);
+
+      // Fiery backblast/muzzle flash cone (Part 6)
+      addMuzzleFlash(v, muzzlePos[0], muzzlePos[1], muzzlePos[2], 1.75);
+
+      this.weaponMeshes.rpg = upload(v, {
+        opticY,
+        muzzlePos,
+        hipPos: [0.22, -0.17, -0.34],
+        adsZ: -0.22,
+        boltTravel: 0.02,
+        recoilKickZ: 0.16,
+        recoilPitch: 0.28,
+      });
+    }
+
+    // =========================================================================
     // 5. MODERN MILITARY TACTICAL COMBAT KNIFE (3D Melee Viewmodel)
     // =========================================================================
     {
@@ -12038,6 +12202,7 @@ class GameRenderer {
     const iceGrenVerts = [];
     const gasCanVerts = [];
     const cigVerts = [];
+    const rpgVerts = [];
     for (const pr of state.projectiles) {
       if (pr.kind === 'acid') {
         const col = pr.color || [1, 1, 1, 1];
@@ -12048,6 +12213,8 @@ class GameRenderer {
         this._pushBillboard(gasCanVerts, pr.x, pr.y - 0.35, pr.z, 0.82, 0.82, viewData.right, viewData.up, [1, 1, 1, 1]);
       } else if (pr.kind === 'cigarette') {
         this._pushBillboard(cigVerts, pr.x, pr.y - 0.18, pr.z, 0.42, 0.42, viewData.right, viewData.up, [1, 1, 1, 1]);
+      } else if (pr.kind === 'rpg_rocket') {
+        this._pushBillboard(rpgVerts, pr.x, pr.y - 0.35, pr.z, 0.92, 0.92, viewData.right, viewData.up, [1, 1, 1, 1]);
       } else {
         this._pushBillboard(grenVerts, pr.x, pr.y - 0.24, pr.z, 0.56, 0.56, viewData.right, viewData.up, [1, 1, 1, 1]);
       }
@@ -12057,27 +12224,43 @@ class GameRenderer {
     this._drawSpriteQuads(this.textures.iceGrenade, mvp, camPos, camDir, iceGrenVerts, { fog: 0.10 });
     this._drawSpriteQuads(this.textures.gasCan, mvp, camPos, camDir, gasCanVerts, { fog: 0.18 });
     this._drawSpriteQuads(this.textures.cigarette, mvp, camPos, camDir, cigVerts, { fog: 0.10 });
+    this._drawSpriteQuads(this.textures.rpgRocket, mvp, camPos, camDir, rpgVerts, { fog: 0.08 });
 
     if (state.pickups && state.pickups.length > 0) {
       const ammoVerts = [];
       const healthVerts = [];
       const nukeVerts = [];
+      const megaVerts = [];
       for (const pk of state.pickups) {
-        const bob = Math.sin(this.time * 4.8 + pk.phase) * 0.24;
-        const pulse = 1.62 + Math.sin(this.time * 6.5 + pk.phase) * 0.18;
+        const isMega = pk.kind === 'mega_wipe';
+        const bob = Math.sin(this.time * (isMega ? 5.8 : 4.8) + pk.phase) * (isMega ? 0.32 : 0.24);
+        const pulse = (isMega ? 2.25 : 1.62) + Math.sin(this.time * 6.5 + pk.phase) * (isMega ? 0.28 : 0.18);
         const blink = pk.life < 5.0 && Math.floor(this.time * 10) % 2 === 0 ? 0.35 : 1.0;
-        const target = pk.kind === 'max_health' ? healthVerts : pk.kind === 'nuke' ? nukeVerts : ammoVerts;
+        const target = pk.kind === 'max_health' ? healthVerts : pk.kind === 'nuke' ? nukeVerts : isMega ? megaVerts : ammoVerts;
         this._pushBillboard(target, pk.x, pk.y + 0.35 + bob, pk.z, pulse, pulse, flatRight, worldUp, [1, 1, 1, blink]);
-        const sp = this._projectToScreen(pk.x, pk.y + 2.05 + bob, pk.z, mvp);
-        if (sp && sp.dist < 44) {
-          const label = pk.kind === 'max_health' ? '♥ MAX HEALTH' : pk.kind === 'nuke' ? '☢ NUKE BOMB!' : '✦ MAX AMMO';
-          const color = pk.kind === 'max_health' ? '#39ff88' : pk.kind === 'nuke' ? '#ff6d00' : '#ffd54f';
+        const sp = this._projectToScreen(pk.x, pk.y + (isMega ? 2.55 : 2.05) + bob, pk.z, mvp);
+        if (sp && sp.dist < (isMega ? 68 : 44)) {
+          const label = pk.kind === 'max_health'
+            ? '♥ MAX HEALTH'
+            : pk.kind === 'nuke'
+            ? '☢ NUKE BOMB!'
+            : isMega
+            ? '⚡ MEGA WIPEOUT!'
+            : '✦ MAX AMMO';
+          const color = pk.kind === 'max_health'
+            ? '#39ff88'
+            : pk.kind === 'nuke'
+            ? '#ff6d00'
+            : isMega
+            ? '#e879f9'
+            : '#ffd54f';
           screenTags.push({ ...sp, hp: 1, maxHp: 1, label, pickupColor: color, isPickup: true });
         }
       }
       this._drawSpriteQuads(this.textures.maxAmmo, mvp, camPos, camDir, ammoVerts, { fog: 0.14 });
       this._drawSpriteQuads(this.textures.maxHealth, mvp, camPos, camDir, healthVerts, { fog: 0.14 });
       this._drawSpriteQuads(this.textures.nukeBomb, mvp, camPos, camDir, nukeVerts, { fog: 0.14 });
+      this._drawSpriteQuads(this.textures.megaPowerup, mvp, camPos, camDir, megaVerts, { fog: 0.08 });
     }
 
     // 6. Bullet Tracers
@@ -13263,6 +13446,8 @@ class XenobreakGame {
       regenDelay: 0,
       score: 500,
       totalScore: 500,
+      pointsEarned: 0,
+      pointsSpent: 0,
       kills: 0,
       headshots: 0,
       streak: 0,
@@ -13278,8 +13463,9 @@ class XenobreakGame {
 
     this.camera = { x: 0, y: 1.62, z: MAP_CONFIG.playerSpawn.z, yaw: 0, pitch: 0, roll: 0, fov: 74 };
     this.weaponId = 'pulse_rifle';
-    this.unlockedWeapons = { pulse_rifle: true, shotgun: false, smg: false, railgun: false };
-    this.weaponOverclock = { pulse_rifle: 0, shotgun: 0, smg: 0, railgun: 0 };
+    this.unlockedWeapons = { pulse_rifle: true, shotgun: false, smg: false, railgun: false, rpg: false };
+    this.weaponOverclock = { pulse_rifle: 0, shotgun: 0, smg: 0, railgun: 0, rpg: 0 };
+    this._megaPowerupsSpawned = 0;
     this.ammo = {};
     for (const id of WEAPON_ORDER) {
       this.ammo[id] = { mag: WEAPONS[id].magSize, reserve: WEAPONS[id].maxReserve };
@@ -13425,6 +13611,7 @@ class XenobreakGame {
       if (code === 'Digit2') this.switchWeapon('shotgun');
       if (code === 'Digit3') this.switchWeapon('smg');
       if (code === 'Digit4') this.switchWeapon('railgun');
+      if (code === 'Digit5') this.switchWeapon('rpg');
       if (code === 'KeyV') this.performMelee();
       if (code === 'KeyG') this.throwGrenade();
       if (code === 'KeyF') this.throwGasCan();
@@ -14053,10 +14240,6 @@ class XenobreakGame {
       });
     };
 
-    bindTap('tb-ads', (el) => {
-      this.touchAds = !this.touchAds;
-      el.classList.toggle('active', this.touchAds);
-    });
     bindTap('tb-jump', () => {
       if (this.player.grounded) {
         this.player.vy = 7.4;
@@ -14568,6 +14751,75 @@ class XenobreakGame {
     this.reloading = false;
   }
 
+  _recordPointsSpent(amount) {
+    const spent = Math.max(0, Number(amount) || 0);
+    if (spent <= 0) return;
+    this.player.pointsSpent = (this.player.pointsSpent || 0) + spent;
+    if (!this.unlockedWeapons.rpg && this.player.pointsSpent >= RPG_SPEND_UNLOCK) {
+      this.unlockedWeapons.rpg = true;
+      this.audio.playUpgradeSfx('weapon_unlock');
+      this.audio.playBattleVoice('weapon_buy');
+      this._showMedal(
+        'RPG-7 GRENADE LAUNCHER UNLOCKED!',
+        `${RPG_SPEND_UNLOCK.toLocaleString()} PTS SPENT · EQUIP IN ARMORY OR PRESS [5]`,
+        WEAPONS.rpg.color
+      );
+      this._renderArmoryGrid();
+    }
+  }
+
+  _awardPoints(pts, dropPos = null) {
+    const gain = Math.max(0, Number(pts) || 0);
+    if (gain <= 0) return;
+    this.player.score += gain;
+    this.player.totalScore += gain;
+    this.player.pointsEarned = (this.player.pointsEarned || 0) + gain;
+
+    const nextMilestone = ((this._megaPowerupsSpawned || 0) + 1) * MEGA_POWERUP_POINTS;
+    if (!this.isMultiplayer && this.player.pointsEarned >= nextMilestone) {
+      this._megaPowerupsSpawned = (this._megaPowerupsSpawned || 0) + 1;
+      let sx;
+      let sy;
+      let sz;
+      if (dropPos && Number.isFinite(dropPos.x) && Number.isFinite(dropPos.z)) {
+        sx = dropPos.x;
+        sy = Math.max(0, dropPos.y || 0);
+        sz = dropPos.z;
+      } else {
+        const fwdX = -Math.sin(this.player.yaw);
+        const fwdZ = -Math.cos(this.player.yaw);
+        const res = resolveHorizontalCollision(
+          this.player.x + fwdX * 4.5,
+          this.player.z + fwdZ * 4.5,
+          0.6,
+          this.player.y
+        );
+        sx = res.x;
+        sz = res.z;
+        sy = getFloorHeightAt(sx, this.player.y, sz, 0.5);
+      }
+      this.spawnMegaPowerup(sx, sy, sz);
+    }
+  }
+
+  spawnMegaPowerup(x, y, z) {
+    this.pickups.push({
+      kind: 'mega_wipe',
+      x,
+      y: Math.max(0, y),
+      z,
+      life: 45.0,
+      phase: Math.random() * Math.PI * 2,
+    });
+    this.audio.playMaxAmmoDrop();
+    this._showMedal(
+      '⚡ MEGA POWERUP SPAWNED!',
+      `${MEGA_POWERUP_POINTS.toLocaleString()} PTS OBTAINED · GRAB TO WIPE ALL ENEMIES IN ROUND!`,
+      '#e879f9'
+    );
+    this._pushKillFeed('⚡ MEGA POWERUP SPAWNED — WALK OVER TO WIPE THE ENTIRE ROUND!', '#e879f9');
+  }
+
   spawnPowerupDrop(x, y, z, forcedKind = null) {
     let kind = forcedKind;
     if (!kind) {
@@ -14582,13 +14834,16 @@ class XenobreakGame {
         kind = pool[Math.floor(Math.random() * pool.length)];
       }
     }
-    if (this.pickups.length >= POWERUP_DROP_CONFIG.maxActivePickups) this.pickups.shift();
+    if (this.pickups.length >= POWERUP_DROP_CONFIG.maxActivePickups) {
+      const evictIdx = this.pickups.findIndex((p) => p.kind !== 'mega_wipe');
+      if (evictIdx >= 0) this.pickups.splice(evictIdx, 1);
+    }
     this.pickups.push({
       kind,
       x,
       y: Math.max(0, y),
       z,
-      life: 26.0,
+      life: kind === 'mega_wipe' ? 45.0 : 26.0,
       phase: Math.random() * Math.PI * 2,
     });
     this.waveDropsSpawned = (this.waveDropsSpawned || 0) + 1;
@@ -14598,8 +14853,10 @@ class XenobreakGame {
       ? '+ MAX HEALTH DROPPED — WALK OVER TO HEAL!'
       : kind === 'nuke'
       ? '☢ NUKE BOMB DROPPED — WALK OVER TO DETONATE!'
+      : kind === 'mega_wipe'
+      ? '⚡ MEGA POWERUP SPAWNED — WALK OVER TO WIPE THE ENTIRE ROUND!'
       : 'MAX AMMO CRATE DROPPED — WALK OVER TO COLLECT!';
-    const col = kind === 'max_health' ? '#22c55e' : kind === 'nuke' ? '#f97316' : '#eab308';
+    const col = kind === 'max_health' ? '#22c55e' : kind === 'nuke' ? '#f97316' : kind === 'mega_wipe' ? '#e879f9' : '#eab308';
     this._pushKillFeed(msg, col);
   }
 
@@ -14646,6 +14903,51 @@ class XenobreakGame {
       return;
     }
 
+    if (kind === 'mega_wipe') {
+      this.audio.playNukeExplosion();
+      this.audio.playBattleVoice('pickup_mega');
+      this.nukeFlash = 1.25;
+      this.screenShake = 1.1;
+      this.renderer.setDynamicLight(this.player.x, 6.5, this.player.z, [0.92, 0.35, 1.0], 26.0);
+      this._showPowerupBanner('MEGA POWERUP ACTIVATED', 'MEGA WIPEOUT!', 'ALL ENEMIES IN ROUND ELIMINATED!', '#e879f9');
+      this.scorePopups.push({
+        pointsText: '⚡ MEGA WIPEOUT!',
+        label: 'ENTIRE ROUND ELIMINATED',
+        color: '#e879f9',
+        life: 2.5,
+        maxLife: 2.5,
+        offsetX: 0,
+        offsetY: -20,
+      });
+
+      // Obliterate every active enemy on the map AND clear all remaining spawns for this round!
+      const doomed = [...this.aliens];
+      const unspawnedLeft = Math.max(0, this.waveRemaining || 0);
+      let screamCount = 0;
+      for (const a of doomed) {
+        this.renderer.spawnExplosion(a.x, a.y + a.height * 0.5, a.z, [0.92, 0.38, 1.0]);
+        this.renderer.spawnBloodBurst(a.x, a.y + a.height * 0.5, a.z, 36, true, a.ichorColor);
+        this.renderer.addBloodDecal(a.x, a.y + 0.012, a.z, [0, 1, 0], 2.9, false);
+        if (screamCount < 4) {
+          this.audio.playAlienSound(a.type, 'death');
+          screamCount++;
+        }
+        this.player.kills += 1;
+        this._advanceChallenge('kills', 1);
+        if (a.type === 'wasp') this._advanceChallenge('wasp_kills', 1);
+      }
+      if (unspawnedLeft > 0) {
+        this.player.kills += unspawnedLeft;
+        this._advanceChallenge('kills', unspawnedLeft);
+      }
+      this._checkGoldMilestone();
+      this.aliens = [];
+      this.waveRemaining = 0;
+      this._pushKillFeed('⚡ MEGA POWERUP! ALL ENEMIES IN THE ROUND VAPORIZED!', '#e879f9');
+      this._refreshHUD();
+      return;
+    }
+
     if (kind === 'nuke') {
       this.audio.playNukeExplosion();
       this.audio.playBattleVoice('pickup_nuke');
@@ -14653,8 +14955,7 @@ class XenobreakGame {
       this.screenShake = 0.95;
       this.renderer.setDynamicLight(this.player.x, 6.0, this.player.z, [1.0, 0.85, 0.3], 22.0);
       this._showPowerupBanner('TACTICAL NUKE DETONATED', 'NUKE!', 'ALL HOSTILES VAPORIZED • +400 BONUS', '#f97316');
-      this.player.score += 400;
-      this.player.totalScore += 400;
+      this._awardPoints(400);
       this.scorePopups.push({
         pointsText: '+400 NUKE!',
         label: 'HOSTILES ELIMINATED',
@@ -14754,14 +15055,37 @@ class XenobreakGame {
     const spread = spreadBase * (this.upgrades.deadshot ? 0.55 : 1.0);
     this.currentSpread = Math.min(0.12, spread + this.recoilKick * 0.04);
 
-    const netHits = [];
-    for (let p = 0; p < wep.pellets; p++) {
-      const hitInfo = this._castBulletRay(wep, spread, oc, flashCol);
-      if (hitInfo) netHits.push(hitInfo);
-    }
+    if (wep.explosive) {
+      const cp = Math.cos(this.camera.pitch);
+      const dx = -Math.sin(this.camera.yaw) * cp;
+      const dy = Math.sin(this.camera.pitch);
+      const dz = -Math.cos(this.camera.yaw) * cp;
+      const rightX = Math.cos(this.camera.yaw);
+      const rightZ = -Math.sin(this.camera.yaw);
+      const spd = wep.projectileSpeed || 36;
+      this.projectiles.push({
+        kind: 'rpg_rocket',
+        x: this.camera.x + rightX * (0.18 * (1 - this.adsBlend)) + dx * 0.75,
+        y: this.camera.y - 0.12 + dy * 0.75,
+        z: this.camera.z + rightZ * (0.18 * (1 - this.adsBlend)) + dz * 0.75,
+        vx: dx * spd,
+        vy: dy * spd,
+        vz: dz * spd,
+        life: 3.2,
+        damage: Math.round(wep.damage * (1 + oc * 0.45) * (this.upgrades.double_tap ? 1.2 : 1.0)),
+        blastRadius: wep.blastRadius || 8.5,
+      });
+      this.screenShake = Math.max(this.screenShake, 0.34);
+    } else {
+      const netHits = [];
+      for (let p = 0; p < wep.pellets; p++) {
+        const hitInfo = this._castBulletRay(wep, spread, oc, flashCol);
+        if (hitInfo) netHits.push(hitInfo);
+      }
 
-    if (this.isMultiplayer && netHits.length > 0) {
-      this.net.sendShoot(this.weaponId, netHits);
+      if (this.isMultiplayer && netHits.length > 0) {
+        this.net.sendShoot(this.weaponId, netHits);
+      }
     }
 
     // Immediate automatic reload when final round of magazine is fired
@@ -14942,8 +15266,7 @@ class XenobreakGame {
       if (headshot) pts += 50;
       if (dist < 4.8) pts += 40;
 
-      this.player.score += pts;
-      this.player.totalScore += pts;
+      this._awardPoints(pts, { x: alien.x, y: alien.y, z: alien.z });
       this.player.kills += 1;
       if (headshot) this.player.headshots += 1;
       this.player.streak += 1;
@@ -14994,8 +15317,7 @@ class XenobreakGame {
       const done = this.activeChallenge;
       this.challengesCompleted += 1;
       if (!this.isMultiplayer) {
-        this.player.score += done.reward;
-        this.player.totalScore += done.reward;
+        this._awardPoints(done.reward);
       }
       this.audio.playChallengeComplete();
       this._showMedal(`CHALLENGE COMPLETE: ${done.title}`, `+${done.reward} BONUS PTS`, '#facc15');
@@ -15314,6 +15636,7 @@ class XenobreakGame {
       return;
     }
     this.player.score -= cost;
+    this._recordPointsSpent(cost);
     this._refillWeaponMag(ww.id);
     if (this.weaponId !== ww.id) this.switchWeapon(ww.id);
     this.audio.playUpgradeSfx('upgrade_ammo');
@@ -15338,16 +15661,36 @@ class XenobreakGame {
         this._renderArmoryGrid();
         return;
       }
-      if (this.player.score < wep.cost) {
-        this.audio.playUpgradeSfx('error');
-        return;
+      if (wep.unlockSpendRequired) {
+        const spent = this.player.pointsSpent || 0;
+        if (spent < wep.unlockSpendRequired) {
+          this.audio.playUpgradeSfx('error');
+          const remain = wep.unlockSpendRequired - spent;
+          this._showMedal(
+            `${wep.name} LOCKED`,
+            `SPEND ${remain.toLocaleString()} MORE PTS TO UNLOCK (${spent.toLocaleString()}/${wep.unlockSpendRequired.toLocaleString()})`,
+            '#ef4444'
+          );
+          return;
+        }
+        this.unlockedWeapons[id] = true;
+        this.switchWeapon(id);
+        this.audio.playUpgradeSfx('weapon_unlock');
+        this.audio.playBattleVoice('weapon_buy');
+        this._showMedal(`${wep.name} UNLOCKED`, 'NEW WEAPON EQUIPPED!', wep.color);
+      } else {
+        if (this.player.score < wep.cost) {
+          this.audio.playUpgradeSfx('error');
+          return;
+        }
+        this.player.score -= wep.cost;
+        this.unlockedWeapons[id] = true;
+        this._recordPointsSpent(wep.cost);
+        this.switchWeapon(id);
+        this.audio.playUpgradeSfx('weapon_unlock');
+        this.audio.playBattleVoice('weapon_buy');
+        this._showMedal(`${wep.name} UNLOCKED`, 'NEW WEAPON EQUIPPED!', wep.color);
       }
-      this.player.score -= wep.cost;
-      this.unlockedWeapons[id] = true;
-      this.switchWeapon(id);
-      this.audio.playUpgradeSfx('weapon_unlock');
-      this.audio.playBattleVoice('weapon_buy');
-      this._showMedal(`${wep.name} UNLOCKED`, 'NEW WEAPON EQUIPPED!', wep.color);
     } else {
       const upg = UPGRADES[id];
       if (!upg) return;
@@ -15371,6 +15714,7 @@ class XenobreakGame {
           return;
         }
         this.player.score -= cost;
+        this._recordPointsSpent(cost);
         if (canUpgrade) {
           const nextTier = curTier + 1;
           this.player.shieldTier = nextTier;
@@ -15405,6 +15749,7 @@ class XenobreakGame {
         return;
       }
       this.player.score -= cost;
+      this._recordPointsSpent(cost);
       if (id === 'overclock') {
         this.weaponOverclock[this.weaponId] = curLvl + 1;
         this._refillWeaponMag(this.weaponId);
@@ -15466,20 +15811,28 @@ class XenobreakGame {
     if (ptsEl) ptsEl.textContent = `${this.player.score.toLocaleString()} PTS`;
 
     if (wepGrid) {
+      const spent = this.player.pointsSpent || 0;
       wepGrid.innerHTML = WEAPON_ORDER.map((id) => {
         const w = WEAPONS[id];
         const owned = this.unlockedWeapons[id];
         const equipped = this.weaponId === id;
         const oc = this.weaponOverclock[id] || 0;
-        const canAfford = this.player.score >= w.cost;
+        const isSpendUnlock = Boolean(w.unlockSpendRequired);
+        const canUnlock = isSpendUnlock ? spent >= w.unlockSpendRequired : this.player.score >= w.cost;
+        const priceLabel = owned
+          ? (equipped ? 'EQUIPPED' : 'EQUIP')
+          : isSpendUnlock
+          ? `SPEND ${spent.toLocaleString()}/${w.unlockSpendRequired.toLocaleString()} PTS`
+          : `${w.cost} PTS`;
+        const descExtra = w.explosive ? ` · BLAST ${w.blastRadius}M` : '';
         return `
-          <button class="shop-card ${equipped ? 'equipped' : ''} ${!owned && !canAfford ? 'locked' : ''}" data-kind="weapon" data-id="${id}">
+          <button class="shop-card ${equipped ? 'equipped' : ''} ${!owned && !canUnlock ? 'locked' : ''}" data-kind="weapon" data-id="${id}">
             <div class="shop-top">
               <span class="shop-tag" style="color:${w.color}">${w.category}</span>
-              <span class="shop-price">${owned ? (equipped ? 'EQUIPPED' : 'EQUIP') : w.cost + ' PTS'}</span>
+              <span class="shop-price">${priceLabel}</span>
             </div>
             <div class="shop-name">${w.name} ${oc > 0 ? `<span class="oc-stars">MK.${oc}</span>` : ''}</div>
-            <div class="shop-desc">DMG ${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''} · MAG ${this._getWeaponMagSize(id)} · [${w.slot}]</div>
+            <div class="shop-desc">DMG ${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''}${descExtra} · MAG ${this._getWeaponMagSize(id)} · [${w.slot}]</div>
           </button>
         `;
       }).join('');
@@ -16188,6 +16541,78 @@ class XenobreakGame {
           this.projectiles.splice(i, 1);
         } else if (pr.life <= 0 || pr.y <= 0.05 || hitWall.hit) {
           this.renderer.spawnSparks(pr.x, Math.max(0.1, pr.y), pr.z, [0.46, 1.0, 0.05], 10);
+          this.projectiles.splice(i, 1);
+        }
+      } else if (pr.kind === 'rpg_rocket') {
+        pr.life -= dt;
+        const stepLen = Math.hypot(pr.vx * dt, pr.vy * dt, pr.vz * dt);
+        const dirX = pr.vx / Math.max(0.001, Math.hypot(pr.vx, pr.vy, pr.vz));
+        const dirY = pr.vy / Math.max(0.001, Math.hypot(pr.vx, pr.vy, pr.vz));
+        const dirZ = pr.vz / Math.max(0.001, Math.hypot(pr.vx, pr.vy, pr.vz));
+        const hitWall = raycastMap(pr.x, pr.y, pr.z, dirX, dirY, dirZ, stepLen + 0.45);
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
+        pr.z += pr.vz * dt;
+        // Blazing rocket booster trail sparks
+        this.renderer.spawnSparks(pr.x, pr.y, pr.z, [1.0, 0.56, 0.14], 2);
+
+        let impactAlien = false;
+        for (const a of this.aliens) {
+          if (a.hp <= 0) continue;
+          if (
+            Math.hypot(a.x - pr.x, a.z - pr.z) < (a.radius || 0.6) + 0.75 &&
+            pr.y >= a.y - 0.3 &&
+            pr.y <= a.y + a.height + 0.4
+          ) {
+            impactAlien = true;
+            break;
+          }
+        }
+        const fy = getFloorHeightAt(pr.x, pr.y, pr.z, 0.2);
+        if (pr.life <= 0 || hitWall.hit || impactAlien || pr.y <= fy + 0.12) {
+          const ex = hitWall.hit ? hitWall.x : pr.x;
+          const ey = hitWall.hit ? hitWall.y : Math.max(fy + 0.2, pr.y);
+          const ez = hitWall.hit ? hitWall.z : pr.z;
+          const radius = pr.blastRadius || 8.5;
+          this.audio.playExplosion();
+          this.renderer.spawnExplosion(ex, ey, ez, [1.0, 0.42, 0.06]);
+          this.renderer.setDynamicLight(ex, ey + 1.2, ez, [1.0, 0.55, 0.12], 18.0);
+          this.screenShake = Math.max(this.screenShake, 0.68);
+          let rpgKills = 0;
+          const netHits = [];
+          for (const a of [...this.aliens]) {
+            const d = Math.hypot(a.x - ex, a.z - ez);
+            if (d <= radius) {
+              const falloff = Math.max(0.35, 1 - (d / (radius * 1.15)));
+              const dmg = Math.round((pr.damage || 340) * falloff);
+              if (this.isMultiplayer) {
+                netHits.push({ targetKind: 'alien', targetId: a.id, headshot: false, hx: a.x, hy: a.y + 1, hz: a.z });
+              } else {
+                const killed = this._applySoloAlienHit(
+                  a,
+                  { id: 'rpg', damage: dmg, headshotMult: 1 },
+                  0,
+                  false,
+                  a.x,
+                  a.y + a.height * 0.5,
+                  a.z,
+                  (a.x - ex) / Math.max(0.1, d),
+                  0.4,
+                  (a.z - ez) / Math.max(0.1, d)
+                );
+                if (killed) {
+                  rpgKills++;
+                  this._advanceChallenge('explosive_kills', 1);
+                }
+              }
+            }
+          }
+          if (this.isMultiplayer && netHits.length > 0) {
+            this.net.sendShoot('rpg', netHits);
+          }
+          if (rpgKills >= 2) {
+            this.audio.playBattleVoice('frag_multikill');
+          }
           this.projectiles.splice(i, 1);
         }
       } else if (pr.kind === 'grenade') {

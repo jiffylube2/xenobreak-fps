@@ -303,6 +303,8 @@ export function createArenaTextures() {
     maxAmmo: createMaxAmmoCrateHD(),
     maxHealth: createMaxHealthDropHD(),
     nukeBomb: createNukeBombDropHD(),
+    megaPowerup: createMegaPowerupDropHD(),
+    rpgRocket: createRpgRocketTexture(),
   };
 }
 
@@ -1371,3 +1373,89 @@ function createNukeBombDropHD() {
   ctx.fillText('NUKE!', cx, 434);
   return canvas;
 }
+
+function createMegaPowerupDropHD() {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.clearRect(0, 0, 512, 512);
+  const cx = 256, cy = 248;
+
+  // Radiant purple-gold mega nova aura
+  const glow = ctx.createRadialGradient(cx, cy, 24, cx, cy, 248);
+  glow.addColorStop(0, 'rgba(255, 255, 255, 1.0)');
+  glow.addColorStop(0.28, 'rgba(232, 121, 249, 0.92)');
+  glow.addColorStop(0.58, 'rgba(147, 51, 234, 0.65)');
+  glow.addColorStop(0.82, 'rgba(250, 204, 21, 0.35)');
+  glow.addColorStop(1, 'rgba(147, 51, 234, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(cx, cy, 248, 0, Math.PI * 2); ctx.fill();
+
+  // Outer energy starburst ring
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.strokeStyle = '#fde047';
+  ctx.lineWidth = 10;
+  ctx.beginPath();
+  for (let i = 0; i < 16; i++) {
+    const a = (i / 16) * Math.PI * 2;
+    const r = i % 2 === 0 ? 156 : 112;
+    if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+    else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  }
+  ctx.closePath();
+  const coreGrad = ctx.createRadialGradient(0, 0, 12, 0, 0, 140);
+  coreGrad.addColorStop(0, '#ffffff');
+  coreGrad.addColorStop(0.35, '#f0abfc');
+  coreGrad.addColorStop(0.7, '#9333ea');
+  coreGrad.addColorStop(1, '#4c1d95');
+  ctx.fillStyle = coreGrad;
+  ctx.fill();
+  ctx.stroke();
+
+  // Bold golden lightning bolt emblem in center
+  ctx.fillStyle = '#fef08a';
+  ctx.strokeStyle = '#1e0a3c';
+  ctx.lineWidth = 8;
+  ctx.beginPath();
+  ctx.moveTo(16, -92);
+  ctx.lineTo(-56, 8);
+  ctx.lineTo(-4, 8);
+  ctx.lineTo(-22, 94);
+  ctx.lineTo(58, -12);
+  ctx.lineTo(4, -12);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+  ctx.restore();
+
+  ctx.fillStyle = '#fef08a';
+  ctx.strokeStyle = '#2e1065';
+  ctx.lineWidth = 10;
+  ctx.font = '900 42px Georgia, serif';
+  ctx.textAlign = 'center';
+  ctx.strokeText('MEGA WIPE!', cx, 444);
+  ctx.fillText('MEGA WIPE!', cx, 444);
+  return canvas;
+}
+
+function createRpgRocketTexture() {
+  const { canvas, ctx } = makeCanvas(256, 256);
+  ctx.clearRect(0, 0, 256, 256);
+  const cx = 128, cy = 128;
+  const g = ctx.createRadialGradient(cx, cy, 8, cx, cy, 118);
+  g.addColorStop(0, 'rgba(255, 255, 230, 1.0)');
+  g.addColorStop(0.3, 'rgba(255, 160, 40, 0.92)');
+  g.addColorStop(0.62, 'rgba(255, 58, 12, 0.55)');
+  g.addColorStop(1, 'rgba(255, 30, 0, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(cx, cy, 118, 0, Math.PI * 2); ctx.fill();
+
+  // Dark olive warhead core with glowing red tip
+  ctx.fillStyle = '#2d3b22';
+  ctx.strokeStyle = '#ffb300';
+  ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(cx, cy, 34, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  ctx.fillStyle = '#ff3d00';
+  ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI * 2); ctx.fill();
+  return canvas;
+}
+

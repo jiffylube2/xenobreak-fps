@@ -1,6 +1,6 @@
 # STOLEN WORLD
 
-A vibrant 3D arcade First-Person Shooter (**Humans vs. Aliens**) built with pure WebGL, procedural Web Audio SFX, Call of Duty gameplay mechanics, throwable gas can fire blasts, Level 100 boss Maul the Unending, visceral blood/gore splatters, **iPhone Home Screen PWA touch controls**, and a **launchable authoritative WebSocket multiplayer server** ready for future expansion.
+A vibrant 3D arcade First-Person Shooter (**Humans vs. Aliens**) built with pure WebGL, procedural Web Audio SFX, Call of Duty gameplay mechanics, throwable gas can fire blasts, Level 55 boss Maul the Unending, visceral blood/gore splatters, **iPhone Home Screen PWA touch controls**, and a **launchable authoritative WebSocket multiplayer server** ready for future expansion.
 
 ## Play on iPhone Home Screen (Fullscreen PWA)
 1. Open **[https://jiffylube2.github.io/xenobreak-fps/](https://jiffylube2.github.io/xenobreak-fps/)** in **Safari** on your iPhone.
