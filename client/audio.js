@@ -1531,9 +1531,11 @@ export class SoundEngine {
       return;
     }
 
+    const isBoss = ['tyrant', 'broodmother', 'butcher', 'leviathan', 'reaper', 'juggernaut', 'overlord'].includes(alienType);
+
     // 3. Larger Alien Horror Screams, Stalking Hisses & Predatory Lunge Shrieks
     if (kind === 'ambient') {
-      if (alienType === 'mauler' || alienType === 'tyrant') {
+      if (alienType === 'mauler' || isBoss) {
         // Low chest-rattling guttural stalking growl + wet breath
         this._monsterVocal(96 * v, 44 * v, 32, 58, 0.85, 0.40 * vol, 0, 0.52, pan);
         this._noise(0.45, 'bandpass', 620, 240, 0.22 * vol, 0.08, 2.6, false, 0.45, pan || 0);
@@ -1546,7 +1548,7 @@ export class SoundEngine {
     }
 
     if (kind === 'lunge') {
-      if (alienType === 'mauler' || alienType === 'tyrant') {
+      if (alienType === 'mauler' || isBoss) {
         // Terrifying predatory charging bellow!
         this._monsterVocal(168 * v, 46 * v, 48, 130, 0.56, 0.78 * vol, 0, 0.48, pan);
         this._tone('sine', 92, 28, 0.45, 0.65 * vol, 0, 0.004, false, 0.35, pan || 0);
@@ -1560,7 +1562,7 @@ export class SoundEngine {
 
     if (kind === 'hurt') {
       this.playBloodGore(false);
-      if (alienType === 'tyrant' || alienType === 'mauler') {
+      if (isBoss || alienType === 'mauler') {
         this._monsterVocal(195 * v, 82 * v, 42, 95, 0.28, 0.58 * vol, 0, 0.36, pan);
       } else if (alienType === 'spitter') {
         this._monsterVocal(480 * v, 790 * v, 82, 165, 0.22, 0.50 * vol, 0, 0.34, pan);
@@ -1572,7 +1574,7 @@ export class SoundEngine {
 
     if (kind === 'death') {
       this.playBloodGore(true);
-      if (alienType === 'tyrant') {
+      if (isBoss) {
         this._monsterVocal(220 * v, 24 * v, 52, 130, 1.55, 0.94 * vol, 0, 0.65, pan);
         this._monsterVocal(680 * v, 110 * v, 98, 250, 1.12, 0.62 * vol, 0.06, 0.58, pan);
         this._tone('sine', 108, 18, 1.35, 0.92 * vol, 0.02, 0.004, false, 0.48, pan || 0);
@@ -1608,7 +1610,7 @@ export class SoundEngine {
       return;
     }
 
-    if (alienType === 'mauler' || alienType === 'tyrant') {
+    if (alienType === 'mauler' || isBoss) {
       this._monsterVocal(135 * v, 50 * v, 38, 76, 0.38, 0.62 * vol, 0, 0.36, pan);
     } else {
       this._monsterVocal(920 * v, 260 * v, 112, 230, 0.28, 0.48 * vol, 0, 0.34, pan);

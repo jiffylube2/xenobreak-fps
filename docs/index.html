@@ -31,14 +31,15 @@ html, body {
   overflow: hidden;
   overscroll-behavior: none;
   touch-action: none;
-  background: #0b0f15;
+  background: #06080c;
   color: #e2e8f0;
   font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, Roboto, Helvetica, Arial, sans-serif;
   --accent: #dc2626;
   --amber: #eab308;
   --ice: #7dd3fc;
   --emerald: #22c55e;
-  --surface: rgba(12, 16, 22, 0.84);
+  --neon-green: #39ff14;
+  --surface: rgba(8, 10, 14, 0.88);
   --border: rgba(148, 163, 184, 0.28);
   --safe-top: env(safe-area-inset-top, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
@@ -69,9 +70,9 @@ body.force-landscape #game-root {
   transform: translateX(var(--app-w, 100vw)) rotate(90deg);
 }
 
-body.force-landscape .joy-base { width: 98px; height: 98px; }
-body.force-landscape .joy-knob { width: 42px; height: 42px; margin-left: -21px; margin-top: -21px; }
-body.force-landscape .touch-actions-right { transform: scale(0.84); transform-origin: bottom right; }
+body.force-landscape .joy-base { width: 112px; height: 112px; }
+body.force-landscape .joy-knob { width: 48px; height: 48px; margin-left: -24px; margin-top: -24px; }
+body.force-landscape .touch-actions-right { transform: scale(0.92); transform-origin: bottom right; }
 body.force-landscape .menu-grid { grid-template-columns: 1fr 1fr; }
 
 #gl-canvas, #hud-canvas {
@@ -105,37 +106,49 @@ body.force-landscape .menu-grid { grid-template-columns: 1fr 1fr; }
   z-index: 25;
 }
 
-.hud-top-row { display: flex; align-items: center; gap: 6px; }
+.hud-top-row { display: flex; align-items: center; gap: 8px; }
 
 .hud-stats-bar {
   display: flex;
   align-items: center;
-  gap: 8px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 5px 12px;
+  gap: 10px;
+  background: rgba(6, 10, 8, 0.88);
+  border: 1.5px solid rgba(57, 255, 20, 0.55);
+  border-radius: 7px;
+  padding: 6px 14px;
+  box-shadow: 0 0 16px rgba(57, 255, 20, 0.22);
   backdrop-filter: blur(8px);
 }
 
-.stat-sep { color: rgba(148, 163, 184, 0.4); font-size: 11px; }
-.stat-chip { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
-.stat-score { color: var(--amber); font-size: 14px; }
-.stat-wave { color: #e2e8f0; }
-.stat-kills { color: #f87171; }
-.stat-streak { color: var(--emerald); }
+.stat-sep {
+  color: rgba(57, 255, 20, 0.45);
+  font-size: 19px;
+  font-weight: 800;
+}
+.stat-chip {
+  font-size: 23px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  font-variant-numeric: tabular-nums;
+  color: var(--neon-green);
+  text-shadow: 0 0 10px rgba(57, 255, 20, 0.72), 0 1px 3px rgba(0, 0, 0, 0.9);
+  line-height: 1.05;
+}
+.stat-score { color: var(--neon-green); font-size: 25px; }
+.stat-wave { color: var(--neon-green); font-size: 23px; }
+.stat-kills { color: var(--neon-green); font-size: 23px; }
 
-.hud-actions { display: flex; gap: 5px; pointer-events: auto; }
+.hud-actions { display: flex; gap: 6px; pointer-events: auto; }
 
 .hud-btn {
   background: var(--surface);
   color: #e2e8f0;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  padding: 5px 9px;
+  border: 1.5px solid var(--border);
+  border-radius: 7px;
+  padding: 6px 11px;
   font-family: inherit;
-  font-size: 11px;
-  font-weight: 700;
+  font-size: 12.5px;
+  font-weight: 800;
   letter-spacing: 0.06em;
   cursor: pointer;
   touch-action: manipulation;
@@ -146,14 +159,14 @@ body.force-landscape .menu-grid { grid-template-columns: 1fr 1fr; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  min-width: 31px;
-  height: 30px;
+  gap: 6px;
+  min-width: 38px;
+  height: 38px;
 }
 
 .hud-btn:hover, .hud-btn:active {
-  background: rgba(220, 38, 38, 0.32);
-  border-color: rgba(248, 113, 113, 0.65);
+  background: rgba(220, 38, 38, 0.36);
+  border-color: rgba(248, 113, 113, 0.75);
   transform: scale(0.97);
 }
 
@@ -272,19 +285,37 @@ body.force-landscape .menu-grid { grid-template-columns: 1fr 1fr; }
   color: #e2e8f0;
 }
 
+#wallbuy-prompt,
 #kiosk-prompt {
   position: absolute;
-  bottom: 148px;
+  bottom: 138px;
   left: 50%;
   transform: translateX(-50%);
-  background: var(--surface);
-  border: 1px solid rgba(234, 179, 8, 0.55);
-  color: var(--amber);
-  padding: 7px 16px;
-  border-radius: 6px;
-  font-size: 12px;
-  font-weight: 700;
+  background: rgba(8, 14, 10, 0.92);
+  border: 2px solid var(--neon-green);
+  color: var(--neon-green);
+  padding: 10px 20px;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 900;
   letter-spacing: 0.08em;
+  pointer-events: auto;
+  cursor: pointer;
+  touch-action: manipulation;
+  z-index: 26;
+  box-shadow: 0 0 22px rgba(57, 255, 20, 0.32);
+  text-shadow: 0 0 8px rgba(57, 255, 20, 0.55);
+}
+#kiosk-prompt {
+  border-color: rgba(234, 179, 8, 0.72);
+  color: var(--amber);
+  box-shadow: 0 0 18px rgba(234, 179, 8, 0.25);
+  text-shadow: none;
+}
+#wallbuy-prompt:active,
+#kiosk-prompt:active {
+  transform: translateX(-50%) scale(0.96);
 }
 
 /* Bottom Left Health & Perks */
@@ -352,7 +383,7 @@ body.force-landscape .menu-grid { grid-template-columns: 1fr 1fr; }
   transition: width 0.12s ease;
 }
 
-/* Bottom Right Ammo & Killstreak */
+/* Bottom Right Ammo */
 .hud-bottom-right {
   position: absolute;
   bottom: max(12px, var(--safe-bottom));
@@ -362,25 +393,6 @@ body.force-landscape .menu-grid { grid-template-columns: 1fr 1fr; }
   align-items: flex-end;
   gap: 6px;
   z-index: 12;
-}
-
-#hud-killstreak {
-  background: linear-gradient(90deg, #b91c1c, #ea580c);
-  border: 1px solid rgba(254, 215, 170, 0.5);
-  color: #ffffff;
-  padding: 6px 12px;
-  border-radius: 6px;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  animation: pulseGlow 0.9s infinite alternate;
-  pointer-events: auto;
-  cursor: pointer;
-}
-
-@keyframes pulseGlow {
-  from { transform: scale(1); }
-  to { transform: scale(1.04); }
 }
 
 .ammo-panel {
@@ -419,7 +431,7 @@ body.force-landscape .menu-grid { grid-template-columns: 1fr 1fr; }
 #hud-ammo-res { font-size: 13px; font-weight: 600; color: #94a3b8; }
 .ammo-sub { margin-top: 2px; font-size: 10px; font-weight: 700; color: var(--amber); letter-spacing: 0.08em; }
 
-/* ===== TOUCH CONTROLS ===== */
+/* ===== TOUCH CONTROLS (BIGGER SHOOT / RELOAD / KNIFE / ACTION ICONS) ===== */
 #touch-controls { position: absolute; inset: 0; z-index: 20; pointer-events: none; }
 body.touch-active .hud-bottom-left { left: 50%; bottom: max(8px, var(--safe-bottom)); transform: translateX(-106%); min-width: 122px; }
 body.touch-active .hud-bottom-right { right: auto; left: 50%; bottom: max(8px, var(--safe-bottom)); transform: translateX(6%); align-items: flex-start; }
@@ -435,53 +447,53 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   position: absolute;
   left: max(20px, calc(var(--safe-left) + 12px));
   bottom: max(18px, calc(var(--safe-bottom) + 12px));
-  width: 108px; height: 108px;
+  width: 124px; height: 124px;
   border-radius: 50%;
-  background: rgba(12, 16, 22, 0.45);
-  border: 1.5px solid rgba(203, 213, 225, 0.4);
+  background: rgba(8, 10, 14, 0.52);
+  border: 2px solid rgba(203, 213, 225, 0.45);
   pointer-events: none;
 }
 
 .joy-knob {
   position: absolute; left: 50%; top: 50%;
-  width: 44px; height: 44px; margin-left: -22px; margin-top: -22px;
+  width: 52px; height: 52px; margin-left: -26px; margin-top: -26px;
   border-radius: 50%;
-  background: rgba(226, 232, 240, 0.82);
+  background: rgba(226, 232, 240, 0.85);
   border: 2px solid #ffffff;
 }
 
 .joy-sprint-badge {
-  position: absolute; top: -20px; left: 50%; transform: translateX(-50%);
-  font-size: 9.5px; font-weight: 800; letter-spacing: 0.14em; color: var(--amber); opacity: 0.4;
+  position: absolute; top: -22px; left: 50%; transform: translateX(-50%);
+  font-size: 10.5px; font-weight: 800; letter-spacing: 0.14em; color: var(--amber); opacity: 0.45;
 }
 .joy-sprint-badge.active { opacity: 1; }
 
 .touch-actions-right {
   position: absolute;
-  right: max(12px, calc(var(--safe-right) + 6px));
-  bottom: max(12px, calc(var(--safe-bottom) + 6px));
-  width: 204px; height: 196px; pointer-events: none;
+  right: max(10px, calc(var(--safe-right) + 6px));
+  bottom: max(10px, calc(var(--safe-bottom) + 6px));
+  width: 268px; height: 244px; pointer-events: none;
 }
 
 .tb-btn {
   position: absolute; border-radius: 50%;
-  border: 1.5px solid rgba(203, 213, 225, 0.4);
-  background: rgba(12, 16, 22, 0.68);
-  color: #e2e8f0; font-weight: 800; font-size: 10.5px;
+  border: 2px solid rgba(203, 213, 225, 0.52);
+  background: rgba(8, 10, 14, 0.74);
+  color: #f1f5f9; font-weight: 800; font-size: 12px;
   display: flex; align-items: center; justify-content: center;
   pointer-events: auto; touch-action: none; backdrop-filter: blur(4px);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.55);
 }
-.tb-btn:active, .tb-btn.active { transform: scale(0.92); border-color: #ffffff; background: rgba(220, 38, 38, 0.55); }
-.tb-fire { right: 6px; bottom: 28px; width: 76px; height: 76px; background: rgba(185, 28, 28, 0.85); border-color: rgba(252, 165, 165, 0.75); }
-.tb-ads { right: 94px; bottom: 78px; width: 50px; height: 50px; color: var(--ice); }
-.tb-ads.active { background: rgba(56, 189, 248, 0.35); color: #ffffff; }
-.tb-jump { right: 92px; bottom: 16px; width: 50px; height: 50px; }
-.tb-slide { right: 150px; bottom: 16px; width: 46px; height: 46px; }
-.tb-reload { right: 14px; bottom: 118px; width: 46px; height: 46px; color: var(--amber); }
-.tb-swap { right: 72px; bottom: 136px; width: 44px; height: 44px; color: var(--ice); }
-.tb-melee { right: 150px; bottom: 72px; width: 44px; height: 44px; color: #f87171; }
-.tb-frag { right: 128px; bottom: 126px; width: 44px; height: 44px; color: var(--amber); }
-.tb-streak { right: 184px; bottom: 134px; width: 56px; height: 38px; border-radius: 6px; border-color: var(--amber); background: rgba(234, 88, 12, 0.35); color: var(--amber); animation: pulseGlow 0.9s infinite alternate; }
+.tb-btn:active, .tb-btn.active { transform: scale(0.92); border-color: #ffffff; background: rgba(220, 38, 38, 0.65); }
+.tb-fire { right: 8px; bottom: 26px; width: 96px; height: 96px; background: rgba(185, 28, 28, 0.88); border-color: rgba(252, 165, 165, 0.85); box-shadow: 0 0 22px rgba(220, 38, 38, 0.45); }
+.tb-ads { right: 116px; bottom: 90px; width: 66px; height: 66px; color: var(--ice); }
+.tb-ads.active { background: rgba(56, 189, 248, 0.42); color: #ffffff; }
+.tb-jump { right: 116px; bottom: 14px; width: 64px; height: 64px; }
+.tb-slide { right: 192px; bottom: 16px; width: 60px; height: 60px; }
+.tb-reload { right: 16px; bottom: 134px; width: 64px; height: 64px; color: var(--amber); border-color: rgba(234, 179, 8, 0.65); }
+.tb-swap { right: 92px; bottom: 168px; width: 60px; height: 60px; color: var(--ice); }
+.tb-melee { right: 192px; bottom: 88px; width: 64px; height: 64px; color: #f87171; border-color: rgba(248, 113, 113, 0.65); }
+.tb-frag { right: 166px; bottom: 162px; width: 60px; height: 60px; color: var(--amber); }
 
 .ios-tip {
   margin: 0 auto 14px; padding: 7px 12px; border-radius: 6px;
@@ -494,14 +506,14 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   position: absolute; inset: 0; z-index: 30;
   display: flex; align-items: center; justify-content: center;
   padding: max(12px, var(--safe-top)) max(12px, var(--safe-right)) max(12px, var(--safe-bottom)) max(12px, var(--safe-left));
-  background: rgba(7, 10, 15, 0.62);
+  background: rgba(4, 6, 10, 0.72);
   backdrop-filter: blur(4px);
   touch-action: pan-x pan-y;
   overflow: hidden;
 }
 
 .home-screen-overlay {
-  background: radial-gradient(circle at 50% 40%, rgba(10, 14, 20, 0.42) 0%, rgba(6, 9, 14, 0.84) 100%);
+  background: radial-gradient(circle at 50% 40%, rgba(8, 6, 12, 0.45) 0%, rgba(3, 4, 7, 0.88) 100%);
   backdrop-filter: blur(2px);
 }
 
@@ -509,11 +521,11 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   position: relative; z-index: 2;
   width: min(720px, 100%); max-height: 92%;
   overflow-y: auto; -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;
-  background: rgba(12, 16, 23, 0.88);
+  background: rgba(10, 12, 18, 0.90);
   border: 1px solid rgba(148, 163, 184, 0.28);
   border-radius: 10px;
   padding: 24px 26px;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.85);
 }
 
 .home-header {
@@ -539,14 +551,16 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
 
 @media (max-width: 680px) {
   .menu-grid { grid-template-columns: 1fr; }
-  .hud-stats-bar { padding: 5px 9px; gap: 7px; }
-  .stat-chip { font-size: 11.5px; }
+  .hud-stats-bar { padding: 5px 10px; gap: 8px; }
+  .stat-chip { font-size: 20px; }
+  .stat-score { font-size: 21px; }
+  .stat-sep { font-size: 16px; }
 }
 
 @media (max-height: 460px) {
-  .joy-base { width: 98px; height: 98px; }
-  .joy-knob { width: 42px; height: 42px; margin-left: -21px; margin-top: -21px; }
-  .touch-actions-right { transform: scale(0.86); transform-origin: bottom right; }
+  .joy-base { width: 112px; height: 112px; }
+  .joy-knob { width: 48px; height: 48px; margin-left: -24px; margin-top: -24px; }
+  .touch-actions-right { transform: scale(0.94); transform-origin: bottom right; }
   body.touch-active .hud-bottom-left, body.touch-active .hud-bottom-right { bottom: 6px; }
 }
 
@@ -640,33 +654,32 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
           <div class="hud-stats-bar">
             <span class="stat-chip stat-score" id="hud-score">500</span>
             <span class="stat-sep">/</span>
-            <span class="stat-chip stat-wave" id="hud-wave">W1</span>
+            <span class="stat-chip stat-wave" id="hud-wave">R1</span>
             <span class="stat-sep">/</span>
-            <span class="stat-chip stat-kills" id="hud-kills">0</span>
-            <span class="stat-chip stat-streak hidden" id="hud-streak">0</span>
+            <span class="stat-chip stat-kills" id="hud-kills">0 K</span>
           </div>
           <div class="hud-actions">
             <button id="btn-open-armory-hud" class="hud-btn hud-icon-btn" title="Armory [B]" aria-label="Armory">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
                 <path d="M12 2L4 6v6c0 5.5 3.4 9.6 8 10 4.6-.4 8-4.5 8-10V6l-8-4z"/>
                 <path d="M12 8v8M8 12h8"/>
               </svg>
               <span>ARMORY</span>
             </button>
             <button id="btn-toggle-touch" class="hud-btn hud-icon-btn" title="Toggle Touch Controls" aria-label="Touch Controls">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
                 <rect x="2" y="6" width="20" height="12" rx="3"/>
                 <path d="M6 12h4M8 10v4"/>
-                <circle cx="15.5" cy="11" r="1" fill="currentColor"/>
-                <circle cx="18" cy="13" r="1" fill="currentColor"/>
+                <circle cx="15.5" cy="11" r="1.2" fill="currentColor"/>
+                <circle cx="18" cy="13" r="1.2" fill="currentColor"/>
               </svg>
             </button>
             <button id="btn-mute" class="hud-btn hud-icon-btn" title="Toggle Audio" aria-label="Audio">
-              <svg id="icon-audio-on" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+              <svg id="icon-audio-on" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
                 <path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>
               </svg>
-              <svg id="icon-audio-off" class="hidden" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2">
+              <svg id="icon-audio-off" class="hidden" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
                 <line x1="23" y1="9" x2="17" y2="15"/>
                 <line x1="17" y1="9" x2="23" y2="15"/>
@@ -682,7 +695,8 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
         <div class="max-ammo-title">MAX AMMO!</div>
         <div class="max-ammo-sub">ALL WEAPONS &amp; FRAGS RESTOCKED</div>
       </div>
-      <div id="kiosk-prompt" class="hidden">ARMORY TERMINAL READY [E] / [B]</div>
+      <button id="wallbuy-prompt" type="button" class="hidden">[E] BUY WEAPON</button>
+      <button id="kiosk-prompt" type="button" class="hidden">ARMORY TERMINAL READY [E] / [B]</button>
 
       <div class="hud-bottom-left">
         <div id="hud-perks"></div>
@@ -696,7 +710,6 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
       </div>
 
       <div class="hud-bottom-right">
-        <div id="hud-killstreak" class="hidden"></div>
         <div class="ammo-panel">
           <div id="hud-weapon-name">M4A1 SOPMOD</div>
           <div class="ammo-numbers">
@@ -707,7 +720,7 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
         </div>
       </div>
 
-      <!-- DUAL-THUMB TOUCH CONTROLS -->
+      <!-- DUAL-THUMB TOUCH CONTROLS (ENLARGED TACTICAL ACTION ICONS) -->
       <div id="touch-controls" class="hidden">
         <div id="touch-move-zone" aria-label="Move Joystick">
           <div id="joy-base" class="joy-base">
@@ -719,17 +732,17 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
 
         <div class="touch-actions-right">
           <button id="tb-fire" class="tb-btn tb-fire" type="button" aria-label="Fire">
-            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.2">
+            <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" stroke-width="2.5">
               <circle cx="12" cy="12" r="7"/>
               <line x1="12" y1="2" x2="12" y2="6"/>
               <line x1="12" y1="18" x2="12" y2="22"/>
               <line x1="2" y1="12" x2="6" y2="12"/>
               <line x1="18" y1="12" x2="22" y2="12"/>
-              <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+              <circle cx="12" cy="12" r="2.4" fill="currentColor"/>
             </svg>
           </button>
           <button id="tb-ads" class="tb-btn tb-ads" type="button" aria-label="Aim Down Sights">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2">
+            <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4">
               <circle cx="12" cy="12" r="8"/>
               <circle cx="12" cy="12" r="3"/>
               <line x1="12" y1="1" x2="12" y2="5"/>
@@ -739,25 +752,25 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
             </svg>
           </button>
           <button id="tb-jump" class="tb-btn tb-jump" type="button" aria-label="Jump">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
+            <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
               <polyline points="6 15 12 9 18 15"/>
               <line x1="6" y1="19" x2="18" y2="19"/>
             </svg>
           </button>
           <button id="tb-slide" class="tb-btn tb-slide" type="button" aria-label="Slide">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
               <polyline points="5 7 12 14 19 7"/>
               <line x1="4" y1="18" x2="20" y2="18"/>
             </svg>
           </button>
           <button id="tb-reload" class="tb-btn tb-reload" type="button" aria-label="Reload">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
               <path d="M21 12a9 9 0 1 1-2.64-6.36"/>
               <polyline points="21 3 21 9 15 9"/>
             </svg>
           </button>
           <button id="tb-melee" class="tb-btn tb-melee" type="button" aria-label="Blade Melee">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
               <path d="M20 4L9 15"/>
               <path d="M20 4l-3 9-8 2"/>
               <line x1="6" y1="12" x2="12" y2="18"/>
@@ -765,21 +778,20 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
             </svg>
           </button>
           <button id="tb-frag" class="tb-btn tb-frag" type="button" aria-label="Frag Grenade">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.3">
               <ellipse cx="12" cy="14" rx="6" ry="7"/>
               <path d="M9 7V4h6v3"/>
               <path d="M15 5h3l1 3"/>
             </svg>
           </button>
           <button id="tb-swap" class="tb-btn tb-swap" type="button" aria-label="Swap Weapon">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+            <svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round">
               <polyline points="16 3 21 8 16 13"/>
               <line x1="3" y1="8" x2="21" y2="8"/>
               <polyline points="8 21 3 16 8 11"/>
               <line x1="21" y1="16" x2="3" y2="16"/>
             </svg>
           </button>
-          <button id="tb-streak" class="tb-btn tb-streak hidden" type="button" aria-label="Deploy Killstreak">STREAK</button>
         </div>
 
         <div id="rotate-banner" class="hidden"></div>
@@ -814,8 +826,8 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
               <div><kbd>C</kbd> Slide</div>
               <div><kbd>SPACE</kbd> Jump</div>
               <div><kbd>R</kbd> Reload · <kbd>1-4</kbd> Swap</div>
-              <div><kbd>V</kbd> Melee · <kbd>G</kbd> Frag</div>
-              <div><kbd>Q</kbd> Killstreak</div>
+              <div><kbd>V</kbd> Knife · <kbd>G</kbd> Frag</div>
+              <div><kbd>E</kbd> Buy Wall Gun</div>
               <div><kbd>B</kbd> Armory</div>
             </div>
           </div>
@@ -1125,11 +1137,21 @@ const UPGRADES = {
     sfx: 'upgrade_ammo',
   },
 };
-const KILLSTREAKS = [
-  { id: 'uav', kills: 3, name: 'UAV RADAR SWEEP', duration: 18, color: '#00f0ff', desc: 'Reveals all aliens on radar & through walls' },
-  { id: 'overdrive', kills: 5, name: 'NEON OVERDRIVE', duration: 12, color: '#ff2a9d', desc: '1.5x fire rate, rapid heal & hyper speed' },
-  { id: 'orbital', kills: 8, name: 'ORBITAL PLASMA', duration: 2.5, color: '#ffe600', desc: 'Vaporizes aliens in massive plasma strike' },
+
+// Killstreaks & UAV removed — replaced by 7-Boss Nightmare Gauntlet every 10 rounds
+const BOSS_ROSTER = [
+  'tyrant',
+  'broodmother',
+  'butcher',
+  'leviathan',
+  'reaper',
+  'juggernaut',
+  'overlord',
 ];
+function getBossForWave(waveNum) {
+  if (waveNum < 10 || waveNum % 10 !== 0) return null;
+  return BOSS_ROSTER[(Math.floor(waveNum / 10) - 1) % BOSS_ROSTER.length];
+}
 const ALIEN_TYPES = {
   skitter: {
     id: 'skitter',
@@ -1167,7 +1189,7 @@ const ALIEN_TYPES = {
     id: 'spitter',
     name: 'BILE-SPITTER',
     hp: 95,
-    speed: 3.13,
+    speed: 2.66, // 15% slower green enemy
     damage: 17,
     attackRange: 17.5,
     attackCooldown: 2.1,
@@ -1180,40 +1202,23 @@ const ALIEN_TYPES = {
     ranged: true,
     scale: 1.12,
   },
-  tyrant: {
-    id: 'tyrant',
-    name: 'APEX XENO-TYRANT',
-    hp: 680,
-    speed: 2.99,
-    damage: 38,
-    attackRange: 3.1,
-    attackCooldown: 1.25,
-    radius: 1.05,
-    height: 3.4,
-    score: 500,
-    bloodColor: '#ff0033',
-    ichorColor: '#ff6a00',
-    headRatio: 0.74,
-    boss: true,
-    scale: 1.85,
-  },
   crawler: {
     id: 'crawler',
     name: 'XENO-MITE',
     hp: 34,
-    speed: 4.63,
+    speed: 3.94, // 15% slower crawling bug
     damage: 9,
-    attackRange: 1.85,
-    attackCooldown: 0.72,
-    radius: 0.44,
-    height: 0.72,
-    widthRatio: 1.45,
+    attackRange: 1.95,
+    attackCooldown: 0.78,
+    radius: 0.56, // Larger crawly bug hitbox
+    height: 0.94, // ~30% bigger crawly bug model
+    widthRatio: 1.48,
     score: 100,
     bloodColor: '#e00028',
     ichorColor: '#66ff00',
     headRatio: 0.54,
     crawler: true,
-    scale: 0.65,
+    scale: 0.85,
   },
   wasp: {
     id: 'wasp',
@@ -1234,72 +1239,281 @@ const ALIEN_TYPES = {
     hoverHeight: 2.35,
     scale: 0.72,
   },
+
+  // ===== 7 UNIQUE HORROR BOSSES (EVERY 10 ROUNDS) =====
+  // Boss 1 (Wave 10): Towering 4-armed horned demon-alien with furnace chest maw
+  tyrant: {
+    id: 'tyrant',
+    name: 'APEX XENO-TYRANT',
+    bossTitle: 'BOSS I // FOUR-ARMED FURNACE ABOMINATION',
+    hp: 820,
+    speed: 3.05,
+    damage: 38,
+    attackRange: 3.2,
+    attackCooldown: 1.2,
+    radius: 1.1,
+    height: 3.55,
+    score: 800,
+    bloodColor: '#ff0033',
+    ichorColor: '#ff6a00',
+    headRatio: 0.74,
+    boss: true,
+    scale: 1.9,
+  },
+  // Boss 2 (Wave 20): Colossal arachnid queen that spits triple venom & spawns mites
+  broodmother: {
+    id: 'broodmother',
+    name: 'ABYSSAL BROODMOTHER',
+    bossTitle: 'BOSS II // VENOMOUS ARACHNID MATRIARCH',
+    hp: 960,
+    speed: 2.75,
+    damage: 24,
+    attackRange: 21.0,
+    attackCooldown: 1.95,
+    radius: 1.25,
+    height: 2.45,
+    widthRatio: 1.55,
+    score: 950,
+    bloodColor: '#d90020',
+    ichorColor: '#66ff00',
+    headRatio: 0.56,
+    boss: true,
+    ranged: true,
+    burstCount: 3,
+    summonsMites: true,
+    scale: 1.85,
+  },
+  // Boss 3 (Wave 30): Stitched corpse-hulk with colossal cleaver arm & bone hooks
+  butcher: {
+    id: 'butcher',
+    name: 'THE FLESH BUTCHER',
+    bossTitle: 'BOSS III // CLEAVER-ARMED SLAUGHTERHOUSE TITAN',
+    hp: 1120,
+    speed: 3.25,
+    damage: 46,
+    attackRange: 3.5,
+    attackCooldown: 1.3,
+    radius: 1.18,
+    height: 3.7,
+    score: 1100,
+    bloodColor: '#b80018',
+    ichorColor: '#ff3d00',
+    headRatio: 0.74,
+    boss: true,
+    scale: 2.0,
+  },
+  // Boss 4 (Wave 40): Floating necrotic plague wraith with blinding acid core & 10 tentacles
+  leviathan: {
+    id: 'leviathan',
+    name: 'PLAGUE LEVIATHAN',
+    bossTitle: 'BOSS IV // FLOATING NECROTIC ACID HORROR',
+    hp: 1180,
+    speed: 2.55,
+    damage: 22,
+    attackRange: 24.0,
+    attackCooldown: 1.65,
+    radius: 1.1,
+    height: 3.5,
+    score: 1200,
+    bloodColor: '#9c0020',
+    ichorColor: '#76ff03',
+    headRatio: 0.76,
+    boss: true,
+    ranged: true,
+    burstCount: 4,
+    scale: 1.95,
+  },
+  // Boss 5 (Wave 50): Gaunt razor-bladed xenomorph assassin with relentless rush lunges
+  reaper: {
+    id: 'reaper',
+    name: 'NIGHTMARE REAPER',
+    bossTitle: 'BOSS V // TWIN-SCYTHE APEX SHADOW STALKER',
+    hp: 1100,
+    speed: 4.15,
+    damage: 42,
+    attackRange: 3.4,
+    attackCooldown: 0.92,
+    radius: 0.95,
+    height: 3.65,
+    score: 1300,
+    bloodColor: '#e50026',
+    ichorColor: '#ff1744',
+    headRatio: 0.75,
+    boss: true,
+    scale: 1.95,
+  },
+  // Boss 6 (Wave 60): Armored spiked iron-chitin siege juggernaut with molten vents
+  juggernaut: {
+    id: 'juggernaut',
+    name: 'OBSIDIAN JUGGERNAUT',
+    bossTitle: 'BOSS VI // ARMORED SIEGE MONSTROSITY',
+    hp: 1550,
+    speed: 2.85,
+    damage: 52,
+    attackRange: 3.6,
+    attackCooldown: 1.38,
+    radius: 1.3,
+    height: 3.95,
+    score: 1450,
+    bloodColor: '#cc0022',
+    ichorColor: '#ff6d00',
+    headRatio: 0.76,
+    boss: true,
+    scale: 2.15,
+  },
+  // Boss 7 (Wave 70): Winged triple-skulled nightmare apex deity firing plasma volleys from the air
+  overlord: {
+    id: 'overlord',
+    name: 'VOID OVERLORD',
+    bossTitle: 'BOSS VII // WINGED ABYSSAL APEX DEITY',
+    hp: 1750,
+    speed: 3.45,
+    damage: 28,
+    attackRange: 25.0,
+    attackCooldown: 1.5,
+    radius: 1.2,
+    height: 3.4,
+    widthRatio: 1.55,
+    score: 1800,
+    bloodColor: '#ff0040',
+    ichorColor: '#d500f9',
+    headRatio: 0.72,
+    boss: true,
+    flying: true,
+    ranged: true,
+    burstCount: 5,
+    hoverHeight: 3.3,
+    scale: 2.1,
+  },
 };
 
-// Walkable 3D Arena: ASTRAL CITADEL (Paint Fantasy)
-// Coordinates: x in [-24, 24], z in [-24, 24], y >= 0
+// Walkable 3D Dark Horror Complex: BLACKSITE SECTOR 09 (Expanded 76x76 Containment Facility)
+// Coordinates: x in [-38, 38], z in [-38, 38], y >= 0
 const MAP_CONFIG = {
-  name: 'SECTOR 09',
-  halfSize: 24,
-  wallHeight: 6.8,
-  playerSpawn: { x: 0, y: 0, z: 16.5, yaw: 0 },
-  armoryKiosk: { x: 0, y: 0, z: 21.2, radius: 3.2 },
+  name: 'SECTOR 09 // ABYSS',
+  halfSize: 38,
+  wallHeight: 8.4,
+  playerSpawn: { x: 0, y: 0, z: 29.0, yaw: 0 },
+  armoryKiosk: { x: 0, y: 0, z: 34.8, radius: 3.4 },
+  wallWeapons: [
+    {
+      id: 'pulse_rifle',
+      x: -12.5,
+      y: 1.68,
+      z: 28.34,
+      normal: [0, 0, 1],
+      floorY: 0,
+      ammoCost: 250,
+      label: 'SOUTH QUARANTINE WALL',
+    },
+    {
+      id: 'shotgun',
+      x: -19.54,
+      y: 1.68,
+      z: 12.5,
+      normal: [1, 0, 0],
+      floorY: 0,
+      ammoCost: 300,
+      label: 'WEST SLAUGHTERHOUSE WALL',
+    },
+    {
+      id: 'smg',
+      x: 19.54,
+      y: 1.68,
+      z: 12.5,
+      normal: [-1, 0, 0],
+      floorY: 0,
+      ammoCost: 300,
+      label: 'EAST MORGUE WING WALL',
+    },
+    {
+      id: 'railgun',
+      x: 0,
+      y: 4.10,
+      z: -37.82,
+      normal: [0, 0, 1],
+      floorY: 2.4,
+      ammoCost: 400,
+      label: 'NORTH OVERWATCH WALL',
+    },
+  ],
   spawnPortals: [
-    { x: -19.5, y: 0, z: -19.5, label: 'BREACH NORTH-WEST' },
-    { x: 19.5, y: 0, z: -19.5, label: 'BREACH NORTH-EAST' },
-    { x: -20.5, y: 0, z: 4.5, label: 'BREACH WEST' },
-    { x: 20.5, y: 0, z: 4.5, label: 'BREACH EAST' },
-    { x: 0, y: 2.0, z: -20.0, label: 'BREACH OVERWATCH' },
+    { x: -33.0, y: 0, z: -33.0, label: 'BREACH NORTH-WEST' },
+    { x: 33.0, y: 0, z: -33.0, label: 'BREACH NORTH-EAST' },
+    { x: -33.5, y: 0, z: -12.0, label: 'BREACH WEST CORRIDOR' },
+    { x: 33.5, y: 0, z: -12.0, label: 'BREACH EAST CORRIDOR' },
+    { x: -33.5, y: 0, z: 20.0, label: 'BREACH SOUTH-WEST' },
+    { x: 33.5, y: 0, z: 20.0, label: 'BREACH SOUTH-EAST' },
+    { x: -10.5, y: 2.4, z: -34.5, label: 'BREACH OVERWATCH WEST' },
+    { x: 10.5, y: 2.4, z: -34.5, label: 'BREACH OVERWATCH EAST' },
   ],
   boxes: [
-    // Perimeter Industrial Concrete & Steel Bunker Walls
-    { x: 0, z: -24.5, w: 50, d: 1, y0: 0, y1: 6.8, tex: 'wall', tint: [0.88, 0.91, 0.94] },
-    { x: 0, z: 24.5, w: 50, d: 1, y0: 0, y1: 6.8, tex: 'wall', tint: [0.86, 0.89, 0.92] },
-    { x: -24.5, z: 0, w: 1, d: 50, y0: 0, y1: 6.8, tex: 'wall', tint: [0.89, 0.88, 0.86] },
-    { x: 24.5, z: 0, w: 1, d: 50, y0: 0, y1: 6.8, tex: 'wall', tint: [0.86, 0.90, 0.91] },
+    // Perimeter Dark Concrete & Weathered Steel Bunker Walls (76x76 arena)
+    { x: 0, z: -38.5, w: 78, d: 1, y0: 0, y1: 8.4, tex: 'wall', tint: [0.68, 0.70, 0.74] },
+    { x: 0, z: 38.5, w: 78, d: 1, y0: 0, y1: 8.4, tex: 'wall', tint: [0.66, 0.68, 0.72] },
+    { x: -38.5, z: 0, w: 1, d: 78, y0: 0, y1: 8.4, tex: 'wall', tint: [0.68, 0.67, 0.68] },
+    { x: 38.5, z: 0, w: 1, d: 78, y0: 0, y1: 8.4, tex: 'wall', tint: [0.66, 0.69, 0.70] },
 
-    // Elevated North Steel Overwatch Deck
-    { x: 0, z: -17.5, w: 18, d: 7, y0: 0, y1: 2.0, tex: 'platform', tint: [0.85, 0.88, 0.91] },
-    { x: -4.8, z: -14.3, w: 4.2, d: 0.6, y0: 2.0, y1: 3.05, tex: 'crate', tint: [0.90, 0.88, 0.82] },
-    { x: 4.8, z: -14.3, w: 4.2, d: 0.6, y0: 2.0, y1: 3.05, tex: 'crate', tint: [0.90, 0.88, 0.82] },
+    // Elevated North Steel Overwatch Deck (flush to North wall for sniper wall-buy)
+    { x: 0, z: -31.25, w: 28, d: 13.5, y0: 0, y1: 2.4, tex: 'platform', tint: [0.70, 0.72, 0.76] },
+    { x: -7.6, z: -24.8, w: 5.8, d: 0.7, y0: 2.4, y1: 3.5, tex: 'crate', tint: [0.74, 0.72, 0.66] },
+    { x: 7.6, z: -24.8, w: 5.8, d: 0.7, y0: 2.4, y1: 3.5, tex: 'crate', tint: [0.74, 0.72, 0.66] },
 
-    // Central Containment Reinforced Pillars
-    { x: -5.5, z: -3.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.88, 0.91, 0.94] },
-    { x: 5.5, z: -3.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.88, 0.91, 0.94] },
-    { x: -5.5, z: 6.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.88, 0.91, 0.94] },
-    { x: 5.5, z: 6.5, w: 2.2, d: 2.2, y0: 0, y1: 6.2, tex: 'pillar', tint: [0.88, 0.91, 0.94] },
+    // Central Blood-Stained Containment Chamber Pillars
+    { x: -7.8, z: -6.0, w: 2.4, d: 2.4, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
+    { x: 7.8, z: -6.0, w: 2.4, d: 2.4, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
+    { x: -7.8, z: 11.5, w: 2.4, d: 2.4, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
+    { x: 7.8, z: 11.5, w: 2.4, d: 2.4, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
 
-    // Central Containment Core Pedestal
-    { x: 0, z: 1.5, w: 3.2, d: 3.2, y0: 0, y1: 1.05, tex: 'platform', tint: [0.84, 0.87, 0.90] },
+    // Central Containment Reactor Core Pedestal
+    { x: 0, z: 2.5, w: 3.8, d: 3.8, y0: 0, y1: 1.1, tex: 'platform', tint: [0.68, 0.70, 0.74] },
 
-    // Tactical Military Supply Crates
-    { x: 0, z: -6.5, w: 4.8, d: 0.9, y0: 0, y1: 1.15, tex: 'crate', tint: [0.88, 0.87, 0.82] },
-    { x: 0, z: 9.8, w: 4.8, d: 0.9, y0: 0, y1: 1.15, tex: 'crate', tint: [0.86, 0.88, 0.86] },
-    { x: -9.5, z: 1.5, w: 1.0, d: 4.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.89, 0.86, 0.82] },
-    { x: 9.5, z: 1.5, w: 1.0, d: 4.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.86, 0.88, 0.84] },
+    // Tactical Military Supply Crates & Low Cover around Central Chamber
+    { x: 0, z: -10.8, w: 6.0, d: 1.0, y0: 0, y1: 1.2, tex: 'crate', tint: [0.74, 0.72, 0.68] },
+    { x: 0, z: 16.0, w: 6.0, d: 1.0, y0: 0, y1: 1.2, tex: 'crate', tint: [0.72, 0.74, 0.70] },
+    { x: -13.5, z: 2.5, w: 1.1, d: 5.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.74, 0.72, 0.68] },
+    { x: 13.5, z: 2.5, w: 1.1, d: 5.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.72, 0.74, 0.68] },
 
-    // West Flank Bunker Walls & Crates
-    { x: -15.5, z: -6.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.87, 0.89, 0.91] },
-    { x: -15.5, z: 10.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.87, 0.89, 0.91] },
-    { x: -19.2, z: -2.0, w: 2.4, d: 2.4, y0: 0, y1: 1.0, tex: 'crate', tint: [0.88, 0.86, 0.80] },
-    { x: -19.2, z: 13.5, w: 2.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.88, 0.86, 0.80] },
+    // South Quarantine Staging Walls (Mount for M4A1 & flanking cover near spawn)
+    { x: -12.5, z: 27.5, w: 8.4, d: 1.4, y0: 0, y1: 4.8, tex: 'wall', tint: [0.68, 0.70, 0.72] },
+    { x: 12.5, z: 27.5, w: 8.4, d: 1.4, y0: 0, y1: 4.8, tex: 'wall', tint: [0.68, 0.70, 0.72] },
 
-    // East Flank Bunker Walls & Crates
-    { x: 15.5, z: -6.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.87, 0.89, 0.91] },
-    { x: 15.5, z: 10.5, w: 1.4, d: 7.5, y0: 0, y1: 4.4, tex: 'wall', tint: [0.87, 0.89, 0.91] },
-    { x: 19.2, z: -2.0, w: 2.4, d: 2.4, y0: 0, y1: 1.0, tex: 'crate', tint: [0.88, 0.86, 0.80] },
-    { x: 19.2, z: 13.5, w: 2.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.88, 0.86, 0.80] },
+    // West Slaughterhouse Corridor Walls, Elevated Security Deck & Crates
+    { x: -20.5, z: -12.0, w: 1.6, d: 11.2, y0: 0, y1: 5.4, tex: 'wall', tint: [0.68, 0.70, 0.72] },
+    { x: -20.5, z: 12.5, w: 1.6, d: 11.2, y0: 0, y1: 5.4, tex: 'wall', tint: [0.68, 0.70, 0.72] },
+    { x: -34.0, z: 1.0, w: 5.2, d: 14.0, y0: 0, y1: 1.6, tex: 'platform', tint: [0.68, 0.70, 0.74] },
+    { x: -27.5, z: -19.5, w: 2.6, d: 2.6, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
+    { x: -27.5, z: 22.0, w: 2.6, d: 2.6, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
+    { x: -26.0, z: 1.0, w: 2.6, d: 2.6, y0: 0, y1: 1.15, tex: 'crate', tint: [0.74, 0.70, 0.64] },
+    { x: -30.5, z: 27.5, w: 3.0, d: 2.2, y0: 0, y1: 1.25, tex: 'crate', tint: [0.74, 0.70, 0.64] },
+
+    // East Morgue / Bio-Lab Corridor Walls, Elevated Catwalk & Crates
+    { x: 20.5, z: -12.0, w: 1.6, d: 11.2, y0: 0, y1: 5.4, tex: 'wall', tint: [0.68, 0.70, 0.72] },
+    { x: 20.5, z: 12.5, w: 1.6, d: 11.2, y0: 0, y1: 5.4, tex: 'wall', tint: [0.68, 0.70, 0.72] },
+    { x: 34.0, z: 1.0, w: 5.2, d: 14.0, y0: 0, y1: 1.6, tex: 'platform', tint: [0.68, 0.70, 0.74] },
+    { x: 27.5, z: -19.5, w: 2.6, d: 2.6, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
+    { x: 27.5, z: 22.0, w: 2.6, d: 2.6, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
+    { x: 26.0, z: 1.0, w: 2.6, d: 2.6, y0: 0, y1: 1.15, tex: 'crate', tint: [0.74, 0.70, 0.64] },
+    { x: 30.5, z: 27.5, w: 3.0, d: 2.2, y0: 0, y1: 1.25, tex: 'crate', tint: [0.74, 0.70, 0.64] },
 
     // South Armory Terminal
-    { x: 0, z: 22.4, w: 3.4, d: 1.6, y0: 0, y1: 2.9, tex: 'armory', tint: [0.95, 0.95, 0.95] },
+    { x: 0, z: 36.4, w: 3.8, d: 1.6, y0: 0, y1: 3.0, tex: 'armory', tint: [0.88, 0.88, 0.88] },
 
-    // Overhead Steel Catwalk Girders
-    { x: 0, z: -3.5, w: 13.2, d: 1.2, y0: 5.3, y1: 6.2, tex: 'pillar', tint: [0.86, 0.89, 0.92] },
-    { x: 0, z: 6.5, w: 13.2, d: 1.2, y0: 5.3, y1: 6.2, tex: 'pillar', tint: [0.86, 0.89, 0.92] },
+    // Overhead Subterranean Steel Catwalk Girders & Horror Ceiling Rafters
+    { x: 0, z: -18.0, w: 42.0, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
+    { x: 0, z: -6.0, w: 42.0, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
+    { x: 0, z: 11.5, w: 42.0, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
+    { x: 0, z: 24.5, w: 42.0, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
+    { x: -20.5, z: 0, w: 1.5, d: 74.0, y0: 7.3, y1: 8.4, tex: 'pillar', tint: [0.55, 0.57, 0.61] },
+    { x: 20.5, z: 0, w: 1.5, d: 74.0, y0: 7.3, y1: 8.4, tex: 'pillar', tint: [0.55, 0.57, 0.61] },
   ],
   ramps: [
-    { x0: -15.0, x1: -9.0, z0: -19.8, z1: -15.2, axis: 'x', dir: 1, yLow: 0, yHigh: 2.0, tint: [0.86, 0.89, 0.92] },
-    { x0: 9.0, x1: 15.0, z0: -19.8, z1: -15.2, axis: 'x', dir: -1, yLow: 0, yHigh: 2.0, tint: [0.86, 0.89, 0.92] },
+    // North Overwatch Deck Ramps
+    { x0: -21.5, x1: -14.0, z0: -32.2, z1: -26.8, axis: 'x', dir: 1, yLow: 0, yHigh: 2.4, tint: [0.68, 0.70, 0.74] },
+    { x0: 14.0, x1: 21.5, z0: -32.2, z1: -26.8, axis: 'x', dir: -1, yLow: 0, yHigh: 2.4, tint: [0.68, 0.70, 0.74] },
+    // West & East Elevated Wing Ramps
+    { x0: -36.4, x1: -31.6, z0: 8.0, z1: 13.5, axis: 'z', dir: -1, yLow: 0, yHigh: 1.6, tint: [0.68, 0.70, 0.74] },
+    { x0: 31.6, x1: 36.4, z0: 8.0, z1: 13.5, axis: 'z', dir: -1, yLow: 0, yHigh: 1.6, tint: [0.68, 0.70, 0.74] },
   ],
 };
 
@@ -3014,9 +3228,11 @@ class SoundEngine {
       return;
     }
 
+    const isBoss = ['tyrant', 'broodmother', 'butcher', 'leviathan', 'reaper', 'juggernaut', 'overlord'].includes(alienType);
+
     // 3. Larger Alien Horror Screams, Stalking Hisses & Predatory Lunge Shrieks
     if (kind === 'ambient') {
-      if (alienType === 'mauler' || alienType === 'tyrant') {
+      if (alienType === 'mauler' || isBoss) {
         // Low chest-rattling guttural stalking growl + wet breath
         this._monsterVocal(96 * v, 44 * v, 32, 58, 0.85, 0.40 * vol, 0, 0.52, pan);
         this._noise(0.45, 'bandpass', 620, 240, 0.22 * vol, 0.08, 2.6, false, 0.45, pan || 0);
@@ -3029,7 +3245,7 @@ class SoundEngine {
     }
 
     if (kind === 'lunge') {
-      if (alienType === 'mauler' || alienType === 'tyrant') {
+      if (alienType === 'mauler' || isBoss) {
         // Terrifying predatory charging bellow!
         this._monsterVocal(168 * v, 46 * v, 48, 130, 0.56, 0.78 * vol, 0, 0.48, pan);
         this._tone('sine', 92, 28, 0.45, 0.65 * vol, 0, 0.004, false, 0.35, pan || 0);
@@ -3043,7 +3259,7 @@ class SoundEngine {
 
     if (kind === 'hurt') {
       this.playBloodGore(false);
-      if (alienType === 'tyrant' || alienType === 'mauler') {
+      if (isBoss || alienType === 'mauler') {
         this._monsterVocal(195 * v, 82 * v, 42, 95, 0.28, 0.58 * vol, 0, 0.36, pan);
       } else if (alienType === 'spitter') {
         this._monsterVocal(480 * v, 790 * v, 82, 165, 0.22, 0.50 * vol, 0, 0.34, pan);
@@ -3055,7 +3271,7 @@ class SoundEngine {
 
     if (kind === 'death') {
       this.playBloodGore(true);
-      if (alienType === 'tyrant') {
+      if (isBoss) {
         this._monsterVocal(220 * v, 24 * v, 52, 130, 1.55, 0.94 * vol, 0, 0.65, pan);
         this._monsterVocal(680 * v, 110 * v, 98, 250, 1.12, 0.62 * vol, 0.06, 0.58, pan);
         this._tone('sine', 108, 18, 1.35, 0.92 * vol, 0.02, 0.004, false, 0.48, pan || 0);
@@ -3091,7 +3307,7 @@ class SoundEngine {
       return;
     }
 
-    if (alienType === 'mauler' || alienType === 'tyrant') {
+    if (alienType === 'mauler' || isBoss) {
       this._monsterVocal(135 * v, 50 * v, 38, 76, 0.38, 0.62 * vol, 0, 0.36, pan);
     } else {
       this._monsterVocal(920 * v, 260 * v, 112, 230, 0.28, 0.48 * vol, 0, 0.34, pan);
@@ -3344,74 +3560,94 @@ function createArenaTextures() {
   };
 }
 
-// Weathered Brushed-Steel Blacksite Bulkhead Wall with Rivets & Worn Hazard Dado
+// Weathered Dark-Horror Blacksite Bulkhead Wall with Rivets, Blood Smears & Dim Red Hazard Strip
 function createFacilityWallHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
   const g = ctx.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0, '#3a424c');
-  g.addColorStop(0.45, '#2d343d');
-  g.addColorStop(0.85, '#222830');
-  g.addColorStop(1, '#181c22');
+  g.addColorStop(0, '#22262d');
+  g.addColorStop(0.45, '#191d23');
+  g.addColorStop(0.85, '#12151a');
+  g.addColorStop(1, '#0b0d11');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 512);
 
   // Brushed horizontal steel grain
   for (let y = 0; y < 512; y += 3) {
-    ctx.fillStyle = (y % 6 === 0) ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.04)';
+    ctx.fillStyle = (y % 6 === 0) ? 'rgba(255,255,255,0.018)' : 'rgba(0,0,0,0.06)';
     ctx.fillRect(0, y, 512, 1.5);
   }
 
   // Heavy recessed armored bulkhead panels
   for (let col = 0; col < 4; col++) {
     const x = col * 128;
-    ctx.fillStyle = col % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.04)';
+    ctx.fillStyle = col % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.06)';
     ctx.fillRect(x + 4, 28, 120, 326);
 
-    ctx.strokeStyle = '#14181e';
+    ctx.strokeStyle = '#090b0f';
     ctx.lineWidth = 4;
     ctx.strokeRect(x + 2, 26, 124, 330);
 
-    // Subtle top bevel catch-light
-    ctx.fillStyle = 'rgba(200, 218, 236, 0.14)';
+    // Faint damp top bevel catch-light
+    ctx.fillStyle = 'rgba(155, 175, 195, 0.08)';
     ctx.fillRect(x + 5, 29, 118, 3);
 
-    // Steel rivets along panel edges
+    // Corroded steel rivets along panel edges
     for (let ry = 42; ry <= 340; ry += 42) {
       for (const rx of [x + 12, x + 116]) {
-        ctx.fillStyle = '#14181f';
+        ctx.fillStyle = '#090b0e';
         ctx.beginPath(); ctx.arc(rx + 1, ry + 1, 3.2, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#5f6c7a';
-        ctx.beginPath(); ctx.arc(rx, ry, 2.6, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#404852';
+        ctx.beginPath(); ctx.arc(rx, ry, 2.5, 0, Math.PI * 2); ctx.fill();
       }
     }
   }
 
+  // Dried horror blood smear & diagonal beast claw gouges on bulkhead
+  const smear = ctx.createRadialGradient(318, 224, 8, 318, 232, 76);
+  smear.addColorStop(0, 'rgba(84, 4, 10, 0.52)');
+  smear.addColorStop(0.55, 'rgba(58, 2, 8, 0.30)');
+  smear.addColorStop(1, 'rgba(30, 0, 4, 0)');
+  ctx.fillStyle = smear;
+  ctx.beginPath(); ctx.ellipse(318, 232, 74, 58, 0.3, 0, Math.PI * 2); ctx.fill();
+  for (let d = 0; d < 5; d++) {
+    ctx.fillStyle = 'rgba(72, 3, 9, 0.42)';
+    ctx.fillRect(284 + d * 17, 238, 4 + (d % 2) * 2, 42 + (d * 19) % 68);
+  }
+  ctx.strokeStyle = 'rgba(18, 4, 6, 0.72)';
+  ctx.lineWidth = 3.5;
+  for (let i = 0; i < 3; i++) {
+    ctx.beginPath();
+    ctx.moveTo(82 + i * 15, 132 + i * 8);
+    ctx.lineTo(156 + i * 14, 212 + i * 6);
+    ctx.stroke();
+  }
+
   // Upper conduit pipe rail
-  ctx.fillStyle = '#1c2128';
+  ctx.fillStyle = '#11141a';
   ctx.fillRect(0, 0, 512, 24);
-  ctx.fillStyle = '#4e5966';
+  ctx.fillStyle = '#333b44';
   ctx.fillRect(0, 18, 512, 4);
 
-  // Recessed dark utility band + subtle muted amber/red emergency indicator strip
-  ctx.fillStyle = '#171b22';
+  // Recessed dark utility band + sinister crimson emergency containment indicator strip
+  ctx.fillStyle = '#0d1015';
   ctx.fillRect(0, 356, 512, 34);
-  ctx.fillStyle = '#5c4b2e';
+  ctx.fillStyle = '#3a1114';
   ctx.fillRect(0, 368, 512, 6);
-  ctx.fillStyle = '#b8862e';
+  ctx.fillStyle = '#991b1b';
   for (let x = 24; x < 512; x += 128) {
     ctx.fillRect(x, 368, 46, 6);
   }
 
-  // Lower reinforced concrete dado + weathered yellow/black caution stripe
-  ctx.fillStyle = '#252a31';
+  // Lower reinforced concrete dado + weathered grimy caution stripe
+  ctx.fillStyle = '#171b20';
   ctx.fillRect(0, 390, 512, 122);
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, 394, 512, 26);
   ctx.clip();
-  ctx.fillStyle = '#9a7a26';
+  ctx.fillStyle = '#634d18';
   ctx.fillRect(0, 394, 512, 26);
-  ctx.fillStyle = '#171a1f';
+  ctx.fillStyle = '#0e1014';
   for (let x = -40; x < 560; x += 40) {
     ctx.beginPath();
     ctx.moveTo(x, 420); ctx.lineTo(x + 20, 420); ctx.lineTo(x + 36, 394); ctx.lineTo(x + 16, 394);
@@ -3420,79 +3656,93 @@ function createFacilityWallHD() {
   }
   ctx.restore();
 
-  applyWeathering(ctx, 512, 512, 11, 280, 26);
+  applyWeathering(ctx, 512, 512, 11, 360, 36);
   return canvas;
 }
 
-// Damp Poured Concrete Facility Floor with Expansion Joints & Subtle Puddles
+// Damp Dark-Horror Cracked Concrete Floor with Grime Puddles & Dried Blood Stains
 function createWetConcreteFloorHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = '#262b32';
+  ctx.fillStyle = '#181c22';
   ctx.fillRect(0, 0, 512, 512);
 
   // Concrete aggregate variation across 4x4 poured slabs
   for (let y = 0; y < 4; y++) {
     for (let x = 0; x < 4; x++) {
       const shade = ((x * 3 + y * 5) % 3);
-      ctx.fillStyle = shade === 0 ? '#2b3139' : shade === 1 ? '#262c34' : '#30363f';
+      ctx.fillStyle = shade === 0 ? '#1d2229' : shade === 1 ? '#181c22' : '#21262e';
       ctx.fillRect(x * 128 + 2, y * 128 + 2, 124, 124);
-      // Dark expansion seam
-      ctx.strokeStyle = '#15191f';
-      ctx.lineWidth = 3;
+      // Deep dark expansion seam
+      ctx.strokeStyle = '#0c0f13';
+      ctx.lineWidth = 3.5;
       ctx.strokeRect(x * 128 + 1, y * 128 + 1, 126, 126);
-      // Faint edge wear
-      ctx.strokeStyle = 'rgba(180, 195, 210, 0.06)';
+      // Faint wet edge glint
+      ctx.strokeStyle = 'rgba(150, 168, 188, 0.045)';
       ctx.lineWidth = 1.5;
       ctx.strokeRect(x * 128 + 4, y * 128 + 4, 120, 120);
     }
   }
 
-  // Subtle damp oil/water puddle sheen in center
-  const puddle = ctx.createRadialGradient(256, 256, 16, 256, 256, 175);
-  puddle.addColorStop(0, 'rgba(12, 16, 22, 0.42)');
-  puddle.addColorStop(0.55, 'rgba(18, 24, 32, 0.24)');
+  // Dark damp oil/water puddle sheen + subtle dried rust-blood stain
+  const puddle = ctx.createRadialGradient(256, 256, 16, 256, 256, 185);
+  puddle.addColorStop(0, 'rgba(6, 8, 12, 0.56)');
+  puddle.addColorStop(0.55, 'rgba(12, 15, 20, 0.34)');
   puddle.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = puddle;
-  ctx.beginPath(); ctx.ellipse(256, 256, 175, 130, 0.25, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.ellipse(256, 256, 185, 138, 0.25, 0, Math.PI * 2); ctx.fill();
 
-  // Faint faded tactical floor boundary line
-  ctx.strokeStyle = 'rgba(176, 140, 56, 0.26)';
+  const stain = ctx.createRadialGradient(132, 376, 6, 132, 376, 64);
+  stain.addColorStop(0, 'rgba(70, 5, 10, 0.38)');
+  stain.addColorStop(1, 'rgba(40, 0, 6, 0)');
+  ctx.fillStyle = stain;
+  ctx.beginPath(); ctx.arc(132, 376, 64, 0, Math.PI * 2); ctx.fill();
+
+  // Jagged concrete floor cracks
+  ctx.strokeStyle = 'rgba(8, 10, 14, 0.65)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(64, 92); ctx.lineTo(118, 144); ctx.lineTo(156, 136); ctx.lineTo(208, 188);
+  ctx.moveTo(396, 312); ctx.lineTo(352, 364); ctx.lineTo(372, 412);
+  ctx.stroke();
+
+  // Faint worn perimeter floor line
+  ctx.strokeStyle = 'rgba(130, 96, 38, 0.20)';
   ctx.lineWidth = 4;
   ctx.strokeRect(10, 10, 492, 492);
 
-  applyWeathering(ctx, 512, 512, 23, 360, 8);
+  applyWeathering(ctx, 512, 512, 23, 420, 14);
   return canvas;
 }
 
-// Weathered Olive-Drab & Gunmetal Military Supply Crate / Barricade
+// Weathered Dark Military Supply Crate / Barricade
 function createMilitaryBarricadeHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
   const bg = ctx.createLinearGradient(0, 0, 512, 512);
-  bg.addColorStop(0, '#464d3e');
-  bg.addColorStop(0.5, '#383f33');
-  bg.addColorStop(1, '#292e26');
+  bg.addColorStop(0, '#32382c');
+  bg.addColorStop(0.5, '#262b22');
+  bg.addColorStop(1, '#191d17');
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 512, 512);
 
-  // Heavy steel perimeter frame
-  ctx.strokeStyle = '#252a30';
+  // Heavy dark steel perimeter frame
+  ctx.strokeStyle = '#181c21';
   ctx.lineWidth = 30;
   ctx.strokeRect(15, 15, 482, 482);
-  ctx.strokeStyle = '#14171c';
+  ctx.strokeStyle = '#0b0d11';
   ctx.lineWidth = 6;
   ctx.strokeRect(3, 3, 506, 506);
   ctx.strokeRect(30, 30, 452, 452);
 
   // Horizontal corrugated armor ribs
   for (let y = 66; y < 446; y += 54) {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
     ctx.fillRect(36, y, 440, 16);
-    ctx.fillStyle = 'rgba(205, 215, 195, 0.11)';
+    ctx.fillStyle = 'rgba(175, 185, 165, 0.08)';
     ctx.fillRect(36, y + 16, 440, 4);
   }
 
   // Diagonal structural brace
-  ctx.strokeStyle = '#2c322b';
+  ctx.strokeStyle = '#1e231d';
   ctx.lineWidth = 22;
   ctx.beginPath();
   ctx.moveTo(40, 40); ctx.lineTo(472, 472);
@@ -3500,71 +3750,71 @@ function createMilitaryBarricadeHD() {
   ctx.stroke();
 
   // Center stenciled tactical plate
-  ctx.fillStyle = '#22272c';
+  ctx.fillStyle = '#161a1e';
   ctx.fillRect(154, 196, 204, 120);
-  ctx.strokeStyle = '#4e565e';
+  ctx.strokeStyle = '#384048';
   ctx.lineWidth = 4;
   ctx.strokeRect(154, 196, 204, 120);
 
-  ctx.fillStyle = 'rgba(210, 195, 145, 0.72)';
+  ctx.fillStyle = 'rgba(180, 165, 122, 0.65)';
   ctx.font = 'bold 28px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('SEC-09', 256, 246);
+  ctx.fillText('BIO-09', 256, 246);
   ctx.font = 'bold 18px monospace';
-  ctx.fillStyle = 'rgba(185, 130, 45, 0.78)';
-  ctx.fillText('ORDNANCE // 04', 256, 286);
+  ctx.fillStyle = 'rgba(175, 48, 42, 0.78)';
+  ctx.fillText('QUARANTINE', 256, 286);
 
   // Corner steel bolts
   for (const cx of [18, 494]) {
     for (const cy of [18, 494]) {
-      ctx.fillStyle = '#5c6670';
+      ctx.fillStyle = '#47505a';
       ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.fill();
     }
   }
 
-  applyWeathering(ctx, 512, 512, 31, 240, 14);
+  applyWeathering(ctx, 512, 512, 31, 300, 18);
   return canvas;
 }
 
-// Reinforced Concrete & Steel Structural Containment Pillar
+// Reinforced Dark Concrete & Corroded Steel Structural Containment Pillar
 function createContainmentPillarHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
   const g = ctx.createLinearGradient(0, 0, 512, 0);
-  g.addColorStop(0, '#22272e');
-  g.addColorStop(0.22, '#3a414a');
-  g.addColorStop(0.5, '#454d57');
-  g.addColorStop(0.78, '#383f48');
-  g.addColorStop(1, '#20252c');
+  g.addColorStop(0, '#14171c');
+  g.addColorStop(0.22, '#252b33');
+  g.addColorStop(0.5, '#2d343d');
+  g.addColorStop(0.78, '#232830');
+  g.addColorStop(1, '#12151a');
   ctx.fillStyle = g;
   ctx.fillRect(0, 0, 512, 512);
 
   // Vertical steel I-beam flanges
-  ctx.fillStyle = '#1b2026';
+  ctx.fillStyle = '#101318';
   ctx.fillRect(54, 0, 34, 512);
   ctx.fillRect(424, 0, 34, 512);
-  ctx.fillStyle = 'rgba(210, 224, 240, 0.14)';
+  ctx.fillStyle = 'rgba(175, 192, 210, 0.09)';
   ctx.fillRect(88, 0, 6, 512);
   ctx.fillRect(418, 0, 6, 512);
 
   // Bolted steel collar bands
   for (let y = 0; y < 512; y += 128) {
-    ctx.fillStyle = '#252b33';
+    ctx.fillStyle = '#191d23';
     ctx.fillRect(0, y, 512, 26);
-    ctx.fillStyle = 'rgba(210, 225, 240, 0.16)';
+    ctx.fillStyle = 'rgba(180, 195, 210, 0.11)';
     ctx.fillRect(0, y + 2, 512, 3);
-    ctx.strokeStyle = '#12161b';
+    ctx.strokeStyle = '#090b0f';
     ctx.lineWidth = 3;
     ctx.strokeRect(0, y, 512, 26);
   }
 
-  // Worn yellow/black hazard collar near base
+  // Worn crimson/black bio-hazard collar near base
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, 412, 512, 30);
   ctx.clip();
-  ctx.fillStyle = '#9c7c28';
+  ctx.fillStyle = '#6d1b1b';
   ctx.fillRect(0, 412, 512, 30);
-  ctx.fillStyle = '#16191e';
+  ctx.fillStyle = '#0f1216';
   for (let x = -40; x < 560; x += 36) {
     ctx.beginPath();
     ctx.moveTo(x, 442); ctx.lineTo(x + 18, 442); ctx.lineTo(x + 34, 412); ctx.lineTo(x + 16, 412);
@@ -3573,61 +3823,61 @@ function createContainmentPillarHD() {
   }
   ctx.restore();
 
-  applyWeathering(ctx, 512, 512, 43, 220, 22);
+  applyWeathering(ctx, 512, 512, 43, 300, 28);
   return canvas;
 }
 
-// Industrial Diamond-Plate / Perforated Steel Catwalk Platform
+// Industrial Dark Perforated Steel Catwalk Platform
 function createSteelGratePlatformHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = '#2c333b';
+  ctx.fillStyle = '#1c2127';
   ctx.fillRect(0, 0, 512, 512);
 
-  // Heavy bolted steel deck perimeter + muted caution border
-  ctx.strokeStyle = '#8f7228';
+  // Heavy bolted steel deck perimeter + worn dark crimson/ochre caution border
+  ctx.strokeStyle = '#634c1c';
   ctx.lineWidth = 14;
   ctx.strokeRect(9, 9, 494, 494);
-  ctx.strokeStyle = '#161a20';
+  ctx.strokeStyle = '#0c0f13';
   ctx.lineWidth = 4;
   ctx.strokeRect(18, 18, 476, 476);
 
-  // Industrial steel grating grid + diamond tread highlights
+  // Industrial steel grating grid
   for (let y = 32; y < 480; y += 32) {
     for (let x = 32; x < 480; x += 32) {
-      ctx.fillStyle = '#181c22';
+      ctx.fillStyle = '#0d1015';
       ctx.fillRect(x + 4, y + 4, 22, 22);
-      ctx.fillStyle = 'rgba(185, 200, 215, 0.16)';
+      ctx.fillStyle = 'rgba(155, 172, 190, 0.11)';
       ctx.fillRect(x + 2, y + 2, 26, 2);
       ctx.fillRect(x + 2, y + 2, 2, 26);
     }
   }
-  applyWeathering(ctx, 512, 512, 51, 180, 6);
+  applyWeathering(ctx, 512, 512, 51, 240, 10);
   return canvas;
 }
 
-// Anti-Slip Ribbed Steel Loading Ramp
+// Anti-Slip Ribbed Dark Steel Loading Ramp
 function createIndustrialRampHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = '#2a3038';
+  ctx.fillStyle = '#1b2026';
   ctx.fillRect(0, 0, 512, 512);
 
   // Anti-slip metallic traction treads
   for (let x = 20; x < 512; x += 36) {
-    ctx.fillStyle = '#1a1f25';
+    ctx.fillStyle = '#0f1217';
     ctx.fillRect(x, 24, 14, 464);
-    ctx.fillStyle = 'rgba(200, 214, 228, 0.16)';
+    ctx.fillStyle = 'rgba(165, 180, 196, 0.11)';
     ctx.fillRect(x + 14, 24, 4, 464);
   }
-  // Caution steel edge rails
-  ctx.fillStyle = '#8c6f26';
+  // Worn steel edge rails
+  ctx.fillStyle = '#614a1a';
   ctx.fillRect(0, 0, 512, 20);
   ctx.fillRect(0, 492, 512, 20);
-  ctx.fillStyle = '#15181e';
+  ctx.fillStyle = '#0d1014';
   for (let x = 0; x < 512; x += 48) {
     ctx.fillRect(x, 0, 22, 20);
     ctx.fillRect(x + 24, 492, 22, 20);
   }
-  applyWeathering(ctx, 512, 512, 67, 160, 10);
+  applyWeathering(ctx, 512, 512, 67, 220, 14);
   return canvas;
 }
 
@@ -3714,7 +3964,7 @@ function createFleshBreachRiftHD() {
   return canvas;
 }
 
-// 512x512 GLOSSY ARTERIAL BLOOD SPLATTER DECALS (Rich visceral crimson with wet highlights!)
+// 512x512 GRUESOME GLOSSY ARTERIAL BLOOD & COAGULATED GORE SPLATTER DECALS
 function createArterialBloodDecalHD(variant = 0) {
   const { canvas, ctx } = makeCanvas(512, 512);
   ctx.clearRect(0, 0, 512, 512);
@@ -3722,16 +3972,18 @@ function createArterialBloodDecalHD(variant = 0) {
   let seed = variant === 0 ? 1337 : 7919;
   const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-  const g = ctx.createRadialGradient(cx, cy, 12, cx, cy, 195);
-  g.addColorStop(0, 'rgba(110, 0, 12, 0.98)');
-  g.addColorStop(0.4, 'rgba(205, 6, 26, 0.96)');
-  g.addColorStop(0.75, 'rgba(245, 16, 40, 0.88)');
-  g.addColorStop(1, 'rgba(145, 0, 16, 0)');
+  // Wide outer soaked dark-crimson splatter halo
+  const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, 224);
+  g.addColorStop(0, 'rgba(58, 0, 6, 0.99)');
+  g.addColorStop(0.28, 'rgba(138, 2, 14, 0.98)');
+  g.addColorStop(0.62, 'rgba(192, 6, 20, 0.94)');
+  g.addColorStop(0.86, 'rgba(128, 0, 12, 0.72)');
+  g.addColorStop(1, 'rgba(65, 0, 8, 0)');
   ctx.fillStyle = g;
   ctx.beginPath();
-  for (let i = 0; i < 36; i++) {
-    const a = (i / 36) * Math.PI * 2;
-    const r = 100 + Math.sin(i * 3.1 + variant) * 44 + Math.cos(i * 5.7) * 32 + rand() * 24;
+  for (let i = 0; i < 48; i++) {
+    const a = (i / 48) * Math.PI * 2;
+    const r = 112 + Math.sin(i * 3.7 + variant * 1.8) * 48 + Math.cos(i * 6.3) * 34 + rand() * 28;
     const x = cx + Math.cos(a) * r;
     const y = cy + Math.sin(a) * r;
     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
@@ -3739,30 +3991,52 @@ function createArterialBloodDecalHD(variant = 0) {
   ctx.closePath();
   ctx.fill();
 
-  for (let i = 0; i < 26; i++) {
+  // Jagged arterial spray streaks & viscous runnels radiating violently outward
+  for (let i = 0; i < 38; i++) {
     const a = rand() * Math.PI * 2;
-    const len = 115 + rand() * 130;
-    ctx.strokeStyle = rand() > 0.4 ? 'rgba(225, 10, 32, 0.94)' : 'rgba(130, 0, 14, 0.9)';
-    ctx.lineWidth = 4 + rand() * 11;
+    const len = 118 + rand() * 136;
+    ctx.strokeStyle = rand() > 0.35 ? 'rgba(175, 4, 18, 0.96)' : 'rgba(72, 0, 8, 0.95)';
+    ctx.lineWidth = 3.5 + rand() * 13;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * 55, cy + Math.sin(a) * 55);
-    ctx.lineTo(cx + Math.cos(a) * len, cy + Math.sin(a) * len);
+    ctx.moveTo(cx + Math.cos(a) * 46, cy + Math.sin(a) * 46);
+    const midA = a + (rand() - 0.5) * 0.24;
+    ctx.quadraticCurveTo(
+      cx + Math.cos(midA) * (len * 0.55),
+      cy + Math.sin(midA) * (len * 0.55),
+      cx + Math.cos(a) * len,
+      cy + Math.sin(a) * len
+    );
     ctx.stroke();
   }
 
-  for (let i = 0; i < 80; i++) {
+  // Thick dark venous clots & chunks embedded inside the gore pool
+  for (let i = 0; i < 24; i++) {
     const a = rand() * Math.PI * 2;
-    const d = 95 + rand() * 150;
-    const r = 2 + rand() * 14;
-    ctx.fillStyle = rand() > 0.45 ? 'rgba(235, 12, 36, 0.94)' : 'rgba(130, 0, 15, 0.88)';
+    const d = rand() * 105;
+    const r = 6 + rand() * 18;
+    ctx.fillStyle = rand() > 0.4 ? 'rgba(42, 0, 5, 0.92)' : 'rgba(95, 2, 12, 0.88)';
     ctx.beginPath();
-    ctx.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * 1.5, r * 0.72, a, 0, Math.PI * 2);
+    ctx.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * 1.3, r * 0.78, rand() * Math.PI, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  ctx.fillStyle = 'rgba(255, 200, 200, 0.42)';
-  ctx.beginPath(); ctx.ellipse(cx - 28, cy - 32, 42, 16, -0.45, 0, Math.PI * 2); ctx.fill();
+  // High-velocity perimeter mist & elongated blood droplets
+  for (let i = 0; i < 110; i++) {
+    const a = rand() * Math.PI * 2;
+    const d = 92 + rand() * 160;
+    const r = 2 + rand() * 15;
+    ctx.fillStyle = rand() > 0.45 ? 'rgba(205, 8, 24, 0.95)' : 'rgba(85, 0, 10, 0.92)';
+    ctx.beginPath();
+    ctx.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * 1.7, r * 0.65, a, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // Wet glistening specular glints on fresh blood
+  ctx.fillStyle = 'rgba(255, 195, 195, 0.45)';
+  ctx.beginPath(); ctx.ellipse(cx - 32, cy - 34, 44, 14, -0.45, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255, 160, 165, 0.34)';
+  ctx.beginPath(); ctx.ellipse(cx + 42, cy + 28, 26, 9, 0.55, 0, Math.PI * 2); ctx.fill();
   return canvas;
 }
 
@@ -4566,46 +4840,56 @@ const WORLD_FS = `
     float dist = length(viewVec);
     vec3 V = viewVec / max(dist, 0.001);
 
-    // Realistic industrial military facility lighting: cool overhead fluorescent + warm tungsten fill
-    float overhead = max(dot(n, normalize(vec3(0.25, 0.94, 0.22))), 0.0);
-    float rim = max(dot(n, normalize(vec3(-0.6, 0.3, -0.7))), 0.0);
-    vec3 light = vec3(0.28, 0.31, 0.35)
-               + vec3(0.56, 0.59, 0.62) * overhead
-               + vec3(0.14, 0.12, 0.10) * rim;
+    // Dark horror subterranean blacksite ambient: oppressive cold shadows
+    float overhead = max(dot(n, normalize(vec3(0.2, 0.96, 0.18))), 0.0);
+    float rim = max(dot(n, normalize(vec3(-0.6, 0.25, -0.75))), 0.0);
+    vec3 light = vec3(0.068, 0.072, 0.088)
+               + vec3(0.18, 0.20, 0.24) * overhead
+               + vec3(0.06, 0.03, 0.035) * rim;
 
-    // Subtle overhead warm sodium work-light at center arena
-    vec3 toCenter = vec3(0.0, 5.2, 1.5) - vWorldPos;
+    // Flickering broken crimson emergency lights in central hall & flanking corridors
+    float flick1 = 0.62 + 0.38 * smoothstep(-0.2, 0.7, sin(uTime * 3.1) * sin(uTime * 11.7 + 0.8));
+    vec3 toCenter = vec3(0.0, 6.2, 2.5) - vWorldPos;
     float cDist = length(toCenter);
-    float cAtt = 1.45 / (1.0 + cDist * cDist * 0.016);
-    light += vec3(0.95, 0.84, 0.68) * cAtt * (0.4 + 0.6 * max(dot(n, toCenter / max(cDist, 0.001)), 0.0));
+    float cAtt = (1.65 * flick1) / (1.0 + cDist * cDist * 0.015);
+    light += vec3(0.92, 0.16, 0.12) * cAtt * (0.35 + 0.65 * max(dot(n, toCenter / max(cDist, 0.001)), 0.0));
 
-    // Realistic high-lumen weapon tactical flashlight + wet concrete/metal Blinn-Phong specular
+    float flick2 = 0.55 + 0.45 * sin(uTime * 2.3 + 1.4);
+    vec3 toNorth = vec3(0.0, 6.2, -31.0) - vWorldPos;
+    float nDist = length(toNorth);
+    float nAtt = (1.35 * flick2) / (1.0 + nDist * nDist * 0.016);
+    light += vec3(0.75, 0.18, 0.14) * nAtt * (0.35 + 0.65 * max(dot(n, toNorth / max(nDist, 0.001)), 0.0));
+
+    // Faint warm-amber emergency beacon at south armory staging bay
+    vec3 toSouth = vec3(0.0, 4.4, 31.5) - vWorldPos;
+    float sDist = length(toSouth);
+    float sAtt = 1.25 / (1.0 + sDist * sDist * 0.018);
+    light += vec3(0.85, 0.58, 0.32) * sAtt * (0.35 + 0.65 * max(dot(n, toSouth / max(sDist, 0.001)), 0.0));
+
+    // High-contrast tactical weapon flashlight cutting through the dark horror corridors
     float cosAng = dot(-V, normalize(uCamDir));
-    float spot = smoothstep(0.54, 0.95, cosAng) / (1.0 + dist * dist * 0.0068);
-    float ndotl = max(dot(n, V), 0.28);
-    float spec = pow(max(dot(n, V), 0.0), 22.0) * 0.52;
-    light += vec3(1.12, 1.09, 1.02) * spot * (ndotl + spec);
+    float spot = smoothstep(0.60, 0.96, cosAng) / (1.0 + dist * dist * 0.0052);
+    float halo = smoothstep(0.32, 0.80, cosAng) * 0.22 / (1.0 + dist * dist * 0.014);
+    float ndotl = max(dot(n, V), 0.22);
+    float spec = pow(max(dot(n, V), 0.0), 26.0) * 0.68;
+    light += vec3(1.52, 1.46, 1.36) * (spot + halo) * (ndotl + spec);
 
     // Dynamic gunfire muzzle flash / explosion / nuke point light
     if (uFlashIntensity > 0.01) {
       vec3 toL = uFlashPos - vWorldPos;
       float d = length(toL);
-      float att = uFlashIntensity / (1.0 + d * d * 0.038);
+      float att = uFlashIntensity / (1.0 + d * d * 0.032);
       vec3 L = toL / max(d, 0.001);
       vec3 H = normalize(L + V);
-      float fSpec = pow(max(dot(n, H), 0.0), 20.0) * 0.45;
-      light += uFlashColor * att * (0.95 + fSpec);
+      float fSpec = pow(max(dot(n, H), 0.0), 20.0) * 0.48;
+      light += uFlashColor * att * (1.0 + fSpec);
     }
 
     vec3 col = tex.rgb * vColor * light;
 
-    if (uOverdrive > 0.01) {
-      col = mix(col, col * vec3(1.22, 0.94, 0.92), uOverdrive * 0.35);
-    }
-
-    // Moody realistic industrial atmosphere haze
-    float fog = clamp((dist - 16.0) / 52.0, 0.0, 0.62);
-    vec3 fogCol = vec3(0.055, 0.068, 0.082);
+    // Deep pitch-black / crimson-tinted horror fog
+    float fog = clamp((dist - 9.0) / 42.0, 0.0, 0.88);
+    vec3 fogCol = vec3(0.015, 0.012, 0.018);
     col = mix(col, fogCol, fog);
 
     gl_FragColor = vec4(col, tex.a);
@@ -4635,8 +4919,10 @@ const MODEL_VS = `
     float twitchWave = sin(uAnimPhase * 5.7) * cos(uAnimPhase * 11.3);
     float twitchSnap = step(0.62, abs(twitchWave)) * sign(twitchWave) * uTwitch;
 
-    // Real-time articulated 3D limb stride, slashing attack, wing flap & uncanny spasms!
-    if (aPart > 0.5 && aPart < 1.5) {
+    // Part 5 = Static/Rigid 3D Blood & Gore Meshes (no limb animation)
+    if (aPart > 4.5) {
+      // Keep exact sculpted 3D blood/gore geometry
+    } else if (aPart > 0.5 && aPart < 1.5) {
       // Left limbs / left wings / tentacles
       if (uIsFlying > 0.5) {
         p.y += s * abs(p.x) * 0.56;
@@ -4712,16 +4998,46 @@ const MODEL_FS = `
     float dist = length(viewVec);
     vec3 V = viewVec / max(dist, 0.001);
 
-    // Piercing self-illuminated predatory eyes, pulsing venom sacs & furnace maws (aPart == 4.0)
-    // Almost immune to fog so glowing eyes stare out at you from the dark!
-    if (vPart > 3.5) {
-      float throb = 1.45 + 0.35 * sin(uTime * 7.5 + vWorldPos.x * 2.0);
+    // Part 4: Piercing self-illuminated predatory eyes, pulsing venom sacs & furnace maws
+    // Burns straight through the dark horror fog!
+    if (vPart > 3.5 && vPart < 4.5) {
+      float throb = 1.5 + 0.38 * sin(uTime * 7.5 + vWorldPos.x * 2.0);
       vec3 em = vColor * throb;
       em = mix(em, vec3(1.0, 0.96, 0.85), uFlashWhite * 0.85);
       em = mix(em, uOverrideColor, uOverrideMix);
-      float fogE = clamp((dist - 34.0) / 72.0, 0.0, 0.22);
-      em = mix(em, vec3(0.055, 0.068, 0.082), fogE);
+      float fogE = clamp((dist - 36.0) / 80.0, 0.0, 0.18);
+      em = mix(em, vec3(0.015, 0.012, 0.018), fogE);
       gl_FragColor = vec4(em, 1.0);
+      return;
+    }
+
+    // Part 5: Ultra-Glossy Wet Arterial 3D Blood, Clots, Organs & Bloody Bones!
+    if (vPart > 4.5) {
+      vec3 keyDir = normalize(vec3(0.3, 0.9, 0.35));
+      float keyDiff = max(dot(n, keyDir), 0.0);
+      vec3 keyH = normalize(keyDir + V);
+      float wetSpec = pow(max(dot(n, keyH), 0.0), 56.0) * 1.35;
+      float cosAng = dot(-V, normalize(uCamDir));
+      float spot = smoothstep(0.45, 0.95, cosAng) / (1.0 + dist * dist * 0.0055);
+      float spotSpec = pow(max(dot(n, V), 0.0), 64.0) * 1.95;
+      float rim = pow(1.0 - max(dot(n, V), 0.0), 2.2);
+
+      // Deep glistening crimson subsurface + dramatic wet flashlight reflection
+      vec3 light = vec3(0.24, 0.14, 0.15)
+                 + vec3(0.58, 0.44, 0.44) * keyDiff
+                 + vec3(1.45, 1.25, 1.18) * spot * (max(dot(n, V), 0.25) + 0.45);
+      if (uFlashIntensity > 0.01) {
+        vec3 toL = uFlashPos - vWorldPos;
+        float d = length(toL);
+        light += uFlashColor * (uFlashIntensity / (1.0 + d * d * 0.036));
+      }
+      vec3 col = vColor * light
+               + vec3(1.0, 0.82, 0.82) * (wetSpec * 0.42 + spotSpec * spot * 0.65)
+               + vec3(0.55, 0.02, 0.04) * rim * 0.45;
+      col = mix(col, uOverrideColor, uOverrideMix);
+      float fogB = clamp((dist - 10.0) / 42.0, 0.0, 0.84);
+      col = mix(col, vec3(0.015, 0.012, 0.018), fogB);
+      gl_FragColor = vec4(col, 1.0);
       return;
     }
 
@@ -4730,34 +5046,34 @@ const MODEL_FS = `
     float keyDiff = max(dot(n, keyDir), 0.0);
     vec3 keyH = normalize(keyDir + V);
     float keySpec = pow(max(dot(n, keyH), 0.0), 42.0) * 0.95;
-    float fresnel = pow(1.0 - max(dot(n, V), 0.0), 2.6);
+    float fresnel = pow(1.0 - max(dot(n, V), 0.0), 2.4);
 
-    // Darker, creepier base shadow + eerie bloody/cold rim silhouette
-    vec3 light = vec3(0.16, 0.17, 0.20)
-               + vec3(0.62, 0.62, 0.65) * keyDiff
-               + vec3(0.55, 0.14, 0.18) * fresnel * 0.55
-               + vec3(0.24, 0.34, 0.42) * fresnel * 0.32;
+    // Deep pitch horror shadow + bloody/eerie rim silhouette
+    vec3 light = vec3(0.08, 0.08, 0.10)
+               + vec3(0.45, 0.44, 0.48) * keyDiff
+               + vec3(0.68, 0.10, 0.14) * fresnel * 0.65
+               + vec3(0.18, 0.24, 0.32) * fresnel * 0.26;
 
     // Weapon tactical flashlight illuminating the monster with wet, glistening slime specular!
     float cosAng = dot(-V, normalize(uCamDir));
-    float spot = smoothstep(0.48, 0.95, cosAng) / (1.0 + dist * dist * 0.0058);
-    float spotDiff = max(dot(n, V), 0.22);
-    float spotSpec = pow(max(dot(n, V), 0.0), 46.0) * 1.25;
-    light += vec3(1.32, 1.26, 1.18) * spot * (spotDiff + spotSpec);
+    float spot = smoothstep(0.50, 0.96, cosAng) / (1.0 + dist * dist * 0.0052);
+    float spotDiff = max(dot(n, V), 0.20);
+    float spotSpec = pow(max(dot(n, V), 0.0), 46.0) * 1.45;
+    light += vec3(1.55, 1.48, 1.38) * spot * (spotDiff + spotSpec);
 
     if (uFlashIntensity > 0.01) {
       vec3 toL = uFlashPos - vWorldPos;
       float d = length(toL);
-      float att = uFlashIntensity / (1.0 + d * d * 0.04);
-      light += uFlashColor * att * 0.95;
+      float att = uFlashIntensity / (1.0 + d * d * 0.036);
+      light += uFlashColor * att * 1.05;
     }
 
-    vec3 col = vColor * light + vec3(keySpec * 0.42);
+    vec3 col = vColor * light + vec3(keySpec * 0.36);
     col = mix(col, vec3(1.0, 0.92, 0.72), uFlashWhite * 0.85);
     col = mix(col, uOverrideColor, uOverrideMix);
 
-    float fog = clamp((dist - 16.0) / 50.0, 0.0, 0.64);
-    col = mix(col, vec3(0.042, 0.048, 0.062), fog);
+    float fog = clamp((dist - 10.0) / 44.0, 0.0, 0.84);
+    col = mix(col, vec3(0.015, 0.012, 0.018), fog);
 
     gl_FragColor = vec4(col, 1.0);
   }
@@ -4798,15 +5114,15 @@ const SPRITE_FS = `
     vec3 fromCam = vWorldPos - uCamPos;
     float dist = length(fromCam);
     float cosAng = dot(fromCam / max(dist, 0.001), normalize(uCamDir));
-    float spot = smoothstep(0.50, 0.94, cosAng) / (1.0 + dist * dist * 0.009);
+    float spot = smoothstep(0.52, 0.95, cosAng) / (1.0 + dist * dist * 0.008);
 
-    float shade = 0.72 + spot * 0.52;
-    vec3 col = tex.rgb * vColor.rgb * min(1.38, shade);
+    float shade = 0.56 + spot * 0.78;
+    vec3 col = tex.rgb * vColor.rgb * min(1.42, shade);
     col = mix(col, vec3(1.0, 0.92, 0.72), uFlashWhite * 0.85);
     col = mix(col, uOverrideColor, uOverrideMix);
 
-    float fog = clamp((dist - 20.0) / 54.0, 0.0, 0.55) * uFogStrength;
-    col = mix(col, vec3(0.055, 0.068, 0.082), fog);
+    float fog = clamp((dist - 11.0) / 42.0, 0.0, 0.84) * uFogStrength;
+    col = mix(col, vec3(0.015, 0.012, 0.018), fog);
 
     gl_FragColor = vec4(col, tex.a * vColor.a);
   }
@@ -4981,6 +5297,34 @@ function mat4Viewmodel(tx, ty, tz, pitchX, yawY, rollZ) {
   out[15] = 1;
   return out;
 }
+
+// General 3D world transform matrix: Translate(x,y,z) * RotateY(ry) * RotateX(rx) * RotateZ(rz) * Scale(sx,sy,sz)
+function mat4Transform3D(x, y, z, rx, ry, rz, sx, sy = sx, sz = sx) {
+  const cy = Math.cos(ry), syr = Math.sin(ry);
+  const cx = Math.cos(rx), sxr = Math.sin(rx);
+  const cz = Math.cos(rz), szr = Math.sin(rz);
+  const out = new Float32Array(16);
+  out[0] = (cy * cz + syr * sxr * szr) * sx;
+  out[1] = (cx * szr) * sx;
+  out[2] = (-syr * cz + cy * sxr * szr) * sx;
+  out[3] = 0;
+
+  out[4] = (-cy * szr + syr * sxr * cz) * sy;
+  out[5] = (cx * cz) * sy;
+  out[6] = (syr * szr + cy * sxr * cz) * sy;
+  out[7] = 0;
+
+  out[8] = (syr * cx) * sz;
+  out[9] = (-sxr) * sz;
+  out[10] = (cy * cx) * sz;
+  out[11] = 0;
+
+  out[12] = x;
+  out[13] = y;
+  out[14] = z;
+  out[15] = 1;
+  return out;
+}
 class GameRenderer {
   constructor(glCanvas, hudCanvas) {
     this.glCanvas = glCanvas;
@@ -4995,10 +5339,13 @@ class GameRenderer {
     this.staticBatches = {};
     this.entityMeshes = {};
     this.weaponMeshes = {};
+    this.wallWeaponMeshes = {};
+    this.bloodMeshes = {};
     this.bloodDecals = [];
+    this.bloodGibs = [];
+    this.bloodMounds3D = [];
     this.particles = [];
     this.tracers = [];
-    this.orbitalBeams = [];
     this.visorBlood = [];
     this.shellCasings = [];
 
@@ -5021,10 +5368,13 @@ class GameRenderer {
       this.staticBatches = {};
       this.entityMeshes = {};
       this.weaponMeshes = {};
+      this.wallWeaponMeshes = {};
+      this.bloodMeshes = {};
       this._initGL();
       this._uploadTextures();
       this._buildStaticArena();
       this._buildEntityModels();
+      this._buildBloodModels();
       this._buildWeaponModels();
       this.resize(true);
     }, false);
@@ -5033,6 +5383,7 @@ class GameRenderer {
     this._uploadTextures();
     this._buildStaticArena();
     this._buildEntityModels();
+    this._buildBloodModels();
     this._buildWeaponModels();
     this.resize(true);
   }
@@ -5202,14 +5553,14 @@ class GameRenderer {
       pushV(p0, uv0); pushV(p2, uv2); pushV(p3, uv3);
     };
 
-    // Main Arena Floor (48x48)
+    // Main Expanded Horror Facility Floor (76x76)
     const hs = MAP_CONFIG.halfSize;
     pushQuad(
       'floor',
       [-hs, 0, -hs], [hs, 0, -hs], [hs, 0, hs], [-hs, 0, hs],
       [0, 1, 0],
-      [0, 0], [16, 0], [16, 16], [0, 16],
-      [0.85, 0.95, 1.0]
+      [0, 0], [26, 0], [26, 26], [0, 26],
+      [0.72, 0.76, 0.80]
     );
 
     // Arena Solid Boxes
@@ -5238,22 +5589,37 @@ class GameRenderer {
       pushQuad(topTex, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], [0, 0], [uW, 0], [uW, uD], [0, uD], c);
     }
 
-    // Walkable Sloped Ramps
+    // Walkable Sloped Ramps (supports both X-axis and Z-axis ramps)
     for (const r of MAP_CONFIG.ramps) {
-      const yL = r.dir > 0 ? r.yLow : r.yHigh;
-      const yR = r.dir > 0 ? r.yHigh : r.yLow;
-      const c = r.tint || [0, 1, 0.9];
-      // Sloped top deck
-      pushQuad(
-        'ramp',
-        [r.x0, yL, r.z1], [r.x1, yR, r.z1], [r.x1, yR, r.z0], [r.x0, yL, r.z0],
-        [r.dir > 0 ? -0.32 : 0.32, 0.94, 0],
-        [0, 0], [3, 0], [3, 1], [0, 1],
-        c
-      );
-      // Side skirts so ramps look solid from all angles
-      pushQuad('platform', [r.x0, 0, r.z1], [r.x1, 0, r.z1], [r.x1, yR, r.z1], [r.x0, yL, r.z1], [0, 0, 1], [0, 1], [2, 1], [2, 0], [0, 0], c);
-      pushQuad('platform', [r.x1, 0, r.z0], [r.x0, 0, r.z0], [r.x0, yL, r.z0], [r.x1, yR, r.z0], [0, 0, -1], [0, 1], [2, 1], [2, 0], [0, 0], c);
+      const c = r.tint || [0.7, 0.72, 0.76];
+      if (r.axis === 'z') {
+        const yBack = r.dir > 0 ? r.yLow : r.yHigh;   // at z0
+        const yFront = r.dir > 0 ? r.yHigh : r.yLow;  // at z1
+        pushQuad(
+          'ramp',
+          [r.x0, yFront, r.z1], [r.x1, yFront, r.z1], [r.x1, yBack, r.z0], [r.x0, yBack, r.z0],
+          [0, 0.94, r.dir > 0 ? -0.32 : 0.32],
+          [0, 0], [1, 0], [1, 3], [0, 3],
+          c
+        );
+        // Side skirts on -X and +X
+        pushQuad('platform', [r.x0, 0, r.z0], [r.x0, 0, r.z1], [r.x0, yFront, r.z1], [r.x0, yBack, r.z0], [-1, 0, 0], [0, 1], [2, 1], [2, 0], [0, 0], c);
+        pushQuad('platform', [r.x1, 0, r.z1], [r.x1, 0, r.z0], [r.x1, yBack, r.z0], [r.x1, yFront, r.z1], [1, 0, 0], [0, 1], [2, 1], [2, 0], [0, 0], c);
+      } else {
+        const yL = r.dir > 0 ? r.yLow : r.yHigh;
+        const yR = r.dir > 0 ? r.yHigh : r.yLow;
+        // Sloped top deck
+        pushQuad(
+          'ramp',
+          [r.x0, yL, r.z1], [r.x1, yR, r.z1], [r.x1, yR, r.z0], [r.x0, yL, r.z0],
+          [r.dir > 0 ? -0.32 : 0.32, 0.94, 0],
+          [0, 0], [3, 0], [3, 1], [0, 1],
+          c
+        );
+        // Side skirts so ramps look solid from all angles
+        pushQuad('platform', [r.x0, 0, r.z1], [r.x1, 0, r.z1], [r.x1, yR, r.z1], [r.x0, yL, r.z1], [0, 0, 1], [0, 1], [2, 1], [2, 0], [0, 0], c);
+        pushQuad('platform', [r.x1, 0, r.z0], [r.x0, 0, r.z0], [r.x0, yL, r.z0], [r.x1, yR, r.z0], [0, 0, -1], [0, 1], [2, 1], [2, 0], [0, 0], c);
+      }
     }
 
     for (const [texKey, verts] of Object.entries(groups)) {
@@ -5637,6 +6003,388 @@ class GameRenderer {
       addBox(v, 0.04, 0.52, 0.08, 0.045, 0.085, 0.14, dark, 0);
       this.entityMeshes.human_marine = upload(v);
     }
+
+    // ===== 6 MORE UNIQUE HORROR BOSS 3D MODELS (7 TOTAL BOSSES EVERY 10 ROUNDS) =====
+
+    // BOSS 2 (Wave 20): ABYSSAL BROODMOTHER — Colossal 8-legged arachnid matriarch with glowing venom sacs & bone crown
+    {
+      const v = [];
+      const shell = [0.14, 0.11, 0.17];
+      const armor = [0.22, 0.14, 0.24];
+      const venom = [0.42, 1.0, 0.12];
+      const bone = [0.85, 0.78, 0.62];
+      const blood = [0.68, 0.03, 0.06];
+      // Massive thorax + triple pulsing venom egg sacs
+      addEllipsoid(v, 0, 0.44, 0.08, 0.38, 0.24, 0.44, shell, 0);
+      addEllipsoid(v, 0, 0.66, -0.36, 0.36, 0.30, 0.42, venom, 4);
+      addEllipsoid(v, -0.26, 0.58, -0.28, 0.17, 0.15, 0.18, [0.68, 1.0, 0.22], 4);
+      addEllipsoid(v, 0.26, 0.58, -0.28, 0.17, 0.15, 0.18, [0.68, 1.0, 0.22], 4);
+      // Dorsal jagged crown spikes
+      for (let i = -2; i <= 2; i++) {
+        addLimb(v, i * 0.11, 0.60, 0.04, i * 0.18, 0.92 - Math.abs(i) * 0.05, -0.14, 0.036, 0.008, bone, 0);
+      }
+      // Horrifying armored spider head + 8 blazing crimson spider eyes + huge blood-drenched pincers
+      addEllipsoid(v, 0, 0.48, 0.46, 0.24, 0.18, 0.22, armor, 3);
+      for (const [ex, ey, ez, er] of [
+        [-0.14, 0.52, 0.62, 0.052], [0.14, 0.52, 0.62, 0.052],
+        [-0.05, 0.56, 0.65, 0.042], [0.05, 0.56, 0.65, 0.042],
+        [-0.22, 0.48, 0.55, 0.036], [0.22, 0.48, 0.55, 0.036],
+        [-0.09, 0.62, 0.58, 0.030], [0.09, 0.62, 0.58, 0.030],
+      ]) {
+        addEllipsoid(v, ex, ey, ez, er, er * 0.9, er * 0.9, [1.0, 0.08, 0.10], 4);
+      }
+      addLimb(v, -0.22, 0.36, 0.54, -0.34, 0.30, 0.78, 0.058, 0.034, bone, 3);
+      addLimb(v, -0.34, 0.30, 0.78, -0.10, 0.22, 0.98, 0.034, 0.008, blood, 3);
+      addLimb(v, 0.22, 0.36, 0.54, 0.34, 0.30, 0.78, 0.058, 0.034, bone, 3);
+      addLimb(v, 0.34, 0.30, 0.78, 0.10, 0.22, 0.98, 0.034, 0.008, blood, 3);
+      // 8 towering blade-tipped arachnid legs
+      for (const zOff of [-0.30, -0.10, 0.10, 0.30]) {
+        const reach = 0.82 + (zOff > 0 ? 0.12 : 0);
+        addLimb(v, -0.32, 0.44, zOff, -reach, 0.72, zOff + 0.05, 0.056, 0.034, shell, 1);
+        addLimb(v, -reach, 0.72, zOff + 0.05, -reach - 0.18, 0.0, zOff + 0.14, 0.034, 0.010, bone, 1);
+        addLimb(v, 0.32, 0.44, zOff, reach, 0.72, zOff + 0.05, 0.056, 0.034, shell, 2);
+        addLimb(v, reach, 0.72, zOff + 0.05, reach + 0.18, 0.0, zOff + 0.14, 0.034, 0.010, bone, 2);
+      }
+      this.entityMeshes.broodmother = upload(v);
+    }
+
+    // BOSS 3 (Wave 30): THE FLESH BUTCHER — Stitched slaughterhouse corpse-titan with giant steel cleaver arm & meat hooks
+    {
+      const v = [];
+      const flesh = [0.46, 0.16, 0.17];
+      const darkFlesh = [0.24, 0.08, 0.09];
+      const gore = [0.64, 0.02, 0.05];
+      const steel = [0.38, 0.42, 0.46];
+      const bone = [0.84, 0.76, 0.62];
+      // Hulking stitched body + gaping bloody belly & exposed spine/ribs
+      addEllipsoid(v, 0, 0.54, 0, 0.35, 0.31, 0.28, flesh, 0);
+      addEllipsoid(v, 0, 0.48, 0.18, 0.22, 0.20, 0.14, gore, 0);
+      addEllipsoid(v, 0, 0.50, 0.24, 0.10, 0.10, 0.08, [1.0, 0.18, 0.08], 4);
+      for (let i = -2; i <= 2; i++) {
+        addLimb(v, -0.22, 0.42 + i * 0.045, 0.14, -0.04, 0.44 + i * 0.045, 0.28, 0.018, 0.008, bone, 0);
+        addLimb(v, 0.22, 0.42 + i * 0.045, 0.14, 0.04, 0.44 + i * 0.045, 0.28, 0.018, 0.008, bone, 0);
+      }
+      // Rust-stained iron meat hooks protruding from hunched shoulders
+      addLimb(v, -0.28, 0.76, -0.04, -0.36, 0.98, 0.04, 0.032, 0.018, steel, 0);
+      addLimb(v, -0.36, 0.98, 0.04, -0.26, 0.94, 0.18, 0.018, 0.006, gore, 0);
+      addLimb(v, 0.28, 0.76, -0.04, 0.36, 0.98, 0.04, 0.032, 0.018, steel, 0);
+      addLimb(v, 0.36, 0.98, 0.04, 0.26, 0.94, 0.18, 0.018, 0.006, gore, 0);
+      // Caged iron butcher-mask skull with blazing furnace eyes & fanged jaw
+      addEllipsoid(v, 0, 0.85, 0.10, 0.18, 0.18, 0.18, darkFlesh, 3);
+      addBox(v, 0, 0.85, 0.26, 0.22, 0.025, 0.03, steel, 3);
+      addBox(v, 0, 0.91, 0.25, 0.20, 0.025, 0.03, steel, 3);
+      addEllipsoid(v, -0.075, 0.88, 0.25, 0.036, 0.028, 0.028, [1.0, 0.65, 0.06], 4);
+      addEllipsoid(v, 0.075, 0.88, 0.25, 0.036, 0.028, 0.028, [1.0, 0.65, 0.06], 4);
+      // Heavy stomping legs
+      addLimb(v, -0.20, 0.34, 0, -0.22, 0.0, 0.02, 0.13, 0.10, darkFlesh, 1);
+      addLimb(v, 0.20, 0.34, 0, 0.22, 0.0, 0.02, 0.13, 0.10, darkFlesh, 2);
+      // Right arm: GIGANTIC blood-drenched steel butcher cleaver fused into the forearm!
+      addLimb(v, 0.34, 0.66, 0.02, 0.50, 0.44, 0.24, 0.11, 0.085, flesh, 2);
+      addBox(v, 0.48, 0.36, 0.54, 0.032, 0.24, 0.56, steel, 2);
+      addBox(v, 0.48, 0.24, 0.56, 0.036, 0.06, 0.56, gore, 2); // dripping bloody blade edge
+      // Left arm: spiked iron-and-bone hook flail
+      addLimb(v, -0.34, 0.66, 0.02, -0.50, 0.42, 0.22, 0.11, 0.085, flesh, 1);
+      addLimb(v, -0.50, 0.42, 0.22, -0.44, 0.24, 0.56, 0.048, 0.012, steel, 1);
+      addLimb(v, -0.44, 0.24, 0.56, -0.28, 0.20, 0.62, 0.024, 0.006, gore, 1);
+      this.entityMeshes.butcher = upload(v);
+    }
+
+    // BOSS 4 (Wave 40): PLAGUE LEVIATHAN — Floating eldritch horror with blinding toxic core, bone crown & 10 tentacles
+    {
+      const v = [];
+      const skin = [0.15, 0.22, 0.15];
+      const dark = [0.08, 0.12, 0.09];
+      const acid = [0.46, 1.0, 0.12];
+      const bone = [0.78, 0.80, 0.64];
+      // Huge pulsing radioactive green core caged in 8 curved ribs
+      addEllipsoid(v, 0, 0.58, 0, 0.29, 0.28, 0.29, acid, 4);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        addLimb(v, Math.cos(a) * 0.18, 0.82, Math.sin(a) * 0.18, Math.cos(a) * 0.34, 0.56, Math.sin(a) * 0.34, 0.024, 0.012, bone, 0);
+        addLimb(v, Math.cos(a) * 0.34, 0.56, Math.sin(a) * 0.34, Math.cos(a) * 0.20, 0.34, Math.sin(a) * 0.20, 0.018, 0.008, bone, 0);
+      }
+      // Giant elongated horned plague skull + 6 neon green eyes + bone halo crown
+      addEllipsoid(v, 0, 0.90, 0.06, 0.20, 0.22, 0.22, skin, 3);
+      addEllipsoid(v, 0, 0.76, 0.20, 0.13, 0.12, 0.10, [0.03, 0.10, 0.02], 3);
+      addEllipsoid(v, 0, 0.76, 0.24, 0.075, 0.07, 0.06, acid, 4);
+      for (let i = -3; i <= 3; i++) {
+        addLimb(v, i * 0.075, 0.98, -0.02, i * 0.18, 1.24 - Math.abs(i) * 0.04, -0.18, 0.028, 0.006, bone, 3);
+      }
+      for (const [ex, ey, ez, er] of [
+        [-0.09, 0.93, 0.25, 0.040], [0.09, 0.93, 0.25, 0.040],
+        [-0.045, 0.99, 0.24, 0.028], [0.045, 0.99, 0.24, 0.028],
+        [-0.14, 0.98, 0.20, 0.024], [0.14, 0.98, 0.20, 0.024],
+      ]) {
+        addEllipsoid(v, ex, ey, ez, er, er * 0.85, er * 0.85, [0.80, 1.0, 0.18], 4);
+      }
+      // 10 massive writhing hanging tentacles with barbed tips
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const tx = Math.cos(a) * 0.24, tz = Math.sin(a) * 0.24;
+        const mx = tx * 1.75, mz = tz * 1.75;
+        const part = i % 2 === 0 ? 1 : 2;
+        addLimb(v, tx, 0.40, tz, mx, 0.20, mz, 0.048, 0.026, dark, part);
+        addLimb(v, mx, 0.20, mz, tx * 1.2, 0.0, tz * 1.2, 0.026, 0.007, skin, part);
+      }
+      this.entityMeshes.leviathan = upload(v);
+    }
+
+    // BOSS 5 (Wave 50): NIGHTMARE REAPER — Tall skeletal xenomorph assassin with colossal twin crimson scythes
+    {
+      const v = [];
+      const obsidian = [0.08, 0.08, 0.11];
+      const crimson = [0.72, 0.04, 0.09];
+      const bone = [0.86, 0.80, 0.68];
+      const glow = [1.0, 0.12, 0.22];
+      // Gaunt tall torso + glowing crimson rib-core + swept dorsal razor fins
+      addEllipsoid(v, 0, 0.58, 0, 0.18, 0.27, 0.16, obsidian, 0);
+      addEllipsoid(v, 0, 0.58, 0.10, 0.09, 0.14, 0.07, glow, 4);
+      for (let i = 0; i < 6; i++) {
+        const sy = 0.40 + i * 0.08;
+        addLimb(v, 0, sy, -0.14, 0, sy + 0.08, -0.34, 0.026, 0.006, crimson, 0);
+      }
+      // Swept elongated blade-crested alien skull + 6 blazing white-red eyes
+      addEllipsoid(v, 0, 0.90, 0.02, 0.14, 0.15, 0.34, obsidian, 3);
+      addLimb(v, 0, 0.95, -0.16, 0, 1.14, -0.54, 0.075, 0.010, bone, 3);
+      for (const [ex, ey, ez] of [
+        [-0.08, 0.90, 0.28], [0.08, 0.90, 0.28],
+        [-0.045, 0.94, 0.26], [0.045, 0.94, 0.26],
+        [-0.10, 0.94, 0.22], [0.10, 0.94, 0.22],
+      ]) {
+        addEllipsoid(v, ex, ey, ez, 0.030, 0.020, 0.022, [1.0, 0.92, 0.92], 4);
+      }
+      // Stalking digitigrade legs
+      addLimb(v, -0.13, 0.42, 0, -0.26, 0.22, -0.12, 0.056, 0.038, obsidian, 1);
+      addLimb(v, -0.26, 0.22, -0.12, -0.18, 0.0, 0.06, 0.038, 0.018, bone, 1);
+      addLimb(v, 0.13, 0.42, 0, 0.26, 0.22, -0.12, 0.056, 0.038, obsidian, 2);
+      addLimb(v, 0.26, 0.22, -0.12, 0.18, 0.0, 0.06, 0.038, 0.018, bone, 2);
+      // COLOSSAL twin curved crimson bone-scythe arms!
+      addLimb(v, -0.20, 0.74, 0.02, -0.54, 0.72, 0.24, 0.052, 0.034, obsidian, 1);
+      addLimb(v, -0.54, 0.72, 0.24, -0.34, 0.56, 0.78, 0.046, 0.008, crimson, 1);
+      addLimb(v, -0.44, 0.64, 0.52, -0.22, 0.44, 0.86, 0.028, 0.005, bone, 1);
+      addLimb(v, 0.20, 0.74, 0.02, 0.54, 0.72, 0.24, 0.052, 0.034, obsidian, 2);
+      addLimb(v, 0.54, 0.72, 0.24, 0.34, 0.56, 0.78, 0.046, 0.008, crimson, 2);
+      addLimb(v, 0.44, 0.64, 0.52, 0.22, 0.44, 0.86, 0.028, 0.005, bone, 2);
+      this.entityMeshes.reaper = upload(v);
+    }
+
+    // BOSS 6 (Wave 60): OBSIDIAN JUGGERNAUT — Heavily armored spiked iron-chitin siege titan with molten vents
+    {
+      const v = [];
+      const armor = [0.12, 0.13, 0.16];
+      const plate = [0.22, 0.23, 0.27];
+      const magma = [1.0, 0.38, 0.04];
+      const bone = [0.80, 0.72, 0.58];
+      // Massive angular armored torso + glowing molten chest & shoulder furnace vents
+      addBox(v, 0, 0.56, 0, 0.64, 0.46, 0.44, armor, 0);
+      addBox(v, 0, 0.60, 0.22, 0.44, 0.24, 0.08, plate, 0);
+      addBox(v, 0, 0.58, 0.26, 0.24, 0.12, 0.05, magma, 4);
+      // Giant spiked shoulder armor pauldrons with dorsal magma exhaust chimneys
+      addBox(v, -0.44, 0.76, 0, 0.26, 0.26, 0.34, plate, 0);
+      addBox(v, 0.44, 0.76, 0, 0.26, 0.26, 0.34, plate, 0);
+      addLimb(v, -0.44, 0.88, -0.04, -0.54, 1.12, -0.14, 0.055, 0.015, bone, 0);
+      addLimb(v, 0.44, 0.88, -0.04, 0.54, 1.12, -0.14, 0.055, 0.015, bone, 0);
+      addEllipsoid(v, -0.24, 0.86, -0.14, 0.07, 0.07, 0.07, magma, 4);
+      addEllipsoid(v, 0.24, 0.86, -0.14, 0.07, 0.07, 0.07, magma, 4);
+      // Armored battering-ram horned helmet head + blazing furnace visor slit
+      addBox(v, 0, 0.88, 0.08, 0.30, 0.24, 0.30, armor, 3);
+      addBox(v, 0, 0.89, 0.24, 0.22, 0.05, 0.04, [1.0, 0.72, 0.08], 4);
+      addLimb(v, -0.14, 0.96, 0.14, -0.26, 1.08, 0.34, 0.045, 0.010, bone, 3);
+      addLimb(v, 0.14, 0.96, 0.14, 0.26, 1.08, 0.34, 0.045, 0.010, bone, 3);
+      // Pillar-like armored siege legs
+      addLimb(v, -0.22, 0.34, 0, -0.24, 0.0, 0.02, 0.15, 0.12, armor, 1);
+      addLimb(v, 0.22, 0.34, 0, 0.24, 0.0, 0.02, 0.15, 0.12, armor, 2);
+      // Colossal spiked battering-ram crusher arms
+      addLimb(v, -0.44, 0.66, 0.04, -0.58, 0.36, 0.24, 0.14, 0.12, armor, 1);
+      addBox(v, -0.58, 0.28, 0.36, 0.22, 0.24, 0.28, plate, 1);
+      addLimb(v, -0.58, 0.28, 0.48, -0.58, 0.28, 0.64, 0.036, 0.008, magma, 1);
+      addLimb(v, 0.44, 0.66, 0.04, 0.58, 0.36, 0.24, 0.14, 0.12, armor, 2);
+      addBox(v, 0.58, 0.28, 0.36, 0.22, 0.24, 0.28, plate, 2);
+      addLimb(v, 0.58, 0.28, 0.48, 0.58, 0.28, 0.64, 0.036, 0.008, magma, 2);
+      this.entityMeshes.juggernaut = upload(v);
+    }
+
+    // BOSS 7 (Wave 70): VOID OVERLORD — Hovering 4-winged triple-skulled nightmare deity with scarlet-violet void core
+    {
+      const v = [];
+      const abyss = [0.08, 0.04, 0.12];
+      const crimson = [0.68, 0.04, 0.18];
+      const voidCore = [1.0, 0.14, 0.72];
+      const bone = [0.88, 0.80, 0.68];
+      const wingMem = [0.36, 0.04, 0.16];
+      // Abyssal armored torso + blazing scarlet-violet void singularity chest core
+      addEllipsoid(v, 0, 0.56, 0, 0.28, 0.30, 0.24, abyss, 0);
+      addEllipsoid(v, 0, 0.58, 0.18, 0.16, 0.18, 0.12, voidCore, 4);
+      // 3 Fused horned demonic skulls (center crown + 2 snarling shoulder skulls!)
+      addEllipsoid(v, 0, 0.90, 0.06, 0.18, 0.18, 0.20, abyss, 3);
+      addEllipsoid(v, -0.075, 0.92, 0.23, 0.038, 0.028, 0.026, [1.0, 0.15, 0.35], 4);
+      addEllipsoid(v, 0.075, 0.92, 0.23, 0.038, 0.028, 0.026, [1.0, 0.15, 0.35], 4);
+      addEllipsoid(v, 0, 0.98, 0.22, 0.030, 0.030, 0.024, [1.0, 0.85, 0.20], 4);
+      // Center skull crown horns
+      addLimb(v, -0.12, 0.98, 0.02, -0.34, 1.24, -0.10, 0.046, 0.008, bone, 3);
+      addLimb(v, 0.12, 0.98, 0.02, 0.34, 1.24, -0.10, 0.046, 0.008, bone, 3);
+      // Left & Right fused shoulder skulls
+      addEllipsoid(v, -0.30, 0.78, 0.08, 0.12, 0.12, 0.14, crimson, 3);
+      addEllipsoid(v, -0.30, 0.80, 0.21, 0.032, 0.024, 0.022, [1.0, 0.25, 0.85], 4);
+      addEllipsoid(v, 0.30, 0.78, 0.08, 0.12, 0.12, 0.14, crimson, 3);
+      addEllipsoid(v, 0.30, 0.80, 0.21, 0.032, 0.024, 0.022, [1.0, 0.25, 0.85], 4);
+      // 4 MASSIVE sweeping skeletal demon wings (articulated left=1, right=2)
+      addBox(v, -0.78, 0.74, -0.10, 1.18, 0.04, 0.42, wingMem, 1);
+      addLimb(v, -0.22, 0.74, -0.10, -1.34, 0.92, -0.12, 0.044, 0.012, bone, 1);
+      addBox(v, 0.78, 0.74, -0.10, 1.18, 0.04, 0.42, wingMem, 2);
+      addLimb(v, 0.22, 0.74, -0.10, 1.34, 0.92, -0.12, 0.044, 0.012, bone, 2);
+      addBox(v, -0.62, 0.52, -0.16, 0.88, 0.032, 0.28, wingMem, 1);
+      addBox(v, 0.62, 0.52, -0.16, 0.88, 0.032, 0.28, wingMem, 2);
+      // Dangling abyssal talons & whipping barbed tail
+      addLimb(v, -0.18, 0.34, 0.06, -0.28, 0.04, 0.24, 0.056, 0.012, bone, 0);
+      addLimb(v, 0.18, 0.34, 0.06, 0.28, 0.04, 0.24, 0.056, 0.012, bone, 0);
+      addLimb(v, 0, 0.30, -0.12, 0, 0.02, -0.48, 0.06, 0.014, crimson, 0);
+      this.entityMeshes.overlord = upload(v);
+    }
+  }
+
+  // Build TRUE 3D Gruesome Blood & Gore Models (Part 5 = ultra-glossy wet arterial blood shader!)
+  _buildBloodModels() {
+    const gl = this.gl;
+    const upload = (verts) => {
+      const vbo = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+      return { vbo, count: verts.length / 10 };
+    };
+
+    const addEllipsoid = (arr, cx, cy, cz, rx, ry, rz, col, part = 5, segs = 7, rings = 5) => {
+      const pushV = (x, y, z, nx, ny, nz) => {
+        arr.push(x, y, z, nx, ny, nz, col[0], col[1], col[2], part);
+      };
+      for (let r = 0; r < rings; r++) {
+        const phi0 = (r / rings) * Math.PI;
+        const phi1 = ((r + 1) / rings) * Math.PI;
+        for (let s = 0; s < segs; s++) {
+          const th0 = (s / segs) * Math.PI * 2;
+          const th1 = ((s + 1) / segs) * Math.PI * 2;
+          const pt = (phi, th) => {
+            const nx = Math.sin(phi) * Math.cos(th);
+            const ny = Math.cos(phi);
+            const nz = Math.sin(phi) * Math.sin(th);
+            return [cx + nx * rx, cy + ny * ry, cz + nz * rz, nx, ny, nz];
+          };
+          const p00 = pt(phi0, th0), p10 = pt(phi1, th0), p11 = pt(phi1, th1), p01 = pt(phi0, th1);
+          pushV(...p00); pushV(...p10); pushV(...p11);
+          pushV(...p00); pushV(...p11); pushV(...p01);
+        }
+      }
+    };
+
+    const addLimb = (arr, x0, y0, z0, x1, y1, z1, r0, r1, col, part = 5) => {
+      const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
+      const len = Math.hypot(dx, dy, dz) || 0.001;
+      const ux = dx / len, uy = dy / len, uz = dz / len;
+      let px = -uz, py = 0, pz = ux;
+      if (Math.hypot(px, py, pz) < 0.01) { px = 1; py = 0; pz = 0; }
+      const plen = Math.hypot(px, py, pz);
+      px /= plen; py /= plen; pz /= plen;
+      const qx = uy * pz - uz * py;
+      const qy = uz * px - ux * pz;
+      const qz = ux * py - uy * px;
+      const sides = 5;
+      for (let i = 0; i < sides; i++) {
+        const a0 = (i / sides) * Math.PI * 2;
+        const a1 = ((i + 1) / sides) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0);
+        const c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const n0 = [px * c0 + qx * s0, py * c0 + qy * s0, pz * c0 + qz * s0];
+        const n1 = [px * c1 + qx * s1, py * c1 + qy * s1, pz * c1 + qz * s1];
+        const b0 = [x0 + n0[0] * r0, y0 + n0[1] * r0, z0 + n0[2] * r0];
+        const b1 = [x0 + n1[0] * r0, y0 + n1[1] * r0, z0 + n1[2] * r0];
+        const t1 = [x1 + n1[0] * r1, y1 + n1[1] * r1, z1 + n1[2] * r1];
+        const t0 = [x1 + n0[0] * r1, y1 + n0[1] * r1, z1 + n0[2] * r1];
+        const pv = (p, n) => arr.push(p[0], p[1], p[2], n[0], n[1], n[2], col[0], col[1], col[2], part);
+        pv(b0, n0); pv(b1, n1); pv(t1, n1);
+        pv(b0, n0); pv(t1, n1); pv(t0, n0);
+      }
+    };
+
+    const arterial = [0.76, 0.02, 0.04];
+    const venous = [0.34, 0.01, 0.03];
+    const brightBlood = [0.94, 0.04, 0.07];
+    const tornMeat = [0.52, 0.06, 0.08];
+    const boneIvory = [0.84, 0.77, 0.64];
+
+    // 1. Elongated 3D glistening arterial blood globule / teardrop
+    {
+      const v = [];
+      addEllipsoid(v, 0, 0, 0, 0.42, 0.38, 0.92, brightBlood, 5, 6, 4);
+      addEllipsoid(v, 0.14, 0.10, -0.35, 0.24, 0.22, 0.45, arterial, 5, 5, 4);
+      this.bloodMeshes.blood_drop = upload(v);
+    }
+
+    // 2. Jagged 3D bursting coagulated blood clot cluster
+    {
+      const v = [];
+      addEllipsoid(v, 0, 0, 0, 0.55, 0.42, 0.58, arterial, 5, 6, 4);
+      addEllipsoid(v, 0.38, 0.16, 0.22, 0.34, 0.26, 0.32, venous, 5, 5, 4);
+      addEllipsoid(v, -0.35, -0.12, -0.24, 0.30, 0.24, 0.36, brightBlood, 5, 5, 4);
+      addLimb(v, 0, 0, 0, 0.65, 0.35, -0.35, 0.18, 0.04, arterial, 5);
+      addLimb(v, 0, 0, 0, -0.60, -0.20, 0.40, 0.16, 0.04, venous, 5);
+      this.bloodMeshes.blood_clot = upload(v);
+    }
+
+    // 3. Gruesome 3D torn hunk of ragged meat & dripping sinew
+    {
+      const v = [];
+      addEllipsoid(v, 0, 0, 0, 0.62, 0.38, 0.74, tornMeat, 5, 7, 5);
+      addEllipsoid(v, 0.24, 0.18, 0.26, 0.36, 0.28, 0.34, arterial, 5, 6, 4);
+      addEllipsoid(v, -0.28, -0.06, -0.28, 0.32, 0.24, 0.38, venous, 5, 6, 4);
+      addLimb(v, 0.1, 0, 0.4, 0.45, -0.18, 0.95, 0.16, 0.04, brightBlood, 5);
+      addLimb(v, -0.2, 0.1, -0.3, -0.52, 0.25, -0.78, 0.14, 0.03, arterial, 5);
+      this.bloodMeshes.gore_meat = upload(v);
+    }
+
+    // 4. Gruesome 3D snapped bloody rib / bone shard dripping with gore
+    {
+      const v = [];
+      addLimb(v, -0.68, -0.10, -0.22, 0.0, 0.14, 0.08, 0.14, 0.11, boneIvory, 5);
+      addLimb(v, 0.0, 0.14, 0.08, 0.72, -0.08, -0.14, 0.11, 0.07, boneIvory, 5);
+      // Bloody shattered bone ends + clinging meat chunks
+      addEllipsoid(v, -0.68, -0.10, -0.22, 0.22, 0.18, 0.18, arterial, 5, 5, 4);
+      addEllipsoid(v, 0.72, -0.08, -0.14, 0.18, 0.14, 0.16, brightBlood, 5, 5, 4);
+      addEllipsoid(v, 0.12, 0.10, 0.06, 0.24, 0.16, 0.20, tornMeat, 5, 5, 4);
+      this.bloodMeshes.gore_bone = upload(v);
+    }
+
+    // 5. Gruesome 3D glistening viscera / severed organ clump with trailing vein
+    {
+      const v = [];
+      addEllipsoid(v, 0, 0.08, 0, 0.54, 0.44, 0.62, venous, 5, 7, 5);
+      addEllipsoid(v, 0.32, -0.04, 0.26, 0.34, 0.30, 0.34, arterial, 5, 6, 4);
+      addEllipsoid(v, -0.26, 0.18, -0.18, 0.30, 0.26, 0.32, brightBlood, 5, 6, 4);
+      addLimb(v, -0.1, -0.1, 0.35, -0.45, -0.22, 0.96, 0.14, 0.05, tornMeat, 5);
+      addLimb(v, -0.45, -0.22, 0.96, -0.15, -0.25, 1.38, 0.08, 0.03, arterial, 5);
+      this.bloodMeshes.gore_organ = upload(v);
+    }
+
+    // 6. Raised 3D glossy coagulating floor blood mound with embedded clots & ribs
+    {
+      const v = [];
+      addEllipsoid(v, 0, 0.04, 0, 1.0, 0.11, 0.92, venous, 5, 9, 4);
+      addEllipsoid(v, 0.24, 0.07, 0.18, 0.64, 0.12, 0.58, arterial, 5, 7, 4);
+      addEllipsoid(v, -0.34, 0.06, -0.22, 0.56, 0.10, 0.50, brightBlood, 5, 7, 4);
+      addEllipsoid(v, 0.10, 0.13, -0.10, 0.24, 0.15, 0.26, tornMeat, 5, 5, 4);
+      addLimb(v, -0.18, 0.05, 0.16, 0.22, 0.22, 0.42, 0.06, 0.03, boneIvory, 5);
+      this.bloodMeshes.blood_mound = upload(v);
+    }
+
+    // 7. 3D bulging glossy wall blood splatter with thick coagulating vertical drip icicles
+    {
+      const v = [];
+      addEllipsoid(v, 0, 0, 0.05, 0.58, 0.48, 0.16, arterial, 5, 7, 5);
+      addEllipsoid(v, 0.26, 0.14, 0.07, 0.32, 0.28, 0.14, venous, 5, 6, 4);
+      addLimb(v, -0.22, -0.15, 0.06, -0.24, -1.05, 0.05, 0.12, 0.04, brightBlood, 5);
+      addLimb(v, 0.04, -0.12, 0.07, 0.06, -1.35, 0.06, 0.14, 0.045, arterial, 5);
+      addLimb(v, 0.28, -0.10, 0.06, 0.26, -0.82, 0.05, 0.10, 0.035, venous, 5);
+      this.bloodMeshes.wall_drip = upload(v);
+    }
   }
 
   // Build TRUE 3D Modern Military First-Person Weapon Viewmodels (11 floats/vert: pos3, norm3, col3, part1, metal1)
@@ -5849,6 +6597,30 @@ class GameRenderer {
       addRotatedBox(arr, sx - 0.125, sy - 0.095, sz + 0.145, 0.074, 0.070, 0.26, -0.34, 0.56, -0.22, sleeve, supPart, 0.08);
     };
 
+    // Clone pure 3D gun geometry (without operator hands or muzzle flash) onto a 3D tactical steel wall-buy plaque!
+    const buildWallDisplay = (gunVerts, boardLen, zCenter, accentCol) => {
+      const wv = gunVerts.slice();
+      const plateCol = [0.08, 0.09, 0.11];
+      const frameCol = [0.18, 0.21, 0.25];
+      const pegCol = [0.42, 0.46, 0.52];
+      // Dark armored steel mounting plaque sitting flush behind the 3D weapon (-X faces wall, +X faces room)
+      addBox(wv, -0.068, -0.015, zCenter, 0.026, 0.34, boardLen, plateCol, 0, 0.55);
+      // Raised steel bevel perimeter rails
+      addBox(wv, -0.052, 0.155, zCenter, 0.018, 0.020, boardLen + 0.02, frameCol, 0, 0.82);
+      addBox(wv, -0.052, -0.185, zCenter, 0.018, 0.020, boardLen + 0.02, frameCol, 0, 0.82);
+      addBox(wv, -0.052, -0.015, zCenter - boardLen * 0.5, 0.018, 0.34, 0.020, frameCol, 0, 0.82);
+      addBox(wv, -0.052, -0.015, zCenter + boardLen * 0.5, 0.018, 0.34, 0.020, frameCol, 0, 0.82);
+      // Glowing neon-green / tactical horror LED outline strips so wall weapons stand out in the dark!
+      addBox(wv, -0.041, 0.142, zCenter, 0.008, 0.010, boardLen - 0.04, accentCol, 4, 0.0);
+      addBox(wv, -0.041, -0.172, zCenter, 0.008, 0.010, boardLen - 0.04, accentCol, 4, 0.0);
+      addBox(wv, -0.041, -0.015, zCenter - boardLen * 0.48, 0.008, 0.30, 0.010, accentCol, 4, 0.0);
+      addBox(wv, -0.041, -0.015, zCenter + boardLen * 0.48, 0.008, 0.30, 0.010, accentCol, 4, 0.0);
+      // Steel wall-mount gun cradle pegs holding barrel & receiver
+      addCylinderX(wv, -0.060, 0.016, -0.012, zCenter - boardLen * 0.22, 0.009, pegCol, 0, 0.88, 8);
+      addCylinderX(wv, -0.060, 0.016, -0.012, zCenter + boardLen * 0.18, 0.009, pegCol, 0, 0.88, 8);
+      return upload(wv, { boardLen, zCenter });
+    };
+
     // Authentic modern military material palette
     const gunmetal = [0.17, 0.19, 0.22];
     const darkSteel = [0.11, 0.13, 0.155];
@@ -5937,6 +6709,9 @@ class GameRenderer {
       addBox(v, 0, opticY + 0.009, -0.024, 0.0014, 0.004, 0.002, redDot, 4, 0.0);
       addBox(v, 0, opticY - 0.009, -0.024, 0.0014, 0.004, 0.002, redDot, 4, 0.0);
 
+      // Build 3D wall-buy display model (pure gun on steel rack, no hands/flash)
+      this.wallWeaponMeshes.pulse_rifle = buildWallDisplay(v, 0.98, -0.14, [0.22, 1.0, 0.35]);
+
       // Gloved operator hands
       addTacticalHands(v, [0.004, -0.074, 0.066], [-0.008, -0.018, -0.245], 0);
 
@@ -6014,6 +6789,9 @@ class GameRenderer {
       addBox(v, 0, -0.036, 0.052, 0.018, 0.007, 0.072, darkSteel, 0, 0.76);
       addRotatedBox(v, 0, -0.004, 0.225, 0.042, 0.076, 0.175, -0.08, 0, 0, polymer, 0, 0.10);
 
+      // Build 3D wall-buy display model (pure shotgun on steel rack, no hands/flash)
+      this.wallWeaponMeshes.shotgun = buildWallDisplay(v, 1.04, -0.15, [1.0, 0.45, 0.14]);
+
       // Gloved operator hands (Left hand is Part 2 so it physically pumps the forend!)
       addTacticalHands(v, [0.005, -0.064, 0.112], [-0.006, -0.016, -0.295], 2);
 
@@ -6078,6 +6856,9 @@ class GameRenderer {
       addBox(v, 0.018, opticY, -0.025, 0.006, 0.038, 0.046, gunmetal, 0, 0.78);
       addBox(v, 0, opticY + 0.020, -0.025, 0.042, 0.006, 0.048, gunmetal, 0, 0.78);
       addBox(v, 0, opticY, -0.026, 0.0036, 0.0036, 0.002, redDot, 4, 0.0);
+
+      // Build 3D wall-buy display model (pure SMG on steel rack, no hands/flash)
+      this.wallWeaponMeshes.smg = buildWallDisplay(v, 0.84, -0.11, [0.20, 0.92, 1.0]);
 
       // Gloved operator hands
       addTacticalHands(v, [0.004, -0.046, 0.056], [-0.006, -0.056, -0.148], 0);
@@ -6160,6 +6941,9 @@ class GameRenderer {
       addBox(v, 0, opticY, -0.060, 0.024, 0.0014, 0.0015, amberRet, 4, 0.0);
       addBox(v, 0, opticY, -0.060, 0.0014, 0.024, 0.0015, amberRet, 4, 0.0);
       addBox(v, 0, opticY, -0.058, 0.0036, 0.0036, 0.002, redDot, 4, 0.0);
+
+      // Build 3D wall-buy display model (pure .50 cal sniper on steel rack, no hands/flash)
+      this.wallWeaponMeshes.railgun = buildWallDisplay(v, 1.24, -0.22, [1.0, 0.78, 0.14]);
 
       // Gloved operator hands
       addTacticalHands(v, [0.005, -0.070, 0.066], [-0.010, -0.018, -0.240], 0);
@@ -6279,14 +7063,34 @@ class GameRenderer {
       y: y + normal[1] * (0.018 + Math.random() * 0.015),
       z: z + normal[2] * (0.018 + Math.random() * 0.015),
       normal,
-      size: size * (0.9 + Math.random() * 0.35),
+      size: size * (0.95 + Math.random() * 0.42),
       rot: Math.random() * Math.PI * 2,
       variant: Math.random() < 0.5 ? 0 : 1,
       isIchor,
       age: 0,
     });
-    if (this.bloodDecals.length > 360) {
+    if (this.bloodDecals.length > 420) {
       this.bloodDecals.shift();
+    }
+
+    // Spawn a 3D raised glossy blood mound on floors or 3D bulging drip cluster on walls!
+    if (!isIchor && size >= 1.25) {
+      const isFloor = Math.abs(normal[1]) > 0.7;
+      this.bloodMounds3D.push({
+        meshKey: isFloor ? 'blood_mound' : 'wall_drip',
+        x: x + normal[0] * 0.03,
+        y: isFloor ? y : y + normal[1] * 0.02,
+        z: z + normal[2] * 0.03,
+        rx: 0,
+        ry: isFloor ? Math.random() * Math.PI * 2 : Math.atan2(normal[0], normal[2]),
+        rz: 0,
+        sx: isFloor ? size * 0.36 : size * 0.24,
+        sy: isFloor ? 0.55 + Math.random() * 0.45 : size * 0.28,
+        sz: isFloor ? size * 0.36 : size * 0.24,
+      });
+      if (this.bloodMounds3D.length > 85) {
+        this.bloodMounds3D.shift();
+      }
     }
   }
 
@@ -6298,34 +7102,83 @@ class GameRenderer {
       ig = parseInt(ichorHex.slice(3, 5), 16) / 255;
       ib = parseInt(ichorHex.slice(5, 7), 16) / 255;
     }
-    const mult = isHeadshot ? 2.15 : 1.35;
-    const total = Math.min(130, Math.floor(count * mult));
+
+    // 1. TRUE 3D Gruesome Blood Globs, Clots, Torn Meat Chunks, Bloody Bones & Organs!
+    const isKill = count >= 38;
+    const gibCount = Math.min(28, Math.max(5, Math.floor(count * (isHeadshot ? 0.42 : 0.30))));
+    const goreTypes = isKill
+      ? ['blood_drop', 'blood_clot', 'gore_meat', 'gore_bone', 'gore_organ', 'blood_clot', 'gore_meat']
+      : ['blood_drop', 'blood_drop', 'blood_clot', 'gore_meat'];
+
+    for (let i = 0; i < gibCount; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const meshKey = goreTypes[Math.floor(Math.random() * goreTypes.length)];
+      const isDroplet = meshKey === 'blood_drop';
+      const spd = (isDroplet ? 3.2 + Math.random() * 7.8 : 2.0 + Math.random() * 6.2) * (isHeadshot ? 1.35 : 1.0);
+      const baseScale = meshKey === 'gore_organ'
+        ? 0.22 + Math.random() * 0.14
+        : meshKey === 'gore_bone'
+        ? 0.24 + Math.random() * 0.16
+        : meshKey === 'gore_meat'
+        ? 0.20 + Math.random() * 0.14
+        : meshKey === 'blood_clot'
+        ? 0.16 + Math.random() * 0.12
+        : 0.11 + Math.random() * 0.10;
+      const isIchorGib = Boolean(ichorHex) && isDroplet && Math.random() < 0.22;
+
+      this.bloodGibs.push({
+        meshKey,
+        x: x + (Math.random() - 0.5) * 0.48,
+        y: Math.max(0.15, y + (Math.random() - 0.5) * 0.48),
+        z: z + (Math.random() - 0.5) * 0.48,
+        vx: Math.cos(ang) * spd,
+        vy: (isDroplet ? 2.6 : 2.2) + Math.random() * (isHeadshot ? 7.8 : 5.4),
+        vz: Math.sin(ang) * spd,
+        rx: Math.random() * Math.PI * 2,
+        ry: Math.random() * Math.PI * 2,
+        rz: Math.random() * Math.PI * 2,
+        vrx: (Math.random() - 0.5) * 14,
+        vry: (Math.random() - 0.5) * 14,
+        vrz: (Math.random() - 0.5) * 14,
+        scale: baseScale,
+        settled: false,
+        life: isKill && !isDroplet ? 26.0 + Math.random() * 14.0 : 4.5 + Math.random() * 4.0,
+        leavesStain: Math.random() < 0.45,
+        overrideColor: isIchorGib ? [ir, ig, ib] : null,
+      });
+    }
+    if (this.bloodGibs.length > 165) {
+      this.bloodGibs.splice(0, this.bloodGibs.length - 165);
+    }
+
+    // 2. Fine arterial blood spray mist particles complementing the 3D blood & gore models
+    const mult = isHeadshot ? 1.5 : 1.0;
+    const total = Math.min(72, Math.floor(count * 0.72 * mult));
     for (let i = 0; i < total; i++) {
       const ang = Math.random() * Math.PI * 2;
-      const isChunk = i % 4 === 0;
-      const isMist = i % 3 === 1;
-      const spd = (isMist ? 1.0 + Math.random() * 3.8 : 2.4 + Math.random() * 8.2) * (isHeadshot ? 1.3 : 1.0);
-      const isIchor = ichorHex && Math.random() < 0.38;
+      const isMist = i % 2 === 0;
+      const spd = (isMist ? 1.2 + Math.random() * 4.2 : 2.6 + Math.random() * 8.4) * (isHeadshot ? 1.28 : 1.0);
+      const isIchor = ichorHex && Math.random() < 0.25;
       this.particles.push({
         x: x + (Math.random() - 0.5) * 0.45,
         y: y + (Math.random() - 0.5) * 0.45,
         z: z + (Math.random() - 0.5) * 0.45,
         vx: Math.cos(ang) * spd,
-        vy: (isMist ? 0.5 : 1.8) + Math.random() * (isHeadshot ? 7.6 : 5.2),
+        vy: (isMist ? 0.6 : 1.8) + Math.random() * (isHeadshot ? 6.8 : 4.8),
         vz: Math.sin(ang) * spd,
-        size: isMist ? (0.34 + Math.random() * 0.4) : isChunk ? (0.16 + Math.random() * 0.24) : (0.09 + Math.random() * 0.17),
-        life: isMist ? (0.32 + Math.random() * 0.4) : (0.65 + Math.random() * 0.95),
-        maxLife: 1.55,
-        gravity: isMist ? 3.5 : 15.8,
-        r: isIchor ? ir : (isChunk ? 0.62 : 0.92) + Math.random() * 0.08,
-        g: isIchor ? ig : 0.03 + Math.random() * 0.04,
-        b: isIchor ? ib : 0.08 + Math.random() * 0.08,
+        size: isMist ? (0.38 + Math.random() * 0.44) : (0.12 + Math.random() * 0.16),
+        life: isMist ? (0.34 + Math.random() * 0.38) : (0.55 + Math.random() * 0.7),
+        maxLife: 1.2,
+        gravity: isMist ? 3.2 : 16.0,
+        r: isIchor ? ir : 0.78 + Math.random() * 0.18,
+        g: isIchor ? ig : 0.015 + Math.random() * 0.03,
+        b: isIchor ? ib : 0.03 + Math.random() * 0.05,
         isBlood: true,
-        leavesStain: isChunk && Math.random() < 0.28,
+        leavesStain: false,
       });
     }
-    if (this.particles.length > 520) {
-      this.particles.splice(0, this.particles.length - 520);
+    if (this.particles.length > 360) {
+      this.particles.splice(0, this.particles.length - 360);
     }
   }
 
@@ -6376,27 +7229,22 @@ class GameRenderer {
     this.tracers.push({ x0, y0, z0, x1, y1, z1, color, life: 0.09, maxLife: 0.09 });
   }
 
-  addOrbitalBeam(x, z) {
-    this.orbitalBeams.push({ x, z, life: 1.6, maxLife: 1.6 });
-    this.setDynamicLight(x, 4.0, z, [1.0, 0.52, 0.12], 14.0);
-  }
-
   addVisorBloodSplatter(intensity = 1.0) {
-    const drops = Math.floor(10 + intensity * 12);
+    const drops = Math.floor(14 + intensity * 14);
     for (let i = 0; i < drops; i++) {
-      const edge = Math.random() < 0.62;
-      const x = edge ? (Math.random() < 0.5 ? Math.random() * 0.28 : 0.72 + Math.random() * 0.28) : (0.15 + Math.random() * 0.7);
-      const y = edge ? Math.random() : (Math.random() < 0.5 ? Math.random() * 0.26 : 0.74 + Math.random() * 0.26);
+      const edge = Math.random() < 0.58;
+      const x = edge ? (Math.random() < 0.5 ? Math.random() * 0.32 : 0.68 + Math.random() * 0.32) : (0.12 + Math.random() * 0.76);
+      const y = edge ? Math.random() : (Math.random() < 0.5 ? Math.random() * 0.30 : 0.70 + Math.random() * 0.30);
       this.visorBlood.push({
         x, y,
-        r: 10 + Math.random() * 44,
-        life: 2.6 + Math.random() * 2.2,
-        maxLife: 4.8,
+        r: 12 + Math.random() * 48,
+        life: 3.0 + Math.random() * 2.5,
+        maxLife: 5.5,
         drip: 0,
-        dripSpeed: 10 + Math.random() * 26,
+        dripSpeed: 14 + Math.random() * 32,
       });
     }
-    if (this.visorBlood.length > 64) this.visorBlood.splice(0, this.visorBlood.length - 64);
+    if (this.visorBlood.length > 74) this.visorBlood.splice(0, this.visorBlood.length - 74);
   }
 
   ejectShell(color = '#d4a64a') {
@@ -6417,6 +7265,49 @@ class GameRenderer {
     this.dynamicLight.intensity = Math.max(0, this.dynamicLight.intensity - dt * 16);
     if (this.shotgunPumpTimer > 0) this.shotgunPumpTimer = Math.max(0, this.shotgunPumpTimer - dt);
 
+    // Update 3D physics-driven blood droplets, clots, torn meat, bones & organs!
+    const mapLim = MAP_CONFIG.halfSize - 0.4;
+    for (let i = this.bloodGibs.length - 1; i >= 0; i--) {
+      const g = this.bloodGibs[i];
+      g.life -= dt;
+      if (g.life <= 0) {
+        this.bloodGibs.splice(i, 1);
+        continue;
+      }
+      if (!g.settled) {
+        g.vy -= 17.5 * dt;
+        g.x += g.vx * dt;
+        g.y += g.vy * dt;
+        g.z += g.vz * dt;
+        g.rx += g.vrx * dt;
+        g.ry += g.vry * dt;
+        g.rz += g.vrz * dt;
+
+        // Clamp inside perimeter walls
+        if (Math.abs(g.x) > mapLim) { g.x = Math.sign(g.x) * mapLim; g.vx *= -0.35; }
+        if (Math.abs(g.z) > mapLim) { g.z = Math.sign(g.z) * mapLim; g.vz *= -0.35; }
+
+        const floorRest = g.scale * 0.38;
+        if (g.y <= floorRest) {
+          g.y = floorRest;
+          if (g.leavesStain) {
+            g.leavesStain = false;
+            this.addBloodDecal(g.x, 0.012, g.z, [0, 1, 0], 0.85 + Math.random() * 0.75, Boolean(g.overrideColor));
+          }
+          g.vy *= -0.26;
+          g.vx *= 0.52;
+          g.vz *= 0.52;
+          g.vrx *= 0.5;
+          g.vry *= 0.5;
+          g.vrz *= 0.5;
+          if (Math.abs(g.vy) < 0.45 && Math.hypot(g.vx, g.vz) < 0.45) {
+            g.settled = true;
+            g.vx = g.vy = g.vz = 0;
+          }
+        }
+      }
+    }
+
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.life -= dt;
@@ -6430,10 +7321,6 @@ class GameRenderer {
       p.z += p.vz * dt;
       if (p.y < 0.04) {
         p.y = 0.04;
-        if (p.leavesStain) {
-          p.leavesStain = false;
-          this.addBloodDecal(p.x, 0.012, p.z, [0, 1, 0], 0.75 + Math.random() * 0.65, false);
-        }
         p.vy *= -0.22;
         p.vx *= 0.55;
         p.vz *= 0.55;
@@ -6445,15 +7332,10 @@ class GameRenderer {
       if (this.tracers[i].life <= 0) this.tracers.splice(i, 1);
     }
 
-    for (let i = this.orbitalBeams.length - 1; i >= 0; i--) {
-      this.orbitalBeams[i].life -= dt;
-      if (this.orbitalBeams[i].life <= 0) this.orbitalBeams.splice(i, 1);
-    }
-
     for (let i = this.visorBlood.length - 1; i >= 0; i--) {
       const b = this.visorBlood[i];
       b.life -= dt;
-      b.drip += dt * (b.dripSpeed || 18);
+      b.drip += dt * (b.dripSpeed || 20);
       if (b.life <= 0) this.visorBlood.splice(i, 1);
     }
 
@@ -6465,6 +7347,64 @@ class GameRenderer {
       s.y += s.vy * dt;
       s.rot += s.vrot * dt;
       if (s.life <= 0) this.shellCasings.splice(i, 1);
+    }
+  }
+
+  _drawWallWeapons(proj, viewMat, mvp, state, screenTags) {
+    const gl = this.gl;
+    if (!this.weaponProg || !this.wallWeaponMeshes || !MAP_CONFIG.wallWeapons) return;
+
+    gl.useProgram(this.weaponProg);
+    gl.uniformMatrix4fv(this.vmLoc.uProj, false, proj);
+    gl.uniform1f(this.vmLoc.uBoltBack, 0);
+    gl.uniform1f(this.vmLoc.uPumpBack, 0);
+    gl.uniform1f(this.vmLoc.uMagDrop, 0);
+    gl.uniform1f(this.vmLoc.uFlashScale, 0);
+    gl.uniform1f(this.vmLoc.uMuzzleFlash, 0);
+    gl.uniform1f(this.vmLoc.uFlashSpin, 0);
+    gl.uniform3f(this.vmLoc.uMuzzlePos, 0, 0, -0.5);
+    gl.uniform3f(this.vmLoc.uMuzzleViewPos, 0, 0, -0.5);
+    gl.uniform1f(this.vmLoc.uOverclock, 0.35);
+    gl.uniform1f(this.vmLoc.uTime, this.time);
+
+    const stride = 11 * 4;
+    this._setEnabledAttribs([this.vmLoc.aPos, this.vmLoc.aNorm, this.vmLoc.aColor, this.vmLoc.aPart, this.vmLoc.aMetal]);
+
+    for (const ww of MAP_CONFIG.wallWeapons) {
+      const mesh = this.wallWeaponMeshes[ww.id];
+      if (!mesh) continue;
+      const [nx, , nz] = ww.normal;
+      // Rotate so local +X (right side of gun) points outward along wall normal
+      const yaw = Math.atan2(-nz, nx);
+      const scale = ww.id === 'railgun' ? 1.85 : 2.1;
+      const worldMat = mat4Model(ww.x, ww.y, ww.z, yaw, scale, scale, 0);
+      const mvMat = mat4Multiply(viewMat, worldMat);
+
+      gl.uniformMatrix4fv(this.vmLoc.uModel, false, mvMat);
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
+      if (this.vmLoc.aPos >= 0) gl.vertexAttribPointer(this.vmLoc.aPos, 3, gl.FLOAT, false, stride, 0);
+      if (this.vmLoc.aNorm >= 0) gl.vertexAttribPointer(this.vmLoc.aNorm, 3, gl.FLOAT, false, stride, 3 * 4);
+      if (this.vmLoc.aColor >= 0) gl.vertexAttribPointer(this.vmLoc.aColor, 3, gl.FLOAT, false, stride, 6 * 4);
+      if (this.vmLoc.aPart >= 0) gl.vertexAttribPointer(this.vmLoc.aPart, 1, gl.FLOAT, false, stride, 9 * 4);
+      if (this.vmLoc.aMetal >= 0) gl.vertexAttribPointer(this.vmLoc.aMetal, 1, gl.FLOAT, false, stride, 10 * 4);
+      gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+
+      // Project crisp wall-buy label when within 18 units so players spot buyable wall guns in the dark!
+      const sp = this._projectToScreen(ww.x + nx * 0.25, ww.y + 0.58, ww.z + nz * 0.25, mvp);
+      if (sp && sp.dist < 18.5) {
+        const wep = WEAPONS[ww.id];
+        const owned = state.unlockedWeapons && state.unlockedWeapons[ww.id];
+        const label = owned
+          ? `${wep.name} AMMO · ${ww.ammoCost} PTS`
+          : `${wep.name} · ${wep.cost} PTS`;
+        screenTags.push({
+          ...sp,
+          isWallBuy: true,
+          label,
+          subLabel: owned ? 'WALL RESUPPLY [E]' : 'WALL BUY [E]',
+          color: owned ? '#39ff14' : (wep.color || '#ffd54f'),
+        });
+      }
     }
   }
 
@@ -6517,18 +7457,17 @@ class GameRenderer {
     if (this.contextLost || gl.isContextLost()) return;
     const cam = state.camera;
     const aspect = this.glCanvas.width / Math.max(1, this.glCanvas.height);
-    const proj = mat4Perspective(cam.fov, aspect, 0.1, 140);
+    const proj = mat4Perspective(cam.fov, aspect, 0.1, 180);
     const viewData = mat4View(cam.x, cam.y, cam.z, cam.yaw, cam.pitch, cam.roll);
     const mvp = mat4Multiply(proj, viewData.mat);
     const camPos = [cam.x, cam.y, cam.z];
     const camDir = viewData.forward;
 
-    // Realistic moody industrial night-sky backdrop
-    const od = state.overdriveActive ? 1.0 : 0.0;
-    gl.clearColor(0.048 + od * 0.08, 0.058, 0.072, 1.0);
+    // Pitch-dark subterranean horror abyss backdrop
+    gl.clearColor(0.014, 0.011, 0.018, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    // 1. Draw Static Sector 09 Realistic Industrial Arena World
+    // 1. Draw Static Expanded Dark Horror Blacksite Arena World
     gl.useProgram(this.worldProg);
     gl.uniformMatrix4fv(this.wLoc.uMVP, false, mvp);
     gl.uniform3f(this.wLoc.uCamPos, cam.x, cam.y, cam.z);
@@ -6536,7 +7475,7 @@ class GameRenderer {
     gl.uniform3f(this.wLoc.uFlashPos, this.dynamicLight.x, this.dynamicLight.y, this.dynamicLight.z);
     gl.uniform3f(this.wLoc.uFlashColor, this.dynamicLight.color[0], this.dynamicLight.color[1], this.dynamicLight.color[2]);
     gl.uniform1f(this.wLoc.uFlashIntensity, this.dynamicLight.intensity);
-    gl.uniform1f(this.wLoc.uOverdrive, od);
+    gl.uniform1f(this.wLoc.uOverdrive, 0.0);
     gl.uniform1f(this.wLoc.uTime, this.time);
 
     const stride = 11 * 4;
@@ -6553,6 +7492,11 @@ class GameRenderer {
       if (this.wLoc.aColor >= 0) gl.vertexAttribPointer(this.wLoc.aColor, 3, gl.FLOAT, false, stride, 8 * 4);
       gl.drawArrays(gl.TRIANGLES, 0, batch.count);
     }
+
+    const screenTags = [];
+
+    // 1B. Draw TRUE 3D Wall-Mounted Buyable Weapons in World Space!
+    this._drawWallWeapons(proj, viewData.mat, mvp, state, screenTags);
 
     // 2. Draw Persistent Floor & Wall Glossy Arterial Blood / Ichor Decals
     gl.depthMask(false);
@@ -6587,23 +7531,23 @@ class GameRenderer {
     this._drawSpriteQuads(this.textures.bloodDecal2, mvp, camPos, camDir, bloodVerts2);
     this._drawSpriteQuads(this.textures.ichorDecal, mvp, camPos, camDir, ichorVerts);
 
-    // 3. Draw Containment Breach Portals + Subtle Industrial Work-Light Core & Flying Shadows
+    // 3. Draw Containment Breach Portals + Flickering Crimson Core & Flying Shadows
     const flatRight = [Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)];
     const worldUp = [0, 1, 0];
     const portalVerts = [];
     for (let i = 0; i < MAP_CONFIG.spawnPortals.length; i++) {
       const sp = MAP_CONFIG.spawnPortals[i];
-      const pulse = 2.8 + Math.sin(this.time * 3.8 + i) * 0.22;
+      const pulse = 3.0 + Math.sin(this.time * 3.8 + i) * 0.25;
       this._pushBillboard(portalVerts, sp.x, sp.y + 0.15, sp.z, pulse, pulse, flatRight, worldUp, [1, 1, 1, 0.9]);
     }
     this._drawSpriteQuads(this.textures.portal, mvp, camPos, camDir, portalVerts, { fog: 0.45 });
 
     const coreVerts = [];
-    const coreWave = 0.5 + 0.5 * Math.sin(this.time * 2.5);
-    this._pushBillboard(coreVerts, 0, 1.05, 1.5, 1.15 + coreWave * 0.15, 4.8, flatRight, worldUp, [0.95, 0.72, 0.40, 0.16]);
+    const coreWave = 0.5 + 0.5 * Math.sin(this.time * 3.4);
+    this._pushBillboard(coreVerts, 0, 1.1, 2.5, 1.2 + coreWave * 0.22, 6.2, flatRight, worldUp, [0.95, 0.12, 0.12, 0.20]);
     for (const a of state.aliens) {
       if (a.hp > 0 && a.flying) {
-        const s = 0.52;
+        const s = a.boss ? 1.15 : 0.52;
         const fy = 0.04;
         const push = (p, u, v) => coreVerts.push(p[0], p[1], p[2], u, v, 0.02, 0.02, 0.03, 0.55);
         push([a.x - s, fy, a.z - s], 0, 1); push([a.x + s, fy, a.z - s], 1, 1); push([a.x + s, fy, a.z + s], 1, 0);
@@ -6613,7 +7557,25 @@ class GameRenderer {
     this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, coreVerts, { fog: 0.35 });
     gl.depthMask(true);
 
-    // 4. Draw TRUE 3D Articulated Enemy Models + 3D Multiplayer Teammates!
+    // 3B. Draw TRUE 3D Gruesome Blood Mounds, Wall Blood Drips & Flying/Settled 3D Gore Gibs, Bones & Organs!
+    for (const m of this.bloodMounds3D) {
+      const mesh = this.bloodMeshes[m.meshKey];
+      if (!mesh) continue;
+      const modelMat = mat4Transform3D(m.x, m.y, m.z, m.rx, m.ry, m.rz, m.sx, m.sy, m.sz);
+      this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, {});
+    }
+    for (const g of this.bloodGibs) {
+      const mesh = this.bloodMeshes[g.meshKey] || this.bloodMeshes.blood_drop;
+      if (!mesh) continue;
+      const stretch = (!g.settled && g.meshKey === 'blood_drop') ? 1.45 : 1.0;
+      const modelMat = mat4Transform3D(g.x, g.y, g.z, g.rx, g.ry, g.rz, g.scale, g.scale, g.scale * stretch);
+      this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, {
+        overrideColor: g.overrideColor || [0.76, 0.02, 0.04],
+        overrideMix: g.overrideColor ? 0.72 : 0.0,
+      });
+    }
+
+    // 4. Draw TRUE 3D Articulated Enemy Models (including all 7 Unique Bosses) + 3D Multiplayer Teammates!
     const entities = [];
     for (const a of state.aliens) {
       if (a.hp <= 0) continue;
@@ -6627,40 +7589,22 @@ class GameRenderer {
     }
     entities.sort((a, b) => b.distSq - a.distSq);
 
-    const screenTags = [];
     for (const ent of entities) {
       if (ent.kind === 'alien') {
         const a = ent.data;
         const mesh = this.entityMeshes[a.type] || this.entityMeshes.skitter;
         const yawToCam = Math.atan2(cam.x - a.x, cam.z - a.z);
         const dist = Math.sqrt(ent.distSq);
-        const animSpeed = a.flying ? 28 : a.crawler ? 18 : a.type === 'skitter' ? 11.5 : 8.5;
+        const animSpeed = a.flying ? (a.boss ? 14 : 28) : a.crawler ? 15.3 : a.type === 'skitter' ? 11.5 : 8.2;
         const animPhase = this.time * animSpeed + (a.animOffset || 0) * 6.28;
         const lungeBoost = a.lungeTimer > 0 ? 0.55 : 0;
         const attackAmt = Math.min(1.25, (a.attackAnim > 0 ? Math.min(1, a.attackAnim * 3.2) : 0) + lungeBoost);
-        const baseTwitch = a.type === 'skitter' ? 1.15 : a.crawler ? 1.25 : a.type === 'spitter' ? 0.95 : a.boss ? 0.65 : 0.75;
+        const baseTwitch = a.type === 'skitter' || a.type === 'reaper' ? 1.15 : a.crawler ? 1.05 : a.type === 'spitter' || a.type === 'leviathan' ? 0.85 : a.boss ? 0.65 : 0.75;
         const proxBoost = dist < 8.5 ? (1.0 - dist / 8.5) * 0.9 : 0;
         const twitch = baseTwitch + proxBoost + attackAmt * 0.8;
         const scaleY = a.height;
-        const scaleXZ = a.crawler || a.flying ? a.height * 1.15 : a.height;
+        const scaleXZ = (a.crawler || a.flying || a.type === 'broodmother') ? a.height * 1.18 : a.height;
         const modelMat = mat4Model(a.x, a.y, a.z, yawToCam, scaleY, scaleXZ, attackAmt * 0.38);
-
-        // UAV thermal X-ray silhouette through walls
-        if (state.uavActive) {
-          gl.disable(gl.DEPTH_TEST);
-          gl.depthMask(false);
-          const uavCol = a.boss ? [1.0, 0.78, 0.15] : a.flying ? [0.15, 0.9, 1.0] : a.crawler ? [0.45, 0.95, 0.2] : [1.0, 0.22, 0.28];
-          this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, {
-            animPhase,
-            attack: attackAmt,
-            isFlying: !!a.flying,
-            twitch,
-            overrideColor: uavCol,
-            overrideMix: 0.82,
-          });
-          gl.enable(gl.DEPTH_TEST);
-          gl.depthMask(true);
-        }
 
         this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, {
           animPhase,
@@ -6695,13 +7639,14 @@ class GameRenderer {
       }
     }
 
-    // 5. Projectiles (Acid Orbs & Frag Grenades) + Glowing 3D MAX AMMO Pickups!
+    // 5. Projectiles (Acid Orbs & Frag Grenades) + Glowing 3D Power-Up Pickups!
     gl.depthMask(false);
     const acidVerts = [];
     const grenVerts = [];
     for (const pr of state.projectiles) {
       if (pr.kind === 'acid') {
-        this._pushBillboard(acidVerts, pr.x, pr.y - 0.3, pr.z, 0.65, 0.65, viewData.right, viewData.up, [1, 1, 1, 1]);
+        const col = pr.color || [1, 1, 1, 1];
+        this._pushBillboard(acidVerts, pr.x, pr.y - 0.3, pr.z, pr.size || 0.65, pr.size || 0.65, viewData.right, viewData.up, col);
       } else {
         this._pushBillboard(grenVerts, pr.x, pr.y - 0.2, pr.z, 0.48, 0.48, viewData.right, viewData.up, [1, 1, 1, 1]);
       }
@@ -6720,7 +7665,7 @@ class GameRenderer {
         const target = pk.kind === 'max_health' ? healthVerts : pk.kind === 'nuke' ? nukeVerts : ammoVerts;
         this._pushBillboard(target, pk.x, pk.y + 0.35 + bob, pk.z, pulse, pulse, flatRight, worldUp, [1, 1, 1, blink]);
         const sp = this._projectToScreen(pk.x, pk.y + 2.05 + bob, pk.z, mvp);
-        if (sp && sp.dist < 40) {
+        if (sp && sp.dist < 44) {
           const label = pk.kind === 'max_health' ? '♥ MAX HEALTH' : pk.kind === 'nuke' ? '☢ NUKE BOMB!' : '✦ MAX AMMO';
           const color = pk.kind === 'max_health' ? '#39ff88' : pk.kind === 'nuke' ? '#ff6d00' : '#ffd54f';
           screenTags.push({ ...sp, hp: 1, maxHp: 1, label, pickupColor: color, isPickup: true });
@@ -6731,19 +7676,7 @@ class GameRenderer {
       this._drawSpriteQuads(this.textures.nukeBomb, mvp, camPos, camDir, nukeVerts, { fog: 0.14 });
     }
 
-    // 6. Orbital Strike Sky Beams
-    if (this.orbitalBeams.length > 0) {
-      const beamVerts = [];
-      for (const b of this.orbitalBeams) {
-        const a = Math.max(0, b.life / b.maxLife);
-        const w = 1.6 + (1 - a) * 3.8;
-        this._pushBillboard(beamVerts, b.x, 0, b.z, w, 28, flatRight, worldUp, [1.0, 0.55, 0.14, a * 0.9]);
-        this._pushBillboard(beamVerts, b.x, 0, b.z, w * 0.45, 28, flatRight, worldUp, [1.0, 0.95, 0.85, a]);
-      }
-      this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, beamVerts, { fog: 0 });
-    }
-
-    // 7. Bullet Tracers
+    // 6. Bullet Tracers
     if (this.tracers.length > 0) {
       const tVerts = [];
       for (const tr of this.tracers) {
@@ -6761,7 +7694,7 @@ class GameRenderer {
       this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, tVerts, { fog: 0.1 });
     }
 
-    // 8. 3D Arterial Blood Fountain, Mist & Chunky Gore Particles
+    // 7. Fine Blood Mist & Spark Particles
     if (this.particles.length > 0) {
       const pVerts = [];
       for (const p of this.particles) {
@@ -6973,16 +7906,37 @@ class GameRenderer {
     ctx.scale(this.dpr, this.dpr);
     ctx.clearRect(0, 0, w, h);
 
-    // Subtle luminous twilight-amethyst edge vignette
-    const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.34, w * 0.5, h * 0.5, Math.max(w, h) * 0.76);
+    // Oppressive dark horror edge vignette
+    const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.30, w * 0.5, h * 0.5, Math.max(w, h) * 0.74);
     vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(0.76, 'rgba(20, 6, 42, 0.16)');
-    vig.addColorStop(1, 'rgba(12, 4, 28, 0.42)');
+    vig.addColorStop(0.72, 'rgba(10, 2, 4, 0.24)');
+    vig.addColorStop(1, 'rgba(4, 0, 2, 0.62)');
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, w, h);
 
-    // A. Floating World-Space Health Bars, Teammate Nametags & 3 Power-Up Labels
+    // A. Floating World-Space Health Bars, Wall-Buy Weapon Labels & Power-Up Labels
     for (const tag of screenTags) {
+      if (tag.isWallBuy) {
+        ctx.save();
+        ctx.font = '900 13px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        const tw = Math.max(128, ctx.measureText(tag.label).width + 18);
+        const bx = tag.sx - tw * 0.5;
+        const by = tag.sy - 28;
+        ctx.fillStyle = 'rgba(6, 9, 13, 0.84)';
+        ctx.strokeStyle = tag.color || '#39ff14';
+        ctx.lineWidth = 1.6;
+        this._roundRect(ctx, bx, by, tw, 32, 5);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = tag.color || '#39ff14';
+        ctx.fillText(tag.label, tag.sx, by + 14);
+        ctx.font = '800 10px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillText(tag.subLabel || 'WALL BUY [E]', tag.sx, by + 26);
+        ctx.restore();
+        continue;
+      }
       if (tag.isPickup) {
         ctx.font = '900 14px Georgia, serif';
         ctx.textAlign = 'center';
@@ -6996,12 +7950,12 @@ class GameRenderer {
       const bw = tag.isBoss ? 140 : 58;
       const bh = tag.isBoss ? 8 : 5;
       const pct = Math.max(0, Math.min(1, tag.hp / tag.maxHp));
-      ctx.fillStyle = 'rgba(14, 6, 30, 0.88)';
-      ctx.strokeStyle = '#ffd54f';
+      ctx.fillStyle = 'rgba(10, 4, 8, 0.88)';
+      ctx.strokeStyle = tag.isBoss ? '#ef4444' : '#ffd54f';
       ctx.lineWidth = 1.5;
       ctx.fillRect(tag.sx - bw * 0.5 - 1, tag.sy - bh - 1, bw + 2, bh + 2);
       ctx.strokeRect(tag.sx - bw * 0.5 - 1, tag.sy - bh - 1, bw + 2, bh + 2);
-      ctx.fillStyle = tag.isTeammate ? '#00f5ff' : tag.isBoss ? '#ffd700' : '#ff1744';
+      ctx.fillStyle = tag.isTeammate ? '#00f5ff' : tag.isBoss ? '#ff1744' : '#ff1744';
       ctx.fillRect(tag.sx - bw * 0.5, tag.sy - bh, bw * pct, bh);
       if (tag.label) {
         ctx.font = '900 12px Georgia, serif';
@@ -7012,6 +7966,45 @@ class GameRenderer {
         ctx.fillStyle = tag.isTeammate ? '#80f5ff' : '#ffd700';
         ctx.fillText(tag.label, tag.sx, tag.sy - bh - 6);
       }
+    }
+
+    // A2. Epic Top-Center Boss Fight Health Bar (active during every 10-round Boss Fight!)
+    const activeBoss = (state.aliens || []).find((a) => a.boss && a.hp > 0);
+    if (activeBoss) {
+      const bw = Math.min(360, w * 0.44);
+      const bh = 14;
+      const bx = (w - bw) * 0.5;
+      const by = 52;
+      const pct = Math.max(0, Math.min(1, activeBoss.hp / Math.max(1, activeBoss.maxHp)));
+      ctx.save();
+      ctx.fillStyle = 'rgba(8, 3, 6, 0.88)';
+      ctx.strokeStyle = 'rgba(239, 68, 68, 0.82)';
+      ctx.lineWidth = 2;
+      this._roundRect(ctx, bx - 8, by - 26, bw + 16, 48, 7);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = '900 13px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ff3b4e';
+      ctx.fillText(`☠ BOSS: ${activeBoss.name}`, w * 0.5, by - 9);
+
+      ctx.fillStyle = 'rgba(40, 8, 12, 0.9)';
+      ctx.fillRect(bx, by, bw, bh);
+      const bg = ctx.createLinearGradient(bx, by, bx + bw, by);
+      bg.addColorStop(0, '#991b1b');
+      bg.addColorStop(0.55, '#ef4444');
+      bg.addColorStop(1, '#ff6d00');
+      ctx.fillStyle = bg;
+      ctx.fillRect(bx, by, bw * pct, bh);
+      ctx.strokeStyle = 'rgba(255, 190, 190, 0.45)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(bx, by, bw, bh);
+
+      ctx.font = '800 10.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(`${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp}`, w * 0.5, by + 11);
+      ctx.restore();
     }
 
     // Golden screen-edge flash on MAX AMMO! pickup
@@ -7041,20 +8034,20 @@ class GameRenderer {
       ctx.fillRect(0, 0, w, h);
     }
 
-    // B. BIGGER, MASSIVE FLASHY ALIEN WEAPON VIEWMODELS!
+    // B. Ejected Brass Shell Casings Overlay
     this._drawWeaponViewmodel(ctx, w, h, state);
 
     // C. Visceral Glossy Arterial Visor Blood Splatters & Oozing Crimson Drip Trails!
     for (const b of this.visorBlood) {
-      const alpha = Math.min(0.88, (b.life / b.maxLife) * 1.3);
+      const alpha = Math.min(0.92, (b.life / b.maxLife) * 1.35);
       const px = b.x * w;
       const py = b.y * h + b.drip;
       if (b.drip > 3) {
         const trail = ctx.createLinearGradient(px, b.y * h, px, py);
-        trail.addColorStop(0, 'rgba(130, 0, 12, 0)');
-        trail.addColorStop(1, `rgba(190, 4, 22, ${alpha * 0.8})`);
+        trail.addColorStop(0, 'rgba(110, 0, 10, 0)');
+        trail.addColorStop(1, `rgba(175, 4, 18, ${alpha * 0.88})`);
         ctx.strokeStyle = trail;
-        ctx.lineWidth = Math.max(2.5, b.r * 0.26);
+        ctx.lineWidth = Math.max(3, b.r * 0.28);
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(px, b.y * h);
@@ -7062,12 +8055,12 @@ class GameRenderer {
         ctx.stroke();
       }
       const grad = ctx.createRadialGradient(px, py, 2, px, py, b.r);
-      grad.addColorStop(0, `rgba(125, 0, 14, ${alpha})`);
-      grad.addColorStop(0.55, `rgba(215, 6, 26, ${alpha * 0.9})`);
-      grad.addColorStop(1, 'rgba(80, 0, 10, 0)');
+      grad.addColorStop(0, `rgba(95, 0, 10, ${alpha})`);
+      grad.addColorStop(0.55, `rgba(205, 5, 22, ${alpha * 0.94})`);
+      grad.addColorStop(1, 'rgba(65, 0, 8, 0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.ellipse(px, py, b.r * 0.8, b.r * 1.15, 0, 0, Math.PI * 2);
+      ctx.ellipse(px, py, b.r * 0.8, b.r * 1.18, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -7075,10 +8068,10 @@ class GameRenderer {
     const terror = state.terrorLevel || 0;
     if (terror > 0.04) {
       const flicker = 0.85 + 0.15 * Math.sin(this.time * 29.0) * Math.cos(this.time * 13.0);
-      const tAlpha = Math.min(0.68, terror * 0.56 * flicker);
-      const tv = ctx.createRadialGradient(w * 0.5, h * 0.5, h * (0.38 - terror * 0.14), w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+      const tAlpha = Math.min(0.72, terror * 0.58 * flicker);
+      const tv = ctx.createRadialGradient(w * 0.5, h * 0.5, h * (0.36 - terror * 0.14), w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
       tv.addColorStop(0, 'rgba(0, 0, 0, 0)');
-      tv.addColorStop(0.65, `rgba(28, 2, 8, ${tAlpha * 0.55})`);
+      tv.addColorStop(0.65, `rgba(28, 2, 8, ${tAlpha * 0.58})`);
       tv.addColorStop(1, `rgba(6, 0, 4, ${tAlpha})`);
       ctx.fillStyle = tv;
       ctx.fillRect(0, 0, w, h);
@@ -7110,7 +8103,6 @@ class GameRenderer {
         const y1 = len * 0.52 + off;
         const cx = off * 0.85;
         const cy = off * 0.4 - Math.min(w, h) * 0.04;
-        // Outer dark blood halo
         ctx.strokeStyle = `rgba(120, 0, 12, ${ca * 0.72})`;
         ctx.lineWidth = 22 - Math.abs(i) * 4;
         ctx.lineCap = 'round';
@@ -7118,14 +8110,12 @@ class GameRenderer {
         ctx.moveTo(x0, y0);
         ctx.quadraticCurveTo(cx, cy, x1, y1);
         ctx.stroke();
-        // Bright arterial crimson slash core
         ctx.strokeStyle = `rgba(245, 16, 36, ${ca * 0.92})`;
         ctx.lineWidth = 9 - Math.abs(i) * 2;
         ctx.beginPath();
         ctx.moveTo(x0, y0);
         ctx.quadraticCurveTo(cx, cy, x1, y1);
         ctx.stroke();
-        // Razor white-hot tear center
         ctx.strokeStyle = `rgba(255, 220, 220, ${ca * 0.55})`;
         ctx.lineWidth = 2.5;
         ctx.beginPath();
@@ -7161,16 +8151,10 @@ class GameRenderer {
       ctx.restore();
     }
 
-    if (state.overdriveActive) {
-      ctx.strokeStyle = `rgba(255, 42, 185, ${0.42 + Math.sin(this.time * 12) * 0.22})`;
-      ctx.lineWidth = 9;
-      ctx.strokeRect(4, 4, w - 8, h - 8);
-    }
-
-    // E. Flashy Arcane Crosshair + Hitmarker
+    // E. Tactical Crosshair + Hitmarker
     this._drawCrosshairAndHitmarker(ctx, w, h, state);
 
-    // F. Floating Flashy Score Popups
+    // F. Floating Score Popups
     for (const pop of state.scorePopups) {
       const t = 1 - pop.life / pop.maxLife;
       const scale = t < 0.14 ? 0.6 + (t / 0.14) * 0.6 : 1.0;
@@ -7186,7 +8170,7 @@ class GameRenderer {
       ctx.strokeStyle = '#0c0518';
       ctx.lineWidth = 5;
       ctx.strokeText(pop.pointsText, 0, 0);
-      ctx.fillStyle = pop.color || '#ffd700';
+      ctx.fillStyle = pop.color || '#39ff14';
       ctx.fillText(pop.pointsText, 0, 0);
 
       ctx.font = '800 12.5px Georgia, serif';
@@ -7197,7 +8181,7 @@ class GameRenderer {
       ctx.restore();
     }
 
-    // G. Gilded Arcane Citadel Minimap
+    // G. Tactical Dark Horror Minimap
     this._drawMinimap(ctx, w, h, state);
 
     ctx.restore();
@@ -7246,7 +8230,7 @@ class GameRenderer {
     const spreadPx = Math.max(4, (state.currentSpread * 520) * (1 - state.adsBlend * 0.72));
     const len = 9.5 * (1 - state.adsBlend * 0.55);
 
-    ctx.strokeStyle = state.overdriveActive ? '#ff4444' : 'rgba(230, 240, 250, 0.88)';
+    ctx.strokeStyle = 'rgba(230, 240, 250, 0.88)';
     ctx.lineWidth = 2.0;
     if (len > 3) {
       ctx.beginPath();
@@ -7294,15 +8278,15 @@ class GameRenderer {
   }
 
   _drawMinimap(ctx, w, h, state) {
-    const size = Math.min(104, Math.max(82, w * 0.1));
+    const size = Math.min(110, Math.max(86, w * 0.105));
     const pad = 12;
     const x0 = pad;
     const y0 = pad;
     const scale = size / (MAP_CONFIG.halfSize * 2);
 
     ctx.save();
-    ctx.fillStyle = 'rgba(10, 14, 18, 0.80)';
-    ctx.strokeStyle = state.uavActive ? '#4dd0e1' : 'rgba(180, 195, 210, 0.35)';
+    ctx.fillStyle = 'rgba(6, 9, 13, 0.84)';
+    ctx.strokeStyle = 'rgba(220, 38, 38, 0.45)';
     ctx.lineWidth = 1.6;
     this._roundRect(ctx, x0, y0, size, size, 6);
     ctx.fill();
@@ -7311,19 +8295,27 @@ class GameRenderer {
     const toMapX = (wx) => x0 + (wx + MAP_CONFIG.halfSize) * scale;
     const toMapY = (wz) => y0 + (wz + MAP_CONFIG.halfSize) * scale;
 
-    ctx.fillStyle = 'rgba(140, 155, 175, 0.34)';
+    ctx.fillStyle = 'rgba(130, 145, 165, 0.30)';
     for (const b of MAP_CONFIG.boxes) {
-      if (b.y0 > 2.5) continue;
+      if (b.y0 > 2.8) continue;
       ctx.fillRect(toMapX(b.x - b.w * 0.5), toMapY(b.z - b.d * 0.5), Math.max(2, b.w * scale), Math.max(2, b.d * scale));
     }
-    ctx.fillStyle = 'rgba(120, 190, 210, 0.38)';
+    ctx.fillStyle = 'rgba(120, 185, 200, 0.36)';
     for (const r of MAP_CONFIG.ramps) {
       ctx.fillRect(toMapX(r.x0), toMapY(r.z0), (r.x1 - r.x0) * scale, (r.z1 - r.z0) * scale);
     }
 
+    // Wall-Buy 3D Weapon Stations on Minimap
+    for (const ww of MAP_CONFIG.wallWeapons || []) {
+      const mx = toMapX(ww.x);
+      const my = toMapY(ww.z);
+      ctx.fillStyle = '#39ff14';
+      ctx.fillRect(mx - 2.6, my - 2.6, 5.2, 5.2);
+    }
+
     const ak = MAP_CONFIG.armoryKiosk;
     ctx.fillStyle = '#ffd54f';
-    ctx.beginPath(); ctx.arc(toMapX(ak.x), toMapY(ak.z), 3.8, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.arc(toMapX(ak.x), toMapY(ak.z), 3.6, 0, Math.PI * 2); ctx.fill();
 
     if (state.pickups) {
       for (const pk of state.pickups) {
@@ -7341,12 +8333,12 @@ class GameRenderer {
     for (const a of state.aliens) {
       if (a.hp <= 0) continue;
       const dist = Math.hypot(a.x - state.player.x, a.z - state.player.z);
-      if (!state.uavActive && dist > 24 && !a.boss) continue;
+      if (dist > 34 && !a.boss) continue;
       const mx = toMapX(a.x);
       const my = toMapY(a.z);
       ctx.fillStyle = a.boss ? '#ffb300' : a.flying ? '#4dd0e1' : a.crawler ? '#8bc34a' : '#ef5350';
       ctx.beginPath();
-      ctx.arc(mx, my, a.boss ? 4.6 : 2.9, 0, Math.PI * 2);
+      ctx.arc(mx, my, a.boss ? 4.8 : 2.8, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -7366,13 +8358,6 @@ class GameRenderer {
     ctx.fillStyle = '#ffffff';
     ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(4.5, 5); ctx.lineTo(-4.5, 5); ctx.closePath(); ctx.fill();
     ctx.restore();
-
-    if (state.uavActive) {
-      const scanY = y0 + ((this.time * 75) % size);
-      ctx.strokeStyle = 'rgba(77, 208, 225, 0.65)';
-      ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.moveTo(x0, scanY); ctx.lineTo(x0 + size, scanY); ctx.stroke();
-    }
 
     ctx.restore();
   }
@@ -7622,7 +8607,7 @@ class XenobreakGame {
       footstepTimer: 0,
     };
 
-    this.camera = { x: 0, y: 1.62, z: 16.5, yaw: 0, pitch: 0, roll: 0, fov: 74 };
+    this.camera = { x: 0, y: 1.62, z: MAP_CONFIG.playerSpawn.z, yaw: 0, pitch: 0, roll: 0, fov: 74 };
     this.weaponId = 'pulse_rifle';
     this.unlockedWeapons = { pulse_rifle: true, shotgun: false, smg: false, railgun: false };
     this.weaponOverclock = { pulse_rifle: 0, shotgun: 0, smg: 0, railgun: 0 };
@@ -7661,10 +8646,7 @@ class XenobreakGame {
     this.jumpscareFlash = 0;
     this.horrorStingerCooldown = 0;
 
-    this.uavTimer = 0;
-    this.overdriveTimer = 0;
-    this.readyStreak = null;
-    this.claimedStreaks = new Set();
+    this.activeWallBuy = null;
 
     this.wave = 1;
     this.waveRemaining = 0;
@@ -7690,9 +8672,13 @@ class XenobreakGame {
     this.killsSinceAmmoDrop = 0;
     this.netSyncTimer = 0;
     document.getElementById('max-ammo-popup')?.classList.add('hidden');
+    document.getElementById('wallbuy-prompt')?.classList.add('hidden');
+    document.getElementById('kiosk-prompt')?.classList.add('hidden');
 
     if (this.renderer) {
       this.renderer.bloodDecals = [];
+      this.renderer.bloodGibs = [];
+      this.renderer.bloodMounds3D = [];
       this.renderer.particles = [];
       this.renderer.tracers = [];
       this.renderer.visorBlood = [];
@@ -7731,8 +8717,12 @@ class XenobreakGame {
       if (code === 'Digit4') this.switchWeapon('railgun');
       if (code === 'KeyV') this.performMelee();
       if (code === 'KeyG') this.throwGrenade();
-      if (code === 'KeyQ' || code === 'Digit5') this.activateReadyKillstreak();
       if (code === 'KeyE') {
+        const wallWep = this._getNearestWallWeapon();
+        if (wallWep) {
+          this.buyWallWeapon(wallWep);
+          return;
+        }
         const ak = MAP_CONFIG.armoryKiosk;
         if (Math.hypot(this.player.x - ak.x, this.player.z - ak.z) <= ak.radius + 1.4) {
           this.toggleArmory(true);
@@ -7896,9 +8886,31 @@ class XenobreakGame {
       this.setTouchMode(!this.touchMode);
     });
 
-    document.getElementById('hud-killstreak')?.addEventListener('click', () => {
-      if (this.mode === 'playing') this.activateReadyKillstreak();
-    });
+    const wallBuyBtn = document.getElementById('wallbuy-prompt');
+    if (wallBuyBtn) {
+      const triggerWallBuy = (e) => {
+        if (this.mode !== 'playing' || !this.activeWallBuy) return;
+        e.preventDefault();
+        e.stopPropagation();
+        this.audio.unlock();
+        this.buyWallWeapon(this.activeWallBuy);
+      };
+      wallBuyBtn.addEventListener('touchstart', triggerWallBuy, { passive: false });
+      wallBuyBtn.addEventListener('click', triggerWallBuy);
+    }
+
+    const kioskBtn = document.getElementById('kiosk-prompt');
+    if (kioskBtn) {
+      const triggerKiosk = (e) => {
+        if (this.mode !== 'playing') return;
+        e.preventDefault();
+        e.stopPropagation();
+        this.audio.unlock();
+        this.toggleArmory(true);
+      };
+      kioskBtn.addEventListener('touchstart', triggerKiosk, { passive: false });
+      kioskBtn.addEventListener('click', triggerKiosk);
+    }
   }
 
   _initPWA() {
@@ -8207,7 +9219,6 @@ class XenobreakGame {
     bindTap('tb-melee', () => this.performMelee());
     bindTap('tb-frag', () => this.throwGrenade());
     bindTap('tb-swap', () => this.cycleWeapon());
-    bindTap('tb-streak', () => this.activateReadyKillstreak());
   }
 
   _bindNetworkEvents() {
@@ -8283,6 +9294,11 @@ class XenobreakGame {
         this.unlockedWeapons[ev.id] = true;
         this.switchWeapon(ev.id);
         if (ev.sfx) this.audio.playUpgradeSfx(ev.sfx);
+      } else if (ev.kind === 'wall_ammo') {
+        this._refillWeaponMag(ev.id);
+        this.audio.playUpgradeSfx('upgrade_ammo');
+        const w = WEAPONS[ev.id];
+        if (w) this._showMedal(`${w.name} RESTOCKED`, 'WALL AMMO REFILLED!', '#39ff14');
       } else if (ev.kind === 'upgrade') {
         if (ev.id === 'overclock') {
           this.weaponOverclock[ev.weaponId] = ev.level;
@@ -8299,22 +9315,14 @@ class XenobreakGame {
       this._refreshHUD();
     });
 
-    this.net.on(MSG.STREAK_EVENT, (ev) => {
-      this._pushKillFeed(`${ev.playerName} CALLED IN ${ev.streakId.toUpperCase()}!`, '#ffe600');
-      this.audio.playKillstreak(ev.streakId);
-      if (ev.streakId === 'uav') this.uavTimer = 18;
-      if (ev.streakId === 'overdrive' && ev.playerId === this.net.playerId) this.overdriveTimer = 12;
-      if (ev.streakId === 'orbital') {
-        this.renderer.addOrbitalBeam(ev.x, ev.z);
-        this.renderer.spawnExplosion(ev.x, 0.5, ev.z, [1.0, 0.88, 0.1]);
-        this.screenShake = 0.6;
-      }
-    });
-
     this.net.on(MSG.WAVE_EVENT, (ev) => {
       this.wave = ev.wave;
       this.audio.playWaveStart(ev.isBoss);
-      this._showMedal(ev.isBoss ? `BOSS WAVE ${ev.wave}` : `WAVE ${ev.wave}`, ev.isBoss ? 'APEX XENO-TYRANT INBOUND!' : 'ALIEN SWARM BREACHING!', ev.isBoss ? '#ff1744' : '#00f5ff');
+      this._showMedal(
+        ev.isBoss ? `BOSS FIGHT — ROUND ${ev.wave}: ${ev.bossName || 'APEX BOSS'}` : `ROUND ${ev.wave}`,
+        ev.isBoss ? (ev.bossTitle || 'CLASS-V NIGHTMARE DETECTED — SURVIVE!') : 'HOSTILE BREACH DETECTED!',
+        ev.isBoss ? '#ff1744' : '#39ff14'
+      );
     });
 
     this.net.on(MSG.CHAT_EVENT, (ev) => {
@@ -8418,17 +9426,21 @@ class XenobreakGame {
 
   _startSoloWave(waveNum) {
     this.wave = waveNum;
-    this.waveRemaining = 5 + waveNum * 3;
+    const bossType = getBossForWave(waveNum);
+    const isBoss = Boolean(bossType);
+    this.waveRemaining = isBoss ? 4 + Math.min(10, Math.floor(waveNum / 2)) : 5 + waveNum * 3;
     this.waveSpawnTimer = 0.9;
     this.waveDropSpawned = false;
     this.waveKills = 0;
-    const isBoss = waveNum % 3 === 0;
-    if (isBoss) this._spawnSoloAlien('tyrant');
+    if (isBoss) {
+      this._spawnSoloAlien(bossType);
+    }
+    const bossSpec = bossType ? ALIEN_TYPES[bossType] : null;
     this.audio.playWaveStart(isBoss);
     this._showMedal(
-      isBoss ? `BOSS WAVE ${waveNum}: APEX TYRANT` : `WAVE ${waveNum}`,
-      isBoss ? 'CLASS-V HOSTILE DETECTED — ENGAGE!' : 'HOSTILE BREACH DETECTED — 1 SUPPLY DROP THIS ROUND',
-      isBoss ? '#ef4444' : '#e2e8f0'
+      isBoss ? `BOSS FIGHT — ROUND ${waveNum}: ${bossSpec.name}` : `ROUND ${waveNum}`,
+      isBoss ? bossSpec.bossTitle : 'HOSTILE BREACH DETECTED — BUY WEAPONS ON WALLS OR ARMORY',
+      isBoss ? '#ff1744' : '#39ff14'
     );
   }
 
@@ -8445,12 +9457,13 @@ class XenobreakGame {
       else type = 'skitter';
     }
     const spec = ALIEN_TYPES[type];
-    const scale = 1 + (this.wave - 1) * 0.14;
+    const scale = spec.boss ? (1 + Math.max(0, Math.floor(this.wave / 10) - 1) * 0.18) : (1 + (this.wave - 1) * 0.14);
     const hoverHeight = spec.hoverHeight || 0;
     this.aliens.push({
       id: 'solo_' + this.nextAlienId++,
       type,
       name: spec.name,
+      bossTitle: spec.bossTitle || '',
       widthRatio: spec.widthRatio || 0.86,
       flying: Boolean(spec.flying),
       crawler: Boolean(spec.crawler),
@@ -8462,7 +9475,7 @@ class XenobreakGame {
       z: portal.z + (Math.random() - 0.5) * 1.8,
       hp: Math.round(spec.hp * scale),
       maxHp: Math.round(spec.hp * scale),
-      speed: spec.speed * (1 + Math.min(0.4, (this.wave - 1) * 0.035)),
+      speed: spec.speed * (1 + Math.min(0.4, (this.wave - 1) * 0.025)),
       damage: spec.damage,
       attackRange: spec.attackRange,
       attackCooldown: spec.attackCooldown,
@@ -8470,6 +9483,9 @@ class XenobreakGame {
       attackAnim: 0,
       lungeTimer: 0,
       lungeCooldown: 1.4 + Math.random() * 2.2,
+      summonCooldown: 5.0,
+      burstCount: spec.burstCount || 1,
+      summonsMites: Boolean(spec.summonsMites),
       hitFlash: 0,
       radius: spec.radius,
       height: spec.height,
@@ -8699,7 +9715,7 @@ class XenobreakGame {
 
     slot.mag -= 1;
     const oc = this.weaponOverclock[this.weaponId] || 0;
-    const rateMult = (1 + oc * 0.15) * (this.upgrades.double_tap ? 1.3 : 1.0) * (this.overdriveTimer > 0 ? 1.45 : 1.0);
+    const rateMult = (1 + oc * 0.15) * (this.upgrades.double_tap ? 1.3 : 1.0);
     this.fireTimer = wep.fireRate / rateMult;
 
     this.recoilKick = Math.min(1, this.recoilKick + wep.recoilKick);
@@ -8855,20 +9871,25 @@ class XenobreakGame {
     const killed = alien.hp <= 0;
     this._triggerHitmarker(headshot, killed);
 
-    // MASSIVE visceral arterial crimson blood eruption!
-    this.renderer.spawnBloodBurst(hx, hy, hz, killed ? (headshot ? 80 : 58) : 22, headshot, alien.ichorColor);
+    // MASSIVE visceral 3D arterial crimson blood & gore eruption!
+    this.renderer.spawnBloodBurst(
+      hx, hy, hz,
+      killed ? (alien.boss ? 120 : headshot ? 92 : 66) : 26,
+      headshot || (killed && alien.boss),
+      alien.ichorColor
+    );
 
-    // Spray heavy blood splatters onto walls, pillars, or crates behind the alien (up to 8.5 units)!
-    const behind = raycastMap(hx, hy, hz, dx, dy, dz, 8.5);
-    if (behind.hit && (killed || Math.random() < 0.78)) {
-      this.renderer.addBloodDecal(behind.x, behind.y, behind.z, behind.normal, killed ? (headshot ? 3.0 : 2.35) : 1.45, false);
+    // Spray heavy blood splatters & 3D wall drips onto walls, pillars, or crates behind the alien!
+    const behind = raycastMap(hx, hy, hz, dx, dy, dz, 9.5);
+    if (behind.hit && (killed || Math.random() < 0.82)) {
+      this.renderer.addBloodDecal(behind.x, behind.y, behind.z, behind.normal, killed ? (headshot ? 3.2 : 2.55) : 1.55, false);
       if (killed) {
         this.renderer.addBloodDecal(
-          behind.x + (Math.random() - 0.5) * 0.85,
-          behind.y + (Math.random() - 0.5) * 0.7,
-          behind.z + (Math.random() - 0.5) * 0.85,
+          behind.x + (Math.random() - 0.5) * 0.9,
+          behind.y + (Math.random() - 0.5) * 0.75,
+          behind.z + (Math.random() - 0.5) * 0.9,
           behind.normal,
-          1.7 + Math.random() * 0.8,
+          1.85 + Math.random() * 0.85,
           false
         );
       }
@@ -8881,19 +9902,20 @@ class XenobreakGame {
 
     if (killed) {
       this.audio.playAlienSound(alien.type, 'death');
-      // Dense overlapping arterial floor blood pools + scattered secondary splatters!
-      const basePool = alien.boss ? 4.4 : (headshot ? 3.1 : 2.5);
+      // Dense overlapping arterial floor blood pools + 3D raised coagulating gore mounds!
+      const basePool = alien.boss ? 5.2 : (headshot ? 3.4 : 2.75);
       this.renderer.addBloodDecal(alien.x, alien.y + 0.01, alien.z, [0, 1, 0], basePool, false);
-      for (let s = 0; s < 3; s++) {
+      const scatterCount = alien.boss ? 6 : 3;
+      for (let s = 0; s < scatterCount; s++) {
         const ang = Math.random() * Math.PI * 2;
-        const rad = 0.45 + Math.random() * 1.15;
+        const rad = 0.45 + Math.random() * (alien.boss ? 2.2 : 1.25);
         this.renderer.addBloodDecal(
           alien.x + Math.cos(ang) * rad,
           alien.y + 0.012 + s * 0.002,
           alien.z + Math.sin(ang) * rad,
           [0, 1, 0],
-          1.25 + Math.random() * 1.1,
-          s === 2 && Math.random() < 0.45
+          1.35 + Math.random() * 1.2,
+          s === 2 && Math.random() < 0.4
         );
       }
 
@@ -8911,12 +9933,12 @@ class XenobreakGame {
 
       this._registerKillFeedback(alien.name, pts, headshot, alien.boss, alien.x, alien.z, dist < 4.8);
 
-      // Strictly ONE power-up drop per round (Max Ammo, Max Health, or Nuke Bomb)!
+      // Strictly ONE power-up drop per round (guaranteed on boss kills!)
       this.waveKills += 1;
       const remainingAfterKill = this.waveRemaining + (this.aliens.length - 1);
       if (
-        !this.waveDropSpawned &&
-        (alien.boss || remainingAfterKill <= 0 || (this.waveKills >= 3 && Math.random() < 0.34))
+        alien.boss ||
+        (!this.waveDropSpawned && (remainingAfterKill <= 0 || (this.waveKills >= 3 && Math.random() < 0.34)))
       ) {
         this.spawnPowerupDrop(alien.x, alien.y, alien.z);
       }
@@ -8935,8 +9957,8 @@ class XenobreakGame {
   _registerKillFeedback(victimName, points, headshot, isBoss, kx, kz, pointBlank = false) {
     // Heavy visceral blood splatter across visor on kills!
     const dist = Math.hypot(kx - this.player.x, kz - this.player.z);
-    if (dist < 11.5 || headshot || isBoss) {
-      this.renderer.addVisorBloodSplatter(dist < 5.5 || headshot ? 1.85 : 1.05);
+    if (dist < 12.5 || headshot || isBoss) {
+      this.renderer.addVisorBloodSplatter(dist < 5.5 || headshot || isBoss ? 2.0 : 1.15);
     }
 
     // Multi-kill streak window (3.6 seconds)
@@ -8944,10 +9966,10 @@ class XenobreakGame {
     this.player.multiKillTimer = 3.6;
 
     let label = headshot ? 'HEADSHOT KILL!' : pointBlank ? 'POINT BLANK!' : `${victimName} SLAIN`;
-    let color = headshot ? '#ffe600' : '#ff2a9d';
+    let color = headshot ? '#ffe600' : '#39ff14';
     let bonus = 0;
 
-    if (this.player.multiKillCount === 2) { label = 'DOUBLE KILL!'; bonus = 75; color = '#00f5ff'; }
+    if (this.player.multiKillCount === 2) { label = 'DOUBLE KILL!'; bonus = 75; color = '#39ff14'; }
     else if (this.player.multiKillCount === 3) { label = 'TRIPLE KILL!'; bonus = 150; color = '#ffe600'; }
     else if (this.player.multiKillCount === 4) { label = 'MEGA KILL!'; bonus = 250; color = '#ff6a00'; }
     else if (this.player.multiKillCount >= 5) { label = 'ULTRA CARNAGE!'; bonus = 350; color = '#ff1744'; }
@@ -8957,7 +9979,7 @@ class XenobreakGame {
       this.player.totalScore += bonus;
     }
 
-    // Floating CoD Score Popup right beside crosshair!
+    // Floating Score Popup right beside crosshair!
     this.scorePopups.push({
       pointsText: `+${points + bonus}`,
       label,
@@ -8973,19 +9995,9 @@ class XenobreakGame {
     this._pushKillFeed(`${this.callsign} ☠ ${victimName}${headshot ? ' [HEADSHOT]' : ''}`, headshot ? '#ffe600' : '#ff4081');
 
     if (isBoss) {
-      this._showMedal('BOSS EXTERMINATED', `+${points} POINTS — XENO-TYRANT OBLITERATED`, '#ffe600');
+      this._showMedal(`BOSS SLAIN: ${victimName}`, `+${points} POINTS — NIGHTMARE OBLITERATED!`, '#39ff14');
     } else if (this.player.multiKillCount >= 3) {
       this._showMedal(label, `${this.player.multiKillCount}X RAPID KILLS (+${bonus} BONUS)`, color);
-    }
-
-    // Check Killstreak unlocks!
-    for (const ks of KILLSTREAKS) {
-      if (this.player.streak >= ks.kills && !this.claimedStreaks.has(ks.id)) {
-        this.claimedStreaks.add(ks.id);
-        this.readyStreak = ks;
-        this.audio.playKillstreak('ready');
-        this._showMedal(`${ks.name} READY!`, `Press [Q] to deploy (${ks.desc})`, ks.color);
-      }
     }
     this._refreshHUD();
   }
@@ -8995,7 +10007,7 @@ class XenobreakGame {
     this.meleeCooldown = 0.55;
     this.meleeAnim = 1.0;
 
-    // Lunge check within 2.9 units in front of player
+    // Lunge check within 3.2 units in front of player
     const fx = -Math.sin(this.camera.yaw);
     const fz = -Math.cos(this.camera.yaw);
     let hitAny = false;
@@ -9039,40 +10051,49 @@ class XenobreakGame {
     this._refreshHUD();
   }
 
-  activateReadyKillstreak() {
-    if (!this.readyStreak) return;
-    const ks = this.readyStreak;
-    this.readyStreak = null;
-    if (this.isMultiplayer) {
-      this.net.sendActivateStreak(ks.id);
-      this._refreshHUD();
+  _getNearestWallWeapon() {
+    let best = null;
+    let bestDist = 3.6;
+    for (const ww of MAP_CONFIG.wallWeapons || []) {
+      const dHoriz = Math.hypot(this.player.x - ww.x, this.player.z - ww.z);
+      const dVert = Math.abs(this.player.y - (ww.floorY || 0));
+      if (dHoriz < bestDist && dVert < 1.6) {
+        bestDist = dHoriz;
+        best = ww;
+      }
+    }
+    return best;
+  }
+
+  buyWallWeapon(ww) {
+    if (!ww) return;
+    const wep = WEAPONS[ww.id];
+    if (!wep) return;
+    this.audio.unlock();
+
+    const owned = Boolean(this.unlockedWeapons[ww.id]);
+    if (!owned) {
+      this.buyItem('weapon', ww.id);
       return;
     }
 
-    this.audio.playKillstreak(ks.id);
-    if (ks.id === 'uav') {
-      this.uavTimer = ks.duration;
-      this._showMedal('★ SUPER ART I: SPY-GLASS RADAR ★', 'ALL TOON FOES SPOTTED THROUGH WALLS!', '#3b8ea5');
-    } else if (ks.id === 'overdrive') {
-      this.overdriveTimer = ks.duration;
-      this.player.hp = this.player.maxHp;
-      this._showMedal('★ SUPER ART II: GOLDEN OVERDRIVE ★', '1.45x FIRE RATE • HYPER DASH • FULL HEAL!', '#f4b942');
-    } else if (ks.id === 'orbital') {
-      const sx = this.player.x - Math.sin(this.camera.yaw) * 11;
-      const sz = this.player.z - Math.cos(this.camera.yaw) * 11;
-      this.renderer.addOrbitalBeam(sx, sz);
-      this.renderer.spawnExplosion(sx, 0.5, sz, [0.96, 0.72, 0.25]);
-      this.screenShake = 0.7;
-      this._showMedal('★ SUPER ART III: KNOCKOUT BLAST! ★', 'WALLOPED THE WHOLE INKWELL SWARM!', '#d62828');
-      this.claimedStreaks.clear();
-      this.player.streak = 0;
-
-      for (const a of [...this.aliens]) {
-        if (Math.hypot(a.x - sx, a.z - sz) <= 14.5) {
-          this._applySoloAlienHit(a, { id: 'railgun', damage: 500, headshotMult: 1 }, 0, false, a.x, a.y + 1, a.z, 0, -1, 0);
-        }
-      }
+    // Already owned -> buy full wall ammo refill for this weapon!
+    const cost = ww.ammoCost || 300;
+    if (this.isMultiplayer) {
+      this.net.sendBuyUpgrade('wall_ammo', ww.id, ww.id);
+      return;
     }
+    if (this.player.score < cost) {
+      this.audio.playUpgradeSfx('error');
+      this._showMedal('INSUFFICIENT POINTS', `NEED ${cost} PTS FOR ${wep.name} AMMO`, '#ef4444');
+      return;
+    }
+    this.player.score -= cost;
+    this._refillWeaponMag(ww.id);
+    if (this.weaponId !== ww.id) this.switchWeapon(ww.id);
+    this.audio.playUpgradeSfx('upgrade_ammo');
+    this._showMedal(`${wep.name} RESTOCKED`, 'FULL WALL AMMO PURCHASED!', '#39ff14');
+    this._renderArmoryGrid();
     this._refreshHUD();
   }
 
@@ -9219,9 +10240,8 @@ class XenobreakGame {
 
     const set = (id, text) => { const e = document.getElementById(id); if (e) e.textContent = text; };
     set('hud-score', this.player.score.toLocaleString());
-    set('hud-wave', `W${this.wave}`);
+    set('hud-wave', `R${this.wave}`);
     set('hud-kills', `${this.player.kills} K`);
-    set('hud-streak', `${this.player.streak}`);
     set('hud-hp-text', `${Math.ceil(this.player.hp)}`);
     set('hud-ammo-mag', String(slot.mag));
     set('hud-ammo-res', `/ ${slot.reserve}`);
@@ -9233,27 +10253,6 @@ class XenobreakGame {
       const pct = Math.max(0, Math.min(100, (this.player.hp / this.player.maxHp) * 100));
       hpBar.style.width = pct + '%';
       hpBar.style.background = pct < 35 ? '#d32f2f' : pct < 65 ? '#ff9800' : '#26c6da';
-    }
-
-    const ksBox = document.getElementById('hud-killstreak');
-    const tbStreak = document.getElementById('tb-streak');
-    if (ksBox) {
-      if (this.readyStreak) {
-        ksBox.textContent = `[Q] ${this.readyStreak.name}`;
-        ksBox.style.borderColor = this.readyStreak.color;
-        ksBox.style.color = this.readyStreak.color;
-        ksBox.classList.remove('hidden');
-      } else {
-        ksBox.classList.add('hidden');
-      }
-    }
-    if (tbStreak) {
-      tbStreak.classList.toggle('hidden', !this.readyStreak);
-      if (this.readyStreak) {
-        tbStreak.textContent = this.readyStreak.id.toUpperCase();
-        tbStreak.style.borderColor = this.readyStreak.color;
-        tbStreak.style.color = this.readyStreak.color;
-      }
     }
 
     // Compact mature SVG perk pills
@@ -9328,7 +10327,6 @@ class XenobreakGame {
     const dirZ = -cosY * fwd - sinY * strafe;
 
     const staminMult = this.upgrades.stamin_up ? 1.25 : 1.0;
-    const odMult = this.overdriveTimer > 0 ? 1.25 : 1.0;
 
     if (p.sliding > 0) {
       p.sliding = Math.max(0, p.sliding - dt);
@@ -9337,10 +10335,9 @@ class XenobreakGame {
       p.vz = p.slideDirZ * slideSpd;
     } else {
       let targetSpd = 6.6;
-      if (this.sprinting) targetSpd = 10.2 * staminMult * odMult;
+      if (this.sprinting) targetSpd = 10.2 * staminMult;
       else if (p.crouching) targetSpd = 3.8;
       else if (wantAds) targetSpd = 4.5;
-      else targetSpd *= odMult;
 
       const accel = p.grounded ? 14 : 4.5;
       p.vx += (dirX * targetSpd - p.vx) * Math.min(1, dt * accel);
@@ -9391,9 +10388,28 @@ class XenobreakGame {
       }
     }
 
+    // Proximity 3D Wall-Buy Weapon Prompt (takes priority when near a mounted wall weapon!)
+    const nearestWall = this._getNearestWallWeapon();
+    this.activeWallBuy = nearestWall;
+    const wallPrompt = document.getElementById('wallbuy-prompt');
+    if (wallPrompt) {
+      if (nearestWall) {
+        const wep = WEAPONS[nearestWall.id];
+        const owned = Boolean(this.unlockedWeapons[nearestWall.id]);
+        const cost = owned ? nearestWall.ammoCost : wep.cost;
+        const action = this.touchMode ? 'TAP' : '[E]';
+        wallPrompt.textContent = owned
+          ? `${action} BUY ${wep.name} AMMO (${cost} PTS)`
+          : `${action} BUY ${wep.name} (${cost} PTS)`;
+        wallPrompt.classList.remove('hidden');
+      } else {
+        wallPrompt.classList.add('hidden');
+      }
+    }
+
     // Proximity Armory Kiosk Prompt
     const ak = MAP_CONFIG.armoryKiosk;
-    const nearKiosk = Math.hypot(p.x - ak.x, p.z - ak.z) <= ak.radius + 1.2;
+    const nearKiosk = !nearestWall && Math.hypot(p.x - ak.x, p.z - ak.z) <= ak.radius + 1.2;
     const kioskPrompt = document.getElementById('kiosk-prompt');
     if (kioskPrompt) kioskPrompt.classList.toggle('hidden', !nearKiosk);
 
@@ -9431,41 +10447,57 @@ class XenobreakGame {
       }
     } else if (this.waveRemaining === 0 && this.aliens.length === 0) {
       this.betweenWaveTimer = 4.2;
-      this._showMedal(`WAVE ${this.wave} CLEARED!`, 'PRESS [B] FOR ARMORY UPGRADES — NEXT WAVE IN 4s', '#39ff88');
+      const nextBoss = getBossForWave(this.wave + 1);
+      this._showMedal(
+        `ROUND ${this.wave} CLEARED!`,
+        nextBoss
+          ? `WARNING: BOSS FIGHT INCOMING NEXT ROUND (${ALIEN_TYPES[nextBoss].name})!`
+          : 'BUY WALL WEAPONS [E] OR ARMORY [B] — NEXT ROUND IN 4s',
+        nextBoss ? '#ff1744' : '#39ff14'
+      );
     }
 
-    // Alien AI steering, predatory lunges, attacks & Bile-Spitter projectiles
-    for (const a of this.aliens) {
+    // Alien AI steering, predatory lunges, boss abilities & ranged barrages
+    for (const a of [...this.aliens]) {
       if (a.hitFlash > 0) a.hitFlash = Math.max(0, a.hitFlash - dt * 6);
       if (a.attackAnim > 0) a.attackAnim = Math.max(0, a.attackAnim - dt * 2.5);
       if (a.attackTimer > 0) a.attackTimer -= dt;
       if (a.lungeTimer > 0) a.lungeTimer = Math.max(0, a.lungeTimer - dt);
       if (a.lungeCooldown > 0) a.lungeCooldown -= dt;
 
+      // Boss 2 (Broodmother) periodically spawns crawling Xeno-Mites!
+      if (a.summonsMites) {
+        a.summonCooldown = (a.summonCooldown || 5.0) - dt;
+        if (a.summonCooldown <= 0 && this.aliens.length < 14) {
+          a.summonCooldown = 6.5;
+          this._spawnSoloAlien('crawler');
+        }
+      }
+
       const dx = this.player.x - a.x;
       const dz = this.player.z - a.z;
       const dist = Math.max(0.01, Math.hypot(dx, dz));
-      const stopDist = a.ranged ? 10.5 : a.attackRange * 0.8;
+      const stopDist = a.ranged ? 11.5 : a.attackRange * 0.8;
       const t = this.renderer.time;
 
       // Predatory ambush lunge! Melee monsters suddenly screech & burst-charge straight at your face!
-      if (!a.ranged && !a.crawler && dist < 8.2 && dist > a.attackRange * 1.1 && a.lungeCooldown <= 0) {
-        a.lungeTimer = a.boss ? 0.65 : 0.52;
-        a.lungeCooldown = (a.boss ? 3.2 : 2.5) + Math.random() * 2.2;
+      if (!a.ranged && !a.crawler && dist < 8.8 && dist > a.attackRange * 1.1 && a.lungeCooldown <= 0) {
+        a.lungeTimer = a.boss ? 0.68 : 0.52;
+        a.lungeCooldown = (a.type === 'reaper' ? 2.2 : a.boss ? 3.2 : 2.5) + Math.random() * 2.0;
         const spatial = this._getSpatialAudio(a.x, a.z);
         this.audio.playAlienSound(a.type, 'lunge', spatial);
-        if (dist < 6.0 && this.horrorStingerCooldown <= 0) {
-          this.audio.playHorrorStinger(Math.min(1.0, (6.5 - dist) / 4.0), spatial.pan);
+        if (dist < 6.5 && this.horrorStingerCooldown <= 0) {
+          this.audio.playHorrorStinger(Math.min(1.0, (7.0 - dist) / 4.2), spatial.pan);
           this.jumpscareFlash = Math.max(this.jumpscareFlash, 0.72);
           this.horrorStingerCooldown = 3.8;
         }
       }
 
-      const speedMult = a.lungeTimer > 0 ? (a.boss ? 1.68 : 1.85) : 1.0;
+      const speedMult = a.lungeTimer > 0 ? (a.type === 'reaper' ? 1.92 : a.boss ? 1.68 : 1.85) : 1.0;
 
       if (a.flying) {
-        // Plasma Wasps swoop & weave through 3D airspace over low cover
-        const weave = Math.sin(t * 5.2 + a.animOffset) * 0.65;
+        // Plasma Wasps & Boss VII Void Overlord swoop & weave through 3D airspace
+        const weave = Math.sin(t * (a.boss ? 3.2 : 5.2) + a.animOffset) * 0.62;
         if (dist > stopDist) {
           const nx = (dx / dist) - (dz / dist) * weave;
           const nz = (dz / dist) + (dx / dist) * weave;
@@ -9477,17 +10509,17 @@ class XenobreakGame {
           a.z = col.z;
         }
         const floorY = getFloorHeightAt(a.x, a.y, a.z, a.radius);
-        const swoopY = dist < 7.5
+        const swoopY = dist < 7.5 && !a.ranged
           ? this.player.y + 1.25 + Math.sin(t * 7.5 + a.animOffset) * 0.35
-          : Math.max(floorY + 1.7, a.hoverHeight + Math.sin(t * 4.2 + a.animOffset) * 0.75);
-        a.y += (Math.min(5.2, swoopY) - a.y) * Math.min(1, dt * 4.5);
+          : Math.max(floorY + 1.7, a.hoverHeight + Math.sin(t * 3.8 + a.animOffset) * 0.75);
+        a.y += (Math.min(6.0, swoopY) - a.y) * Math.min(1, dt * 4.2);
       } else {
         if (dist > stopDist) {
-          // Erratic lateral weave for Skitterfiends & Xeno-Mites so they feel vicious and alive!
+          // Erratic lateral weave for Skitterfiends, Reaper & 15% slower Xeno-Mites!
           const weave = a.lungeTimer > 0 ? 0.08 : (
-            a.type === 'skitter'
+            a.type === 'skitter' || a.type === 'reaper'
               ? Math.sin(t * 7.5 + a.animOffset) * 0.52
-              : a.crawler ? Math.sin(t * 10.5 + a.animOffset) * 0.62 : 0
+              : a.crawler ? Math.sin(t * 8.9 + a.animOffset) * 0.55 : 0
           );
           const nx = (dx / dist) - (dz / dist) * weave;
           const nz = (dz / dist) + (dx / dist) * weave;
@@ -9504,12 +10536,12 @@ class XenobreakGame {
         }
         const floorY = getFloorHeightAt(a.x, a.y, a.z, a.radius);
         if (a.crawler) {
-          // Mites pounce directly toward the player's visor when close!
+          // Mites pounce directly toward the player's visor when close (15% slower cadence)
           a.hopCooldown -= dt;
-          if (a.y <= floorY + 0.02 && dist < 8.5 && a.hopCooldown <= 0) {
-            a.hopVel = 5.4;
-            a.lungeTimer = 0.45;
-            a.hopCooldown = 1.2 + Math.random() * 1.3;
+          if (a.y <= floorY + 0.02 && dist < 8.0 && a.hopCooldown <= 0) {
+            a.hopVel = 4.9;
+            a.lungeTimer = 0.40;
+            a.hopCooldown = 1.45 + Math.random() * 1.4;
             const spatial = this._getSpatialAudio(a.x, a.z);
             this.audio.playAlienSound(a.type, 'lunge', spatial);
           }
@@ -9534,17 +10566,32 @@ class XenobreakGame {
 
         if (a.ranged) {
           this.audio.playAlienSound(a.type, 'spit', spatial);
-          const dy = (this.player.y + 1.2) - (a.y + 1.3);
-          const d3 = Math.max(0.01, Math.hypot(dx, dy, dz));
-          this.projectiles.push({
-            kind: 'acid',
-            x: a.x, y: a.y + 1.3, z: a.z,
-            vx: (dx / d3) * 11.6,
-            vy: (dy / d3) * 11.6,
-            vz: (dz / d3) * 11.6,
-            damage: a.damage,
-            life: 3.2,
-          });
+          const burst = a.burstCount || 1;
+          const baseYaw = Math.atan2(dx, dz);
+          const spawnY = a.y + a.height * 0.62;
+          const dy = (this.player.y + 1.15) - spawnY;
+          const horiz = Math.max(0.1, dist);
+          const pitch = Math.atan2(dy, horiz);
+          const projSpd = a.boss ? 12.8 : 11.4;
+          const projCol = a.type === 'overlord' ? [1.0, 0.22, 0.82, 1.0] : [1, 1, 1, 1];
+          for (let b = 0; b < burst; b++) {
+            const spreadAng = burst > 1 ? ((b / (burst - 1)) - 0.5) * 0.34 : 0;
+            const ang = baseYaw + spreadAng;
+            const cp = Math.cos(pitch);
+            this.projectiles.push({
+              kind: 'acid',
+              x: a.x,
+              y: spawnY,
+              z: a.z,
+              vx: Math.sin(ang) * cp * projSpd,
+              vy: Math.sin(pitch) * projSpd,
+              vz: Math.cos(ang) * cp * projSpd,
+              damage: a.damage,
+              size: a.boss ? 0.92 : 0.65,
+              color: projCol,
+              life: 3.6,
+            });
+          }
         } else {
           this.audio.playAlienSound(a.type, 'attack', spatial);
           this._damageLocalPlayer(a.damage, a.x, a.z, true);
@@ -9576,7 +10623,7 @@ class XenobreakGame {
       this.clawSlashTimer = 0.72;
       this.clawSlashDir = Math.random() < 0.5 ? 1 : -1;
       this.audio.playClawSlash();
-      this.renderer.addVisorBloodSplatter(1.35);
+      this.renderer.addVisorBloodSplatter(1.45);
     }
     this.audio.playPlayerHurt();
 
@@ -9585,9 +10632,8 @@ class XenobreakGame {
       this.mode = 'gameover';
       if (document.pointerLockElement) document.exitPointerLock?.();
       document.getElementById('go-stats').innerHTML = `
-        <div>WAVE REACHED: <strong>${this.wave}</strong></div>
+        <div>ROUND REACHED: <strong>${this.wave}</strong></div>
         <div>ALIENS SLAIN: <strong>${this.player.kills}</strong> (${this.player.headshots} HEADSHOTS)</div>
-        <div>BEST KILLSTREAK: <strong>${this.player.bestStreak}</strong></div>
         <div>TOTAL SCORE: <strong>${this.player.totalScore.toLocaleString()}</strong></div>
       `;
       this._showOverlay('gameover');
@@ -9673,8 +10719,6 @@ class XenobreakGame {
     if (this.jumpscareFlash > 0) this.jumpscareFlash = Math.max(0, this.jumpscareFlash - dt * 2.4);
     if (this.horrorStingerCooldown > 0) this.horrorStingerCooldown = Math.max(0, this.horrorStingerCooldown - dt);
     if (this.screenShake > 0) this.screenShake = Math.max(0, this.screenShake - dt * 2.8);
-    if (this.uavTimer > 0) this.uavTimer = Math.max(0, this.uavTimer - dt);
-    if (this.overdriveTimer > 0) this.overdriveTimer = Math.max(0, this.overdriveTimer - dt);
     if (this.player.multiKillTimer > 0) this.player.multiKillTimer = Math.max(0, this.player.multiKillTimer - dt);
 
     this.swayX *= Math.pow(0.04, dt);
@@ -9715,11 +10759,11 @@ class XenobreakGame {
         if (a.hp <= 0) continue;
         const d = Math.hypot(a.x - this.player.x, a.z - this.player.z);
         if (d < minAlienDist) minAlienDist = d;
-        if (a.boss && d < 18) bossNearby = true;
+        if (a.boss && d < 22) bossNearby = true;
       }
       const targetTerror = Math.min(
         1.0,
-        (minAlienDist < 8.5 ? Math.pow((8.5 - minAlienDist) / 8.5, 1.35) : 0) + (bossNearby ? 0.22 : 0)
+        (minAlienDist < 8.5 ? Math.pow((8.5 - minAlienDist) / 8.5, 1.35) : 0) + (bossNearby ? 0.24 : 0)
       );
       this.terrorLevel += (targetTerror - this.terrorLevel) * Math.min(1, dt * 5.0);
 
@@ -9733,7 +10777,6 @@ class XenobreakGame {
       }
       this.ambientAlienTimer = (this.ambientAlienTimer || 2.8) - dt;
       if (this.aliens.length > 0 && this.ambientAlienTimer <= 0) {
-        // Prefer stalking hiss/growl from a nearby alien with directional stereo panning!
         const sorted = [...this.aliens].sort(
           (a, b) => Math.hypot(a.x - this.player.x, a.z - this.player.z) - Math.hypot(b.x - this.player.x, b.z - this.player.z)
         );
@@ -9810,10 +10853,10 @@ class XenobreakGame {
       }
       this._updateProjectiles(dt);
     } else if (this.mode === 'menu') {
-      const t = now * 0.00022;
-      this.camera.x = Math.sin(t) * 14;
-      this.camera.y = 4.2 + Math.sin(t * 2) * 0.6;
-      this.camera.z = Math.cos(t) * 14;
+      const t = now * 0.00020;
+      this.camera.x = Math.sin(t) * 18.5;
+      this.camera.y = 4.6 + Math.sin(t * 2) * 0.6;
+      this.camera.z = Math.cos(t) * 18.5;
       this.camera.yaw = t;
       this.camera.pitch = -0.18;
       this.camera.fov = 72;
@@ -9831,6 +10874,7 @@ class XenobreakGame {
       healthFlash: this.healthFlash,
       nukeFlash: this.nukeFlash,
       weaponId: this.weaponId,
+      unlockedWeapons: this.unlockedWeapons,
       weaponOverclock: this.weaponOverclock,
       adsBlend: this.adsBlend,
       recoilKick: this.recoilKick,
@@ -9855,8 +10899,6 @@ class XenobreakGame {
       clawSlashDir: this.clawSlashDir,
       jumpscareFlash: this.jumpscareFlash,
       scorePopups: this.scorePopups,
-      uavActive: this.uavTimer > 0,
-      overdriveActive: this.overdriveTimer > 0,
     });
   }
 }

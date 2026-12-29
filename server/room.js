@@ -11,6 +11,7 @@ import {
   TEAMS,
   UPGRADES,
   WEAPONS,
+  getBossForWave,
   getFloorHeightAt,
   getUpgradeCost,
   resolveHorizontalCollision,
@@ -291,6 +292,21 @@ export class GameRoom {
       return;
     }
 
+    if (msg.kind === 'wall_ammo') {
+      const wallWep = (MAP_CONFIG.wallWeapons || []).find((w) => w.id === msg.id);
+      const cost = wallWep ? wallWep.ammoCost : 300;
+      if (!player.unlockedWeapons[msg.id]) return;
+      if (player.score < cost) {
+        this.sendTo(player, MSG.UPGRADE_CONFIRMED, { ok: false, reason: 'Insufficient points', score: player.score });
+        return;
+      }
+      player.score -= cost;
+      this.sendTo(player, MSG.UPGRADE_CONFIRMED, {
+        ok: true, kind: 'wall_ammo', id: msg.id, score: player.score, sfx: 'upgrade_ammo',
+      });
+      return;
+    }
+
     const upg = UPGRADES[msg.id];
     if (!upg) return;
 
@@ -334,37 +350,27 @@ export class GameRoom {
     });
   }
 
-  _handleKillstreak(player, streakId) {
-    const now = Date.now();
-    if (streakId === 'uav' && player.streak >= 3) {
-      player.uavUntil = now + 18000;
-      this.broadcast(MSG.STREAK_EVENT, { playerId: player.id, playerName: player.name, streakId: 'uav' });
-    } else if (streakId === 'overdrive' && player.streak >= 5) {
-      player.overdriveUntil = now + 12000;
-      player.hp = player.maxHp;
-      this.broadcast(MSG.STREAK_EVENT, { playerId: player.id, playerName: player.name, streakId: 'overdrive' });
-    } else if (streakId === 'orbital' && player.streak >= 8) {
-      player.streak = 0;
-      const sx = player.x - Math.sin(player.yaw) * 10;
-      const sz = player.z - Math.cos(player.yaw) * 10;
-      this.broadcast(MSG.STREAK_EVENT, { playerId: player.id, playerName: player.name, streakId: 'orbital', x: sx, z: sz });
-      for (const alien of [...this.aliens.values()]) {
-        if (Math.hypot(alien.x - sx, alien.z - sz) <= 13) {
-          this._damageAlien(alien, player, 450, false, alien.x, alien.y + 1, alien.z);
-        }
-      }
-    }
+  _handleKillstreak() {
+    // UAV and killstreaks removed in favor of 7-Boss Gauntlet every 10 rounds.
   }
 
   _startWave(waveNum) {
     this.wave = waveNum;
-    this.waveRemainingToSpawn = 5 + waveNum * 3;
+    const bossType = getBossForWave(waveNum);
+    const isBoss = Boolean(bossType);
+    this.waveRemainingToSpawn = isBoss ? 4 + Math.min(10, Math.floor(waveNum / 2)) : 5 + waveNum * 3;
     this.waveSpawnTimer = 1.0;
-    const isBoss = waveNum % 3 === 0;
     if (isBoss) {
-      this._spawnAlien('tyrant');
+      this._spawnAlien(bossType);
     }
-    this.broadcast(MSG.WAVE_EVENT, { wave: waveNum, isBoss });
+    const bossSpec = bossType ? ALIEN_TYPES[bossType] : null;
+    this.broadcast(MSG.WAVE_EVENT, {
+      wave: waveNum,
+      isBoss,
+      bossType,
+      bossName: bossSpec ? bossSpec.name : null,
+      bossTitle: bossSpec ? bossSpec.bossTitle : null,
+    });
   }
 
   _spawnAlien(forcedType = null) {

@@ -4,7 +4,6 @@
 
 import {
   ALIEN_TYPES,
-  KILLSTREAKS,
   MAP_CONFIG,
   MODES,
   MSG,
@@ -12,6 +11,7 @@ import {
   UPGRADES,
   WEAPONS,
   WEAPON_ORDER,
+  getBossForWave,
   getFloorHeightAt,
   getUpgradeCost,
   raycastMap,
@@ -96,7 +96,7 @@ export class XenobreakGame {
       footstepTimer: 0,
     };
 
-    this.camera = { x: 0, y: 1.62, z: 16.5, yaw: 0, pitch: 0, roll: 0, fov: 74 };
+    this.camera = { x: 0, y: 1.62, z: MAP_CONFIG.playerSpawn.z, yaw: 0, pitch: 0, roll: 0, fov: 74 };
     this.weaponId = 'pulse_rifle';
     this.unlockedWeapons = { pulse_rifle: true, shotgun: false, smg: false, railgun: false };
     this.weaponOverclock = { pulse_rifle: 0, shotgun: 0, smg: 0, railgun: 0 };
@@ -135,10 +135,7 @@ export class XenobreakGame {
     this.jumpscareFlash = 0;
     this.horrorStingerCooldown = 0;
 
-    this.uavTimer = 0;
-    this.overdriveTimer = 0;
-    this.readyStreak = null;
-    this.claimedStreaks = new Set();
+    this.activeWallBuy = null;
 
     this.wave = 1;
     this.waveRemaining = 0;
@@ -164,9 +161,13 @@ export class XenobreakGame {
     this.killsSinceAmmoDrop = 0;
     this.netSyncTimer = 0;
     document.getElementById('max-ammo-popup')?.classList.add('hidden');
+    document.getElementById('wallbuy-prompt')?.classList.add('hidden');
+    document.getElementById('kiosk-prompt')?.classList.add('hidden');
 
     if (this.renderer) {
       this.renderer.bloodDecals = [];
+      this.renderer.bloodGibs = [];
+      this.renderer.bloodMounds3D = [];
       this.renderer.particles = [];
       this.renderer.tracers = [];
       this.renderer.visorBlood = [];
@@ -205,8 +206,12 @@ export class XenobreakGame {
       if (code === 'Digit4') this.switchWeapon('railgun');
       if (code === 'KeyV') this.performMelee();
       if (code === 'KeyG') this.throwGrenade();
-      if (code === 'KeyQ' || code === 'Digit5') this.activateReadyKillstreak();
       if (code === 'KeyE') {
+        const wallWep = this._getNearestWallWeapon();
+        if (wallWep) {
+          this.buyWallWeapon(wallWep);
+          return;
+        }
         const ak = MAP_CONFIG.armoryKiosk;
         if (Math.hypot(this.player.x - ak.x, this.player.z - ak.z) <= ak.radius + 1.4) {
           this.toggleArmory(true);
@@ -370,9 +375,31 @@ export class XenobreakGame {
       this.setTouchMode(!this.touchMode);
     });
 
-    document.getElementById('hud-killstreak')?.addEventListener('click', () => {
-      if (this.mode === 'playing') this.activateReadyKillstreak();
-    });
+    const wallBuyBtn = document.getElementById('wallbuy-prompt');
+    if (wallBuyBtn) {
+      const triggerWallBuy = (e) => {
+        if (this.mode !== 'playing' || !this.activeWallBuy) return;
+        e.preventDefault();
+        e.stopPropagation();
+        this.audio.unlock();
+        this.buyWallWeapon(this.activeWallBuy);
+      };
+      wallBuyBtn.addEventListener('touchstart', triggerWallBuy, { passive: false });
+      wallBuyBtn.addEventListener('click', triggerWallBuy);
+    }
+
+    const kioskBtn = document.getElementById('kiosk-prompt');
+    if (kioskBtn) {
+      const triggerKiosk = (e) => {
+        if (this.mode !== 'playing') return;
+        e.preventDefault();
+        e.stopPropagation();
+        this.audio.unlock();
+        this.toggleArmory(true);
+      };
+      kioskBtn.addEventListener('touchstart', triggerKiosk, { passive: false });
+      kioskBtn.addEventListener('click', triggerKiosk);
+    }
   }
 
   _initPWA() {
@@ -681,7 +708,6 @@ export class XenobreakGame {
     bindTap('tb-melee', () => this.performMelee());
     bindTap('tb-frag', () => this.throwGrenade());
     bindTap('tb-swap', () => this.cycleWeapon());
-    bindTap('tb-streak', () => this.activateReadyKillstreak());
   }
 
   _bindNetworkEvents() {
@@ -757,6 +783,11 @@ export class XenobreakGame {
         this.unlockedWeapons[ev.id] = true;
         this.switchWeapon(ev.id);
         if (ev.sfx) this.audio.playUpgradeSfx(ev.sfx);
+      } else if (ev.kind === 'wall_ammo') {
+        this._refillWeaponMag(ev.id);
+        this.audio.playUpgradeSfx('upgrade_ammo');
+        const w = WEAPONS[ev.id];
+        if (w) this._showMedal(`${w.name} RESTOCKED`, 'WALL AMMO REFILLED!', '#39ff14');
       } else if (ev.kind === 'upgrade') {
         if (ev.id === 'overclock') {
           this.weaponOverclock[ev.weaponId] = ev.level;
@@ -773,22 +804,14 @@ export class XenobreakGame {
       this._refreshHUD();
     });
 
-    this.net.on(MSG.STREAK_EVENT, (ev) => {
-      this._pushKillFeed(`${ev.playerName} CALLED IN ${ev.streakId.toUpperCase()}!`, '#ffe600');
-      this.audio.playKillstreak(ev.streakId);
-      if (ev.streakId === 'uav') this.uavTimer = 18;
-      if (ev.streakId === 'overdrive' && ev.playerId === this.net.playerId) this.overdriveTimer = 12;
-      if (ev.streakId === 'orbital') {
-        this.renderer.addOrbitalBeam(ev.x, ev.z);
-        this.renderer.spawnExplosion(ev.x, 0.5, ev.z, [1.0, 0.88, 0.1]);
-        this.screenShake = 0.6;
-      }
-    });
-
     this.net.on(MSG.WAVE_EVENT, (ev) => {
       this.wave = ev.wave;
       this.audio.playWaveStart(ev.isBoss);
-      this._showMedal(ev.isBoss ? `BOSS WAVE ${ev.wave}` : `WAVE ${ev.wave}`, ev.isBoss ? 'APEX XENO-TYRANT INBOUND!' : 'ALIEN SWARM BREACHING!', ev.isBoss ? '#ff1744' : '#00f5ff');
+      this._showMedal(
+        ev.isBoss ? `BOSS FIGHT — ROUND ${ev.wave}: ${ev.bossName || 'APEX BOSS'}` : `ROUND ${ev.wave}`,
+        ev.isBoss ? (ev.bossTitle || 'CLASS-V NIGHTMARE DETECTED — SURVIVE!') : 'HOSTILE BREACH DETECTED!',
+        ev.isBoss ? '#ff1744' : '#39ff14'
+      );
     });
 
     this.net.on(MSG.CHAT_EVENT, (ev) => {
@@ -892,17 +915,21 @@ export class XenobreakGame {
 
   _startSoloWave(waveNum) {
     this.wave = waveNum;
-    this.waveRemaining = 5 + waveNum * 3;
+    const bossType = getBossForWave(waveNum);
+    const isBoss = Boolean(bossType);
+    this.waveRemaining = isBoss ? 4 + Math.min(10, Math.floor(waveNum / 2)) : 5 + waveNum * 3;
     this.waveSpawnTimer = 0.9;
     this.waveDropSpawned = false;
     this.waveKills = 0;
-    const isBoss = waveNum % 3 === 0;
-    if (isBoss) this._spawnSoloAlien('tyrant');
+    if (isBoss) {
+      this._spawnSoloAlien(bossType);
+    }
+    const bossSpec = bossType ? ALIEN_TYPES[bossType] : null;
     this.audio.playWaveStart(isBoss);
     this._showMedal(
-      isBoss ? `BOSS WAVE ${waveNum}: APEX TYRANT` : `WAVE ${waveNum}`,
-      isBoss ? 'CLASS-V HOSTILE DETECTED — ENGAGE!' : 'HOSTILE BREACH DETECTED — 1 SUPPLY DROP THIS ROUND',
-      isBoss ? '#ef4444' : '#e2e8f0'
+      isBoss ? `BOSS FIGHT — ROUND ${waveNum}: ${bossSpec.name}` : `ROUND ${waveNum}`,
+      isBoss ? bossSpec.bossTitle : 'HOSTILE BREACH DETECTED — BUY WEAPONS ON WALLS OR ARMORY',
+      isBoss ? '#ff1744' : '#39ff14'
     );
   }
 
@@ -919,12 +946,13 @@ export class XenobreakGame {
       else type = 'skitter';
     }
     const spec = ALIEN_TYPES[type];
-    const scale = 1 + (this.wave - 1) * 0.14;
+    const scale = spec.boss ? (1 + Math.max(0, Math.floor(this.wave / 10) - 1) * 0.18) : (1 + (this.wave - 1) * 0.14);
     const hoverHeight = spec.hoverHeight || 0;
     this.aliens.push({
       id: 'solo_' + this.nextAlienId++,
       type,
       name: spec.name,
+      bossTitle: spec.bossTitle || '',
       widthRatio: spec.widthRatio || 0.86,
       flying: Boolean(spec.flying),
       crawler: Boolean(spec.crawler),
@@ -936,7 +964,7 @@ export class XenobreakGame {
       z: portal.z + (Math.random() - 0.5) * 1.8,
       hp: Math.round(spec.hp * scale),
       maxHp: Math.round(spec.hp * scale),
-      speed: spec.speed * (1 + Math.min(0.4, (this.wave - 1) * 0.035)),
+      speed: spec.speed * (1 + Math.min(0.4, (this.wave - 1) * 0.025)),
       damage: spec.damage,
       attackRange: spec.attackRange,
       attackCooldown: spec.attackCooldown,
@@ -944,6 +972,9 @@ export class XenobreakGame {
       attackAnim: 0,
       lungeTimer: 0,
       lungeCooldown: 1.4 + Math.random() * 2.2,
+      summonCooldown: 5.0,
+      burstCount: spec.burstCount || 1,
+      summonsMites: Boolean(spec.summonsMites),
       hitFlash: 0,
       radius: spec.radius,
       height: spec.height,
@@ -1173,7 +1204,7 @@ export class XenobreakGame {
 
     slot.mag -= 1;
     const oc = this.weaponOverclock[this.weaponId] || 0;
-    const rateMult = (1 + oc * 0.15) * (this.upgrades.double_tap ? 1.3 : 1.0) * (this.overdriveTimer > 0 ? 1.45 : 1.0);
+    const rateMult = (1 + oc * 0.15) * (this.upgrades.double_tap ? 1.3 : 1.0);
     this.fireTimer = wep.fireRate / rateMult;
 
     this.recoilKick = Math.min(1, this.recoilKick + wep.recoilKick);
@@ -1329,20 +1360,25 @@ export class XenobreakGame {
     const killed = alien.hp <= 0;
     this._triggerHitmarker(headshot, killed);
 
-    // MASSIVE visceral arterial crimson blood eruption!
-    this.renderer.spawnBloodBurst(hx, hy, hz, killed ? (headshot ? 80 : 58) : 22, headshot, alien.ichorColor);
+    // MASSIVE visceral 3D arterial crimson blood & gore eruption!
+    this.renderer.spawnBloodBurst(
+      hx, hy, hz,
+      killed ? (alien.boss ? 120 : headshot ? 92 : 66) : 26,
+      headshot || (killed && alien.boss),
+      alien.ichorColor
+    );
 
-    // Spray heavy blood splatters onto walls, pillars, or crates behind the alien (up to 8.5 units)!
-    const behind = raycastMap(hx, hy, hz, dx, dy, dz, 8.5);
-    if (behind.hit && (killed || Math.random() < 0.78)) {
-      this.renderer.addBloodDecal(behind.x, behind.y, behind.z, behind.normal, killed ? (headshot ? 3.0 : 2.35) : 1.45, false);
+    // Spray heavy blood splatters & 3D wall drips onto walls, pillars, or crates behind the alien!
+    const behind = raycastMap(hx, hy, hz, dx, dy, dz, 9.5);
+    if (behind.hit && (killed || Math.random() < 0.82)) {
+      this.renderer.addBloodDecal(behind.x, behind.y, behind.z, behind.normal, killed ? (headshot ? 3.2 : 2.55) : 1.55, false);
       if (killed) {
         this.renderer.addBloodDecal(
-          behind.x + (Math.random() - 0.5) * 0.85,
-          behind.y + (Math.random() - 0.5) * 0.7,
-          behind.z + (Math.random() - 0.5) * 0.85,
+          behind.x + (Math.random() - 0.5) * 0.9,
+          behind.y + (Math.random() - 0.5) * 0.75,
+          behind.z + (Math.random() - 0.5) * 0.9,
           behind.normal,
-          1.7 + Math.random() * 0.8,
+          1.85 + Math.random() * 0.85,
           false
         );
       }
@@ -1355,19 +1391,20 @@ export class XenobreakGame {
 
     if (killed) {
       this.audio.playAlienSound(alien.type, 'death');
-      // Dense overlapping arterial floor blood pools + scattered secondary splatters!
-      const basePool = alien.boss ? 4.4 : (headshot ? 3.1 : 2.5);
+      // Dense overlapping arterial floor blood pools + 3D raised coagulating gore mounds!
+      const basePool = alien.boss ? 5.2 : (headshot ? 3.4 : 2.75);
       this.renderer.addBloodDecal(alien.x, alien.y + 0.01, alien.z, [0, 1, 0], basePool, false);
-      for (let s = 0; s < 3; s++) {
+      const scatterCount = alien.boss ? 6 : 3;
+      for (let s = 0; s < scatterCount; s++) {
         const ang = Math.random() * Math.PI * 2;
-        const rad = 0.45 + Math.random() * 1.15;
+        const rad = 0.45 + Math.random() * (alien.boss ? 2.2 : 1.25);
         this.renderer.addBloodDecal(
           alien.x + Math.cos(ang) * rad,
           alien.y + 0.012 + s * 0.002,
           alien.z + Math.sin(ang) * rad,
           [0, 1, 0],
-          1.25 + Math.random() * 1.1,
-          s === 2 && Math.random() < 0.45
+          1.35 + Math.random() * 1.2,
+          s === 2 && Math.random() < 0.4
         );
       }
 
@@ -1385,12 +1422,12 @@ export class XenobreakGame {
 
       this._registerKillFeedback(alien.name, pts, headshot, alien.boss, alien.x, alien.z, dist < 4.8);
 
-      // Strictly ONE power-up drop per round (Max Ammo, Max Health, or Nuke Bomb)!
+      // Strictly ONE power-up drop per round (guaranteed on boss kills!)
       this.waveKills += 1;
       const remainingAfterKill = this.waveRemaining + (this.aliens.length - 1);
       if (
-        !this.waveDropSpawned &&
-        (alien.boss || remainingAfterKill <= 0 || (this.waveKills >= 3 && Math.random() < 0.34))
+        alien.boss ||
+        (!this.waveDropSpawned && (remainingAfterKill <= 0 || (this.waveKills >= 3 && Math.random() < 0.34)))
       ) {
         this.spawnPowerupDrop(alien.x, alien.y, alien.z);
       }
@@ -1409,8 +1446,8 @@ export class XenobreakGame {
   _registerKillFeedback(victimName, points, headshot, isBoss, kx, kz, pointBlank = false) {
     // Heavy visceral blood splatter across visor on kills!
     const dist = Math.hypot(kx - this.player.x, kz - this.player.z);
-    if (dist < 11.5 || headshot || isBoss) {
-      this.renderer.addVisorBloodSplatter(dist < 5.5 || headshot ? 1.85 : 1.05);
+    if (dist < 12.5 || headshot || isBoss) {
+      this.renderer.addVisorBloodSplatter(dist < 5.5 || headshot || isBoss ? 2.0 : 1.15);
     }
 
     // Multi-kill streak window (3.6 seconds)
@@ -1418,10 +1455,10 @@ export class XenobreakGame {
     this.player.multiKillTimer = 3.6;
 
     let label = headshot ? 'HEADSHOT KILL!' : pointBlank ? 'POINT BLANK!' : `${victimName} SLAIN`;
-    let color = headshot ? '#ffe600' : '#ff2a9d';
+    let color = headshot ? '#ffe600' : '#39ff14';
     let bonus = 0;
 
-    if (this.player.multiKillCount === 2) { label = 'DOUBLE KILL!'; bonus = 75; color = '#00f5ff'; }
+    if (this.player.multiKillCount === 2) { label = 'DOUBLE KILL!'; bonus = 75; color = '#39ff14'; }
     else if (this.player.multiKillCount === 3) { label = 'TRIPLE KILL!'; bonus = 150; color = '#ffe600'; }
     else if (this.player.multiKillCount === 4) { label = 'MEGA KILL!'; bonus = 250; color = '#ff6a00'; }
     else if (this.player.multiKillCount >= 5) { label = 'ULTRA CARNAGE!'; bonus = 350; color = '#ff1744'; }
@@ -1431,7 +1468,7 @@ export class XenobreakGame {
       this.player.totalScore += bonus;
     }
 
-    // Floating CoD Score Popup right beside crosshair!
+    // Floating Score Popup right beside crosshair!
     this.scorePopups.push({
       pointsText: `+${points + bonus}`,
       label,
@@ -1447,19 +1484,9 @@ export class XenobreakGame {
     this._pushKillFeed(`${this.callsign} ☠ ${victimName}${headshot ? ' [HEADSHOT]' : ''}`, headshot ? '#ffe600' : '#ff4081');
 
     if (isBoss) {
-      this._showMedal('BOSS EXTERMINATED', `+${points} POINTS — XENO-TYRANT OBLITERATED`, '#ffe600');
+      this._showMedal(`BOSS SLAIN: ${victimName}`, `+${points} POINTS — NIGHTMARE OBLITERATED!`, '#39ff14');
     } else if (this.player.multiKillCount >= 3) {
       this._showMedal(label, `${this.player.multiKillCount}X RAPID KILLS (+${bonus} BONUS)`, color);
-    }
-
-    // Check Killstreak unlocks!
-    for (const ks of KILLSTREAKS) {
-      if (this.player.streak >= ks.kills && !this.claimedStreaks.has(ks.id)) {
-        this.claimedStreaks.add(ks.id);
-        this.readyStreak = ks;
-        this.audio.playKillstreak('ready');
-        this._showMedal(`${ks.name} READY!`, `Press [Q] to deploy (${ks.desc})`, ks.color);
-      }
     }
     this._refreshHUD();
   }
@@ -1469,7 +1496,7 @@ export class XenobreakGame {
     this.meleeCooldown = 0.55;
     this.meleeAnim = 1.0;
 
-    // Lunge check within 2.9 units in front of player
+    // Lunge check within 3.2 units in front of player
     const fx = -Math.sin(this.camera.yaw);
     const fz = -Math.cos(this.camera.yaw);
     let hitAny = false;
@@ -1513,40 +1540,49 @@ export class XenobreakGame {
     this._refreshHUD();
   }
 
-  activateReadyKillstreak() {
-    if (!this.readyStreak) return;
-    const ks = this.readyStreak;
-    this.readyStreak = null;
-    if (this.isMultiplayer) {
-      this.net.sendActivateStreak(ks.id);
-      this._refreshHUD();
+  _getNearestWallWeapon() {
+    let best = null;
+    let bestDist = 3.6;
+    for (const ww of MAP_CONFIG.wallWeapons || []) {
+      const dHoriz = Math.hypot(this.player.x - ww.x, this.player.z - ww.z);
+      const dVert = Math.abs(this.player.y - (ww.floorY || 0));
+      if (dHoriz < bestDist && dVert < 1.6) {
+        bestDist = dHoriz;
+        best = ww;
+      }
+    }
+    return best;
+  }
+
+  buyWallWeapon(ww) {
+    if (!ww) return;
+    const wep = WEAPONS[ww.id];
+    if (!wep) return;
+    this.audio.unlock();
+
+    const owned = Boolean(this.unlockedWeapons[ww.id]);
+    if (!owned) {
+      this.buyItem('weapon', ww.id);
       return;
     }
 
-    this.audio.playKillstreak(ks.id);
-    if (ks.id === 'uav') {
-      this.uavTimer = ks.duration;
-      this._showMedal('★ SUPER ART I: SPY-GLASS RADAR ★', 'ALL TOON FOES SPOTTED THROUGH WALLS!', '#3b8ea5');
-    } else if (ks.id === 'overdrive') {
-      this.overdriveTimer = ks.duration;
-      this.player.hp = this.player.maxHp;
-      this._showMedal('★ SUPER ART II: GOLDEN OVERDRIVE ★', '1.45x FIRE RATE • HYPER DASH • FULL HEAL!', '#f4b942');
-    } else if (ks.id === 'orbital') {
-      const sx = this.player.x - Math.sin(this.camera.yaw) * 11;
-      const sz = this.player.z - Math.cos(this.camera.yaw) * 11;
-      this.renderer.addOrbitalBeam(sx, sz);
-      this.renderer.spawnExplosion(sx, 0.5, sz, [0.96, 0.72, 0.25]);
-      this.screenShake = 0.7;
-      this._showMedal('★ SUPER ART III: KNOCKOUT BLAST! ★', 'WALLOPED THE WHOLE INKWELL SWARM!', '#d62828');
-      this.claimedStreaks.clear();
-      this.player.streak = 0;
-
-      for (const a of [...this.aliens]) {
-        if (Math.hypot(a.x - sx, a.z - sz) <= 14.5) {
-          this._applySoloAlienHit(a, { id: 'railgun', damage: 500, headshotMult: 1 }, 0, false, a.x, a.y + 1, a.z, 0, -1, 0);
-        }
-      }
+    // Already owned -> buy full wall ammo refill for this weapon!
+    const cost = ww.ammoCost || 300;
+    if (this.isMultiplayer) {
+      this.net.sendBuyUpgrade('wall_ammo', ww.id, ww.id);
+      return;
     }
+    if (this.player.score < cost) {
+      this.audio.playUpgradeSfx('error');
+      this._showMedal('INSUFFICIENT POINTS', `NEED ${cost} PTS FOR ${wep.name} AMMO`, '#ef4444');
+      return;
+    }
+    this.player.score -= cost;
+    this._refillWeaponMag(ww.id);
+    if (this.weaponId !== ww.id) this.switchWeapon(ww.id);
+    this.audio.playUpgradeSfx('upgrade_ammo');
+    this._showMedal(`${wep.name} RESTOCKED`, 'FULL WALL AMMO PURCHASED!', '#39ff14');
+    this._renderArmoryGrid();
     this._refreshHUD();
   }
 
@@ -1693,9 +1729,8 @@ export class XenobreakGame {
 
     const set = (id, text) => { const e = document.getElementById(id); if (e) e.textContent = text; };
     set('hud-score', this.player.score.toLocaleString());
-    set('hud-wave', `W${this.wave}`);
+    set('hud-wave', `R${this.wave}`);
     set('hud-kills', `${this.player.kills} K`);
-    set('hud-streak', `${this.player.streak}`);
     set('hud-hp-text', `${Math.ceil(this.player.hp)}`);
     set('hud-ammo-mag', String(slot.mag));
     set('hud-ammo-res', `/ ${slot.reserve}`);
@@ -1707,27 +1742,6 @@ export class XenobreakGame {
       const pct = Math.max(0, Math.min(100, (this.player.hp / this.player.maxHp) * 100));
       hpBar.style.width = pct + '%';
       hpBar.style.background = pct < 35 ? '#d32f2f' : pct < 65 ? '#ff9800' : '#26c6da';
-    }
-
-    const ksBox = document.getElementById('hud-killstreak');
-    const tbStreak = document.getElementById('tb-streak');
-    if (ksBox) {
-      if (this.readyStreak) {
-        ksBox.textContent = `[Q] ${this.readyStreak.name}`;
-        ksBox.style.borderColor = this.readyStreak.color;
-        ksBox.style.color = this.readyStreak.color;
-        ksBox.classList.remove('hidden');
-      } else {
-        ksBox.classList.add('hidden');
-      }
-    }
-    if (tbStreak) {
-      tbStreak.classList.toggle('hidden', !this.readyStreak);
-      if (this.readyStreak) {
-        tbStreak.textContent = this.readyStreak.id.toUpperCase();
-        tbStreak.style.borderColor = this.readyStreak.color;
-        tbStreak.style.color = this.readyStreak.color;
-      }
     }
 
     // Compact mature SVG perk pills
@@ -1802,7 +1816,6 @@ export class XenobreakGame {
     const dirZ = -cosY * fwd - sinY * strafe;
 
     const staminMult = this.upgrades.stamin_up ? 1.25 : 1.0;
-    const odMult = this.overdriveTimer > 0 ? 1.25 : 1.0;
 
     if (p.sliding > 0) {
       p.sliding = Math.max(0, p.sliding - dt);
@@ -1811,10 +1824,9 @@ export class XenobreakGame {
       p.vz = p.slideDirZ * slideSpd;
     } else {
       let targetSpd = 6.6;
-      if (this.sprinting) targetSpd = 10.2 * staminMult * odMult;
+      if (this.sprinting) targetSpd = 10.2 * staminMult;
       else if (p.crouching) targetSpd = 3.8;
       else if (wantAds) targetSpd = 4.5;
-      else targetSpd *= odMult;
 
       const accel = p.grounded ? 14 : 4.5;
       p.vx += (dirX * targetSpd - p.vx) * Math.min(1, dt * accel);
@@ -1865,9 +1877,28 @@ export class XenobreakGame {
       }
     }
 
+    // Proximity 3D Wall-Buy Weapon Prompt (takes priority when near a mounted wall weapon!)
+    const nearestWall = this._getNearestWallWeapon();
+    this.activeWallBuy = nearestWall;
+    const wallPrompt = document.getElementById('wallbuy-prompt');
+    if (wallPrompt) {
+      if (nearestWall) {
+        const wep = WEAPONS[nearestWall.id];
+        const owned = Boolean(this.unlockedWeapons[nearestWall.id]);
+        const cost = owned ? nearestWall.ammoCost : wep.cost;
+        const action = this.touchMode ? 'TAP' : '[E]';
+        wallPrompt.textContent = owned
+          ? `${action} BUY ${wep.name} AMMO (${cost} PTS)`
+          : `${action} BUY ${wep.name} (${cost} PTS)`;
+        wallPrompt.classList.remove('hidden');
+      } else {
+        wallPrompt.classList.add('hidden');
+      }
+    }
+
     // Proximity Armory Kiosk Prompt
     const ak = MAP_CONFIG.armoryKiosk;
-    const nearKiosk = Math.hypot(p.x - ak.x, p.z - ak.z) <= ak.radius + 1.2;
+    const nearKiosk = !nearestWall && Math.hypot(p.x - ak.x, p.z - ak.z) <= ak.radius + 1.2;
     const kioskPrompt = document.getElementById('kiosk-prompt');
     if (kioskPrompt) kioskPrompt.classList.toggle('hidden', !nearKiosk);
 
@@ -1905,41 +1936,57 @@ export class XenobreakGame {
       }
     } else if (this.waveRemaining === 0 && this.aliens.length === 0) {
       this.betweenWaveTimer = 4.2;
-      this._showMedal(`WAVE ${this.wave} CLEARED!`, 'PRESS [B] FOR ARMORY UPGRADES — NEXT WAVE IN 4s', '#39ff88');
+      const nextBoss = getBossForWave(this.wave + 1);
+      this._showMedal(
+        `ROUND ${this.wave} CLEARED!`,
+        nextBoss
+          ? `WARNING: BOSS FIGHT INCOMING NEXT ROUND (${ALIEN_TYPES[nextBoss].name})!`
+          : 'BUY WALL WEAPONS [E] OR ARMORY [B] — NEXT ROUND IN 4s',
+        nextBoss ? '#ff1744' : '#39ff14'
+      );
     }
 
-    // Alien AI steering, predatory lunges, attacks & Bile-Spitter projectiles
-    for (const a of this.aliens) {
+    // Alien AI steering, predatory lunges, boss abilities & ranged barrages
+    for (const a of [...this.aliens]) {
       if (a.hitFlash > 0) a.hitFlash = Math.max(0, a.hitFlash - dt * 6);
       if (a.attackAnim > 0) a.attackAnim = Math.max(0, a.attackAnim - dt * 2.5);
       if (a.attackTimer > 0) a.attackTimer -= dt;
       if (a.lungeTimer > 0) a.lungeTimer = Math.max(0, a.lungeTimer - dt);
       if (a.lungeCooldown > 0) a.lungeCooldown -= dt;
 
+      // Boss 2 (Broodmother) periodically spawns crawling Xeno-Mites!
+      if (a.summonsMites) {
+        a.summonCooldown = (a.summonCooldown || 5.0) - dt;
+        if (a.summonCooldown <= 0 && this.aliens.length < 14) {
+          a.summonCooldown = 6.5;
+          this._spawnSoloAlien('crawler');
+        }
+      }
+
       const dx = this.player.x - a.x;
       const dz = this.player.z - a.z;
       const dist = Math.max(0.01, Math.hypot(dx, dz));
-      const stopDist = a.ranged ? 10.5 : a.attackRange * 0.8;
+      const stopDist = a.ranged ? 11.5 : a.attackRange * 0.8;
       const t = this.renderer.time;
 
       // Predatory ambush lunge! Melee monsters suddenly screech & burst-charge straight at your face!
-      if (!a.ranged && !a.crawler && dist < 8.2 && dist > a.attackRange * 1.1 && a.lungeCooldown <= 0) {
-        a.lungeTimer = a.boss ? 0.65 : 0.52;
-        a.lungeCooldown = (a.boss ? 3.2 : 2.5) + Math.random() * 2.2;
+      if (!a.ranged && !a.crawler && dist < 8.8 && dist > a.attackRange * 1.1 && a.lungeCooldown <= 0) {
+        a.lungeTimer = a.boss ? 0.68 : 0.52;
+        a.lungeCooldown = (a.type === 'reaper' ? 2.2 : a.boss ? 3.2 : 2.5) + Math.random() * 2.0;
         const spatial = this._getSpatialAudio(a.x, a.z);
         this.audio.playAlienSound(a.type, 'lunge', spatial);
-        if (dist < 6.0 && this.horrorStingerCooldown <= 0) {
-          this.audio.playHorrorStinger(Math.min(1.0, (6.5 - dist) / 4.0), spatial.pan);
+        if (dist < 6.5 && this.horrorStingerCooldown <= 0) {
+          this.audio.playHorrorStinger(Math.min(1.0, (7.0 - dist) / 4.2), spatial.pan);
           this.jumpscareFlash = Math.max(this.jumpscareFlash, 0.72);
           this.horrorStingerCooldown = 3.8;
         }
       }
 
-      const speedMult = a.lungeTimer > 0 ? (a.boss ? 1.68 : 1.85) : 1.0;
+      const speedMult = a.lungeTimer > 0 ? (a.type === 'reaper' ? 1.92 : a.boss ? 1.68 : 1.85) : 1.0;
 
       if (a.flying) {
-        // Plasma Wasps swoop & weave through 3D airspace over low cover
-        const weave = Math.sin(t * 5.2 + a.animOffset) * 0.65;
+        // Plasma Wasps & Boss VII Void Overlord swoop & weave through 3D airspace
+        const weave = Math.sin(t * (a.boss ? 3.2 : 5.2) + a.animOffset) * 0.62;
         if (dist > stopDist) {
           const nx = (dx / dist) - (dz / dist) * weave;
           const nz = (dz / dist) + (dx / dist) * weave;
@@ -1951,17 +1998,17 @@ export class XenobreakGame {
           a.z = col.z;
         }
         const floorY = getFloorHeightAt(a.x, a.y, a.z, a.radius);
-        const swoopY = dist < 7.5
+        const swoopY = dist < 7.5 && !a.ranged
           ? this.player.y + 1.25 + Math.sin(t * 7.5 + a.animOffset) * 0.35
-          : Math.max(floorY + 1.7, a.hoverHeight + Math.sin(t * 4.2 + a.animOffset) * 0.75);
-        a.y += (Math.min(5.2, swoopY) - a.y) * Math.min(1, dt * 4.5);
+          : Math.max(floorY + 1.7, a.hoverHeight + Math.sin(t * 3.8 + a.animOffset) * 0.75);
+        a.y += (Math.min(6.0, swoopY) - a.y) * Math.min(1, dt * 4.2);
       } else {
         if (dist > stopDist) {
-          // Erratic lateral weave for Skitterfiends & Xeno-Mites so they feel vicious and alive!
+          // Erratic lateral weave for Skitterfiends, Reaper & 15% slower Xeno-Mites!
           const weave = a.lungeTimer > 0 ? 0.08 : (
-            a.type === 'skitter'
+            a.type === 'skitter' || a.type === 'reaper'
               ? Math.sin(t * 7.5 + a.animOffset) * 0.52
-              : a.crawler ? Math.sin(t * 10.5 + a.animOffset) * 0.62 : 0
+              : a.crawler ? Math.sin(t * 8.9 + a.animOffset) * 0.55 : 0
           );
           const nx = (dx / dist) - (dz / dist) * weave;
           const nz = (dz / dist) + (dx / dist) * weave;
@@ -1978,12 +2025,12 @@ export class XenobreakGame {
         }
         const floorY = getFloorHeightAt(a.x, a.y, a.z, a.radius);
         if (a.crawler) {
-          // Mites pounce directly toward the player's visor when close!
+          // Mites pounce directly toward the player's visor when close (15% slower cadence)
           a.hopCooldown -= dt;
-          if (a.y <= floorY + 0.02 && dist < 8.5 && a.hopCooldown <= 0) {
-            a.hopVel = 5.4;
-            a.lungeTimer = 0.45;
-            a.hopCooldown = 1.2 + Math.random() * 1.3;
+          if (a.y <= floorY + 0.02 && dist < 8.0 && a.hopCooldown <= 0) {
+            a.hopVel = 4.9;
+            a.lungeTimer = 0.40;
+            a.hopCooldown = 1.45 + Math.random() * 1.4;
             const spatial = this._getSpatialAudio(a.x, a.z);
             this.audio.playAlienSound(a.type, 'lunge', spatial);
           }
@@ -2008,17 +2055,32 @@ export class XenobreakGame {
 
         if (a.ranged) {
           this.audio.playAlienSound(a.type, 'spit', spatial);
-          const dy = (this.player.y + 1.2) - (a.y + 1.3);
-          const d3 = Math.max(0.01, Math.hypot(dx, dy, dz));
-          this.projectiles.push({
-            kind: 'acid',
-            x: a.x, y: a.y + 1.3, z: a.z,
-            vx: (dx / d3) * 11.6,
-            vy: (dy / d3) * 11.6,
-            vz: (dz / d3) * 11.6,
-            damage: a.damage,
-            life: 3.2,
-          });
+          const burst = a.burstCount || 1;
+          const baseYaw = Math.atan2(dx, dz);
+          const spawnY = a.y + a.height * 0.62;
+          const dy = (this.player.y + 1.15) - spawnY;
+          const horiz = Math.max(0.1, dist);
+          const pitch = Math.atan2(dy, horiz);
+          const projSpd = a.boss ? 12.8 : 11.4;
+          const projCol = a.type === 'overlord' ? [1.0, 0.22, 0.82, 1.0] : [1, 1, 1, 1];
+          for (let b = 0; b < burst; b++) {
+            const spreadAng = burst > 1 ? ((b / (burst - 1)) - 0.5) * 0.34 : 0;
+            const ang = baseYaw + spreadAng;
+            const cp = Math.cos(pitch);
+            this.projectiles.push({
+              kind: 'acid',
+              x: a.x,
+              y: spawnY,
+              z: a.z,
+              vx: Math.sin(ang) * cp * projSpd,
+              vy: Math.sin(pitch) * projSpd,
+              vz: Math.cos(ang) * cp * projSpd,
+              damage: a.damage,
+              size: a.boss ? 0.92 : 0.65,
+              color: projCol,
+              life: 3.6,
+            });
+          }
         } else {
           this.audio.playAlienSound(a.type, 'attack', spatial);
           this._damageLocalPlayer(a.damage, a.x, a.z, true);
@@ -2050,7 +2112,7 @@ export class XenobreakGame {
       this.clawSlashTimer = 0.72;
       this.clawSlashDir = Math.random() < 0.5 ? 1 : -1;
       this.audio.playClawSlash();
-      this.renderer.addVisorBloodSplatter(1.35);
+      this.renderer.addVisorBloodSplatter(1.45);
     }
     this.audio.playPlayerHurt();
 
@@ -2059,9 +2121,8 @@ export class XenobreakGame {
       this.mode = 'gameover';
       if (document.pointerLockElement) document.exitPointerLock?.();
       document.getElementById('go-stats').innerHTML = `
-        <div>WAVE REACHED: <strong>${this.wave}</strong></div>
+        <div>ROUND REACHED: <strong>${this.wave}</strong></div>
         <div>ALIENS SLAIN: <strong>${this.player.kills}</strong> (${this.player.headshots} HEADSHOTS)</div>
-        <div>BEST KILLSTREAK: <strong>${this.player.bestStreak}</strong></div>
         <div>TOTAL SCORE: <strong>${this.player.totalScore.toLocaleString()}</strong></div>
       `;
       this._showOverlay('gameover');
@@ -2147,8 +2208,6 @@ export class XenobreakGame {
     if (this.jumpscareFlash > 0) this.jumpscareFlash = Math.max(0, this.jumpscareFlash - dt * 2.4);
     if (this.horrorStingerCooldown > 0) this.horrorStingerCooldown = Math.max(0, this.horrorStingerCooldown - dt);
     if (this.screenShake > 0) this.screenShake = Math.max(0, this.screenShake - dt * 2.8);
-    if (this.uavTimer > 0) this.uavTimer = Math.max(0, this.uavTimer - dt);
-    if (this.overdriveTimer > 0) this.overdriveTimer = Math.max(0, this.overdriveTimer - dt);
     if (this.player.multiKillTimer > 0) this.player.multiKillTimer = Math.max(0, this.player.multiKillTimer - dt);
 
     this.swayX *= Math.pow(0.04, dt);
@@ -2189,11 +2248,11 @@ export class XenobreakGame {
         if (a.hp <= 0) continue;
         const d = Math.hypot(a.x - this.player.x, a.z - this.player.z);
         if (d < minAlienDist) minAlienDist = d;
-        if (a.boss && d < 18) bossNearby = true;
+        if (a.boss && d < 22) bossNearby = true;
       }
       const targetTerror = Math.min(
         1.0,
-        (minAlienDist < 8.5 ? Math.pow((8.5 - minAlienDist) / 8.5, 1.35) : 0) + (bossNearby ? 0.22 : 0)
+        (minAlienDist < 8.5 ? Math.pow((8.5 - minAlienDist) / 8.5, 1.35) : 0) + (bossNearby ? 0.24 : 0)
       );
       this.terrorLevel += (targetTerror - this.terrorLevel) * Math.min(1, dt * 5.0);
 
@@ -2207,7 +2266,6 @@ export class XenobreakGame {
       }
       this.ambientAlienTimer = (this.ambientAlienTimer || 2.8) - dt;
       if (this.aliens.length > 0 && this.ambientAlienTimer <= 0) {
-        // Prefer stalking hiss/growl from a nearby alien with directional stereo panning!
         const sorted = [...this.aliens].sort(
           (a, b) => Math.hypot(a.x - this.player.x, a.z - this.player.z) - Math.hypot(b.x - this.player.x, b.z - this.player.z)
         );
@@ -2284,10 +2342,10 @@ export class XenobreakGame {
       }
       this._updateProjectiles(dt);
     } else if (this.mode === 'menu') {
-      const t = now * 0.00022;
-      this.camera.x = Math.sin(t) * 14;
-      this.camera.y = 4.2 + Math.sin(t * 2) * 0.6;
-      this.camera.z = Math.cos(t) * 14;
+      const t = now * 0.00020;
+      this.camera.x = Math.sin(t) * 18.5;
+      this.camera.y = 4.6 + Math.sin(t * 2) * 0.6;
+      this.camera.z = Math.cos(t) * 18.5;
       this.camera.yaw = t;
       this.camera.pitch = -0.18;
       this.camera.fov = 72;
@@ -2305,6 +2363,7 @@ export class XenobreakGame {
       healthFlash: this.healthFlash,
       nukeFlash: this.nukeFlash,
       weaponId: this.weaponId,
+      unlockedWeapons: this.unlockedWeapons,
       weaponOverclock: this.weaponOverclock,
       adsBlend: this.adsBlend,
       recoilKick: this.recoilKick,
@@ -2329,8 +2388,6 @@ export class XenobreakGame {
       clawSlashDir: this.clawSlashDir,
       jumpscareFlash: this.jumpscareFlash,
       scorePopups: this.scorePopups,
-      uavActive: this.uavTimer > 0,
-      overdriveActive: this.overdriveTimer > 0,
     });
   }
 }
