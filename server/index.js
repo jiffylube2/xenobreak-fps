@@ -1,4 +1,4 @@
-// Launchable XENOBREAK: Neon Carnage Multiplayer HTTP + WebSocket Server
+// Launchable STOLEN WORLD Multiplayer HTTP + WebSocket Server
 // Serves the browser FPS client AND hosts real-time multiplayer rooms over WebSocket.
 
 import http from 'node:http';
@@ -44,7 +44,7 @@ export function createMultiplayerServer(port = Number(process.env.PORT) || 8080)
       res.writeHead(200, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({
         ok: true,
-        game: 'XENOBREAK: Neon Carnage',
+        game: 'STOLEN WORLD',
         protocol: PROTOCOL_VERSION,
         rooms: rooms.size,
         players: clients.size,
@@ -217,7 +217,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === __filename) {
   const server = createMultiplayerServer(port);
   server.listen().then((addr) => {
     const p = typeof addr === 'object' && addr ? addr.port : port;
-    console.log(`[XENOBREAK] Multiplayer FPS server running on http://localhost:${p}`);
-    console.log(`[XENOBREAK] WebSocket endpoint ready at ws://localhost:${p}`);
+    console.log(`[STOLEN WORLD] Multiplayer FPS server running on http://localhost:${p}`);
+    console.log(`[STOLEN WORLD] WebSocket endpoint ready at ws://localhost:${p}`);
   });
 }

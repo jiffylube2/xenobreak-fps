@@ -1,5 +1,5 @@
-// Offline-capable Auto-Updating Service Worker for XENOBREAK iPhone PWA
-const CACHE_NAME = 'xenobreak-pwa-9a0b343fd1';
+// Offline-capable Auto-Updating Service Worker for STOLEN WORLD iPhone PWA
+const CACHE_NAME = 'stolen-world-pwa-d04f8cc8ab';
 const ASSETS = [
   './',
   './index.html',

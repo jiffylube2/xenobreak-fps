@@ -263,8 +263,8 @@ const WORLD_FS = GLSL_PREC + GLSL_PBR_COMMON + `
     // Architectural contact ambient occlusion (floor-wall joints, ceiling joints & outer corners)
     float floorAO = mix(0.46, 1.0, smoothstep(0.0, 1.05, vWorldPos.y));
     float ceilAO = mix(0.55, 1.0, smoothstep(0.0, 0.95, 8.4 - vWorldPos.y));
-    float wallCornerX = mix(0.58, 1.0, smoothstep(0.0, 2.2, 38.0 - abs(vWorldPos.x)));
-    float wallCornerZ = mix(0.58, 1.0, smoothstep(0.0, 2.2, 38.0 - abs(vWorldPos.z)));
+    float wallCornerX = mix(0.58, 1.0, smoothstep(0.0, 2.2, 47.5 - abs(vWorldPos.x)));
+    float wallCornerZ = mix(0.58, 1.0, smoothstep(0.0, 2.2, 47.5 - abs(vWorldPos.z)));
     float ao = (abs(gN.y) > 0.72 ? (wallCornerX * wallCornerZ) : (floorAO * ceilAO));
     ao = mix(0.68, 1.0, ao);
 
@@ -1423,13 +1423,13 @@ export class GameRenderer {
       pushV(p0, uv0); pushV(p2, uv2); pushV(p3, uv3);
     };
 
-    // Main Expanded Horror Facility Floor (76x76)
+    // Main Expanded Horror Facility Floor (95x95 — 25% larger)
     const hs = MAP_CONFIG.halfSize;
     pushQuad(
       'floor',
       [-hs, 0, -hs], [hs, 0, -hs], [hs, 0, hs], [-hs, 0, hs],
       [0, 1, 0],
-      [0, 0], [26, 0], [26, 26], [0, 26],
+      [0, 0], [32, 0], [32, 32], [0, 32],
       [0.78, 0.82, 0.86]
     );
 
@@ -1439,7 +1439,7 @@ export class GameRenderer {
       'ceiling',
       [-hs, ceilY, hs], [hs, ceilY, hs], [hs, ceilY, -hs], [-hs, ceilY, -hs],
       [0, -1, 0],
-      [0, 0], [20, 0], [20, 20], [0, 20],
+      [0, 0], [25, 0], [25, 25], [0, 25],
       [0.64, 0.68, 0.74]
     );
 
@@ -2705,6 +2705,159 @@ export class GameRenderer {
       this.entityMeshes.overlord = upload(v);
     }
 
+    // FINAL BOSS (Level 100): MAUL THE UNENDING — Silent, enormous bug-snake-worm hybrid so long and wide he wraps around himself in massive overlapping coils!
+    {
+      const v = [];
+      const chitinDark = [0.10, 0.08, 0.11];
+      const chitinMid = [0.19, 0.14, 0.17];
+      const wormFlesh = [0.32, 0.16, 0.15];
+      const bellyScale = [0.42, 0.36, 0.26];
+      const spineBone = [0.68, 0.62, 0.48];
+      const toxicSeam = [0.76, 1.0, 0.14];
+      const eyeGlow = [1.0, 0.72, 0.08];
+      const mawCrimson = [0.58, 0.04, 0.08];
+
+      // 1. ENORMOUS WRAPPING HELICAL COILS (2.55 full turns wrapping around and over himself!)
+      const totalSegs = 46;
+      let prevPt = null;
+      for (let i = 0; i <= totalSegs; i++) {
+        const t = i / totalSegs; // 0 = thick outer base coil, 1 = rising neck base
+        const turns = 2.55;
+        const ang = t * Math.PI * 2 * turns;
+        // Wide outer wrap narrowing slightly as upper coils stack & wrap over lower coils
+        const coilRadius = (0.56 - t * 0.24) + Math.sin(t * Math.PI * 5.0) * 0.055;
+        const cx = Math.cos(ang) * coilRadius;
+        const cz = Math.sin(ang) * coilRadius;
+        const cy = 0.095 + t * 0.56 + Math.sin(ang * 2.0) * 0.028;
+
+        // Thick, wide worm-snake body girth
+        const segR = 0.145 - t * 0.025 + Math.sin(i * 1.4) * 0.014;
+        const segCol = i % 2 === 0 ? chitinDark : wormFlesh;
+        const animPart = i % 3 === 0 ? 1 : i % 3 === 1 ? 2 : 0;
+
+        // Worm-segmented body ring (wide & fleshy)
+        addEllipsoid(v, cx, cy, cz, segR * 1.24, segR * 0.92, segR * 1.24, segCol, animPart, 9, 6);
+
+        // Snake ventral belly scale plate on underside/outer belly
+        const outX = Math.cos(ang);
+        const outZ = Math.sin(ang);
+        addEllipsoid(v, cx + outX * segR * 0.35, cy - segR * 0.48, cz + outZ * segR * 0.35, segR * 0.82, segR * 0.32, segR * 0.82, bellyScale, 0, 7, 4);
+
+        // Overlapping armored bug carapace plate + toxic bioluminescent seam on top of every segment
+        addEllipsoid(v, cx, cy + segR * 0.62, cz, segR * 1.08, segR * 0.38, segR * 1.08, chitinMid, animPart, 8, 5);
+        if (i % 2 === 0) {
+          addEllipsoid(v, cx + outX * segR * 0.55, cy + segR * 0.42, cz + outZ * segR * 0.55, segR * 0.24, segR * 0.16, segR * 0.24, toxicSeam, 3, 6, 4);
+        }
+
+        // Dorsal serrated ridge spines along the coiled spine
+        addLimb(v, cx, cy + segR * 0.78, cz, cx + outX * 0.05, cy + segR * 1.38, cz + outZ * 0.05, 0.026, 0.005, spineBone, animPart, 5);
+
+        // Connect consecutive coil segments with thick muscular bridging tubes so the wrap looks continuous
+        if (prevPt) {
+          addLimb(v, prevPt[0], prevPt[1], prevPt[2], cx, cy, cz, segR * 0.92, segR * 0.88, chitinDark, 0, 7);
+        }
+        prevPt = [cx, cy, cz];
+
+        // Jointed insectoid centipede legs jutting outward along the coils!
+        if (i % 2 === 0 && i < totalSegs - 4) {
+          const legLen = 0.20 + (1 - t) * 0.10;
+          const kneeX = cx + outX * (segR + legLen * 0.62);
+          const kneeY = cy + 0.06;
+          const kneeZ = cz + outZ * (segR + legLen * 0.62);
+          const tipX = cx + outX * (segR + legLen * 1.15);
+          const tipY = Math.max(0.01, cy - 0.14);
+          const tipZ = cz + outZ * (segR + legLen * 1.15);
+          const legPart = i % 4 === 0 ? 1 : 2;
+          addLimb(v, cx + outX * segR * 0.8, cy, cz + outZ * segR * 0.8, kneeX, kneeY, kneeZ, 0.026, 0.016, chitinMid, legPart, 5);
+          addLimb(v, kneeX, kneeY, kneeZ, tipX, tipY, tipZ, 0.016, 0.004, spineBone, legPart, 5);
+        }
+      }
+
+      // 2. SECONDARY CROSS-OVER LOOP (Thick serpentine body arch visibly wrapping OVER his own outer coils!)
+      for (let k = 0; k <= 12; k++) {
+        const u = k / 12;
+        const a = -0.5 + u * Math.PI * 1.35;
+        const lx = Math.cos(a) * 0.44;
+        const lz = Math.sin(a) * 0.44;
+        const ly = 0.22 + Math.sin(u * Math.PI) * 0.34;
+        addEllipsoid(v, lx, ly, lz, 0.14, 0.11, 0.14, k % 2 === 0 ? wormFlesh : chitinDark, 0, 8, 5);
+        addEllipsoid(v, lx, ly + 0.07, lz, 0.11, 0.045, 0.11, chitinMid, 0, 7, 4);
+      }
+
+      // 3. LONG BARBED SERPENT-WORM TAIL whipping out from the base of the coils
+      let tx = 0.56, ty = 0.10, tz = 0.0;
+      for (let i = 1; i <= 9; i++) {
+        const f = i / 9;
+        const nx = 0.56 + Math.sin(f * 2.4) * 0.22 + f * 0.16;
+        const ny = 0.10 + Math.sin(f * Math.PI) * 0.18;
+        const nz = -f * 0.58;
+        addLimb(v, tx, ty, tz, nx, ny, nz, 0.11 * (1 - f * 0.72), 0.10 * (1 - f * 0.78), i % 2 === 0 ? chitinDark : wormFlesh, 2, 6);
+        tx = nx; ty = ny; tz = nz;
+      }
+      // Razor venomous tail stinger
+      addLimb(v, tx, ty, tz, tx + 0.04, ty + 0.12, tz - 0.16, 0.032, 0.004, toxicSeam, 3, 6);
+
+      // 4. TOWERING HOODED VIPER-BUG NECK RISING FROM THE CENTER OF HIS COILS
+      const neckPts = [
+        [0, 0.58, 0.02],
+        [0, 0.72, 0.08],
+        [0, 0.85, 0.16],
+        [0, 0.94, 0.24],
+      ];
+      for (let i = 0; i < neckPts.length - 1; i++) {
+        const p0 = neckPts[i], p1 = neckPts[i + 1];
+        addLimb(v, p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], 0.15 - i * 0.014, 0.14 - i * 0.015, chitinDark, 3, 9);
+        // Front snake belly scales on neck
+        addEllipsoid(v, p1[0], p1[1] - 0.03, p1[2] + 0.09, 0.11, 0.06, 0.05, bellyScale, 3, 7, 4);
+      }
+
+      // Flared Cobra-Chitin Hood Ribs on both sides of neck
+      for (const s of [-1, 1]) {
+        const p = s < 0 ? 1 : 2;
+        addTriPanel(v, [s * 0.10, 0.90, 0.18], [s * 0.36, 0.84, 0.10], [s * 0.14, 0.62, 0.04], chitinMid, p, 0.024);
+        addTriPanel(v, [s * 0.12, 0.88, 0.19], [s * 0.30, 0.82, 0.12], [s * 0.16, 0.66, 0.06], mawCrimson, p, 0.014);
+        for (let r = 0; r < 3; r++) {
+          const ry = 0.88 - r * 0.08;
+          addLimb(v, s * 0.10, ry, 0.15 - r * 0.03, s * (0.34 - r * 0.04), ry - 0.04, 0.08 - r * 0.02, 0.020, 0.005, spineBone, p, 5);
+        }
+      }
+
+      // 5. HORRIFYING BUG-SNAKE-WORM HEAD (Gaping Toothed Worm Maw + Serrated Bug Mandibles + 8 Compound Eyes + Antennae!)
+      const hx = 0, hy = 0.95, hz = 0.30;
+      addEllipsoid(v, hx, hy, hz, 0.19, 0.15, 0.22, chitinDark, 3, 10, 7);
+      // Armored bug brow crest
+      addEllipsoid(v, hx, hy + 0.10, hz - 0.02, 0.17, 0.07, 0.19, chitinMid, 3, 8, 5);
+      // Gaping circular lamprey-worm mouth interior
+      addEllipsoid(v, hx, hy - 0.02, hz + 0.17, 0.12, 0.11, 0.08, mawCrimson, 3, 8, 6);
+      // Ring of 10 inward-curving worm fangs around circular maw!
+      for (let f = 0; f < 10; f++) {
+        const fa = (f / 10) * Math.PI * 2;
+        const fx0 = hx + Math.cos(fa) * 0.105;
+        const fy0 = (hy - 0.02) + Math.sin(fa) * 0.095;
+        const fx1 = hx + Math.cos(fa) * 0.045;
+        const fy1 = (hy - 0.02) + Math.sin(fa) * 0.04;
+        addLimb(v, fx0, fy0, hz + 0.20, fx1, fy1, hz + 0.27, 0.014, 0.003, spineBone, 3, 5);
+      }
+
+      // Twin colossal serrated insectoid pincer mandibles + long sensory antennae
+      for (const s of [-1, 1]) {
+        const p = s < 0 ? 1 : 2;
+        // Upper & lower curved bug mandibles
+        addLimb(v, s * 0.14, hy - 0.02, hz + 0.12, s * 0.26, hy - 0.05, hz + 0.28, 0.036, 0.022, chitinMid, p, 7);
+        addLimb(v, s * 0.26, hy - 0.05, hz + 0.28, s * 0.12, hy - 0.08, hz + 0.42, 0.022, 0.005, spineBone, p, 7);
+        // Sweeping segmented insect antennae
+        addLimb(v, s * 0.08, hy + 0.11, hz + 0.08, s * 0.24, hy + 0.22, hz + 0.22, 0.014, 0.008, chitinMid, p, 5);
+        addLimb(v, s * 0.24, hy + 0.22, hz + 0.22, s * 0.36, hy + 0.16, hz + 0.36, 0.008, 0.003, toxicSeam, p, 5);
+        // 4 gleaming amber compound bug eyes per side (8 total)
+        addEllipsoid(v, s * 0.12, hy + 0.05, hz + 0.14, 0.032, 0.026, 0.028, eyeGlow, 3, 6, 4);
+        addEllipsoid(v, s * 0.15, hy + 0.02, hz + 0.11, 0.024, 0.020, 0.022, eyeGlow, 3, 6, 4);
+        addEllipsoid(v, s * 0.07, hy + 0.07, hz + 0.16, 0.022, 0.018, 0.020, eyeGlow, 3, 6, 4);
+        addEllipsoid(v, s * 0.16, hy + 0.06, hz + 0.06, 0.018, 0.016, 0.018, eyeGlow, 3, 6, 4);
+      }
+
+      this.entityMeshes.maul_unending = upload(v);
+    }
+
     // 8. HERO HUMAN MILITARY OPERATOR (Home Menu 3D Diorama: ultra-detailed Special Forces Sgt. Vance smoking a cigarette, gripping his 3D M4A1 SOPMOD!)
     {
       const v = [];
@@ -3694,6 +3847,75 @@ export class GameRenderer {
         muzzlePos: [0, 0, -0.28],
         hipPos: [0, 0, -0.34],
         adsZ: -0.34,
+        boltTravel: 0,
+        recoilKickZ: 0,
+        recoilPitch: 0,
+      });
+    }
+
+    // =========================================================================
+    // 6. RED STEEL JERRYCAN / GAS CAN (3D Gas Pour & Throw Viewmodel)
+    // =========================================================================
+    {
+      const v = [];
+      const jerryRed = [0.76, 0.10, 0.08];
+      const jerryDark = [0.46, 0.05, 0.05];
+      const spoutYellow = [0.95, 0.74, 0.14];
+      const gloveCol = [0.10, 0.11, 0.12];
+      // Main stamped red steel jerrycan body
+      addBox(v, 0, -0.02, -0.18, 0.12, 0.21, 0.16, jerryRed, 0, 0.55);
+      // Recessed dark side panels + stamped X-ribs
+      addBox(v, 0.062, -0.02, -0.18, 0.008, 0.16, 0.12, jerryDark, 0, 0.45);
+      addBox(v, -0.062, -0.02, -0.18, 0.008, 0.16, 0.12, jerryDark, 0, 0.45);
+      addRotatedBox(v, 0.065, -0.02, -0.18, 0.008, 0.14, 0.018, 0.68, 0, 0, jerryRed, 0, 0.65);
+      addRotatedBox(v, 0.065, -0.02, -0.18, 0.008, 0.14, 0.018, -0.68, 0, 0, jerryRed, 0, 0.65);
+      // Top carry handle & collar
+      addBox(v, 0, 0.11, -0.16, 0.036, 0.024, 0.13, jerryDark, 0, 0.60);
+      addBox(v, 0, 0.095, -0.105, 0.032, 0.035, 0.024, jerryDark, 0, 0.60);
+      addBox(v, 0, 0.095, -0.215, 0.032, 0.035, 0.024, jerryDark, 0, 0.60);
+      // Angled yellow pouring nozzle & cap
+      addRotatedBox(v, 0, 0.135, -0.265, 0.026, 0.026, 0.11, -0.58, 0, 0, spoutYellow, 0, 0.35);
+      addBox(v, 0, 0.098, -0.235, 0.038, 0.022, 0.038, darkSteel, 0, 0.80);
+      // Gloved operator hands & BDU forearms gripping handle & base
+      addBox(v, 0.01, 0.115, -0.155, 0.066, 0.056, 0.075, gloveCol, 0, 0.08);
+      addRotatedBox(v, 0.065, 0.055, -0.01, 0.072, 0.068, 0.24, -0.22, -0.24, 0, olive, 0, 0.08);
+      addBox(v, -0.055, -0.075, -0.135, 0.058, 0.056, 0.072, gloveCol, 0, 0.08);
+      addRotatedBox(v, -0.115, -0.135, 0.01, 0.070, 0.066, 0.22, -0.18, 0.26, 0, olive, 0, 0.08);
+      this.weaponMeshes.gas_can = upload(v, {
+        opticY: 0,
+        muzzlePos: [0, 0.16, -0.32],
+        hipPos: [0.06, -0.16, -0.36],
+        adsZ: -0.36,
+        boltTravel: 0,
+        recoilKickZ: 0,
+        recoilPitch: 0,
+      });
+    }
+
+    // =========================================================================
+    // 7. SGT. VANCE'S GLOVED HAND + LIT CIGARETTE (Cigarette Flick Viewmodel)
+    // =========================================================================
+    {
+      const v = [];
+      const gloveCol = [0.10, 0.11, 0.12];
+      const filterTan = [0.84, 0.54, 0.22];
+      const paperWhite = [0.95, 0.94, 0.90];
+      const emberHot = [2.4, 0.72, 0.12];
+      // Gloved hand + thumb & two fingers pinching the cigarette
+      addBox(v, 0.01, -0.01, -0.08, 0.062, 0.054, 0.082, gloveCol, 0, 0.08);
+      addRotatedBox(v, -0.014, 0.018, -0.135, 0.018, 0.018, 0.065, -0.12, 0.18, 0, gloveCol, 0, 0.08);
+      addRotatedBox(v, 0.016, 0.016, -0.132, 0.018, 0.018, 0.062, -0.12, -0.12, 0, gloveCol, 0, 0.08);
+      // BDU sleeve forearm
+      addRotatedBox(v, 0.045, -0.058, 0.075, 0.072, 0.066, 0.24, -0.24, -0.22, 0, olive, 0, 0.08);
+      // Lit cigarette (tan filter + white paper + blazing glowing ember tip!)
+      addRotatedBox(v, -0.002, 0.028, -0.155, 0.011, 0.011, 0.026, -0.18, 0.12, 0, filterTan, 0, 0.05);
+      addRotatedBox(v, -0.006, 0.036, -0.195, 0.010, 0.010, 0.058, -0.18, 0.12, 0, paperWhite, 0, 0.05);
+      addRotatedBox(v, -0.009, 0.043, -0.228, 0.012, 0.012, 0.014, -0.18, 0.12, 0, emberHot, 3, 0.95);
+      this.weaponMeshes.cigarette_hand = upload(v, {
+        opticY: 0,
+        muzzlePos: [-0.01, 0.045, -0.235],
+        hipPos: [0.08, -0.12, -0.30],
+        adsZ: -0.30,
         boltTravel: 0,
         recoilKickZ: 0,
         recoilPitch: 0,
@@ -4699,15 +4921,15 @@ export class GameRenderer {
         const mesh = this.entityMeshes[a.type] || this.entityMeshes.skitter;
         const yawToCam = Math.atan2(cam.x - a.x, cam.z - a.z);
         const dist = Math.sqrt(ent.distSq);
-        const animSpeed = a.flying ? (a.boss ? 14 : 28) : a.crawler ? 15.3 : a.type === 'skitter' ? 11.5 : 8.2;
+        const animSpeed = a.type === 'maul_unending' ? 4.4 : a.flying ? (a.boss ? 14 : 28) : a.crawler ? 15.3 : a.type === 'skitter' ? 11.5 : 8.2;
         const animPhase = this.time * animSpeed + (a.animOffset || 0) * 6.28;
         const lungeBoost = a.lungeTimer > 0 ? 0.55 : 0;
         const attackAmt = Math.min(1.25, (a.attackAnim > 0 ? Math.min(1, a.attackAnim * 3.2) : 0) + lungeBoost);
-        const baseTwitch = a.type === 'skitter' || a.type === 'reaper' ? 1.15 : a.crawler ? 1.05 : a.type === 'spitter' || a.type === 'leviathan' ? 0.85 : a.boss ? 0.65 : 0.75;
+        const baseTwitch = a.type === 'maul_unending' ? 0.32 : a.type === 'skitter' || a.type === 'reaper' ? 1.15 : a.crawler ? 1.05 : a.type === 'spitter' || a.type === 'leviathan' ? 0.85 : a.boss ? 0.65 : 0.75;
         const proxBoost = dist < 8.5 ? (1.0 - dist / 8.5) * 0.9 : 0;
         const twitch = baseTwitch + proxBoost + attackAmt * 0.8;
         const scaleY = a.height;
-        const scaleXZ = (a.crawler || a.flying || a.type === 'broodmother') ? a.height * 1.18 : a.height;
+        const scaleXZ = a.type === 'maul_unending' ? a.height * 1.48 : (a.crawler || a.flying || a.type === 'broodmother') ? a.height * 1.18 : a.height;
         const modelMat = mat4Model(a.x, a.y, a.z, yawToCam, scaleY, scaleXZ, attackAmt * 0.38);
 
         this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, {
@@ -4743,20 +4965,86 @@ export class GameRenderer {
       }
     }
 
-    // 5. Projectiles (Acid Orbs & Frag Grenades) + Glowing 3D Power-Up Pickups!
+    // 5. Projectiles (Acid Orbs, Frag Grenades, Thrown Gas Cans & Lit Cigarettes) + Poured Gas Circles & 5-Second Fire Blasts!
     gl.depthMask(false);
+
+    // 5A. Poured Gasoline Circles on the floor (glistening dark oil slick ring)
+    if (state.gasZones && state.gasZones.length > 0) {
+      const poolVerts = [];
+      for (const gz of state.gasZones) {
+        const r = gz.radius * Math.min(1, gz.spread || 1);
+        const fy = (gz.y || 0) + 0.055;
+        const alpha = gz.ignited ? Math.min(0.85, (gz.life || 1) / 5.0 + 0.25) : 0.92;
+        const push = (p, u, v) => poolVerts.push(p[0], p[1], p[2], u, v, 1, 1, 1, alpha);
+        push([gz.x - r, fy, gz.z - r], 0, 1); push([gz.x + r, fy, gz.z - r], 1, 1); push([gz.x + r, fy, gz.z + r], 1, 0);
+        push([gz.x - r, fy, gz.z - r], 0, 1); push([gz.x + r, fy, gz.z + r], 1, 0); push([gz.x - r, fy, gz.z + r], 0, 0);
+      }
+      this._drawSpriteQuads(this.textures.gasPool, mvp, camPos, camDir, poolVerts, { fog: 0.25 });
+    }
+
+    // 5B. Active 5-Second Circular Fire Blasts engulfing enemies inside!
+    if (state.fireZones && state.fireZones.length > 0) {
+      const flameVerts = [];
+      const glowFloorVerts = [];
+      for (const fz of state.fireZones) {
+        const fade = Math.min(1, fz.life / 0.85);
+        const r = fz.radius;
+        const fy = (fz.y || 0) + 0.07;
+        // Blazing circular fire floor glow
+        const fPush = (p, u, v) => glowFloorVerts.push(p[0], p[1], p[2], u, v, 1.0, 0.45, 0.08, 0.65 * fade);
+        fPush([fz.x - r * 1.08, fy, fz.z - r * 1.08], 0, 1);
+        fPush([fz.x + r * 1.08, fy, fz.z - r * 1.08], 1, 1);
+        fPush([fz.x + r * 1.08, fy, fz.z + r * 1.08], 1, 0);
+        fPush([fz.x - r * 1.08, fy, fz.z - r * 1.08], 0, 1);
+        fPush([fz.x + r * 1.08, fy, fz.z + r * 1.08], 1, 0);
+        fPush([fz.x - r * 1.08, fy, fz.z + r * 1.08], 0, 0);
+
+        // Dense outer fire wall ring + inner swirling flames engulfing the whole circle
+        const ringCount = 22;
+        for (let k = 0; k < ringCount; k++) {
+          const ang = (k / ringCount) * Math.PI * 2 + this.time * 0.85;
+          const wobble = 0.88 + 0.16 * Math.sin(this.time * 9.5 + k * 2.1);
+          const fx = fz.x + Math.cos(ang) * r * 0.92 * wobble;
+          const fzPos = fz.z + Math.sin(ang) * r * 0.92 * wobble;
+          const fh = (2.7 + 1.1 * Math.sin(this.time * 12 + k * 1.7)) * fade;
+          const fw = (1.9 + 0.4 * Math.cos(this.time * 10 + k)) * fade;
+          this._pushBillboard(flameVerts, fx, fy - 0.1, fzPos, fw, fh, flatRight, worldUp, [1.0, 0.95, 0.82, 0.92 * fade]);
+        }
+        const innerCount = 10;
+        for (let k = 0; k < innerCount; k++) {
+          const ang = (k / innerCount) * Math.PI * 2 - this.time * 1.3;
+          const ir = r * (0.25 + (k % 3) * 0.20);
+          const fx = fz.x + Math.cos(ang) * ir;
+          const fzPos = fz.z + Math.sin(ang) * ir;
+          const fh = (2.1 + 0.9 * Math.sin(this.time * 14 + k * 2.4)) * fade;
+          const fw = 1.65 * fade;
+          this._pushBillboard(flameVerts, fx, fy - 0.1, fzPos, fw, fh, flatRight, worldUp, [1.0, 0.88, 0.68, 0.88 * fade]);
+        }
+      }
+      this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, glowFloorVerts, { fog: 0.12 });
+      this._drawSpriteQuads(this.textures.fireFlame, mvp, camPos, camDir, flameVerts, { fog: 0.10 });
+    }
+
     const acidVerts = [];
     const grenVerts = [];
+    const gasCanVerts = [];
+    const cigVerts = [];
     for (const pr of state.projectiles) {
       if (pr.kind === 'acid') {
         const col = pr.color || [1, 1, 1, 1];
         this._pushBillboard(acidVerts, pr.x, pr.y - 0.3, pr.z, pr.size || 0.65, pr.size || 0.65, viewData.right, viewData.up, col);
+      } else if (pr.kind === 'gas_can') {
+        this._pushBillboard(gasCanVerts, pr.x, pr.y - 0.35, pr.z, 0.82, 0.82, viewData.right, viewData.up, [1, 1, 1, 1]);
+      } else if (pr.kind === 'cigarette') {
+        this._pushBillboard(cigVerts, pr.x, pr.y - 0.18, pr.z, 0.42, 0.42, viewData.right, viewData.up, [1, 1, 1, 1]);
       } else {
         this._pushBillboard(grenVerts, pr.x, pr.y - 0.2, pr.z, 0.48, 0.48, viewData.right, viewData.up, [1, 1, 1, 1]);
       }
     }
     this._drawSpriteQuads(this.textures.acidOrb, mvp, camPos, camDir, acidVerts, { fog: 0.25 });
     this._drawSpriteQuads(this.textures.grenade, mvp, camPos, camDir, grenVerts, { fog: 0.25 });
+    this._drawSpriteQuads(this.textures.gasCan, mvp, camPos, camDir, gasCanVerts, { fog: 0.18 });
+    this._drawSpriteQuads(this.textures.cigarette, mvp, camPos, camDir, cigVerts, { fog: 0.10 });
 
     if (state.pickups && state.pickups.length > 0) {
       const ammoVerts = [];
@@ -4853,13 +5141,20 @@ export class GameRenderer {
     gl.enable(gl.DEPTH_TEST);
     gl.depthMask(true);
 
-    const isMelee = (state.meleeAnim || 0) > 0.01;
-    const mesh = isMelee
-      ? this.weaponMeshes.melee
-      : (this.weaponMeshes[state.weaponId] || this.weaponMeshes.pulse_rifle);
+    const gasAnim = state.gasAnim || 0; // counts down from 1.15 -> 0
+    const isGasPour = gasAnim > 0.50;
+    const isCigFlick = gasAnim > 0.01 && gasAnim <= 0.50;
+    const isMelee = !isGasPour && !isCigFlick && (state.meleeAnim || 0) > 0.01;
+    const mesh = isGasPour
+      ? this.weaponMeshes.gas_can
+      : isCigFlick
+        ? this.weaponMeshes.cigarette_hand
+        : isMelee
+          ? this.weaponMeshes.melee
+          : (this.weaponMeshes[state.weaponId] || this.weaponMeshes.pulse_rifle);
     if (!mesh) return;
 
-    const vmFov = isMelee ? 56 : (54 - (state.adsBlend || 0) * 10);
+    const vmFov = (isMelee || isGasPour || isCigFlick) ? 56 : (54 - (state.adsBlend || 0) * 10);
     const proj = mat4Perspective(vmFov, aspect, 0.025, 10.0);
 
     let modelMat;
@@ -4869,7 +5164,41 @@ export class GameRenderer {
     let muzzleFlash = 0;
     let ocNorm = 0;
 
-    if (isMelee) {
+    if (isGasPour) {
+      // Phase 1 (gasAnim 1.15 -> 0.50): Tilt & sweep red gas can in a pouring circle, then heave it forward!
+      const p = Math.max(0, Math.min(1, (1.15 - gasAnim) / 0.65)); // 0..1
+      if (p < 0.72) {
+        const sweep = p / 0.72; // circular pour sweep
+        const tx = Math.sin(sweep * Math.PI * 2.0) * 0.14;
+        const ty = -0.14 + Math.cos(sweep * Math.PI * 2.0) * 0.03;
+        const tz = -0.34 - Math.sin(sweep * Math.PI) * 0.05;
+        const pitchX = -0.58 - Math.sin(sweep * Math.PI) * 0.24; // tipped forward pouring gas!
+        const yawY = -Math.sin(sweep * Math.PI * 2.0) * 0.35;
+        const rollZ = Math.cos(sweep * Math.PI * 2.0) * 0.42;
+        modelMat = mat4Viewmodel(tx, ty, tz, pitchX, yawY, rollZ);
+      } else {
+        // Heave/throw the gas can forward!
+        const thr = (p - 0.72) / 0.28;
+        const tx = 0.04 * (1 - thr);
+        const ty = -0.12 + Math.sin(thr * Math.PI) * 0.14 - thr * 0.16;
+        const tz = -0.34 - thr * 0.28;
+        const pitchX = -0.35 + thr * 0.85;
+        const yawY = 0;
+        const rollZ = thr * 0.35;
+        modelMat = mat4Viewmodel(tx, ty, tz, pitchX, yawY, rollZ);
+      }
+    } else if (isCigFlick) {
+      // Phase 2 (gasAnim 0.50 -> 0.0): Sgt. Vance raises his gloved hand with glowing cigarette & flicks it into the gas circle!
+      const c = Math.max(0, Math.min(1, (0.50 - gasAnim) / 0.50)); // 0..1
+      const flick = c > 0.42 ? Math.sin(Math.min(1, (c - 0.42) / 0.45) * Math.PI) : 0;
+      const tx = 0.08 - flick * 0.12;
+      const ty = -0.18 + Math.sin(Math.min(1, c * 1.4) * Math.PI * 0.5) * 0.10 + flick * 0.06 - Math.max(0, c - 0.75) * 0.45;
+      const tz = -0.28 - flick * 0.14;
+      const pitchX = 0.15 - flick * 0.65;
+      const yawY = 0.18 - flick * 0.42;
+      const rollZ = -0.12 + flick * 0.52;
+      modelMat = mat4Viewmodel(tx, ty, tz, pitchX, yawY, rollZ);
+    } else if (isMelee) {
       const swing = Math.sin(state.meleeAnim * Math.PI);
       const t = state.meleeAnim;
       const tx = 0.28 - swing * 0.56;
@@ -5402,86 +5731,258 @@ export class GameRenderer {
   }
 
   _drawMinimap(ctx, w, h, state) {
-    const size = Math.min(110, Math.max(86, w * 0.105));
+    const size = Math.min(144, Math.max(110, w * 0.135));
     const pad = 12;
     const x0 = pad;
     const y0 = pad;
+    const cxMap = x0 + size * 0.5;
+    const cyMap = y0 + size * 0.5;
     const scale = size / (MAP_CONFIG.halfSize * 2);
 
     ctx.save();
-    ctx.fillStyle = 'rgba(6, 9, 13, 0.84)';
-    ctx.strokeStyle = 'rgba(220, 38, 38, 0.45)';
-    ctx.lineWidth = 1.6;
-    this._roundRect(ctx, x0, y0, size, size, 6);
+
+    // 1. Vivid Deep Obsidian-Navy Radial Backdrop with Neon Cyan Outer Glow
+    ctx.shadowColor = 'rgba(0, 229, 255, 0.45)';
+    ctx.shadowBlur = 14;
+    const bgGrad = ctx.createRadialGradient(cxMap, cyMap, 6, cxMap, cyMap, size * 0.78);
+    bgGrad.addColorStop(0, 'rgba(12, 26, 44, 0.94)');
+    bgGrad.addColorStop(0.65, 'rgba(6, 14, 26, 0.95)');
+    bgGrad.addColorStop(1, 'rgba(3, 7, 14, 0.97)');
+    ctx.fillStyle = bgGrad;
+    this._roundRect(ctx, x0, y0, size, size, 9);
     ctx.fill();
-    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // Clip interior tactical radar contents cleanly inside rounded frame
+    ctx.save();
+    this._roundRect(ctx, x0, y0, size, size, 9);
+    ctx.clip();
+
+    // Subtle glowing tactical radar grid + concentric range rings + radar sweep
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
+    ctx.lineWidth = 0.85;
+    const gridSteps = 6;
+    for (let i = 1; i < gridSteps; i++) {
+      const g = (size / gridSteps) * i;
+      ctx.beginPath(); ctx.moveTo(x0 + g, y0); ctx.lineTo(x0 + g, y0 + size); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(x0, y0 + g); ctx.lineTo(x0 + size, y0 + g); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.18)';
+    ctx.beginPath(); ctx.arc(cxMap, cyMap, size * 0.24, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cxMap, cyMap, size * 0.42, 0, Math.PI * 2); ctx.stroke();
+
+    // Live sweeping radar pulse beam
+    const sweepAng = (this.time * 1.45) % (Math.PI * 2);
+    ctx.save();
+    ctx.translate(cxMap, cyMap);
+    ctx.rotate(sweepAng);
+    const sweepGrad = ctx.createLinearGradient(0, 0, size * 0.55, 0);
+    sweepGrad.addColorStop(0, 'rgba(0, 229, 255, 0.22)');
+    sweepGrad.addColorStop(1, 'rgba(0, 229, 255, 0.0)');
+    ctx.fillStyle = sweepGrad;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.arc(0, 0, size * 0.62, -0.35, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
 
     const toMapX = (wx) => x0 + (wx + MAP_CONFIG.halfSize) * scale;
     const toMapY = (wz) => y0 + (wz + MAP_CONFIG.halfSize) * scale;
 
-    ctx.fillStyle = 'rgba(130, 145, 165, 0.30)';
+    // 2. Color-Coded Vivid Arena Architecture (Platforms, Walls, Crates, and Highlighted Doubled Columns!)
     for (const b of MAP_CONFIG.boxes) {
       if (b.y0 > 2.8) continue;
-      ctx.fillRect(toMapX(b.x - b.w * 0.5), toMapY(b.z - b.d * 0.5), Math.max(2, b.w * scale), Math.max(2, b.d * scale));
-    }
-    ctx.fillStyle = 'rgba(120, 185, 200, 0.36)';
-    for (const r of MAP_CONFIG.ramps) {
-      ctx.fillRect(toMapX(r.x0), toMapY(r.z0), (r.x1 - r.x0) * scale, (r.z1 - r.z0) * scale);
+      const bx = toMapX(b.x - b.w * 0.5);
+      const by = toMapY(b.z - b.d * 0.5);
+      const bw = Math.max(2.6, b.w * scale);
+      const bd = Math.max(2.6, b.d * scale);
+      if (b.tex === 'pillar') {
+        // High-contrast glowing column blocks so all 16 columns pop clearly
+        ctx.fillStyle = 'rgba(148, 215, 255, 0.72)';
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.1;
+        ctx.fillRect(bx, by, bw, bd);
+        ctx.strokeRect(bx, by, bw, bd);
+      } else if (b.tex === 'platform') {
+        ctx.fillStyle = 'rgba(99, 102, 241, 0.34)';
+        ctx.strokeStyle = 'rgba(165, 180, 252, 0.55)';
+        ctx.lineWidth = 0.9;
+        ctx.fillRect(bx, by, bw, bd);
+        ctx.strokeRect(bx, by, bw, bd);
+      } else if (b.tex === 'crate') {
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.42)';
+        ctx.fillRect(bx, by, bw, bd);
+      } else {
+        ctx.fillStyle = 'rgba(100, 140, 185, 0.48)';
+        ctx.strokeStyle = 'rgba(148, 197, 255, 0.40)';
+        ctx.lineWidth = 0.7;
+        ctx.fillRect(bx, by, bw, bd);
+        ctx.strokeRect(bx, by, bw, bd);
+      }
     }
 
-    // Wall-Buy 3D Weapon Stations on Minimap
+    // Vibrant Electric Teal Ramps
+    ctx.fillStyle = 'rgba(0, 229, 255, 0.52)';
+    ctx.strokeStyle = '#67e8f9';
+    ctx.lineWidth = 0.9;
+    for (const r of MAP_CONFIG.ramps) {
+      const rx = toMapX(r.x0), ry = toMapY(r.z0);
+      const rw = (r.x1 - r.x0) * scale, rh = (r.z1 - r.z0) * scale;
+      ctx.fillRect(rx, ry, rw, rh);
+      ctx.strokeRect(rx, ry, rw, rh);
+    }
+
+    // 3. Poured Gas Pools & Active 5-Second Circular Fire Blasts on Minimap!
+    if (state.gasZones) {
+      for (const gz of state.gasZones) {
+        if (gz.ignited) continue;
+        const mx = toMapX(gz.x), my = toMapY(gz.z);
+        const mr = Math.max(3, gz.radius * (gz.spread || 1) * scale);
+        ctx.fillStyle = 'rgba(168, 85, 247, 0.35)';
+        ctx.strokeStyle = '#c084fc';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
+    if (state.fireZones) {
+      for (const fz of state.fireZones) {
+        const mx = toMapX(fz.x), my = toMapY(fz.z);
+        const mr = Math.max(4, fz.radius * scale);
+        const pulse = 0.85 + 0.15 * Math.sin(this.time * 16);
+        ctx.fillStyle = `rgba(255, 87, 34, ${0.42 * pulse})`;
+        ctx.strokeStyle = '#ffeb3b';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      }
+    }
+
+    // 4. Wall-Buy 3D Weapon Stations (Glowing Neon Lime)
     for (const ww of MAP_CONFIG.wallWeapons || []) {
       const mx = toMapX(ww.x);
       const my = toMapY(ww.z);
+      ctx.shadowColor = '#39ff14';
+      ctx.shadowBlur = 7;
       ctx.fillStyle = '#39ff14';
-      ctx.fillRect(mx - 2.6, my - 2.6, 5.2, 5.2);
+      ctx.fillRect(mx - 3.0, my - 3.0, 6.0, 6.0);
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(mx - 1.0, my - 1.0, 2.0, 2.0);
     }
 
+    // Armory Kiosk Beacon (Pulsing Vivid Gold)
     const ak = MAP_CONFIG.armoryKiosk;
-    ctx.fillStyle = '#ffd54f';
-    ctx.beginPath(); ctx.arc(toMapX(ak.x), toMapY(ak.z), 3.6, 0, Math.PI * 2); ctx.fill();
+    const akx = toMapX(ak.x), aky = toMapY(ak.z);
+    ctx.strokeStyle = 'rgba(255, 213, 79, 0.65)';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.arc(akx, aky, 6.0 + Math.sin(this.time * 6) * 1.4, 0, Math.PI * 2); ctx.stroke();
+    ctx.shadowColor = '#ffd54f';
+    ctx.shadowBlur = 8;
+    ctx.fillStyle = '#ffea00';
+    ctx.beginPath(); ctx.arc(akx, aky, 3.8, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
 
+    // Power-Up Pickups (Vivid Pulsing Diamonds)
     if (state.pickups) {
       for (const pk of state.pickups) {
         const mx = toMapX(pk.x);
         const my = toMapY(pk.z);
-        const pr = 4.5 + Math.sin(this.time * 8) * 1.1;
-        ctx.fillStyle = pk.kind === 'max_health' ? '#39ff88' : pk.kind === 'nuke' ? '#ff5722' : '#ffd54f';
+        const pr = 5.0 + Math.sin(this.time * 8) * 1.3;
+        const col = pk.kind === 'max_health' ? '#00ff99' : pk.kind === 'nuke' ? '#ff3d00' : '#ffea00';
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 8;
+        ctx.fillStyle = col;
         ctx.beginPath();
         ctx.moveTo(mx, my - pr); ctx.lineTo(mx + pr, my); ctx.lineTo(mx, my + pr); ctx.lineTo(mx - pr, my);
         ctx.closePath();
         ctx.fill();
+        ctx.shadowBlur = 0;
       }
     }
 
+    // 5. Enemies & Bosses (Vivid Glowing Blips with Dark Contrast Halos!)
     for (const a of state.aliens) {
       if (a.hp <= 0) continue;
       const dist = Math.hypot(a.x - state.player.x, a.z - state.player.z);
-      if (dist > 34 && !a.boss) continue;
+      if (dist > 46 && !a.boss) continue;
       const mx = toMapX(a.x);
       const my = toMapY(a.z);
-      ctx.fillStyle = a.boss ? '#ffb300' : a.flying ? '#4dd0e1' : a.crawler ? '#8bc34a' : '#ef5350';
+      const isMaul = a.type === 'maul_unending';
+      const col = isMaul ? '#e040fb' : a.boss ? '#ffab00' : a.flying ? '#00e5ff' : a.crawler ? '#aeea00' : '#ff1744';
+      const r = isMaul ? 6.6 : a.boss ? 5.2 : 3.2;
+
+      if (a.boss) {
+        // Pulsing boss threat ring
+        ctx.strokeStyle = isMaul ? '#ffea00' : '#ff1744';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.arc(mx, my, r + 2.4 + Math.sin(this.time * 8) * 1.5, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.shadowColor = col;
+      ctx.shadowBlur = a.boss ? 10 : 6;
+      ctx.fillStyle = col;
       ctx.beginPath();
-      ctx.arc(mx, my, a.boss ? 4.8 : 2.8, 0, Math.PI * 2);
+      ctx.arc(mx, my, r, 0, Math.PI * 2);
       ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.78)';
+      ctx.lineWidth = 1.0;
+      ctx.stroke();
     }
 
+    // Remote Multiplayer Teammates / Rivals
     for (const rp of state.remotePlayers) {
       if (!rp.alive) continue;
-      ctx.fillStyle = rp.team === 'alien' ? '#ef5350' : '#4dd0e1';
-      ctx.beginPath(); ctx.arc(toMapX(rp.x), toMapY(rp.z), 3.4, 0, Math.PI * 2); ctx.fill();
+      const col = rp.team === 'alien' ? '#ff1744' : '#00e5ff';
+      ctx.shadowColor = col;
+      ctx.shadowBlur = 7;
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.arc(toMapX(rp.x), toMapY(rp.z), 3.8, 0, Math.PI * 2); ctx.fill();
+      ctx.shadowBlur = 0;
     }
 
+    // 6. Player Chevron + Vivid Cyan Vision Cone
     const px = toMapX(state.player.x);
     const py = toMapY(state.player.z);
     ctx.save();
     ctx.translate(px, py);
     ctx.rotate(-state.camera.yaw);
-    ctx.fillStyle = 'rgba(200, 225, 255, 0.20)';
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-14, -22); ctx.lineTo(14, -22); ctx.closePath(); ctx.fill();
+    const coneGrad = ctx.createLinearGradient(0, 0, 0, -28);
+    coneGrad.addColorStop(0, 'rgba(0, 229, 255, 0.42)');
+    coneGrad.addColorStop(1, 'rgba(0, 229, 255, 0.0)');
+    ctx.fillStyle = coneGrad;
+    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-16, -28); ctx.lineTo(16, -28); ctx.closePath(); ctx.fill();
+
+    ctx.shadowColor = '#00e5ff';
+    ctx.shadowBlur = 8;
     ctx.fillStyle = '#ffffff';
-    ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(4.5, 5); ctx.lineTo(-4.5, 5); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#00e5ff';
+    ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(5.2, 5.2); ctx.lineTo(0, 2.5); ctx.lineTo(-5.2, 5.2); ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
     ctx.restore();
+
+    ctx.restore(); // end interior clip
+
+    // 7. Crisp Vivid Dual-Tone Tactical Border + Bright Corner Brackets
+    ctx.strokeStyle = 'rgba(0, 229, 255, 0.85)';
+    ctx.lineWidth = 1.9;
+    this._roundRect(ctx, x0, y0, size, size, 9);
+    ctx.stroke();
+
+    const br = 11;
+    ctx.strokeStyle = '#ff3d5a';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    // Top-left & Top-right
+    ctx.moveTo(x0, y0 + br); ctx.lineTo(x0, y0 + 2); ctx.lineTo(x0 + br, y0 + 2);
+    ctx.moveTo(x0 + size - br, y0 + 2); ctx.lineTo(x0 + size, y0 + 2); ctx.lineTo(x0 + size, y0 + br);
+    // Bottom-left & Bottom-right
+    ctx.moveTo(x0, y0 + size - br); ctx.lineTo(x0, y0 + size - 2); ctx.lineTo(x0 + br, y0 + size - 2);
+    ctx.moveTo(x0 + size - br, y0 + size - 2); ctx.lineTo(x0 + size, y0 + size - 2); ctx.lineTo(x0 + size, y0 + size - br);
+    ctx.stroke();
 
     ctx.restore();
   }

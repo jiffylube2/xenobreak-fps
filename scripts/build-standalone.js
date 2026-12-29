@@ -67,7 +67,7 @@ export function buildStandaloneHtml() {
   const swRaw = fs.readFileSync(path.join(ROOT, 'client/sw.js'), 'utf8');
   const swStamped = swRaw.replace(
     /const CACHE_NAME = ['"][^'"]+['"];/,
-    `const CACHE_NAME = 'xenobreak-pwa-${buildHash}';`
+    `const CACHE_NAME = 'stolen-world-pwa-${buildHash}';`
   );
   fs.writeFileSync(path.join(docsDir, 'sw.js'), swStamped, 'utf8');
 

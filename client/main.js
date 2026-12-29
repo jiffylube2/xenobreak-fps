@@ -216,6 +216,7 @@ export class XenobreakGame {
       multiKillCount: 0,
       multiKillTimer: 0,
       grenades: 3,
+      gasCans: 2,
       eyeHeight: 1.62,
       footstepTimer: 0,
     };
@@ -236,6 +237,10 @@ export class XenobreakGame {
     this.reloadDuration = 1.5;
     this.meleeAnim = 0;
     this.meleeCooldown = 0;
+    this.gasAnim = 0;
+    this.gasZones = [];
+    this.fireZones = [];
+    this._pendingGasThrow = null;
     this.adsBlend = 0;
     this.recoilKick = 0;
     this.muzzleFlash = 0;
@@ -347,6 +352,7 @@ export class XenobreakGame {
       if (code === 'Digit4') this.switchWeapon('railgun');
       if (code === 'KeyV') this.performMelee();
       if (code === 'KeyG') this.throwGrenade();
+      if (code === 'KeyF') this.throwGasCan();
       if (code === 'KeyE') {
         const wallWep = this._getNearestWallWeapon();
         if (wallWep) {
@@ -980,6 +986,7 @@ export class XenobreakGame {
     bindTap('tb-reload', () => this.startReload());
     bindTap('tb-melee', () => this.performMelee());
     bindTap('tb-frag', () => this.throwGrenade());
+    bindTap('tb-gas', () => this.throwGasCan());
     bindTap('tb-swap', () => this.cycleWeapon());
   }
 
@@ -1079,9 +1086,9 @@ export class XenobreakGame {
 
     this.net.on(MSG.WAVE_EVENT, (ev) => {
       this.wave = ev.wave;
-      this.audio.playWaveStart(ev.isBoss);
+      const bType = ev.isBoss ? getBossForWave(ev.wave) : null;
+      this.audio.playWaveStart(ev.isBoss, bType === 'maul_unending');
       if (ev.isBoss) {
-        const bType = getBossForWave(ev.wave);
         this.audio.playBattleVoice(bType ? `boss_${bType}` : 'boss_tyrant');
       }
       this._showMedal(
@@ -1241,7 +1248,7 @@ export class XenobreakGame {
       this._spawnSoloAlien(bossType);
     }
     const bossSpec = bossType ? ALIEN_TYPES[bossType] : null;
-    this.audio.playWaveStart(isBoss);
+    this.audio.playWaveStart(isBoss, bossType === 'maul_unending');
     if (isBoss && bossType) {
       this.audio.playBattleVoice(`boss_${bossType}`);
     }
@@ -1369,6 +1376,7 @@ export class XenobreakGame {
       this.ammo[id].reserve = Math.max(WEAPONS[id].maxReserve, maxMag * 5);
     }
     this.player.grenades = 3;
+    this.player.gasCans = 2;
     this.reloading = false;
   }
 
@@ -1496,17 +1504,17 @@ export class XenobreakGame {
     this.audio.playMaxAmmoPickup();
     this.audio.playBattleVoice('pickup_ammo');
     this.maxAmmoFlash = 1.0;
-    this._showPowerupBanner(kicker, 'MAX AMMO!', 'ALL ALIEN WEAPONS & FRAGS RESTOCKED', '#ffd54f');
+    this._showPowerupBanner(kicker, 'MAX AMMO!', 'ALL WEAPONS, FRAGS & GAS CANS RESTOCKED', '#ffd54f');
     this.scorePopups.push({
       pointsText: 'MAX AMMO!',
-      label: 'ALL WEAPONS & FRAGS RESTOCKED',
+      label: 'ALL WEAPONS, FRAGS & GAS CANS RESTOCKED',
       color: '#ffd54f',
       life: 1.8,
       maxLife: 1.8,
       offsetX: 0,
       offsetY: -14,
     });
-    this._pushKillFeed('✦ MAX AMMO! ALL WEAPONS & FRAGS REFILLED', '#ffd54f');
+    this._pushKillFeed('✦ MAX AMMO! WEAPONS, FRAGS & GAS CANS REFILLED', '#ffd54f');
     this._refreshHUD();
   }
 
@@ -1900,6 +1908,39 @@ export class XenobreakGame {
     this._refreshHUD();
   }
 
+  throwGasCan() {
+    if (this.mode !== 'playing' || this.player.gasCans <= 0 || this.gasAnim > 0.05) return;
+    this.player.gasCans -= 1;
+    this.gasAnim = 1.15;
+    this._pendingGasThrow = {
+      canThrown: false,
+      cigThrown: false,
+      targetZone: null,
+      pourTick: 0,
+    };
+    this.audio.playGasPour();
+    this._refreshHUD();
+  }
+
+  _igniteGasZone(gz) {
+    if (!gz || gz.ignited) return;
+    gz.ignited = true;
+    gz.life = 5.0;
+    this.fireZones.push({
+      x: gz.x,
+      y: gz.y,
+      z: gz.z,
+      radius: gz.radius,
+      life: 5.0,
+      maxLife: 5.0,
+      tickTimer: 0,
+    });
+    this.audio.playFireBlast();
+    this.audio.playBattleVoice('gas_ignite');
+    this.renderer.spawnExplosion(gz.x, gz.y + 0.4, gz.z, [1.0, 0.46, 0.08]);
+    this.screenShake = Math.max(this.screenShake, 0.58);
+  }
+
   _getNearestWallWeapon() {
     let best = null;
     let bestDist = 3.6;
@@ -2098,7 +2139,7 @@ export class XenobreakGame {
     set('hud-ammo-mag', String(slot.mag));
     set('hud-ammo-res', `/ ${slot.reserve}`);
     set('hud-weapon-name', `${wep.name}${oc > 0 ? ' MK.' + oc : ''}`);
-    set('hud-grenades', `FRAGS ${this.player.grenades}`);
+    set('hud-grenades', `FRAGS ${this.player.grenades} · GAS ${this.player.gasCans}`);
 
     const hpBar = document.getElementById('hud-hp-fill');
     if (hpBar) {
@@ -2339,7 +2380,7 @@ export class XenobreakGame {
         a.lungeCooldown = (a.type === 'reaper' ? 2.2 : a.boss ? 3.2 : 2.5) + Math.random() * 2.0;
         const spatial = this._getSpatialAudio(a.x, a.z);
         this.audio.playAlienSound(a.type, 'lunge', spatial);
-        if (dist < 6.5 && this.horrorStingerCooldown <= 0) {
+        if (a.type !== 'maul_unending' && dist < 6.5 && this.horrorStingerCooldown <= 0) {
           this.audio.playHorrorStinger(Math.min(1.0, (7.0 - dist) / 4.2), spatial.pan);
           this.jumpscareFlash = Math.max(this.jumpscareFlash, 0.72);
           this.horrorStingerCooldown = 3.8;
@@ -2625,6 +2666,202 @@ export class XenobreakGame {
           }
           this.projectiles.splice(i, 1);
         }
+      } else if (pr.kind === 'gas_can') {
+        pr.vy -= 17.5 * dt;
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
+        pr.z += pr.vz * dt;
+        // Trail dark gasoline droplets while the thrown gas can arcs through the air!
+        if (Math.random() < 0.65) {
+          this.renderer.spawnSparks(pr.x, pr.y, pr.z, [0.35, 0.25, 0.48], 2);
+        }
+        const fy = getFloorHeightAt(pr.x, pr.y, pr.z, 0.25);
+        const lim = MAP_CONFIG.halfSize - 0.8;
+        const clampedX = Math.max(-lim, Math.min(lim, pr.x));
+        const clampedZ = Math.max(-lim, Math.min(lim, pr.z));
+        if (pr.y <= fy + 0.22 || Math.abs(pr.x) >= lim || Math.abs(pr.z) >= lim) {
+          const gz = {
+            x: clampedX,
+            y: fy,
+            z: clampedZ,
+            radius: 6.5,
+            spread: 0.28,
+            ignited: false,
+            life: 14.0,
+          };
+          this.gasZones.push(gz);
+          if (this._pendingGasThrow && !this._pendingGasThrow.targetZone) {
+            this._pendingGasThrow.targetZone = gz;
+          }
+          this.renderer.spawnSparks(clampedX, fy + 0.15, clampedZ, [0.32, 0.55, 0.62], 14);
+          this.projectiles.splice(i, 1);
+        }
+      } else if (pr.kind === 'cigarette') {
+        pr.life -= dt;
+        pr.vy -= 14.0 * dt;
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
+        pr.z += pr.vz * dt;
+        // Glowing orange ember & smoke trail from Sgt. Vance's flicked cigarette
+        this.renderer.setDynamicLight(pr.x, pr.y, pr.z, [1.0, 0.45, 0.10], 2.2);
+        if (Math.random() < 0.8) {
+          this.renderer.spawnSparks(pr.x, pr.y, pr.z, [1.0, 0.55, 0.12], 1);
+        }
+        const fy = getFloorHeightAt(pr.x, pr.y, pr.z, 0.12);
+        // Ignite any poured gas circle the lit cigarette touches!
+        let ignitedAny = false;
+        for (const gz of this.gasZones) {
+          if (!gz.ignited && Math.hypot(pr.x - gz.x, pr.z - gz.z) <= gz.radius + 1.2 && pr.y <= gz.y + 1.2) {
+            this._igniteGasZone(gz);
+            ignitedAny = true;
+          }
+        }
+        if (ignitedAny || pr.y <= fy + 0.08 || pr.life <= 0) {
+          if (!ignitedAny) {
+            // If cigarette landed near a gas pool (or while can just landed), ignite nearest unignited pool!
+            let nearest = null;
+            let bestD = 12.0;
+            for (const gz of this.gasZones) {
+              if (gz.ignited) continue;
+              const d = Math.hypot(pr.x - gz.x, pr.z - gz.z);
+              if (d < bestD) { bestD = d; nearest = gz; }
+            }
+            if (nearest) this._igniteGasZone(nearest);
+          }
+          this.projectiles.splice(i, 1);
+        }
+      }
+    }
+
+    // Drive Sgt. Vance's Gas Pour -> Throw Gas Can -> Cigarette Flick Animation Sequence
+    if (this.gasAnim > 0) {
+      this.gasAnim = Math.max(0, this.gasAnim - dt);
+      const p = this._pendingGasThrow;
+      if (p) {
+        const cp = Math.cos(this.camera.pitch);
+        const dx = -Math.sin(this.camera.yaw) * cp;
+        const dy = Math.sin(this.camera.pitch);
+        const dz = -Math.cos(this.camera.yaw) * cp;
+
+        // Pouring liquid splash sparks while sweeping gas can in a circle
+        if (this.gasAnim > 0.65) {
+          p.pourTick -= dt;
+          if (p.pourTick <= 0) {
+            p.pourTick = 0.07;
+            this.renderer.spawnSparks(
+              this.camera.x + dx * 1.4 + (Math.random() - 0.5) * 0.6,
+              this.camera.y - 0.5,
+              this.camera.z + dz * 1.4 + (Math.random() - 0.5) * 0.6,
+              [0.35, 0.45, 0.58],
+              3
+            );
+          }
+        }
+
+        // At gasAnim <= 0.62: heave the throwable gas can forward!
+        if (!p.canThrown && this.gasAnim <= 0.62) {
+          p.canThrown = true;
+          this.projectiles.push({
+            kind: 'gas_can',
+            x: this.camera.x + dx * 0.7,
+            y: this.camera.y - 0.12,
+            z: this.camera.z + dz * 0.7,
+            vx: dx * 13.5,
+            vy: dy * 10.5 + 3.4,
+            vz: dz * 13.5,
+          });
+          this.audio.playMelee(false);
+        }
+
+        // At gasAnim <= 0.26: Sgt. Vance flicks his lit cigarette straight into the poured gas circle!
+        if (!p.cigThrown && this.gasAnim <= 0.26) {
+          p.cigThrown = true;
+          const tz = p.targetZone;
+          let vx = dx * 15.0;
+          let vy = dy * 9.0 + 2.8;
+          let vz = dz * 15.0;
+          if (tz) {
+            const flightT = 0.42;
+            vx = (tz.x - this.camera.x) / flightT;
+            vz = (tz.z - this.camera.z) / flightT;
+            vy = (tz.y + 0.15 - (this.camera.y - 0.08) + 0.5 * 14.0 * flightT * flightT) / flightT;
+          }
+          this.projectiles.push({
+            kind: 'cigarette',
+            x: this.camera.x + dx * 0.55,
+            y: this.camera.y - 0.08,
+            z: this.camera.z + dz * 0.55,
+            vx,
+            vy,
+            vz,
+            life: 1.6,
+          });
+        }
+        if (this.gasAnim <= 0) {
+          this._pendingGasThrow = null;
+        }
+      }
+    }
+
+    // Update poured gasoline circles on the ground
+    for (let i = this.gasZones.length - 1; i >= 0; i--) {
+      const gz = this.gasZones[i];
+      gz.spread = Math.min(1.0, (gz.spread || 0.3) + dt * 2.4);
+      gz.life -= dt;
+      if (gz.life <= 0) {
+        this.gasZones.splice(i, 1);
+      }
+    }
+
+    // Update active 5-second circular fire blasts engulfing enemies inside!
+    for (let i = this.fireZones.length - 1; i >= 0; i--) {
+      const fz = this.fireZones[i];
+      fz.life -= dt;
+      fz.tickTimer -= dt;
+      // Flickering warm orange inferno illumination across the arena
+      this.renderer.setDynamicLight(
+        fz.x, fz.y + 1.8, fz.z,
+        [1.0, 0.42 + Math.random() * 0.18, 0.06],
+        6.5 * Math.min(1, fz.life / 0.7)
+      );
+      // Continuous rising embers & flame sparks around the circular fire blast
+      if (Math.random() < 0.75) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = Math.random() * fz.radius;
+        this.renderer.spawnSparks(
+          fz.x + Math.cos(ang) * rad,
+          fz.y + 0.4 + Math.random() * 1.4,
+          fz.z + Math.sin(ang) * rad,
+          [1.0, 0.58, 0.10],
+          2
+        );
+      }
+      // Engulf & burn all enemies inside the circular fire blast every 0.25s for 5 seconds!
+      if (fz.tickTimer <= 0) {
+        fz.tickTimer = 0.25;
+        for (const a of [...this.aliens]) {
+          if (a.hp <= 0) continue;
+          const d = Math.hypot(a.x - fz.x, a.z - fz.z);
+          if (d <= fz.radius + (a.radius || 0.6)) {
+            const burnDmg = a.boss ? 42 : 34;
+            this.renderer.spawnSparks(a.x, a.y + a.height * 0.5, a.z, [1.0, 0.45, 0.05], 4);
+            if (this.isMultiplayer) {
+              this.net.sendShoot('pulse_rifle', [{ targetKind: 'alien', targetId: a.id, headshot: false, hx: a.x, hy: a.y + 1, hz: a.z }]);
+            } else {
+              this._applySoloAlienHit(
+                a,
+                { id: 'pulse_rifle', damage: burnDmg, headshotMult: 1 },
+                0,
+                false,
+                a.x, a.y + a.height * 0.5, a.z,
+                0, 0.6, 0
+              );
+            }
+          }
+        }
+      }
+      if (fz.life <= 0) {
+        this.fireZones.splice(i, 1);
       }
     }
   }
@@ -2633,7 +2870,7 @@ export class XenobreakGame {
     try {
       this._tickFrame(now);
     } catch (err) {
-      console.error('[XENOBREAK] Frame error:', err);
+      console.error('[STOLEN WORLD] Frame error:', err);
     } finally {
       requestAnimationFrame((t) => this._loop(t));
     }
@@ -2827,6 +3064,8 @@ export class XenobreakGame {
       aliens: this.aliens,
       remotePlayers: this.remotePlayers,
       projectiles: this.projectiles,
+      gasZones: this.gasZones,
+      fireZones: this.fireZones,
       pickups: this.pickups,
       maxAmmoFlash: this.maxAmmoFlash,
       healthFlash: this.healthFlash,
@@ -2843,6 +3082,7 @@ export class XenobreakGame {
       reloading: this.reloading,
       reloadProgress: this.reloading ? 1 - this.reloadTimer / Math.max(0.01, this.reloadDuration) : 0,
       meleeAnim: this.meleeAnim,
+      gasAnim: this.gasAnim,
       swayX: this.swayX,
       swayY: this.swayY,
       currentSpread: this.currentSpread,

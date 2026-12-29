@@ -1530,6 +1530,8 @@ export class SoundEngine {
 
   // DISTINCT VARIED ENEMY SCREAMS, BLOOD GORE, & MONSTER VOCALS (Spatialized + No two screams identical!)
   playAlienSound(alienType, kind = 'attack', opts = {}) {
+    // Level 100 Final Boss Maul the Unending is completely, eerily SILENT
+    if (alienType === 'maul_unending') return;
     this.unlock();
     if (!this.ctx) return;
     const v = 0.82 + Math.random() * 0.38; // Organic pitch/formant variation per scream
@@ -1794,9 +1796,14 @@ export class SoundEngine {
     }
   }
 
-  playWaveStart(isBoss = false) {
+  playWaveStart(isBoss = false, isSilentBoss = false) {
     this.unlock();
     if (!this.ctx) return;
+    if (isSilentBoss) {
+      // Maul the Unending arrives in eerie, dead silence — only a faint sub-bass pressure drop
+      this._tone('sine', 42, 22, 1.4, 0.32, 0, 0.25, false, 0.55);
+      return;
+    }
     if (isBoss) {
       this._tone('sawtooth', 82, 76, 1.32, 0.68, 0, 0.06, true, 0.6);
       this._tone('sawtooth', 123, 114, 1.32, 0.52, 0.04, 0.06, true, 0.6);
@@ -1806,6 +1813,33 @@ export class SoundEngine {
       this._tone('sine', 64, 34, 0.98, 0.72, 0.04, 0.03, false, 0.42);
       this._tone('triangle', 620, 460, 0.3, 0.32, 0.1, 0.004, false, 0.48);
       this._tone('triangle', 620, 460, 0.3, 0.32, 0.44, 0.004, false, 0.48);
+    }
+  }
+
+  playGasPour() {
+    this.unlock();
+    if (!this.ctx) return;
+    // Glugging liquid gasoline pour from metal jerrycan + splash
+    for (let i = 0; i < 6; i++) {
+      const delay = i * 0.085;
+      const f0 = 260 + (i % 2) * 90 + Math.random() * 40;
+      this._tone('sine', f0, f0 * 1.42, 0.075, 0.32, delay, 0.006, false, 0.25);
+      this._noise(0.09, 'bandpass', 1100 + i * 120, 680, 0.22, delay, 2.2, false, 0.28);
+    }
+  }
+
+  playFireBlast() {
+    this.unlock();
+    if (!this.ctx) return;
+    // Massive gasoline circular WHOOSH-BOOM ignition + roaring 5-second crackling inferno!
+    this._tone('sine', 110, 28, 0.55, 0.95, 0, 0.006, false, 0.52);
+    this._noise(0.75, 'bandpass', 420, 1450, 0.92, 0, 0.9, true, 0.62);
+    this._noise(0.42, 'lowpass', 1800, 180, 0.85, 0.02, 0.6, true, 0.50);
+    // Sustained 4.8s roaring fire crackle
+    this._noise(4.6, 'bandpass', 620, 320, 0.34, 0.28, 1.1, false, 0.45);
+    for (let i = 0; i < 12; i++) {
+      const d = 0.35 + i * 0.38 + Math.random() * 0.12;
+      this._noise(0.06, 'highpass', 2400 + Math.random() * 1400, 1600, 0.26, d, 1.8, false, 0.25);
     }
   }
 
@@ -2013,6 +2047,21 @@ export class SoundEngine {
         lines: [
           'Void Overlord airborne! Bring heavy firepower to the sky!',
           'Apex deity in the sector — take that winged monster down!',
+        ],
+      },
+      boss_maul_unending: {
+        priority: 4, cooldown: 10000, tag: 'LEVEL 100 // FINAL BOSS',
+        lines: [
+          'Dead silence... oh god. Maul the Unending is here. It is wrapped around itself!',
+          'Not a single sound... Level one hundred. Maul the Unending just breached the floor!',
+        ],
+      },
+      gas_ignite: {
+        priority: 2, cooldown: 4500, tag: 'INFERNO',
+        lines: [
+          'Have a smoke on me! Burn in hell!',
+          'Gas down — light them up!',
+          'Circle of fire! Watch them roast!',
         ],
       },
       boss_half_hp: {

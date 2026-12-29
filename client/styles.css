@@ -613,6 +613,7 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
 .tb-swap { right: 92px; bottom: 168px; width: 60px; height: 60px; color: var(--ice); }
 .tb-melee { right: 192px; bottom: 88px; width: 64px; height: 64px; color: #f87171; border-color: rgba(248, 113, 113, 0.65); }
 .tb-frag { right: 166px; bottom: 162px; width: 60px; height: 60px; color: var(--amber); }
+.tb-gas { right: 236px; bottom: 162px; width: 60px; height: 60px; color: #ff6d00; border-color: rgba(255, 109, 0, 0.72); box-shadow: 0 0 14px rgba(255, 109, 0, 0.28); }
 
 .ios-tip {
   margin: 0 auto 14px; padding: 7px 12px; border-radius: 6px;

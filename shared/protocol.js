@@ -224,9 +224,9 @@ export const UPGRADES = {
   },
   ammo_pack: {
     id: 'ammo_pack',
-    name: 'MAX AMMO + FRAGS',
+    name: 'MAX AMMO + FRAGS + GAS',
     short: 'AMMO',
-    desc: 'Refills all weapon reserves & stocks 3 Plasma Frag Grenades',
+    desc: 'Refills all weapon reserves, 3 Plasma Frags & 2 Gas Cans',
     baseCost: 350,
     costScale: 1.0,
     maxLevel: 99,
@@ -237,7 +237,7 @@ export const UPGRADES = {
   },
 };
 
-// Killstreaks & UAV removed — replaced by 7-Boss Nightmare Gauntlet every 10 rounds
+// Killstreaks & UAV removed — replaced by Nightmare Boss Gauntlet every 10 rounds + Level 100 Final Boss: Maul the Unending
 export const BOSS_ROSTER = [
   'tyrant',
   'broodmother',
@@ -249,6 +249,7 @@ export const BOSS_ROSTER = [
 ];
 
 export function getBossForWave(waveNum) {
+  if (waveNum === 100) return 'maul_unending';
   if (waveNum < 10 || waveNum % 10 !== 0) return null;
   return BOSS_ROSTER[(Math.floor(waveNum / 10) - 1) % BOSS_ROSTER.length];
 }
@@ -486,22 +487,44 @@ export const ALIEN_TYPES = {
     hoverHeight: 3.3,
     scale: 2.1,
   },
+  // FINAL BOSS (Level 100): Maul the Unending — Silent, enormous bug-snake-worm hybrid so long and wide he wraps around himself
+  maul_unending: {
+    id: 'maul_unending',
+    name: 'MAUL THE UNENDING',
+    bossTitle: 'FINAL BOSS // LEVEL 100 — SILENT COILING BUG-SERPENT LEVIATHAN',
+    hp: 4200,
+    speed: 3.15,
+    damage: 58,
+    attackRange: 4.8,
+    attackCooldown: 1.25,
+    radius: 2.25,
+    height: 4.9,
+    widthRatio: 1.95,
+    score: 5000,
+    bloodColor: '#88001b',
+    ichorColor: '#b7ff00',
+    headRatio: 0.72,
+    boss: true,
+    silent: true,
+    finalBoss: true,
+    scale: 2.85,
+  },
 };
 
-// Walkable 3D Dark Horror Complex: BLACKSITE SECTOR 09 (Expanded 76x76 Containment Facility)
-// Coordinates: x in [-38, 38], z in [-38, 38], y >= 0
+// Walkable 3D Dark Horror Complex: BLACKSITE SECTOR 09 (25% Expanded 95x95 Containment Facility with Doubled Columns)
+// Coordinates: x in [-47.5, 47.5], z in [-47.5, 47.5], y >= 0
 export const MAP_CONFIG = {
   name: 'SECTOR 09 // ABYSS',
-  halfSize: 38,
+  halfSize: 47.5,
   wallHeight: 8.4,
-  playerSpawn: { x: 0, y: 0, z: 29.0, yaw: 0 },
-  armoryKiosk: { x: 0, y: 0, z: 34.8, radius: 3.4 },
+  playerSpawn: { x: 0, y: 0, z: 36.25, yaw: 0 },
+  armoryKiosk: { x: 0, y: 0, z: 43.5, radius: 3.6 },
   wallWeapons: [
     {
       id: 'pulse_rifle',
-      x: -12.5,
+      x: -15.6,
       y: 1.68,
-      z: 28.34,
+      z: 35.24,
       normal: [0, 0, 1],
       floorY: 0,
       ammoCost: 250,
@@ -509,9 +532,9 @@ export const MAP_CONFIG = {
     },
     {
       id: 'shotgun',
-      x: -19.54,
+      x: -24.64,
       y: 1.68,
-      z: 12.5,
+      z: 15.6,
       normal: [1, 0, 0],
       floorY: 0,
       ammoCost: 300,
@@ -519,9 +542,9 @@ export const MAP_CONFIG = {
     },
     {
       id: 'smg',
-      x: 19.54,
+      x: 24.64,
       y: 1.68,
-      z: 12.5,
+      z: 15.6,
       normal: [-1, 0, 0],
       floorY: 0,
       ammoCost: 300,
@@ -531,7 +554,7 @@ export const MAP_CONFIG = {
       id: 'railgun',
       x: 0,
       y: 4.10,
-      z: -37.82,
+      z: -47.32,
       normal: [0, 0, 1],
       floorY: 2.4,
       ammoCost: 400,
@@ -539,82 +562,90 @@ export const MAP_CONFIG = {
     },
   ],
   spawnPortals: [
-    { x: -33.0, y: 0, z: -33.0, label: 'BREACH NORTH-WEST' },
-    { x: 33.0, y: 0, z: -33.0, label: 'BREACH NORTH-EAST' },
-    { x: -33.5, y: 0, z: -12.0, label: 'BREACH WEST CORRIDOR' },
-    { x: 33.5, y: 0, z: -12.0, label: 'BREACH EAST CORRIDOR' },
-    { x: -33.5, y: 0, z: 20.0, label: 'BREACH SOUTH-WEST' },
-    { x: 33.5, y: 0, z: 20.0, label: 'BREACH SOUTH-EAST' },
-    { x: -10.5, y: 2.4, z: -34.5, label: 'BREACH OVERWATCH WEST' },
-    { x: 10.5, y: 2.4, z: -34.5, label: 'BREACH OVERWATCH EAST' },
+    { x: -41.25, y: 0, z: -41.25, label: 'BREACH NORTH-WEST' },
+    { x: 41.25, y: 0, z: -41.25, label: 'BREACH NORTH-EAST' },
+    { x: -41.9, y: 0, z: -15.0, label: 'BREACH WEST CORRIDOR' },
+    { x: 41.9, y: 0, z: -15.0, label: 'BREACH EAST CORRIDOR' },
+    { x: -41.9, y: 0, z: 25.0, label: 'BREACH SOUTH-WEST' },
+    { x: 41.9, y: 0, z: 25.0, label: 'BREACH SOUTH-EAST' },
+    { x: -13.1, y: 2.4, z: -43.1, label: 'BREACH OVERWATCH WEST' },
+    { x: 13.1, y: 2.4, z: -43.1, label: 'BREACH OVERWATCH EAST' },
   ],
   boxes: [
-    // Perimeter Dark Concrete & Weathered Steel Bunker Walls (76x76 arena)
-    { x: 0, z: -38.5, w: 78, d: 1, y0: 0, y1: 8.4, tex: 'wall', tint: [0.68, 0.70, 0.74] },
-    { x: 0, z: 38.5, w: 78, d: 1, y0: 0, y1: 8.4, tex: 'wall', tint: [0.66, 0.68, 0.72] },
-    { x: -38.5, z: 0, w: 1, d: 78, y0: 0, y1: 8.4, tex: 'wall', tint: [0.68, 0.67, 0.68] },
-    { x: 38.5, z: 0, w: 1, d: 78, y0: 0, y1: 8.4, tex: 'wall', tint: [0.66, 0.69, 0.70] },
+    // Perimeter Dark Concrete & Weathered Steel Bunker Walls (95x95 arena — 25% larger)
+    { x: 0, z: -48.0, w: 97, d: 1, y0: 0, y1: 8.4, tex: 'wall', tint: [0.68, 0.70, 0.74] },
+    { x: 0, z: 48.0, w: 97, d: 1, y0: 0, y1: 8.4, tex: 'wall', tint: [0.66, 0.68, 0.72] },
+    { x: -48.0, z: 0, w: 1, d: 97, y0: 0, y1: 8.4, tex: 'wall', tint: [0.68, 0.67, 0.68] },
+    { x: 48.0, z: 0, w: 1, d: 97, y0: 0, y1: 8.4, tex: 'wall', tint: [0.66, 0.69, 0.70] },
 
     // Elevated North Steel Overwatch Deck (flush to North wall for sniper wall-buy)
-    { x: 0, z: -31.25, w: 28, d: 13.5, y0: 0, y1: 2.4, tex: 'platform', tint: [0.70, 0.72, 0.76] },
-    { x: -7.6, z: -24.8, w: 5.8, d: 0.7, y0: 2.4, y1: 3.5, tex: 'crate', tint: [0.74, 0.72, 0.66] },
-    { x: 7.6, z: -24.8, w: 5.8, d: 0.7, y0: 2.4, y1: 3.5, tex: 'crate', tint: [0.74, 0.72, 0.66] },
+    { x: 0, z: -39.05, w: 35.0, d: 16.9, y0: 0, y1: 2.4, tex: 'platform', tint: [0.70, 0.72, 0.76] },
+    { x: -9.5, z: -31.0, w: 7.2, d: 0.7, y0: 2.4, y1: 3.5, tex: 'crate', tint: [0.74, 0.72, 0.66] },
+    { x: 9.5, z: -31.0, w: 7.2, d: 0.7, y0: 2.4, y1: 3.5, tex: 'crate', tint: [0.74, 0.72, 0.66] },
 
-    // Central Blood-Stained Containment Chamber Pillars
-    { x: -7.8, z: -6.0, w: 2.4, d: 2.4, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
-    { x: 7.8, z: -6.0, w: 2.4, d: 2.4, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
-    { x: -7.8, z: 11.5, w: 2.4, d: 2.4, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
-    { x: 7.8, z: 11.5, w: 2.4, d: 2.4, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
+    // Central Blood-Stained Containment Chamber Pillars (8 inner/mid-ring columns — doubled!)
+    { x: -9.75, z: -7.5, w: 2.6, d: 2.6, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
+    { x: 9.75, z: -7.5, w: 2.6, d: 2.6, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
+    { x: -9.75, z: 14.4, w: 2.6, d: 2.6, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
+    { x: 9.75, z: 14.4, w: 2.6, d: 2.6, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
+    { x: -16.5, z: -18.5, w: 2.5, d: 2.5, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
+    { x: 16.5, z: -18.5, w: 2.5, d: 2.5, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
+    { x: -16.5, z: 24.0, w: 2.5, d: 2.5, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
+    { x: 16.5, z: 24.0, w: 2.5, d: 2.5, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
 
     // Central Containment Reactor Core Pedestal
-    { x: 0, z: 2.5, w: 3.8, d: 3.8, y0: 0, y1: 1.1, tex: 'platform', tint: [0.68, 0.70, 0.74] },
+    { x: 0, z: 3.1, w: 4.4, d: 4.4, y0: 0, y1: 1.1, tex: 'platform', tint: [0.68, 0.70, 0.74] },
 
     // Tactical Military Supply Crates & Low Cover around Central Chamber
-    { x: 0, z: -10.8, w: 6.0, d: 1.0, y0: 0, y1: 1.2, tex: 'crate', tint: [0.74, 0.72, 0.68] },
-    { x: 0, z: 16.0, w: 6.0, d: 1.0, y0: 0, y1: 1.2, tex: 'crate', tint: [0.72, 0.74, 0.70] },
-    { x: -13.5, z: 2.5, w: 1.1, d: 5.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.74, 0.72, 0.68] },
-    { x: 13.5, z: 2.5, w: 1.1, d: 5.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.72, 0.74, 0.68] },
+    { x: 0, z: -13.5, w: 7.2, d: 1.1, y0: 0, y1: 1.2, tex: 'crate', tint: [0.74, 0.72, 0.68] },
+    { x: 0, z: 20.0, w: 7.2, d: 1.1, y0: 0, y1: 1.2, tex: 'crate', tint: [0.72, 0.74, 0.70] },
+    { x: -16.9, z: 3.1, w: 1.2, d: 6.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.74, 0.72, 0.68] },
+    { x: 16.9, z: 3.1, w: 1.2, d: 6.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.72, 0.74, 0.68] },
 
     // South Quarantine Staging Walls (Mount for M4A1 & flanking cover near spawn)
-    { x: -12.5, z: 27.5, w: 8.4, d: 1.4, y0: 0, y1: 4.8, tex: 'wall', tint: [0.68, 0.70, 0.72] },
-    { x: 12.5, z: 27.5, w: 8.4, d: 1.4, y0: 0, y1: 4.8, tex: 'wall', tint: [0.68, 0.70, 0.72] },
+    { x: -15.6, z: 34.4, w: 10.5, d: 1.4, y0: 0, y1: 4.8, tex: 'wall', tint: [0.68, 0.70, 0.72] },
+    { x: 15.6, z: 34.4, w: 10.5, d: 1.4, y0: 0, y1: 4.8, tex: 'wall', tint: [0.68, 0.70, 0.72] },
 
-    // West Slaughterhouse Corridor Walls, Elevated Security Deck & Crates
-    { x: -20.5, z: -12.0, w: 1.6, d: 11.2, y0: 0, y1: 5.4, tex: 'wall', tint: [0.68, 0.70, 0.72] },
-    { x: -20.5, z: 12.5, w: 1.6, d: 11.2, y0: 0, y1: 5.4, tex: 'wall', tint: [0.68, 0.70, 0.72] },
-    { x: -34.0, z: 1.0, w: 5.2, d: 14.0, y0: 0, y1: 1.6, tex: 'platform', tint: [0.68, 0.70, 0.74] },
-    { x: -27.5, z: -19.5, w: 2.6, d: 2.6, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
-    { x: -27.5, z: 22.0, w: 2.6, d: 2.6, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
-    { x: -26.0, z: 1.0, w: 2.6, d: 2.6, y0: 0, y1: 1.15, tex: 'crate', tint: [0.74, 0.70, 0.64] },
-    { x: -30.5, z: 27.5, w: 3.0, d: 2.2, y0: 0, y1: 1.25, tex: 'crate', tint: [0.74, 0.70, 0.64] },
+    // West Slaughterhouse Corridor Walls, Elevated Security Deck, Doubled Wing Columns & Crates
+    { x: -25.6, z: -15.0, w: 1.6, d: 14.0, y0: 0, y1: 5.4, tex: 'wall', tint: [0.68, 0.70, 0.72] },
+    { x: -25.6, z: 15.6, w: 1.6, d: 14.0, y0: 0, y1: 5.4, tex: 'wall', tint: [0.68, 0.70, 0.72] },
+    { x: -42.5, z: 1.25, w: 6.5, d: 17.5, y0: 0, y1: 1.6, tex: 'platform', tint: [0.68, 0.70, 0.74] },
+    { x: -34.4, z: -24.4, w: 2.8, d: 2.8, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
+    { x: -34.4, z: -9.5, w: 2.6, d: 2.6, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
+    { x: -34.4, z: 14.0, w: 2.6, d: 2.6, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
+    { x: -34.4, z: 27.5, w: 2.8, d: 2.8, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
+    { x: -32.5, z: 1.25, w: 3.0, d: 3.0, y0: 0, y1: 1.15, tex: 'crate', tint: [0.74, 0.70, 0.64] },
+    { x: -38.1, z: 34.4, w: 3.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.74, 0.70, 0.64] },
 
-    // East Morgue / Bio-Lab Corridor Walls, Elevated Catwalk & Crates
-    { x: 20.5, z: -12.0, w: 1.6, d: 11.2, y0: 0, y1: 5.4, tex: 'wall', tint: [0.68, 0.70, 0.72] },
-    { x: 20.5, z: 12.5, w: 1.6, d: 11.2, y0: 0, y1: 5.4, tex: 'wall', tint: [0.68, 0.70, 0.72] },
-    { x: 34.0, z: 1.0, w: 5.2, d: 14.0, y0: 0, y1: 1.6, tex: 'platform', tint: [0.68, 0.70, 0.74] },
-    { x: 27.5, z: -19.5, w: 2.6, d: 2.6, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
-    { x: 27.5, z: 22.0, w: 2.6, d: 2.6, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
-    { x: 26.0, z: 1.0, w: 2.6, d: 2.6, y0: 0, y1: 1.15, tex: 'crate', tint: [0.74, 0.70, 0.64] },
-    { x: 30.5, z: 27.5, w: 3.0, d: 2.2, y0: 0, y1: 1.25, tex: 'crate', tint: [0.74, 0.70, 0.64] },
+    // East Morgue / Bio-Lab Corridor Walls, Elevated Catwalk, Doubled Wing Columns & Crates
+    { x: 25.6, z: -15.0, w: 1.6, d: 14.0, y0: 0, y1: 5.4, tex: 'wall', tint: [0.68, 0.70, 0.72] },
+    { x: 25.6, z: 15.6, w: 1.6, d: 14.0, y0: 0, y1: 5.4, tex: 'wall', tint: [0.68, 0.70, 0.72] },
+    { x: 42.5, z: 1.25, w: 6.5, d: 17.5, y0: 0, y1: 1.6, tex: 'platform', tint: [0.68, 0.70, 0.74] },
+    { x: 34.4, z: -24.4, w: 2.8, d: 2.8, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
+    { x: 34.4, z: -9.5, w: 2.6, d: 2.6, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
+    { x: 34.4, z: 14.0, w: 2.6, d: 2.6, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
+    { x: 34.4, z: 27.5, w: 2.8, d: 2.8, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
+    { x: 32.5, z: 1.25, w: 3.0, d: 3.0, y0: 0, y1: 1.15, tex: 'crate', tint: [0.74, 0.70, 0.64] },
+    { x: 38.1, z: 34.4, w: 3.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.74, 0.70, 0.64] },
 
     // South Armory Terminal
-    { x: 0, z: 36.4, w: 3.8, d: 1.6, y0: 0, y1: 3.0, tex: 'armory', tint: [0.88, 0.88, 0.88] },
+    { x: 0, z: 45.5, w: 4.2, d: 1.6, y0: 0, y1: 3.0, tex: 'armory', tint: [0.88, 0.88, 0.88] },
 
     // Overhead Subterranean Steel Catwalk Girders & Horror Ceiling Rafters
-    { x: 0, z: -18.0, w: 42.0, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
-    { x: 0, z: -6.0, w: 42.0, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
-    { x: 0, z: 11.5, w: 42.0, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
-    { x: 0, z: 24.5, w: 42.0, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
-    { x: -20.5, z: 0, w: 1.5, d: 74.0, y0: 7.3, y1: 8.4, tex: 'pillar', tint: [0.55, 0.57, 0.61] },
-    { x: 20.5, z: 0, w: 1.5, d: 74.0, y0: 7.3, y1: 8.4, tex: 'pillar', tint: [0.55, 0.57, 0.61] },
+    { x: 0, z: -22.5, w: 52.5, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
+    { x: 0, z: -7.5, w: 52.5, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
+    { x: 0, z: 14.4, w: 52.5, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
+    { x: 0, z: 30.6, w: 52.5, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
+    { x: -25.6, z: 0, w: 1.5, d: 93.0, y0: 7.3, y1: 8.4, tex: 'pillar', tint: [0.55, 0.57, 0.61] },
+    { x: 25.6, z: 0, w: 1.5, d: 93.0, y0: 7.3, y1: 8.4, tex: 'pillar', tint: [0.55, 0.57, 0.61] },
   ],
   ramps: [
     // North Overwatch Deck Ramps
-    { x0: -21.5, x1: -14.0, z0: -32.2, z1: -26.8, axis: 'x', dir: 1, yLow: 0, yHigh: 2.4, tint: [0.68, 0.70, 0.74] },
-    { x0: 14.0, x1: 21.5, z0: -32.2, z1: -26.8, axis: 'x', dir: -1, yLow: 0, yHigh: 2.4, tint: [0.68, 0.70, 0.74] },
+    { x0: -26.9, x1: -17.5, z0: -40.25, z1: -33.5, axis: 'x', dir: 1, yLow: 0, yHigh: 2.4, tint: [0.68, 0.70, 0.74] },
+    { x0: 17.5, x1: 26.9, z0: -40.25, z1: -33.5, axis: 'x', dir: -1, yLow: 0, yHigh: 2.4, tint: [0.68, 0.70, 0.74] },
     // West & East Elevated Wing Ramps
-    { x0: -36.4, x1: -31.6, z0: 8.0, z1: 13.5, axis: 'z', dir: -1, yLow: 0, yHigh: 1.6, tint: [0.68, 0.70, 0.74] },
-    { x0: 31.6, x1: 36.4, z0: 8.0, z1: 13.5, axis: 'z', dir: -1, yLow: 0, yHigh: 1.6, tint: [0.68, 0.70, 0.74] },
+    { x0: -45.5, x1: -39.5, z0: 10.0, z1: 16.9, axis: 'z', dir: -1, yLow: 0, yHigh: 1.6, tint: [0.68, 0.70, 0.74] },
+    { x0: 39.5, x1: 45.5, z0: 10.0, z1: 16.9, axis: 'z', dir: -1, yLow: 0, yHigh: 1.6, tint: [0.68, 0.70, 0.74] },
   ],
 };
 

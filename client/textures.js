@@ -294,6 +294,10 @@ export function createArenaTextures() {
     particle: createSoftParticleTexture(),
     acidOrb: createAcidOrbTexture(),
     grenade: createGrenadeTexture(),
+    gasCan: createGasCanTexture(),
+    gasPool: createGasPoolTexture(),
+    fireFlame: createFireFlameTexture(),
+    cigarette: createCigaretteTexture(),
     maxAmmo: createMaxAmmoCrateHD(),
     maxHealth: createMaxHealthDropHD(),
     nukeBomb: createNukeBombDropHD(),
@@ -961,6 +965,151 @@ function createGrenadeTexture() {
   g.addColorStop(1, 'rgba(255, 20, 120, 0)');
   ctx.fillStyle = g;
   ctx.beginPath(); ctx.arc(64, 64, 54, 0, Math.PI * 2); ctx.fill();
+  return canvas;
+}
+
+function createGasCanTexture() {
+  const { canvas, ctx } = makeCanvas(256, 256);
+  ctx.clearRect(0, 0, 256, 256);
+  // Subtle fiery amber rim glow so the thrown jerrycan pops in flight
+  const glow = ctx.createRadialGradient(128, 134, 18, 128, 134, 118);
+  glow.addColorStop(0, 'rgba(255, 110, 20, 0.55)');
+  glow.addColorStop(0.65, 'rgba(220, 38, 38, 0.25)');
+  glow.addColorStop(1, 'rgba(220, 38, 38, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(128, 134, 118, 0, Math.PI * 2); ctx.fill();
+
+  // Yellow angled pouring spout
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 14;
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(162, 64); ctx.lineTo(198, 30); ctx.stroke();
+
+  // Handle bar
+  ctx.strokeStyle = '#991b1b';
+  ctx.lineWidth = 16;
+  ctx.beginPath();
+  ctx.moveTo(86, 72); ctx.lineTo(86, 46); ctx.lineTo(148, 46); ctx.lineTo(156, 72);
+  ctx.stroke();
+
+  // Main red steel jerrycan body
+  const bg = ctx.createLinearGradient(64, 70, 192, 224);
+  bg.addColorStop(0, '#ef4444');
+  bg.addColorStop(0.5, '#b91c1c');
+  bg.addColorStop(1, '#7f1d1d');
+  ctx.fillStyle = bg;
+  ctx.strokeStyle = '#fca5a5';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  if (ctx.roundRect) ctx.roundRect(66, 72, 124, 150, 16);
+  else ctx.rect(66, 72, 124, 150);
+  ctx.fill();
+  ctx.stroke();
+
+  // Stamped X-rib indentation
+  ctx.strokeStyle = 'rgba(255, 220, 200, 0.45)';
+  ctx.lineWidth = 7;
+  ctx.beginPath();
+  ctx.moveTo(84, 96); ctx.lineTo(172, 198);
+  ctx.moveTo(172, 96); ctx.lineTo(84, 198);
+  ctx.stroke();
+
+  // Yellow hazard flame badge
+  ctx.fillStyle = '#fde047';
+  ctx.beginPath();
+  ctx.moveTo(128, 114);
+  ctx.quadraticCurveTo(150, 140, 144, 162);
+  ctx.quadraticCurveTo(128, 178, 112, 162);
+  ctx.quadraticCurveTo(106, 140, 128, 114);
+  ctx.fill();
+  return canvas;
+}
+
+function createGasPoolTexture() {
+  const { canvas, ctx } = makeCanvas(256, 256);
+  ctx.clearRect(0, 0, 256, 256);
+  // Dark glistening circular spilled gasoline ring with rainbow oil-slick iridescence
+  const base = ctx.createRadialGradient(128, 128, 12, 128, 128, 122);
+  base.addColorStop(0, 'rgba(18, 22, 28, 0.92)');
+  base.addColorStop(0.55, 'rgba(28, 20, 38, 0.86)');
+  base.addColorStop(0.82, 'rgba(16, 42, 48, 0.72)');
+  base.addColorStop(0.94, 'rgba(255, 165, 30, 0.35)');
+  base.addColorStop(1, 'rgba(0, 0, 0, 0)');
+  ctx.fillStyle = base;
+  ctx.beginPath(); ctx.arc(128, 128, 122, 0, Math.PI * 2); ctx.fill();
+
+  // Iridescent gasoline sheen rings
+  const ringColors = ['rgba(56,189,248,0.28)', 'rgba(192,132,252,0.26)', 'rgba(251,191,36,0.24)', 'rgba(52,211,153,0.22)'];
+  for (let i = 0; i < 4; i++) {
+    ctx.strokeStyle = ringColors[i];
+    ctx.lineWidth = 8 - i;
+    ctx.beginPath();
+    ctx.arc(128 + (i - 1.5) * 4, 128 + (i - 1.5) * 3, 46 + i * 18, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  return canvas;
+}
+
+function createFireFlameTexture() {
+  const { canvas, ctx } = makeCanvas(256, 256);
+  ctx.clearRect(0, 0, 256, 256);
+
+  // Outer crimson-orange roaring fire halo
+  const outer = ctx.createRadialGradient(128, 168, 10, 128, 146, 118);
+  outer.addColorStop(0, 'rgba(255, 255, 215, 1.0)');
+  outer.addColorStop(0.28, 'rgba(255, 210, 40, 0.96)');
+  outer.addColorStop(0.58, 'rgba(255, 92, 12, 0.85)');
+  outer.addColorStop(0.84, 'rgba(200, 24, 6, 0.42)');
+  outer.addColorStop(1, 'rgba(120, 8, 0, 0)');
+  ctx.fillStyle = outer;
+  ctx.beginPath();
+  ctx.moveTo(128, 18);
+  ctx.bezierCurveTo(192, 74, 224, 156, 188, 224);
+  ctx.quadraticCurveTo(128, 250, 68, 224);
+  ctx.bezierCurveTo(32, 156, 64, 74, 128, 18);
+  ctx.closePath();
+  ctx.fill();
+
+  // Inner licking white-gold flame tongues
+  const core = ctx.createLinearGradient(128, 60, 128, 232);
+  core.addColorStop(0, 'rgba(255, 240, 120, 0.95)');
+  core.addColorStop(0.55, 'rgba(255, 255, 235, 0.98)');
+  core.addColorStop(1, 'rgba(255, 170, 30, 0.4)');
+  ctx.fillStyle = core;
+  ctx.beginPath();
+  ctx.moveTo(128, 56);
+  ctx.bezierCurveTo(164, 112, 174, 174, 154, 218);
+  ctx.quadraticCurveTo(128, 234, 102, 218);
+  ctx.bezierCurveTo(82, 174, 92, 112, 128, 56);
+  ctx.closePath();
+  ctx.fill();
+  return canvas;
+}
+
+function createCigaretteTexture() {
+  const { canvas, ctx } = makeCanvas(128, 128);
+  ctx.clearRect(0, 0, 128, 128);
+  // Blazing orange-red glowing ember aura
+  const glow = ctx.createRadialGradient(92, 36, 3, 92, 36, 34);
+  glow.addColorStop(0, 'rgba(255, 250, 180, 1.0)');
+  glow.addColorStop(0.35, 'rgba(255, 115, 15, 0.95)');
+  glow.addColorStop(1, 'rgba(255, 40, 0, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(92, 36, 34, 0, Math.PI * 2); ctx.fill();
+
+  // Tilted cigarette stick (tan filter + white paper + red ember tip)
+  ctx.save();
+  ctx.translate(64, 64);
+  ctx.rotate(-Math.PI / 4);
+  ctx.fillStyle = '#d98a3c';
+  ctx.fillRect(-34, -5, 18, 10);
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(-16, -5, 42, 10);
+  ctx.fillStyle = '#ff4500';
+  ctx.fillRect(26, -5, 10, 10);
+  ctx.fillStyle = '#fff3b0';
+  ctx.fillRect(31, -3, 5, 6);
+  ctx.restore();
   return canvas;
 }
 
