@@ -29,7 +29,8 @@ export class XenobreakGame {
     this.audio = new SoundEngine();
     this.net = new NetworkClient();
 
-    this.mode = 'menu'; // 'menu' | 'playing' | 'armory' | 'gameover'
+    this.mode = 'menu'; // 'menu' | 'playing' | 'paused' | 'armory' | 'gameover'
+    this._pauseReturnMode = 'playing';
     this.isMultiplayer = false;
     this.mpMode = MODES.COOP;
     this.playerTeam = TEAMS.HUMAN;
@@ -42,7 +43,18 @@ export class XenobreakGame {
     this.dragAiming = false;
     this.lastMouseX = 0;
     this.lastMouseY = 0;
-    this.sensitivity = 0.0024;
+    this.baseMouseSensitivity = 0.0024;
+    this.baseTouchSensitivity = 0.0056;
+    this.sensitivity = this.baseMouseSensitivity;
+    this.menuParallaxX = 0;
+    this.menuParallaxY = 0;
+
+    this.settings = {
+      sensitivity: 1.0,
+      brightness: 1.0,
+      volume: 1.0,
+      muted: false,
+    };
 
     // CoD Mobile dual-thumb touch state
     this.touchMode = false;
@@ -54,8 +66,10 @@ export class XenobreakGame {
     this.rotateDismissed = false;
 
     this._resetMatchState();
+    this._loadSettings();
     this._bindDOM();
     this._bindTouchControls();
+    this._applySettings(false);
     this._initPWA();
     this._bindNetworkEvents();
     this._renderArmoryGrid();
@@ -63,6 +77,70 @@ export class XenobreakGame {
 
     this.lastFrame = performance.now();
     requestAnimationFrame((t) => this._loop(t));
+  }
+
+  _loadSettings() {
+    try {
+      const raw = localStorage.getItem('xenobreak_settings_v1');
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object') {
+        if (Number.isFinite(parsed.sensitivity)) {
+          this.settings.sensitivity = Math.max(0.3, Math.min(2.5, parsed.sensitivity));
+        }
+        if (Number.isFinite(parsed.brightness)) {
+          this.settings.brightness = Math.max(0.5, Math.min(1.8, parsed.brightness));
+        }
+        if (Number.isFinite(parsed.volume)) {
+          this.settings.volume = Math.max(0, Math.min(1, parsed.volume));
+        }
+        if (typeof parsed.muted === 'boolean') {
+          this.settings.muted = parsed.muted;
+        }
+      }
+    } catch {}
+  }
+
+  _saveSettings() {
+    try {
+      localStorage.setItem('xenobreak_settings_v1', JSON.stringify(this.settings));
+    } catch {}
+  }
+
+  _applySettings(save = true) {
+    this.sensitivity = this.baseMouseSensitivity * this.settings.sensitivity;
+    this.renderer.setBrightness(this.settings.brightness);
+    this.audio.setVolume(this.settings.volume);
+    this.audio.setMuted(this.settings.muted);
+    this._syncSettingsUI();
+    if (save) this._saveSettings();
+  }
+
+  _syncSettingsUI() {
+    const sensEl = document.getElementById('slider-sensitivity');
+    const sensVal = document.getElementById('val-sensitivity');
+    if (sensEl) sensEl.value = this.settings.sensitivity.toFixed(2);
+    if (sensVal) sensVal.textContent = `${this.settings.sensitivity.toFixed(2)}x`;
+
+    const brEl = document.getElementById('slider-brightness');
+    const brVal = document.getElementById('val-brightness');
+    if (brEl) brEl.value = this.settings.brightness.toFixed(2);
+    if (brVal) brVal.textContent = `${Math.round(this.settings.brightness * 100)}%`;
+
+    const volEl = document.getElementById('slider-volume');
+    const volVal = document.getElementById('val-volume');
+    const pct = Math.round(this.settings.volume * 100);
+    if (volEl) volEl.value = String(pct);
+    if (volVal) volVal.textContent = this.settings.muted ? 'MUTED' : `${pct}%`;
+
+    const muteChip = document.getElementById('btn-pause-mute');
+    if (muteChip) {
+      muteChip.textContent = this.settings.muted ? 'UNMUTE' : 'MUTE';
+      muteChip.classList.toggle('muted', this.settings.muted);
+    }
+    const isSilent = this.settings.muted || this.settings.volume <= 0.001;
+    document.getElementById('icon-audio-on')?.classList.toggle('hidden', isSilent);
+    document.getElementById('icon-audio-off')?.classList.toggle('hidden', !isSilent);
   }
 
   _resetMatchState() {
@@ -185,14 +263,19 @@ export class XenobreakGame {
       const code = e.code;
       this.keys[code] = true;
 
-      if (this.mode === 'playing' || this.mode === 'armory') {
-        if (code === 'KeyB' || code === 'Tab') {
+      if (this.mode === 'playing' || this.mode === 'armory' || this.mode === 'paused') {
+        if (code === 'Escape' || code === 'KeyP') {
           e.preventDefault();
-          this.toggleArmory();
+          if (this.mode === 'armory') {
+            this.toggleArmory(false);
+          } else {
+            this.togglePause();
+          }
           return;
         }
-        if (code === 'Escape' && this.mode === 'armory') {
-          this.toggleArmory(false);
+        if (this.mode !== 'paused' && (code === 'KeyB' || code === 'Tab')) {
+          e.preventDefault();
+          this.toggleArmory();
           return;
         }
       }
@@ -240,14 +323,18 @@ export class XenobreakGame {
       }
     });
 
-    // Pointer lock + seamless fallback drag/hover aim
+    // Pointer lock + seamless fallback drag/hover aim + auto-pause when releasing pointer lock via ESC
     document.addEventListener('pointerlockchange', () => {
+      const wasLocked = this.pointerLocked;
       this.pointerLocked = document.pointerLockElement === this.hudCanvas;
+      if (wasLocked && !this.pointerLocked && this.mode === 'playing' && !this.touchMode) {
+        this.togglePause(true);
+      }
       const hint = document.getElementById('aim-hint');
       if (hint) {
         hint.textContent = this.pointerLocked
-          ? 'MOUSE LOCKED • ESC to release • [B] Armory'
-          : 'CLICK ARENA to Lock Aim (or drag / Arrow Keys) • [B] Armory';
+          ? 'MOUSE LOCKED • ESC to Pause • [B] Armory'
+          : 'CLICK ARENA to Lock Aim (or drag / Arrow Keys) • [ESC] Pause • [B] Armory';
       }
     });
 
@@ -276,6 +363,13 @@ export class XenobreakGame {
     this.hudCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
 
     window.addEventListener('mousemove', (e) => {
+      if (this.mode === 'menu') {
+        const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+        const ny = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+        this.menuParallaxX = Math.max(-1, Math.min(1, nx));
+        this.menuParallaxY = Math.max(-1, Math.min(1, ny));
+        return;
+      }
       if (this.mode !== 'playing') return;
       let dx = 0, dy = 0;
       if (this.pointerLocked) {
@@ -324,6 +418,32 @@ export class XenobreakGame {
       this.startSoloMatch();
     });
 
+    // Unique 3D Home Menu Drawer Toggles
+    const mpToggleBtn = document.getElementById('btn-toggle-mp');
+    const mpDrawer = document.getElementById('mp-drawer');
+    mpToggleBtn?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playUiTick();
+      const willOpen = mpDrawer?.classList.contains('hidden');
+      mpDrawer?.classList.toggle('hidden', !willOpen);
+      mpToggleBtn.classList.toggle('active', Boolean(willOpen));
+    });
+
+    document.getElementById('btn-home-settings')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playUiTick();
+      this.togglePause(true, true);
+    });
+
+    const controlsToggleBtn = document.getElementById('btn-toggle-controls');
+    const controlsDrawer = document.getElementById('home-controls-drawer');
+    const controlsCaret = document.getElementById('controls-caret');
+    controlsToggleBtn?.addEventListener('click', () => {
+      const willOpen = controlsDrawer?.classList.contains('hidden');
+      controlsDrawer?.classList.toggle('hidden', !willOpen);
+      if (controlsCaret) controlsCaret.textContent = willOpen ? '▴' : '▾';
+    });
+
     document.getElementById('btn-mp-connect')?.addEventListener('click', () => {
       this.audio.unlock();
       this._connectMultiplayer();
@@ -347,6 +467,67 @@ export class XenobreakGame {
 
     document.getElementById('btn-armory-close')?.addEventListener('click', () => this.toggleArmory(false));
     document.getElementById('btn-open-armory-hud')?.addEventListener('click', () => this.toggleArmory(true));
+    document.getElementById('btn-pause')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.togglePause(true);
+    });
+    document.getElementById('btn-pause-resume')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playUiTick();
+      this.togglePause(false);
+    });
+    document.getElementById('btn-pause-menu')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playUiTick();
+      this.net.leaveRoom();
+      this.isMultiplayer = false;
+      this.audio.stopAmbientHorror();
+      this.mode = 'menu';
+      this._pauseReturnMode = 'playing';
+      this._showOverlay('menu');
+    });
+    document.getElementById('btn-settings-reset')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.settings.sensitivity = 1.0;
+      this.settings.brightness = 1.0;
+      this.settings.volume = 1.0;
+      this.settings.muted = false;
+      this._applySettings(true);
+      this.audio.playUiTick();
+    });
+
+    // Pause / Settings Live Sliders (Sensitivity, Brightness, Master Sound)
+    document.getElementById('slider-sensitivity')?.addEventListener('input', (e) => {
+      this.settings.sensitivity = Math.max(0.3, Math.min(2.5, parseFloat(e.target.value) || 1.0));
+      this._applySettings(true);
+    });
+    document.getElementById('slider-brightness')?.addEventListener('input', (e) => {
+      this.settings.brightness = Math.max(0.5, Math.min(1.8, parseFloat(e.target.value) || 1.0));
+      this._applySettings(true);
+    });
+    let lastVolTick = 0;
+    document.getElementById('slider-volume')?.addEventListener('input', (e) => {
+      this.audio.unlock();
+      const pct = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0));
+      this.settings.volume = pct / 100;
+      this.settings.muted = pct === 0;
+      this._applySettings(true);
+      const tNow = performance.now();
+      if (pct > 0 && tNow - lastVolTick > 110) {
+        lastVolTick = tNow;
+        this.audio.playUiTick();
+      }
+    });
+    document.getElementById('btn-pause-mute')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.settings.muted = !this.settings.muted;
+      if (!this.settings.muted && this.settings.volume <= 0.01) {
+        this.settings.volume = 0.7;
+      }
+      this._applySettings(true);
+      if (!this.settings.muted) this.audio.playUiTick();
+    });
+
     document.getElementById('btn-restart')?.addEventListener('click', () => {
       this.audio.unlock();
       if (this.isMultiplayer) {
@@ -365,9 +546,11 @@ export class XenobreakGame {
 
     document.getElementById('btn-mute')?.addEventListener('click', () => {
       this.audio.unlock();
-      this.audio.setMuted(!this.audio.muted);
-      document.getElementById('icon-audio-on')?.classList.toggle('hidden', this.audio.muted);
-      document.getElementById('icon-audio-off')?.classList.toggle('hidden', !this.audio.muted);
+      this.settings.muted = !this.settings.muted;
+      if (!this.settings.muted && this.settings.volume <= 0.01) {
+        this.settings.volume = 0.7;
+      }
+      this._applySettings(true);
     });
 
     document.getElementById('btn-toggle-touch')?.addEventListener('click', () => {
@@ -566,7 +749,7 @@ export class XenobreakGame {
       const dx = this.forceLandscape ? rawDy : rawDx;
       const dy = this.forceLandscape ? -rawDx : rawDy;
       const adsMult = this.adsBlend > 0.3 ? 0.55 : 1.0;
-      const touchSens = 0.0056 * adsMult;
+      const touchSens = this.baseTouchSensitivity * this.settings.sensitivity * adsMult;
       this.player.yaw -= dx * touchSens;
       this.player.pitch = Math.max(-1.25, Math.min(1.25, this.player.pitch - dy * touchSens));
       this.swayX = Math.max(-1, Math.min(1, this.swayX - dx * 0.01));
@@ -890,13 +1073,49 @@ export class XenobreakGame {
 
   _showOverlay(which) {
     document.getElementById('menu-overlay')?.classList.toggle('hidden', which !== 'menu');
+    document.getElementById('pause-overlay')?.classList.toggle('hidden', which !== 'paused');
     document.getElementById('armory-overlay')?.classList.toggle('hidden', which !== 'armory');
     document.getElementById('gameover-overlay')?.classList.toggle('hidden', which !== 'gameover');
-    document.getElementById('hud-overlay')?.classList.toggle('hidden', which === 'menu');
+    const hideHud = which === 'menu' || (which === 'paused' && this._pauseReturnMode === 'menu');
+    document.getElementById('hud-overlay')?.classList.toggle('hidden', hideHud);
+  }
+
+  togglePause(forceState = null, fromMenu = false) {
+    if (this.mode === 'gameover') return;
+    if (this.mode === 'menu' && !fromMenu) return;
+    const open = forceState !== null ? forceState : this.mode !== 'paused';
+    if (open) {
+      this._pauseReturnMode = fromMenu || this.mode === 'menu' ? 'menu' : 'playing';
+      this.mode = 'paused';
+      this.mouseDown = false;
+      this.rightMouseDown = false;
+      this.dragAiming = false;
+      this.touchFiring = false;
+      this.keys = {};
+      if (document.pointerLockElement) document.exitPointerLock?.();
+
+      const titleEl = document.getElementById('pause-title');
+      const resumeBtn = document.getElementById('btn-pause-resume');
+      const menuBtn = document.getElementById('btn-pause-menu');
+      const isFromMenu = this._pauseReturnMode === 'menu';
+      if (titleEl) titleEl.textContent = isFromMenu ? 'SETTINGS' : 'PAUSED';
+      if (resumeBtn) resumeBtn.textContent = isFromMenu ? 'BACK TO MENU' : 'RESUME';
+      if (menuBtn) menuBtn.classList.toggle('hidden', isFromMenu);
+
+      this._syncSettingsUI();
+      this._showOverlay('paused');
+    } else {
+      const target = this._pauseReturnMode === 'menu' ? 'menu' : 'playing';
+      this.mode = target;
+      this._showOverlay(target === 'menu' ? 'menu' : null);
+      if (target === 'playing' && !this.touchMode) {
+        try { this.hudCanvas.requestPointerLock?.(); } catch {}
+      }
+    }
   }
 
   toggleArmory(forceState = null) {
-    if (this.mode === 'menu' || this.mode === 'gameover') return;
+    if (this.mode === 'menu' || this.mode === 'gameover' || this.mode === 'paused') return;
     const open = forceState !== null ? forceState : this.mode !== 'armory';
     if (open) {
       this.mode = 'armory';
@@ -909,7 +1128,9 @@ export class XenobreakGame {
     } else {
       this.mode = 'playing';
       this._showOverlay(null);
-      try { this.hudCanvas.requestPointerLock?.(); } catch {}
+      if (!this.touchMode) {
+        try { this.hudCanvas.requestPointerLock?.(); } catch {}
+      }
     }
   }
 
@@ -2341,18 +2562,30 @@ export class XenobreakGame {
         }
       }
       this._updateProjectiles(dt);
-    } else if (this.mode === 'menu') {
-      const t = now * 0.00020;
-      this.camera.x = Math.sin(t) * 18.5;
-      this.camera.y = 4.6 + Math.sin(t * 2) * 0.6;
-      this.camera.z = Math.cos(t) * 18.5;
-      this.camera.yaw = t;
-      this.camera.pitch = -0.18;
-      this.camera.fov = 72;
     }
 
-    this.renderer.updateEffects(dt);
+    const isMenuDiorama = this.mode === 'menu' || (this.mode === 'paused' && this._pauseReturnMode === 'menu');
+    if (isMenuDiorama) {
+      this.renderer.updateEffects(dt);
+      this.renderer.updateMenuDiorama(dt);
+      const t = now * 0.001;
+      const aspect = (this.renderer.width || 1280) / Math.max(1, this.renderer.height || 720);
+      const wide = aspect >= 1.15;
+      const swayX = Math.sin(t * 0.55) * 0.14 + this.menuParallaxX * 0.18;
+      const swayY = Math.sin(t * 0.85) * 0.045 - this.menuParallaxY * 0.08;
+      this.camera.x = (wide ? -0.62 : 0.35) + swayX;
+      this.camera.y = 1.24 + swayY;
+      this.camera.z = wide ? 23.85 : 24.45;
+      this.camera.yaw = (wide ? -0.14 : -0.04) - this.menuParallaxX * 0.04;
+      this.camera.pitch = 0.03 - this.menuParallaxY * 0.025;
+      this.camera.roll = Math.sin(t * 0.4) * 0.012;
+      this.camera.fov = wide ? 48 : 54;
+    } else if (this.mode !== 'paused') {
+      this.renderer.updateEffects(dt);
+    }
+
     this.renderer.render({
+      isMenu: isMenuDiorama,
       camera: this.camera,
       player: this.player,
       aliens: this.aliens,

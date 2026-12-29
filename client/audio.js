@@ -107,6 +107,35 @@ export class SoundEngine {
     }
   }
 
+  setVolume(v) {
+    const clamped = Math.max(0, Math.min(1, Number(v) || 0));
+    this.volume = clamped;
+    if (clamped > 0 && this.muted) {
+      this.muted = false;
+    }
+    if (this.master && this.ctx) {
+      this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.025);
+    }
+  }
+
+  playUiTick() {
+    if (this.muted || this.volume <= 0.005 || !this.ctx || !this.sfxBus) return;
+    try {
+      const now = this.ctx.currentTime;
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(280, now + 0.035);
+      g.gain.setValueAtTime(0.08, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
+      osc.connect(g);
+      g.connect(this.sfxBus);
+      osc.start(now);
+      osc.stop(now + 0.045);
+    } catch {}
+  }
+
   _makeSoftClipCurve(drive = 1.4) {
     const n = 2048;
     const curve = new Float32Array(n);

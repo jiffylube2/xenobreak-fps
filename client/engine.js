@@ -132,6 +132,7 @@ const WORLD_FS = `
   uniform float uFlashIntensity;
   uniform float uOverdrive;
   uniform float uTime;
+  uniform float uBrightness;
   varying vec3 vWorldPos;
   varying vec3 vNorm;
   varying vec2 vUV;
@@ -196,6 +197,9 @@ const WORLD_FS = `
     float fog = clamp((dist - 9.0) / 42.0, 0.0, 0.88);
     vec3 fogCol = vec3(0.015, 0.012, 0.018);
     col = mix(col, fogCol, fog);
+
+    float br = max(0.35, uBrightness);
+    col = pow(max(col, vec3(0.0)), vec3(1.0 / mix(1.0, br, 0.55))) * br + max(0.0, br - 1.0) * vec3(0.032);
 
     gl_FragColor = vec4(col, tex.a);
   }
@@ -293,6 +297,7 @@ const MODEL_FS = `
   uniform vec3 uOverrideColor;
   uniform float uOverrideMix;
   uniform float uTime;
+  uniform float uBrightness;
   varying vec3 vWorldPos;
   varying vec3 vNorm;
   varying vec3 vColor;
@@ -302,8 +307,9 @@ const MODEL_FS = `
     vec3 viewVec = uCamPos - vWorldPos;
     float dist = length(viewVec);
     vec3 V = viewVec / max(dist, 0.001);
+    float br = max(0.35, uBrightness);
 
-    // Part 4: Piercing self-illuminated predatory eyes, pulsing venom sacs & furnace maws
+    // Part 4: Piercing self-illuminated predatory eyes, pulsing venom sacs, glowing cigarette ember & furnace maws
     // Burns straight through the dark horror fog!
     if (vPart > 3.5 && vPart < 4.5) {
       float throb = 1.5 + 0.38 * sin(uTime * 7.5 + vWorldPos.x * 2.0);
@@ -312,6 +318,7 @@ const MODEL_FS = `
       em = mix(em, uOverrideColor, uOverrideMix);
       float fogE = clamp((dist - 36.0) / 80.0, 0.0, 0.18);
       em = mix(em, vec3(0.015, 0.012, 0.018), fogE);
+      em *= mix(0.75, 1.22, clamp((br - 0.5) / 1.3, 0.0, 1.0));
       gl_FragColor = vec4(em, 1.0);
       return;
     }
@@ -342,6 +349,7 @@ const MODEL_FS = `
       col = mix(col, uOverrideColor, uOverrideMix);
       float fogB = clamp((dist - 10.0) / 42.0, 0.0, 0.84);
       col = mix(col, vec3(0.015, 0.012, 0.018), fogB);
+      col = pow(max(col, vec3(0.0)), vec3(1.0 / mix(1.0, br, 0.55))) * br + max(0.0, br - 1.0) * vec3(0.028);
       gl_FragColor = vec4(col, 1.0);
       return;
     }
@@ -379,6 +387,7 @@ const MODEL_FS = `
 
     float fog = clamp((dist - 10.0) / 44.0, 0.0, 0.84);
     col = mix(col, vec3(0.015, 0.012, 0.018), fog);
+    col = pow(max(col, vec3(0.0)), vec3(1.0 / mix(1.0, br, 0.55))) * br + max(0.0, br - 1.0) * vec3(0.028);
 
     gl_FragColor = vec4(col, 1.0);
   }
@@ -409,6 +418,7 @@ const SPRITE_FS = `
   uniform float uFlashWhite;
   uniform vec3 uOverrideColor;
   uniform float uOverrideMix;
+  uniform float uBrightness;
   varying vec2 vUV;
   varying vec4 vColor;
   varying vec3 vWorldPos;
@@ -428,6 +438,9 @@ const SPRITE_FS = `
 
     float fog = clamp((dist - 11.0) / 42.0, 0.0, 0.84) * uFogStrength;
     col = mix(col, vec3(0.015, 0.012, 0.018), fog);
+
+    float br = max(0.35, uBrightness);
+    col = pow(max(col, vec3(0.0)), vec3(1.0 / mix(1.0, br, 0.45))) * mix(0.65, 1.38, clamp((br - 0.5) / 1.3, 0.0, 1.0));
 
     gl_FragColor = vec4(col, tex.a * vColor.a);
   }
@@ -493,6 +506,7 @@ const WEAPON_FS = `
   uniform vec3 uMuzzleViewPos;
   uniform float uOverclock;
   uniform float uTime;
+  uniform float uBrightness;
   varying vec3 vViewPos;
   varying vec3 vNorm;
   varying vec3 vColor;
@@ -500,6 +514,7 @@ const WEAPON_FS = `
   varying float vMetal;
   varying float vLocalZ;
   void main() {
+    float br = max(0.35, uBrightness);
     // Part 6: 3D incandescent muzzle flash bloom
     if (vPart > 5.5) {
       if (uMuzzleFlash < 0.01) discard;
@@ -570,6 +585,8 @@ const WEAPON_FS = `
       float throb = 0.78 + 0.22 * sin(uTime * 8.0);
       col += vec3(0.95, 0.28, 0.05) * barrelHeat * 0.24 * throb;
     }
+
+    col = pow(max(col, vec3(0.0)), vec3(1.0 / mix(1.0, br, 0.45))) * mix(0.65, 1.38, clamp((br - 0.5) / 1.3, 0.0, 1.0));
 
     gl_FragColor = vec4(col, 1.0);
   }
@@ -646,6 +663,7 @@ export class GameRenderer {
     this.entityMeshes = {};
     this.weaponMeshes = {};
     this.wallWeaponMeshes = {};
+    this.heroRifleMesh = null;
     this.bloodMeshes = {};
     this.bloodDecals = [];
     this.bloodGibs = [];
@@ -654,6 +672,12 @@ export class GameRenderer {
     this.tracers = [];
     this.visorBlood = [];
     this.shellCasings = [];
+
+    this.brightness = 1.0;
+    this.menuSmoke = [];
+    this.menuAliens = [];
+    this._menuSmokeAccum = 0;
+    this._menuExhaleTimer = 0;
 
     this.dynamicLight = { x: 0, y: 2, z: 0, color: [1, 0.72, 0.35], intensity: 0 };
     this.time = 0;
@@ -675,6 +699,7 @@ export class GameRenderer {
       this.entityMeshes = {};
       this.weaponMeshes = {};
       this.wallWeaponMeshes = {};
+      this.heroRifleMesh = null;
       this.bloodMeshes = {};
       this._initGL();
       this._uploadTextures();
@@ -691,7 +716,51 @@ export class GameRenderer {
     this._buildEntityModels();
     this._buildBloodModels();
     this._buildWeaponModels();
+    this._initMenuDiorama();
     this.resize(true);
+  }
+
+  setBrightness(val) {
+    this.brightness = Math.max(0.45, Math.min(2.0, Number(val) || 1.0));
+  }
+
+  _initMenuDiorama() {
+    // 22 animated 3D aliens stalking out of the dark horror corridor behind the smoking 3D soldier!
+    const roster = [
+      // Close flankers framing both sides of the soldier's shoulders
+      { type: 'skitter', x: -3.2, z: 14.8, speed: 1.05, height: 1.88, laneX: -3.2, zMin: -12, zMax: 17.8 },
+      { type: 'skitter', x: 3.6, z: 15.6, speed: 1.15, height: 1.92, laneX: 3.6, zMin: -12, zMax: 18.0 },
+      { type: 'crawler', x: -1.6, z: 16.5, speed: 1.45, height: 0.96, crawler: true, laneX: -1.6, zMin: -10, zMax: 18.4 },
+      { type: 'crawler', x: 2.3, z: 14.2, speed: 1.38, height: 0.94, crawler: true, laneX: 2.3, zMin: -10, zMax: 18.2 },
+      // Mid-corridor pack surging forward around the central crates & pillars
+      { type: 'spitter', x: -4.8, z: 11.4, speed: 0.92, height: 1.85, laneX: -4.8, zMin: -14, zMax: 17.4 },
+      { type: 'mauler', x: 5.2, z: 11.8, speed: 0.85, height: 2.38, laneX: 5.2, zMin: -14, zMax: 17.2 },
+      { type: 'skitter', x: -0.6, z: 12.2, speed: 1.22, height: 1.86, laneX: -0.6, zMin: -13, zMax: 17.2 },
+      { type: 'crawler', x: 0.9, z: 10.6, speed: 1.50, height: 0.96, crawler: true, laneX: 0.9, zMin: -12, zMax: 18.1 },
+      { type: 'spitter', x: 4.1, z: 8.6, speed: 0.95, height: 1.88, laneX: 4.1, zMin: -15, zMax: 17.5 },
+      { type: 'skitter', x: -2.5, z: 8.1, speed: 1.18, height: 1.90, laneX: -2.5, zMin: -14, zMax: 17.6 },
+      { type: 'mauler', x: -5.6, z: 6.4, speed: 0.88, height: 2.42, laneX: -5.6, zMin: -15, zMax: 17.0 },
+      { type: 'crawler', x: -3.8, z: 6.8, speed: 1.42, height: 0.94, crawler: true, laneX: -3.8, zMin: -13, zMax: 18.2 },
+      { type: 'skitter', x: 2.1, z: 5.4, speed: 1.26, height: 1.88, laneX: 2.1, zMin: -15, zMax: 17.6 },
+      { type: 'crawler', x: 5.6, z: 4.9, speed: 1.35, height: 0.95, crawler: true, laneX: 5.6, zMin: -14, zMax: 18.0 },
+      { type: 'spitter', x: -1.4, z: 3.2, speed: 0.90, height: 1.86, laneX: -1.4, zMin: -16, zMax: 17.2 },
+      { type: 'skitter', x: 6.4, z: 2.4, speed: 1.12, height: 1.94, laneX: 6.4, zMin: -16, zMax: 17.4 },
+      { type: 'mauler', x: 3.2, z: -0.8, speed: 0.84, height: 2.46, laneX: 3.2, zMin: -17, zMax: 17.0 },
+      // Overhead swooping Plasma Wasps under the ceiling steel girders
+      { type: 'wasp', x: -3.4, z: 12.6, y: 3.05, speed: 1.30, height: 0.88, flying: true, hoverHeight: 3.05, laneX: -3.4, zMin: -13, zMax: 17.5 },
+      { type: 'wasp', x: 3.1, z: 9.2, y: 3.45, speed: 1.40, height: 0.86, flying: true, hoverHeight: 3.45, laneX: 3.1, zMin: -14, zMax: 17.5 },
+      { type: 'wasp', x: -0.5, z: 5.8, y: 3.85, speed: 1.25, height: 0.90, flying: true, hoverHeight: 3.85, laneX: -0.5, zMin: -15, zMax: 17.5 },
+      // Looming Horror Bosses towering in the crimson mist at the back of the corridor!
+      { type: 'tyrant', x: -2.2, z: 1.6, speed: 0.62, height: 3.65, boss: true, laneX: -2.2, zMin: -16, zMax: 14.5 },
+      { type: 'reaper', x: 2.4, z: -3.4, speed: 0.72, height: 3.55, boss: true, laneX: 2.4, zMin: -18, zMax: 14.2 },
+    ];
+    this.menuAliens = roster.map((a, idx) => ({
+      ...a,
+      y: a.y || 0,
+      animOffset: idx * 0.73,
+      weavePhase: idx * 1.17,
+    }));
+    this.menuSmoke = [];
   }
 
   _setEnabledAttribs(locs) {
@@ -753,6 +822,7 @@ export class GameRenderer {
       uFlashIntensity: gl.getUniformLocation(this.worldProg, 'uFlashIntensity'),
       uOverdrive: gl.getUniformLocation(this.worldProg, 'uOverdrive'),
       uTime: gl.getUniformLocation(this.worldProg, 'uTime'),
+      uBrightness: gl.getUniformLocation(this.worldProg, 'uBrightness'),
     };
 
     this.mLoc = {
@@ -775,6 +845,7 @@ export class GameRenderer {
       uFlashWhite: gl.getUniformLocation(this.modelProg, 'uFlashWhite'),
       uOverrideColor: gl.getUniformLocation(this.modelProg, 'uOverrideColor'),
       uOverrideMix: gl.getUniformLocation(this.modelProg, 'uOverrideMix'),
+      uBrightness: gl.getUniformLocation(this.modelProg, 'uBrightness'),
     };
 
     this.sLoc = {
@@ -789,6 +860,7 @@ export class GameRenderer {
       uFlashWhite: gl.getUniformLocation(this.spriteProg, 'uFlashWhite'),
       uOverrideColor: gl.getUniformLocation(this.spriteProg, 'uOverrideColor'),
       uOverrideMix: gl.getUniformLocation(this.spriteProg, 'uOverrideMix'),
+      uBrightness: gl.getUniformLocation(this.spriteProg, 'uBrightness'),
     };
 
     this.vmLoc = {
@@ -809,6 +881,7 @@ export class GameRenderer {
       uMuzzleViewPos: gl.getUniformLocation(this.weaponProg, 'uMuzzleViewPos'),
       uOverclock: gl.getUniformLocation(this.weaponProg, 'uOverclock'),
       uTime: gl.getUniformLocation(this.weaponProg, 'uTime'),
+      uBrightness: gl.getUniformLocation(this.weaponProg, 'uBrightness'),
     };
 
     this.dynVbo = gl.createBuffer();
@@ -1547,6 +1620,124 @@ export class GameRenderer {
       addLimb(v, 0, 0.30, -0.12, 0, 0.02, -0.48, 0.06, 0.014, crimson, 0);
       this.entityMeshes.overlord = upload(v);
     }
+
+    // 8. HERO HUMAN MILITARY OPERATOR (Home Menu 3D Diorama: battle-hardened soldier smoking a cigarette, gripping his 3D rifle!)
+    {
+      const v = [];
+      const bduOlive = [0.23, 0.27, 0.21];
+      const bduDark = [0.16, 0.19, 0.16];
+      const vestCoyote = [0.36, 0.31, 0.23];
+      const pouchTan = [0.44, 0.37, 0.27];
+      const bootBlack = [0.09, 0.095, 0.105];
+      const gearCharcoal = [0.14, 0.15, 0.17];
+      const skin = [0.69, 0.51, 0.39];
+      const skinShadow = [0.52, 0.36, 0.27];
+      const stubble = [0.27, 0.21, 0.18];
+      const helmetCol = [0.21, 0.25, 0.19];
+      const goggleLens = [0.10, 0.14, 0.17];
+      const cigFilter = [0.78, 0.54, 0.26];
+      const cigPaper = [0.95, 0.94, 0.90];
+      const cigAsh = [0.30, 0.30, 0.33];
+      const cigEmber = [1.0, 0.34, 0.04];
+
+      // Planted wide combat stance: Heavy treaded boots + armored BDU cargo pants + kneepads + drop-leg holster
+      addBox(v, -0.105, 0.032, 0.035, 0.105, 0.064, 0.18, bootBlack, 0);
+      addBox(v, 0.115, 0.032, 0.015, 0.105, 0.064, 0.18, bootBlack, 0);
+      addLimb(v, -0.10, 0.06, 0.01, -0.095, 0.26, 0.02, 0.064, 0.068, bduDark, 0);
+      addLimb(v, 0.11, 0.06, -0.01, 0.105, 0.26, 0.01, 0.064, 0.068, bduDark, 0);
+      // Reinforced tactical kneepads
+      addBox(v, -0.095, 0.26, 0.072, 0.088, 0.085, 0.045, gearCharcoal, 0);
+      addBox(v, 0.105, 0.26, 0.062, 0.088, 0.085, 0.045, gearCharcoal, 0);
+      // Muscular thighs + right drop-leg pistol holster + cargo pocket
+      addLimb(v, -0.095, 0.26, 0.01, -0.085, 0.47, 0.0, 0.072, 0.082, bduOlive, 0);
+      addLimb(v, 0.105, 0.26, 0.0, 0.090, 0.47, 0.0, 0.072, 0.082, bduOlive, 0);
+      addBox(v, -0.165, 0.36, 0.02, 0.055, 0.11, 0.075, gearCharcoal, 0);
+      addBox(v, 0.168, 0.35, 0.01, 0.045, 0.10, 0.085, bduDark, 0);
+
+      // Pelvis + heavy tactical belt + brass buckle + side utility pouches
+      addBox(v, 0.0, 0.465, 0.0, 0.26, 0.09, 0.165, bduDark, 0);
+      addBox(v, 0.0, 0.505, 0.0, 0.275, 0.042, 0.18, bootBlack, 0);
+      addBox(v, 0.0, 0.505, 0.095, 0.06, 0.046, 0.02, [0.58, 0.52, 0.32], 0);
+      addBox(v, -0.155, 0.50, 0.03, 0.055, 0.08, 0.07, vestCoyote, 0);
+      addBox(v, 0.155, 0.50, 0.03, 0.055, 0.08, 0.07, vestCoyote, 0);
+
+      // Broad muscular torso + Ballistic Plate Carrier Vest + 3D chest magazine pouches + frag + tactical radio & whip antenna
+      addBox(v, 0.0, 0.64, 0.0, 0.29, 0.25, 0.17, bduOlive, 0);
+      addBox(v, 0.0, 0.65, 0.01, 0.26, 0.23, 0.20, vestCoyote, 0);
+      // Triple MOLLE rifle mag pouches across lower front plate
+      addBox(v, -0.075, 0.59, 0.118, 0.055, 0.095, 0.045, pouchTan, 0);
+      addBox(v, 0.0, 0.59, 0.122, 0.055, 0.095, 0.045, pouchTan, 0);
+      addBox(v, 0.075, 0.59, 0.118, 0.055, 0.095, 0.045, pouchTan, 0);
+      // Chest admin patch + clipped frag grenade + shoulder straps
+      addBox(v, 0.0, 0.70, 0.112, 0.11, 0.048, 0.02, gearCharcoal, 0);
+      addEllipsoid(v, 0.105, 0.695, 0.115, 0.026, 0.034, 0.026, [0.22, 0.30, 0.20], 0);
+      addBox(v, -0.105, 0.775, 0.01, 0.068, 0.042, 0.16, vestCoyote, 0);
+      addBox(v, 0.105, 0.775, 0.01, 0.068, 0.042, 0.16, vestCoyote, 0);
+      // Tactical comms radio on back-left + whip antenna rising past helmet!
+      addBox(v, 0.13, 0.71, -0.10, 0.055, 0.11, 0.048, gearCharcoal, 0);
+      addLimb(v, 0.145, 0.76, -0.105, 0.175, 1.03, -0.13, 0.008, 0.004, bootBlack, 0);
+      // Armored tactical backpack on back
+      addBox(v, 0.0, 0.64, -0.135, 0.22, 0.24, 0.10, bduDark, 0);
+
+      // Rugged bare human neck + battle-hardened face + jaw stubble + brow + eyes + nose + cheek scar
+      addLimb(v, 0.0, 0.76, 0.005, 0.0, 0.825, 0.012, 0.056, 0.050, skinShadow, 0);
+      // Head cranium & jaw (Part 3 so head breathes calmly without twitch when uTwitch=0)
+      addEllipsoid(v, 0.0, 0.875, 0.015, 0.088, 0.104, 0.096, skin, 3, 10, 8);
+      // Rugged stubble jaw & chin
+      addEllipsoid(v, 0.0, 0.822, 0.035, 0.066, 0.048, 0.072, stubble, 3, 8, 6);
+      // Sculpted nose bridge & strong brow ridge
+      addBox(v, 0.0, 0.868, 0.108, 0.024, 0.036, 0.030, skin, 3);
+      addBox(v, 0.0, 0.896, 0.094, 0.118, 0.022, 0.034, skinShadow, 3);
+      // Determined eyes under brow
+      addBox(v, -0.036, 0.880, 0.098, 0.026, 0.014, 0.014, [0.84, 0.82, 0.78], 3);
+      addBox(v, 0.036, 0.880, 0.098, 0.026, 0.014, 0.014, [0.84, 0.82, 0.78], 3);
+      addBox(v, -0.035, 0.880, 0.105, 0.013, 0.012, 0.008, [0.06, 0.07, 0.09], 3);
+      addBox(v, 0.035, 0.880, 0.105, 0.013, 0.012, 0.008, [0.06, 0.07, 0.09], 3);
+      // Battle scar across left cheek + ears
+      addLimb(v, 0.034, 0.872, 0.102, 0.062, 0.842, 0.088, 0.006, 0.004, [0.46, 0.18, 0.18], 3);
+      addEllipsoid(v, -0.088, 0.872, 0.012, 0.016, 0.028, 0.018, skinShadow, 3, 5, 4);
+      addEllipsoid(v, 0.088, 0.872, 0.012, 0.016, 0.028, 0.018, skinShadow, 3, 5, 4);
+
+      // Tactical FAST Combat Helmet + NVG front mount shroud + side rails + pushed-up combat goggles + chinstrap
+      addEllipsoid(v, 0.0, 0.922, 0.006, 0.108, 0.084, 0.118, helmetCol, 3, 10, 8);
+      addBox(v, 0.0, 0.916, 0.095, 0.155, 0.024, 0.052, helmetCol, 3);
+      // Front NVG mount shroud + side ARC accessory rails + tactical comms earmuffs
+      addBox(v, 0.0, 0.946, 0.115, 0.044, 0.042, 0.026, gearCharcoal, 3);
+      addBox(v, -0.106, 0.905, 0.02, 0.018, 0.028, 0.095, gearCharcoal, 3);
+      addBox(v, 0.106, 0.905, 0.02, 0.018, 0.028, 0.095, gearCharcoal, 3);
+      addEllipsoid(v, -0.104, 0.872, 0.008, 0.026, 0.036, 0.034, gearCharcoal, 3, 6, 5);
+      addEllipsoid(v, 0.104, 0.872, 0.008, 0.026, 0.036, 0.034, gearCharcoal, 3, 6, 5);
+      // Pushed-up tactical goggles resting on helmet front
+      addBox(v, -0.042, 0.935, 0.110, 0.056, 0.036, 0.024, goggleLens, 3);
+      addBox(v, 0.042, 0.935, 0.110, 0.056, 0.036, 0.024, goggleLens, 3);
+      addBox(v, 0.0, 0.935, 0.112, 0.032, 0.018, 0.020, gearCharcoal, 3);
+      // Black helmet chinstrap framing jawline
+      addLimb(v, -0.086, 0.865, 0.025, -0.042, 0.802, 0.068, 0.009, 0.008, bootBlack, 3);
+      addLimb(v, 0.086, 0.865, 0.025, 0.042, 0.802, 0.068, 0.009, 0.008, bootBlack, 3);
+
+      // ===== 3D CIGARETTE CLENCHED IN CORNER OF MOUTH + GLOWING ORANGE EMBER TIP! =====
+      // Tan cork filter at lips -> white rolled paper shaft -> grey ash collar -> SELF-ILLUMINATED burning ember (Part 4)!
+      addLimb(v, -0.024, 0.830, 0.096, -0.040, 0.826, 0.124, 0.0085, 0.0082, cigFilter, 3);
+      addLimb(v, -0.040, 0.826, 0.124, -0.072, 0.818, 0.178, 0.0082, 0.0078, cigPaper, 3);
+      addLimb(v, -0.072, 0.818, 0.178, -0.079, 0.816, 0.190, 0.0078, 0.0072, cigAsh, 3);
+      // Glowing incandescent burning ember tip (Part 4 self-illuminated throbbing orange-red!)
+      addEllipsoid(v, -0.082, 0.815, 0.195, 0.0115, 0.0115, 0.0125, cigEmber, 4, 6, 5);
+
+      // ===== MUSCULAR ARMS, ROLLED SLEEVES & TACTICAL GLOVES GRIPPING HIS 3D M4A1 RIFLE =====
+      // Right shoulder -> elbow -> forearm -> black gloved trigger hand gripping pistol grip
+      addEllipsoid(v, -0.185, 0.725, 0.0, 0.062, 0.065, 0.062, bduOlive, 0, 6, 5);
+      addLimb(v, -0.185, 0.715, 0.0, -0.215, 0.585, 0.055, 0.056, 0.048, bduOlive, 0);
+      addLimb(v, -0.215, 0.585, 0.055, -0.032, 0.578, 0.125, 0.044, 0.038, skin, 0);
+      addEllipsoid(v, -0.022, 0.578, 0.128, 0.042, 0.040, 0.046, bootBlack, 0, 6, 5);
+
+      // Left shoulder -> elbow -> bare muscular forearm -> black gloved support hand cradling quad-rail handguard
+      addEllipsoid(v, 0.185, 0.725, 0.0, 0.062, 0.065, 0.062, bduOlive, 0, 6, 5);
+      addLimb(v, 0.185, 0.715, 0.0, 0.245, 0.585, 0.095, 0.056, 0.048, bduOlive, 0);
+      addLimb(v, 0.245, 0.585, 0.095, 0.172, 0.635, 0.215, 0.044, 0.038, skin, 0);
+      addEllipsoid(v, 0.168, 0.638, 0.222, 0.042, 0.040, 0.048, bootBlack, 0, 6, 5);
+
+      this.entityMeshes.menu_soldier = upload(v);
+    }
   }
 
   // Build TRUE 3D Gruesome Blood & Gore Models (Part 5 = ultra-glossy wet arterial blood shader!)
@@ -2015,7 +2206,8 @@ export class GameRenderer {
       addBox(v, 0, opticY + 0.009, -0.024, 0.0014, 0.004, 0.002, redDot, 4, 0.0);
       addBox(v, 0, opticY - 0.009, -0.024, 0.0014, 0.004, 0.002, redDot, 4, 0.0);
 
-      // Build 3D wall-buy display model (pure gun on steel rack, no hands/flash)
+      // Build 3D wall-buy display model (pure gun on steel rack, no hands/flash) & standalone 3D rifle for home-menu soldier
+      this.heroRifleMesh = upload(v, {});
       this.wallWeaponMeshes.pulse_rifle = buildWallDisplay(v, 0.98, -0.14, [0.22, 1.0, 0.35]);
 
       // Gloved operator hands
@@ -2323,6 +2515,7 @@ export class GameRenderer {
     const oc = opts.overrideColor || [1.0, 0.25, 0.2];
     gl.uniform3f(this.mLoc.uOverrideColor, oc[0], oc[1], oc[2]);
     gl.uniform1f(this.mLoc.uOverrideMix, opts.overrideMix || 0.0);
+    gl.uniform1f(this.mLoc.uBrightness, this.brightness);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
     const stride = 10 * 4;
@@ -2672,6 +2865,7 @@ export class GameRenderer {
     gl.uniform3f(this.vmLoc.uMuzzleViewPos, 0, 0, -0.5);
     gl.uniform1f(this.vmLoc.uOverclock, 0.35);
     gl.uniform1f(this.vmLoc.uTime, this.time);
+    gl.uniform1f(this.vmLoc.uBrightness, this.brightness);
 
     const stride = 11 * 4;
     this._setEnabledAttribs([this.vmLoc.aPos, this.vmLoc.aNorm, this.vmLoc.aColor, this.vmLoc.aPart, this.vmLoc.aMetal]);
@@ -2695,21 +2889,23 @@ export class GameRenderer {
       if (this.vmLoc.aMetal >= 0) gl.vertexAttribPointer(this.vmLoc.aMetal, 1, gl.FLOAT, false, stride, 10 * 4);
       gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
 
-      // Project crisp wall-buy label when within 18 units so players spot buyable wall guns in the dark!
-      const sp = this._projectToScreen(ww.x + nx * 0.25, ww.y + 0.58, ww.z + nz * 0.25, mvp);
-      if (sp && sp.dist < 18.5) {
-        const wep = WEAPONS[ww.id];
-        const owned = state.unlockedWeapons && state.unlockedWeapons[ww.id];
-        const label = owned
-          ? `${wep.name} AMMO · ${ww.ammoCost} PTS`
-          : `${wep.name} · ${wep.cost} PTS`;
-        screenTags.push({
-          ...sp,
-          isWallBuy: true,
-          label,
-          subLabel: owned ? 'WALL RESUPPLY [E]' : 'WALL BUY [E]',
-          color: owned ? '#39ff14' : (wep.color || '#ffd54f'),
-        });
+      // Project crisp wall-buy label when within 18 units (skip on home menu diorama)
+      if (!state.isMenu) {
+        const sp = this._projectToScreen(ww.x + nx * 0.25, ww.y + 0.58, ww.z + nz * 0.25, mvp);
+        if (sp && sp.dist < 18.5) {
+          const wep = WEAPONS[ww.id];
+          const owned = state.unlockedWeapons && state.unlockedWeapons[ww.id];
+          const label = owned
+            ? `${wep.name} AMMO · ${ww.ammoCost} PTS`
+            : `${wep.name} · ${wep.cost} PTS`;
+          screenTags.push({
+            ...sp,
+            isWallBuy: true,
+            label,
+            subLabel: owned ? 'WALL RESUPPLY [E]' : 'WALL BUY [E]',
+            color: owned ? '#39ff14' : (wep.color || '#ffd54f'),
+          });
+        }
       }
     }
   }
@@ -2726,6 +2922,7 @@ export class GameRenderer {
     const oc = opts.overrideColor || [0.95, 0.25, 0.2];
     gl.uniform3f(this.sLoc.uOverrideColor, oc[0], oc[1], oc[2]);
     gl.uniform1f(this.sLoc.uOverrideMix, opts.overrideMix || 0.0);
+    gl.uniform1f(this.sLoc.uBrightness, this.brightness);
 
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -2758,6 +2955,227 @@ export class GameRenderer {
     v(bl, 0, 1); v(tr, 1, 0); v(tl, 0, 0);
   }
 
+  _getMenuSoldierPose() {
+    const sx = 0.76;
+    const sy = 0.0;
+    const sz = 20.6;
+    const yaw = -0.30 + Math.sin(this.time * 0.42) * 0.025;
+    const scale = 1.90;
+    const breathY = Math.sin(this.time * 2.8) * 0.015;
+    const cy = Math.cos(yaw), syr = Math.sin(yaw);
+    // Exact world-space position of the glowing 3D cigarette tip in his mouth!
+    const lx = -0.082, ly = 0.815, lz = 0.195;
+    const cigX = sx + (lx * cy + lz * syr) * scale;
+    const cigY = sy + ly * scale + breathY;
+    const cigZ = sz + (-lx * syr + lz * cy) * scale;
+    return { sx, sy, sz, yaw, scale, breathY, cigX, cigY, cigZ };
+  }
+
+  updateMenuDiorama(dt) {
+    // 1. Advance the relentless 3D alien swarm stalking forward down the dark corridor behind the soldier!
+    for (const a of this.menuAliens) {
+      a.z += a.speed * dt;
+      if (a.z > a.zMax) {
+        a.z = a.zMin - Math.random() * 4.0;
+      }
+      a.x = a.laneX + Math.sin(this.time * (a.crawler ? 2.4 : 1.1) + a.weavePhase) * (a.boss ? 0.35 : 0.72);
+      if (a.flying) {
+        a.y = a.hoverHeight + Math.sin(this.time * 3.4 + a.weavePhase) * 0.36;
+      } else if (a.crawler && Math.abs(a.x) < 3.1 && a.z > 15.1 && a.z < 16.9) {
+        // Crawlers literally climb right over the low supply crate behind the soldier!
+        a.y = 1.22;
+      } else {
+        a.y = 0;
+      }
+    }
+
+    // 2. Cigarette ember glow & curling 3D smoke wisps + periodic exhale plumes!
+    const pose = this._getMenuSoldierPose();
+    const puffWave = Math.sin(this.time * 1.15);
+    const puffGlow = puffWave > 0.55 ? (puffWave - 0.55) / 0.45 : 0;
+
+    // Warm orange cigarette ember flicker lighting the soldier's jawline in the dark!
+    this.dynamicLight.x = pose.cigX + 0.05;
+    this.dynamicLight.y = pose.cigY + 0.04;
+    this.dynamicLight.z = pose.cigZ + 0.18;
+    this.dynamicLight.color = [1.0, 0.38, 0.12];
+    this.dynamicLight.intensity = 0.48 + puffGlow * 0.72 + Math.sin(this.time * 17.0) * 0.08;
+
+    // Continuous lazy curling cigarette smoke ribbon from the burning tip
+    this._menuSmokeAccum += dt;
+    while (this._menuSmokeAccum >= 0.095) {
+      this._menuSmokeAccum -= 0.095;
+      this.menuSmoke.push({
+        x: pose.cigX + (Math.random() - 0.5) * 0.015,
+        y: pose.cigY + 0.015,
+        z: pose.cigZ + (Math.random() - 0.5) * 0.015,
+        vx: -0.11 + (Math.random() - 0.5) * 0.09,
+        vy: 0.28 + Math.random() * 0.16,
+        vz: 0.04 + (Math.random() - 0.5) * 0.08,
+        size: 0.048 + Math.random() * 0.032,
+        grow: 0.18 + Math.random() * 0.10,
+        life: 1.45 + Math.random() * 0.95,
+        maxLife: 2.4,
+        alpha: 0.13 + puffGlow * 0.08,
+        ember: Math.random() < 0.06,
+      });
+    }
+
+    // Periodic thicker smoke exhale billow after each slow drag
+    this._menuExhaleTimer += dt;
+    if (this._menuExhaleTimer >= 4.4) {
+      this._menuExhaleTimer = 0;
+      for (let i = 0; i < 8; i++) {
+        this.menuSmoke.push({
+          x: pose.cigX + 0.04 + (Math.random() - 0.5) * 0.04,
+          y: pose.cigY + 0.02 + (Math.random() - 0.5) * 0.03,
+          z: pose.cigZ + 0.02 + Math.random() * 0.05,
+          vx: -0.26 - Math.random() * 0.20,
+          vy: 0.16 + Math.random() * 0.20,
+          vz: 0.20 + Math.random() * 0.20,
+          size: 0.08 + Math.random() * 0.06,
+          grow: 0.26 + Math.random() * 0.14,
+          life: 1.35 + Math.random() * 0.8,
+          maxLife: 2.15,
+          alpha: 0.16,
+          ember: false,
+        });
+      }
+    }
+
+    for (let i = this.menuSmoke.length - 1; i >= 0; i--) {
+      const s = this.menuSmoke[i];
+      s.life -= dt;
+      if (s.life <= 0) {
+        this.menuSmoke.splice(i, 1);
+        continue;
+      }
+      if (s.ember) {
+        s.vy -= 1.2 * dt;
+        s.x += s.vx * dt;
+        s.y += s.vy * dt;
+        s.z += s.vz * dt;
+      } else {
+        s.x += (s.vx + Math.sin(this.time * 2.3 + i) * 0.07) * dt;
+        s.y += s.vy * dt;
+        s.z += s.vz * dt;
+        s.size += s.grow * dt;
+        s.vx *= (1 - dt * 0.65);
+        s.vz *= (1 - dt * 0.65);
+      }
+    }
+    if (this.menuSmoke.length > 130) {
+      this.menuSmoke.splice(0, this.menuSmoke.length - 130);
+    }
+  }
+
+  _drawMenuDiorama(proj, viewData, mvp, camPos, camDir) {
+    const gl = this.gl;
+    const pose = this._getMenuSoldierPose();
+
+    // 1. Draw the 22+ 3D Aliens Swarming Forward Behind the Soldier (sorted far -> near)
+    const sorted = [...this.menuAliens].sort((a, b) => a.z - b.z);
+    for (const a of sorted) {
+      const mesh = this.entityMeshes[a.type] || this.entityMeshes.skitter;
+      if (!mesh) continue;
+      // Aliens face & stalk straight toward the soldier's back!
+      const yawToSoldier = Math.atan2(pose.sx - a.x, pose.sz - a.z);
+      const animSpeed = a.flying ? 26 : a.crawler ? 15.5 : a.type === 'skitter' ? 11.2 : a.boss ? 6.5 : 8.2;
+      const animPhase = this.time * animSpeed + a.animOffset * 6.28;
+      const closeFactor = Math.max(0, (a.z - 12.0) / 6.0);
+      const attackAmt = Math.min(0.85, closeFactor * 0.65 + (Math.sin(this.time * 3.1 + a.weavePhase) > 0.7 ? 0.35 : 0));
+      const scaleY = a.height;
+      const scaleXZ = (a.crawler || a.flying) ? a.height * 1.18 : a.height;
+      const modelMat = mat4Model(a.x, a.y, a.z, yawToSoldier, scaleY, scaleXZ, attackAmt * 0.25);
+
+      this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, {
+        animPhase,
+        attack: attackAmt,
+        isFlying: Boolean(a.flying),
+        twitch: a.boss ? 0.55 : 0.95,
+      });
+    }
+
+    // 2. Draw the Heroic 3D Human Military Soldier Smoking a Cigarette in Foreground!
+    if (this.entityMeshes.menu_soldier) {
+      const soldierMat = mat4Model(pose.sx, pose.sy, pose.sz, pose.yaw, pose.scale, pose.scale, 0);
+      this._draw3DEntity(this.entityMeshes.menu_soldier, mvp, soldierMat, camPos, camDir, {
+        animPhase: this.time * 1.4,
+        attack: 0,
+        isFlying: false,
+        twitch: 0,
+      });
+    }
+
+    // 3. Draw His Detailed TRUE 3D M4A1 SOPMOD Rifle Right in His Gloved Hands!
+    if (this.heroRifleMesh && this.weaponProg) {
+      const soldierBase = mat4Model(pose.sx, pose.sy, pose.sz, pose.yaw, 1.0, 1.0, 0);
+      const rifleLocal = mat4Transform3D(0.05, 1.18 + pose.breathY, 0.26, 0.14, -2.12, -0.10, 1.42, 1.42, 1.42);
+      const rifleWorld = mat4Multiply(soldierBase, rifleLocal);
+      const rifleMv = mat4Multiply(viewData.mat, rifleWorld);
+
+      gl.useProgram(this.weaponProg);
+      gl.uniformMatrix4fv(this.vmLoc.uProj, false, proj);
+      gl.uniformMatrix4fv(this.vmLoc.uModel, false, rifleMv);
+      gl.uniform1f(this.vmLoc.uBoltBack, 0);
+      gl.uniform1f(this.vmLoc.uPumpBack, 0);
+      gl.uniform1f(this.vmLoc.uMagDrop, 0);
+      gl.uniform1f(this.vmLoc.uFlashScale, 0);
+      gl.uniform1f(this.vmLoc.uMuzzleFlash, 0);
+      gl.uniform1f(this.vmLoc.uFlashSpin, 0);
+      gl.uniform3f(this.vmLoc.uMuzzlePos, 0, 0, -0.58);
+      gl.uniform3f(this.vmLoc.uMuzzleViewPos, 0, 0, -0.58);
+      gl.uniform1f(this.vmLoc.uOverclock, 0.0);
+      gl.uniform1f(this.vmLoc.uTime, this.time);
+      gl.uniform1f(this.vmLoc.uBrightness, this.brightness);
+
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.heroRifleMesh.vbo);
+      const stride = 11 * 4;
+      this._setEnabledAttribs([this.vmLoc.aPos, this.vmLoc.aNorm, this.vmLoc.aColor, this.vmLoc.aPart, this.vmLoc.aMetal]);
+      if (this.vmLoc.aPos >= 0) gl.vertexAttribPointer(this.vmLoc.aPos, 3, gl.FLOAT, false, stride, 0);
+      if (this.vmLoc.aNorm >= 0) gl.vertexAttribPointer(this.vmLoc.aNorm, 3, gl.FLOAT, false, stride, 3 * 4);
+      if (this.vmLoc.aColor >= 0) gl.vertexAttribPointer(this.vmLoc.aColor, 3, gl.FLOAT, false, stride, 6 * 4);
+      if (this.vmLoc.aPart >= 0) gl.vertexAttribPointer(this.vmLoc.aPart, 1, gl.FLOAT, false, stride, 9 * 4);
+      if (this.vmLoc.aMetal >= 0) gl.vertexAttribPointer(this.vmLoc.aMetal, 1, gl.FLOAT, false, stride, 10 * 4);
+      gl.drawArrays(gl.TRIANGLES, 0, this.heroRifleMesh.count);
+    }
+
+    // 4. Draw Glowing Cigarette Ember Bloom + Rising Curling 3D Cigarette Smoke Plumes!
+    gl.depthMask(false);
+    const smokeVerts = [];
+    const puffPulse = 0.65 + 0.35 * Math.sin(this.time * 1.15);
+    this._pushBillboard(
+      smokeVerts,
+      pose.cigX, pose.cigY - 0.05, pose.cigZ,
+      0.11 + puffPulse * 0.05, 0.11 + puffPulse * 0.05,
+      viewData.right, viewData.up,
+      [1.0, 0.42, 0.08, 0.72 + puffPulse * 0.22]
+    );
+    for (const s of this.menuSmoke) {
+      const lifeNorm = Math.max(0, s.life / s.maxLife);
+      const fade = Math.min(1, lifeNorm * 2.2) * Math.min(1, (1 - lifeNorm) * 4.5 + 0.35);
+      if (s.ember) {
+        this._pushBillboard(
+          smokeVerts,
+          s.x, s.y - 0.02, s.z,
+          0.038, 0.038,
+          viewData.right, viewData.up,
+          [1.0, 0.48, 0.10, fade * 0.9]
+        );
+      } else {
+        this._pushBillboard(
+          smokeVerts,
+          s.x, s.y - s.size * 0.5, s.z,
+          s.size, s.size,
+          viewData.right, viewData.up,
+          [0.74, 0.78, 0.84, s.alpha * fade]
+        );
+      }
+    }
+    this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, smokeVerts, { fog: 0.08 });
+    gl.depthMask(true);
+  }
+
   render(state) {
     const gl = this.gl;
     if (this.contextLost || gl.isContextLost()) return;
@@ -2783,6 +3201,7 @@ export class GameRenderer {
     gl.uniform1f(this.wLoc.uFlashIntensity, this.dynamicLight.intensity);
     gl.uniform1f(this.wLoc.uOverdrive, 0.0);
     gl.uniform1f(this.wLoc.uTime, this.time);
+    gl.uniform1f(this.wLoc.uBrightness, this.brightness);
 
     const stride = 11 * 4;
     this._setEnabledAttribs([this.wLoc.aPos, this.wLoc.aNorm, this.wLoc.aUV, this.wLoc.aColor]);
@@ -3017,8 +3436,13 @@ export class GameRenderer {
     }
     gl.depthMask(true);
 
-    // 9. Draw TRUE 3D Modern Military Weapon Viewmodel (or 3D Combat Knife on Melee) in WebGL!
-    this._draw3DWeaponViewmodel(state, aspect);
+    // 8. If on Home Menu, draw the 3D Smoking Military Soldier holding his 3D Rifle + Swarm of 3D Aliens Behind Him!
+    if (state.isMenu) {
+      this._drawMenuDiorama(proj, viewData, mvp, camPos, camDir);
+    } else {
+      // 9. Draw TRUE 3D Modern Military Weapon Viewmodel (or 3D Combat Knife on Melee) in WebGL!
+      this._draw3DWeaponViewmodel(state, aspect);
+    }
 
     // 10. Draw Crisp Tactical HUD Overlay (Ejected Brass Casings, Crosshair, Hitmarker, Visor FX, Minimap)
     this._renderHUDCanvas(state, screenTags);
@@ -3176,6 +3600,7 @@ export class GameRenderer {
     gl.uniform3f(this.vmLoc.uMuzzleViewPos, mvx, mvy, mvz);
     gl.uniform1f(this.vmLoc.uOverclock, ocNorm);
     gl.uniform1f(this.vmLoc.uTime, this.time);
+    gl.uniform1f(this.vmLoc.uBrightness, this.brightness);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
     const stride = 11 * 4;
@@ -3219,6 +3644,12 @@ export class GameRenderer {
     vig.addColorStop(1, 'rgba(4, 0, 2, 0.62)');
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, w, h);
+
+    // Keep Home Menu diorama completely unobstructed (no crosshair, minimap, or gameplay HUD)
+    if (state.isMenu) {
+      ctx.restore();
+      return;
+    }
 
     // A. Floating World-Space Health Bars, Wall-Buy Weapon Labels & Power-Up Labels
     for (const tag of screenTags) {
