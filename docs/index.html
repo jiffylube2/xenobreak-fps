@@ -971,7 +971,8 @@ body.touch-active #battle-comms-hud {
 #hud-hp-fill {
   height: 100%;
   width: 100%;
-  background: linear-gradient(90deg, #16a34a, #22c55e);
+  background: linear-gradient(90deg, #15803d, #22c55e, #4ade80);
+  box-shadow: 0 0 8px rgba(34, 197, 94, 0.68);
   transition: width 0.12s ease;
 }
 
@@ -1162,15 +1163,14 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
 }
 
 .home-screen-overlay {
-  justify-content: flex-start;
+  justify-content: center;
   align-items: center;
-  padding: max(14px, var(--safe-top)) max(16px, var(--safe-right)) max(14px, var(--safe-bottom)) max(22px, calc(var(--safe-left) + 14px));
-  background: linear-gradient(
-    90deg,
-    rgba(4, 5, 9, 0.90) 0%,
-    rgba(5, 6, 10, 0.64) 34%,
-    rgba(4, 5, 8, 0.14) 62%,
-    rgba(4, 3, 6, 0.24) 100%
+  padding: max(16px, var(--safe-top)) max(16px, var(--safe-right)) max(16px, var(--safe-bottom)) max(16px, var(--safe-left));
+  background: radial-gradient(
+    ellipse at center,
+    rgba(6, 8, 13, 0.42) 0%,
+    rgba(4, 5, 9, 0.72) 65%,
+    rgba(3, 4, 7, 0.88) 100%
   );
   backdrop-filter: none;
 }
@@ -1178,18 +1178,18 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
 .home-sidebar {
   position: relative;
   z-index: 2;
-  width: min(344px, 88vw);
-  max-height: 94%;
+  width: min(410px, 92vw);
+  max-height: 92%;
   overflow-x: hidden;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-y;
-  background: linear-gradient(180deg, rgba(10, 12, 17, 0.84), rgba(7, 8, 12, 0.90));
-  border: 1px solid rgba(220, 38, 38, 0.38);
-  border-left: 3px solid var(--accent);
-  border-radius: 10px;
-  padding: 18px 20px;
-  box-shadow: 0 22px 58px rgba(0, 0, 0, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  background: linear-gradient(180deg, rgba(10, 12, 17, 0.88), rgba(7, 8, 12, 0.94));
+  border: 1px solid rgba(220, 38, 38, 0.42);
+  border-top: 3px solid var(--accent);
+  border-radius: 12px;
+  padding: 24px 24px 22px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.86), inset 0 1px 0 rgba(255, 255, 255, 0.06);
 }
 
 .home-status-pill {
@@ -1222,8 +1222,8 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
 }
 
 .home-header {
-  text-align: left;
-  margin-bottom: 14px;
+  text-align: center;
+  margin-bottom: 18px;
 }
 
 .brand-eyebrow {
@@ -1235,10 +1235,11 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   position: relative;
   display: inline-block;
   font-family: 'Grenze Gotisch', Georgia, 'Times New Roman', serif;
-  font-size: clamp(36px, 4.26vw, 49.5px);
+  font-size: clamp(32px, 5.2vw, 48px);
   font-weight: 900;
-  letter-spacing: 0.065em;
-  line-height: 0.96;
+  letter-spacing: 0.06em;
+  line-height: 0.98;
+  white-space: nowrap;
   padding-bottom: 8px;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -1271,24 +1272,18 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   bottom: 0;
   height: 2px;
   border-radius: 2px;
-  background: linear-gradient(90deg, rgba(239, 68, 68, 0.95) 0%, rgba(248, 250, 252, 0.85) 38%, rgba(185, 28, 28, 0.65) 75%, rgba(185, 28, 28, 0) 100%);
+  background: linear-gradient(90deg, rgba(185, 28, 28, 0) 0%, rgba(239, 68, 68, 0.95) 20%, rgba(248, 250, 252, 0.85) 50%, rgba(239, 68, 68, 0.95) 80%, rgba(185, 28, 28, 0) 100%);
   box-shadow: 0 0 10px rgba(220, 38, 38, 0.7);
 }
 
 .brand-tagline {
-  margin-top: 4px;
-  min-height: 12px;
-  font-size: 10.5px;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  color: #cbd5e1;
-  opacity: 0.85;
+  display: none;
 }
 
 .home-cta-stack {
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 10px;
 }
 
 .home-play-btn {
@@ -1303,13 +1298,14 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
 .home-btn-row {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 8px;
+  gap: 10px;
 }
 
 .home-sub-btn {
-  padding: 10px 10px;
-  font-size: 11.5px;
-  letter-spacing: 0.1em;
+  padding: 11px 10px;
+  font-size: 12px;
+  letter-spacing: 0.09em;
+  white-space: nowrap;
 }
 
 .home-sub-btn.active {
@@ -1333,25 +1329,6 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   color: var(--ice);
   margin-bottom: 9px;
 }
-
-.home-controls-toggle {
-  margin-top: 12px;
-  width: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 8px 10px;
-  border-radius: 6px;
-  border: 1px solid rgba(148, 163, 184, 0.2);
-  background: rgba(15, 23, 42, 0.55);
-  color: #94a3b8;
-  font-family: inherit;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 0.12em;
-  cursor: pointer;
-}
-.home-controls-toggle:hover { color: #f1f5f9; border-color: rgba(148, 163, 184, 0.45); }
 
 /* Right-Side Main Menu Game Updates Box (Thin Blood-Red Lettering) */
 .home-updates-box {
@@ -1890,14 +1867,9 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   .stat-chip { font-size: 20px; }
   .stat-score { font-size: 21px; }
   .stat-sep { font-size: 16px; }
-  .home-sidebar { width: min(260px, 52vw); padding: 12px 14px; }
-  .home-updates-box { width: min(215px, 40vw); padding: 10px 11px; bottom: max(14px, var(--safe-bottom)); max-height: calc(100% - 32px); }
-  .updates-box-title { font-size: 11px; letter-spacing: 0.16em; }
-  .update-title { font-size: 10px; }
-  .update-detail { font-size: 9.5px; }
-  .home-scene-tag { padding: 4px 12px; left: 50%; right: auto; bottom: max(10px, var(--safe-bottom)); transform: translateX(-50%); }
-  .scene-tag-top { font-size: 9px; letter-spacing: 0.12em; }
-  .scene-tag-sub { font-size: 10px; letter-spacing: 0.18em; }
+  .home-sidebar { width: min(360px, 92vw); padding: 18px 18px 16px; }
+  .brand-title { font-size: clamp(28px, 7.6vw, 38px); }
+  .home-sub-btn { padding: 10px 8px; font-size: 11.5px; }
 }
 
 @media (max-height: 460px) {
@@ -1905,14 +1877,12 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   .joy-knob { width: 48px; height: 48px; margin-left: -24px; margin-top: -24px; }
   .touch-actions-right { transform: scale(0.82); transform-origin: bottom right; }
   body.touch-active .hud-bottom-left, body.touch-active .hud-bottom-right { bottom: 6px; }
-  .home-sidebar { width: min(276px, 42vw); padding: 11px 13px; }
-  .home-updates-box { width: min(260px, 34vw); padding: 9px 11px; bottom: max(48px, calc(var(--safe-bottom) + 40px)); max-height: calc(100% - 62px); }
-  .updates-box-title { font-size: 11px; letter-spacing: 0.18em; }
-  .update-title { font-size: 10px; }
-  .update-detail { font-size: 9.5px; line-height: 1.32; }
-  .brand-title { font-size: 31.5px; }
-  .brand-tagline { font-size: 9.5px; }
+  .home-sidebar { width: min(370px, 68vw); padding: 14px 18px 14px; }
+  .home-header { margin-bottom: 11px; }
+  .brand-title { font-size: 32px; padding-bottom: 5px; }
+  .home-cta-stack { gap: 8px; }
   .home-play-btn { padding: 10px 14px; font-size: 14px; }
+  .home-sub-btn { padding: 9px 8px; font-size: 11px; }
   .pause-card, .challenges-card { padding: 14px 16px; }
   .challenges-roster { max-height: 120px; }
   .settings-list { gap: 9px; margin: 10px 0 12px; }
@@ -3214,11 +3184,9 @@ body.touch-active .immunity-mini-btn { display: none !important; }
       </div>
       <button id="wallbuy-prompt" type="button" class="hidden">[E] BUY WEAPON</button>
       <button id="shield-prompt" type="button" class="hidden">[E] BUY SHIELD VEST TIER 1 (250 PTS)</button>
-      <button id="spark-prompt" type="button" class="hidden">[E] UNLEASH SPARK FROM ARMORED BOX</button>
       <button id="kiosk-prompt" type="button" class="hidden">ARMORY TERMINAL READY [E] / [B]</button>
 
       <div class="hud-bottom-left">
-        <button id="spark-call-btn" type="button" class="spark-call-btn ready">🐾 SPARK READY [X]</button>
         <div id="hud-perks"></div>
         <div class="shield-panel" id="shield-panel">
           <div class="shield-header">
@@ -3426,26 +3394,6 @@ body.touch-active .immunity-mini-btn { display: none !important; }
             <div id="mp-room-list"></div>
           </div>
         </div>
-
-        <button id="btn-toggle-controls" class="home-controls-toggle" type="button">
-          <span>CONTROLS &amp; INTEL</span>
-          <span id="controls-caret">▾</span>
-        </button>
-        <div id="home-controls-drawer" class="controls-list hidden">
-          <div><kbd>WASD</kbd> Move</div>
-          <div><kbd>LMB</kbd> Fire · <kbd>RMB</kbd> Aim</div>
-          <div><kbd>SHIFT</kbd> Sprint · <kbd>C</kbd> Slide</div>
-          <div><kbd>SPACE</kbd> Jump · <kbd>R</kbd> Reload</div>
-          <div><kbd>1-5</kbd> Swap · <kbd>V</kbd> Knife</div>
-          <div><kbd>G</kbd> Frag · <kbd>F</kbd> Gas Can</div>
-          <div><kbd>Q</kbd> Ice Grenade (Armory)</div>
-          <div><kbd>E</kbd> Wall Gun · <kbd>B</kbd> Armory</div>
-          <div><kbd>ESC</kbd> / <kbd>P</kbd> Pause</div>
-        </div>
-      </div>
-
-      <div class="home-scene-tag">
-        <div class="scene-tag-sub">BIO-LAB 9</div>
       </div>
     </section>
 
@@ -4583,7 +4531,6 @@ const MAP_CONFIG = {
   playerSpawn: { x: 0, y: 0, z: 36.25, yaw: 0 },
   armoryKiosk: { x: 0, y: 0, z: 43.5, radius: 3.6 },
   shieldStation: { x: 3.85, y: 0, z: 43.4, displayX: 3.85, displayY: 1.44, displayZ: 45.45, radius: 3.5, scale: 1.25 },
-  sparkBox: { x: -4.4, y: 0, z: 45.2, doorX: -4.4, doorZ: 43.25, radius: 3.8 },
   wallWeapons: [
     {
       id: 'pulse_rifle',
@@ -4693,10 +4640,9 @@ const MAP_CONFIG = {
     { x: 32.5, z: 1.25, w: 3.0, d: 3.0, y0: 0, y1: 1.15, tex: 'crate', tint: [0.74, 0.70, 0.64] },
     { x: 38.1, z: 34.4, w: 3.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.74, 0.70, 0.64] },
 
-    // South Armory Terminal + Adjacent 25% Larger 5-Tier Shield Vest Display Station + Spark's Armored Protective Box (only Spark can enter)
+    // South Armory Terminal + Adjacent 25% Larger 5-Tier Shield Vest Display Station
     { x: 0, z: 45.5, w: 4.2, d: 1.6, y0: 0, y1: 3.0, tex: 'armory', tint: [0.88, 0.88, 0.88] },
     { x: 3.85, z: 45.5, w: 2.5, d: 1.88, y0: 0, y1: 1.44, tex: 'platform', tint: [0.50, 0.72, 0.94] },
-    { x: -4.4, z: 45.2, w: 2.5, d: 2.2, y0: 0, y1: 2.3, tex: 'crate', tint: [0.34, 0.38, 0.44], sparkBox: true },
 
     // Overhead Subterranean Steel Catwalk Girders & Horror Ceiling Rafters
     { x: 0, z: -22.5, w: 52.5, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
@@ -4734,17 +4680,17 @@ function getRampHeightAt(x, z) {
   }
   return maxY;
 }
-function resolveHorizontalCollision(x, y, z, radius, stepHeight = 0.55, ignoreSparkBox = false) {
-  let rx = x;
-  let rz = z;
-  const limit = MAP_CONFIG.halfSize - radius - 0.1;
+const PROTECTIVE_WALL_MARGIN = 0.65;
+const ARENA_CEILING_Y = 6.35;
+function resolveHorizontalCollision(x, y, z, radius, stepHeight = 0.55) {
+  let rx = Number.isFinite(x) ? x : 0;
+  let rz = Number.isFinite(z) ? z : 0;
+  const limit = MAP_CONFIG.halfSize - radius - PROTECTIVE_WALL_MARGIN;
   rx = Math.max(-limit, Math.min(limit, rx));
   rz = Math.max(-limit, Math.min(limit, rz));
 
-  for (let pass = 0; pass < 2; pass++) {
+  for (let pass = 0; pass < 3; pass++) {
     for (const b of MAP_CONFIG.boxes) {
-      // Only Spark may enter/exit his armored protective box
-      if (ignoreSparkBox && b.sparkBox) continue;
       // Skip overhead arches or ledges we are standing above or can step onto
       if (b.y0 > y + 1.65) continue;
       if (b.y1 <= y + stepHeight) continue;
@@ -4780,8 +4726,44 @@ function resolveHorizontalCollision(x, y, z, radius, stepHeight = 0.55, ignoreSp
         }
       }
     }
+    rx = Math.max(-limit, Math.min(limit, rx));
+    rz = Math.max(-limit, Math.min(limit, rz));
   }
   return { x: rx, z: rz };
+}
+
+// Sub-stepped protective wall & obstacle movement for silky-smooth sliding without tunneling or corner snagging
+function resolveSmoothMovement(x, y, z, vx, vz, dt, radius = 0.44, stepHeight = 0.58) {
+  const disp = Math.hypot(vx * dt, vz * dt);
+  const maxStep = Math.max(0.18, radius * 0.62);
+  const steps = Math.max(1, Math.min(6, Math.ceil(disp / maxStep)));
+  const subDt = dt / steps;
+  let cx = Number.isFinite(x) ? x : 0;
+  let cz = Number.isFinite(z) ? z : 0;
+  let cvx = Number.isFinite(vx) ? vx : 0;
+  let cvz = Number.isFinite(vz) ? vz : 0;
+
+  for (let s = 0; s < steps; s++) {
+    const targetX = cx + cvx * subDt;
+    const targetZ = cz + cvz * subDt;
+    const col = resolveHorizontalCollision(targetX, y, targetZ, radius, stepHeight);
+    const pushX = col.x - targetX;
+    const pushZ = col.z - targetZ;
+    const pushLen = Math.hypot(pushX, pushZ);
+    if (pushLen > 1e-4) {
+      // Cancel only the velocity component pushing into the wall so player glides smoothly along it
+      const nx = pushX / pushLen;
+      const nz = pushZ / pushLen;
+      const vn = cvx * nx + cvz * nz;
+      if (vn < 0) {
+        cvx -= vn * nx;
+        cvz -= vn * nz;
+      }
+    }
+    cx = col.x;
+    cz = col.z;
+  }
+  return { x: cx, z: cz, vx: cvx, vz: cvz };
 }
 function getFloorHeightAt(x, y, z, radius = 0.42) {
   let floorY = getRampHeightAt(x, z);
@@ -9379,55 +9361,69 @@ function createMegaPowerupDropHD() {
   ctx.clearRect(0, 0, 512, 512);
   const cx = 256, cy = 248;
 
-  // Radiant crimson-magenta blood-nova aura
-  const glow = ctx.createRadialGradient(cx, cy, 24, cx, cy, 248);
-  glow.addColorStop(0, 'rgba(255, 255, 255, 1.0)');
-  glow.addColorStop(0.28, 'rgba(255, 40, 80, 0.94)');
-  glow.addColorStop(0.58, 'rgba(180, 0, 32, 0.72)');
-  glow.addColorStop(0.82, 'rgba(250, 204, 21, 0.35)');
-  glow.addColorStop(1, 'rgba(140, 0, 24, 0)');
+  // Intense radiant glowing orange aura surrounding the Dismember emblem
+  const glow = ctx.createRadialGradient(cx, cy, 32, cx, cy, 252);
+  glow.addColorStop(0.0, 'rgba(255, 245, 205, 1.0)');
+  glow.addColorStop(0.26, 'rgba(255, 152, 20, 0.96)');
+  glow.addColorStop(0.52, 'rgba(255, 92, 0, 0.86)');
+  glow.addColorStop(0.76, 'rgba(255, 68, 0, 0.48)');
+  glow.addColorStop(1.0, 'rgba(255, 60, 0, 0)');
   ctx.fillStyle = glow;
-  ctx.beginPath(); ctx.arc(cx, cy, 248, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy, 252, 0, Math.PI * 2); ctx.fill();
 
-  // Outer energy starburst ring
+  // Glowing molten-orange outer ring & crimson core disc
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.strokeStyle = '#fde047';
-  ctx.lineWidth = 10;
+  ctx.shadowColor = 'rgba(255, 128, 0, 0.95)';
+  ctx.shadowBlur = 28;
+  ctx.strokeStyle = '#ff9800';
+  ctx.lineWidth = 14;
   ctx.beginPath();
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2;
-    const r = i % 2 === 0 ? 156 : 112;
-    if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-    else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-  }
-  ctx.closePath();
-  const coreGrad = ctx.createRadialGradient(0, 0, 12, 0, 0, 140);
-  coreGrad.addColorStop(0, '#fff5f5');
-  coreGrad.addColorStop(0.35, '#ff4d6d');
-  coreGrad.addColorStop(0.7, '#b91c1c');
+  ctx.arc(0, 0, 134, 0, Math.PI * 2);
+  const coreGrad = ctx.createRadialGradient(0, 0, 10, 0, 0, 134);
+  coreGrad.addColorStop(0, '#ffedd5');
+  coreGrad.addColorStop(0.32, '#ff6d00');
+  coreGrad.addColorStop(0.68, '#b91c1c');
   coreGrad.addColorStop(1, '#450a0a');
   ctx.fillStyle = coreGrad;
   ctx.fill();
   ctx.stroke();
 
-  // Bold golden-crimson lightning/cleave emblem in center
-  ctx.fillStyle = '#fef08a';
-  ctx.strokeStyle = '#3b020d';
-  ctx.lineWidth = 8;
+  // Inner bright orange-gold ring accent
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = '#ffbe3d';
+  ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.moveTo(16, -92);
-  ctx.lineTo(-56, 8);
-  ctx.lineTo(-4, 8);
-  ctx.lineTo(-22, 94);
-  ctx.lineTo(58, -12);
-  ctx.lineTo(4, -12);
-  ctx.closePath();
-  ctx.fill();
+  ctx.arc(0, 0, 114, 0, Math.PI * 2);
   ctx.stroke();
+
+  // Fierce triple-claw dismemberment slash marks in center (NO lightning!)
+  ctx.fillStyle = '#fff3d6';
+  ctx.strokeStyle = '#4a0608';
+  ctx.lineWidth = 7;
+  const slashes = [
+    { ox: -44, oy: -4, len: 146, w: 18, rot: -0.62 },
+    { ox: 0, oy: 0, len: 172, w: 22, rot: -0.62 },
+    { ox: 44, oy: 4, len: 146, w: 18, rot: -0.62 },
+  ];
+  for (const s of slashes) {
+    ctx.save();
+    ctx.translate(s.ox, s.oy);
+    ctx.rotate(s.rot);
+    ctx.beginPath();
+    ctx.moveTo(0, -s.len * 0.5);
+    ctx.quadraticCurveTo(s.w, -s.len * 0.1, s.w * 0.45, s.len * 0.5);
+    ctx.quadraticCurveTo(-s.w * 0.75, s.len * 0.08, 0, -s.len * 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.restore();
 
-  ctx.fillStyle = '#fef08a';
+  ctx.shadowColor = 'rgba(255, 115, 0, 0.95)';
+  ctx.shadowBlur = 16;
+  ctx.fillStyle = '#ffbe3d';
   ctx.strokeStyle = '#3b020d';
   ctx.lineWidth = 10;
   ctx.font = '900 44px Georgia, serif';
@@ -10642,6 +10638,7 @@ class GameRenderer {
     this._flashSpin = 0;
     this.contextLost = false;
     this._enabledAttribs = new Set();
+    this._dynScratchBuf = new Float32Array(8192);
 
     glCanvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
@@ -10660,6 +10657,8 @@ class GameRenderer {
       this.weaponMeshes = {};
       this.wallWeaponMeshes = {};
       this.heroRifleMesh = null;
+      this.shieldVestHoverMesh = null;
+      this.revivalBandageMesh = null;
       this.bloodMeshes = {};
       this._initGL();
       this._uploadTextures();
@@ -10706,7 +10705,7 @@ class GameRenderer {
 
   _initAmbientDust() {
     this.ambientDust = [];
-    for (let i = 0; i < 84; i++) {
+    for (let i = 0; i < 56; i++) {
       this.ambientDust.push({
         ox: (Math.random() - 0.5) * 26,
         oy: 0.35 + Math.random() * 5.8,
@@ -14510,17 +14509,29 @@ class GameRenderer {
     const w = Math.max(1, this.glCanvas.clientWidth || window.innerWidth || 1);
     const h = Math.max(1, this.glCanvas.clientHeight || window.innerHeight || 1);
     const aspect = w / h;
+    const isMobile = (navigator.maxTouchPoints > 0 && Math.min(w, h) <= 560)
+      || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
 
-    // Enforce true 1080p Full HD (1920x1080 at 16:9) internal rendering in Ultra/High presets
     const maxGpuDim = (!this.contextLost && !gl.isContextLost())
       ? Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 2048)
       : 2048;
-    const maxLong = Math.min(2560, maxGpuDim);
+    const maxLong = Math.min(isMobile ? 1600 : 2560, maxGpuDim);
 
     let pw;
     let ph;
+    const nativeShort = Math.max(360, Math.round(Math.min(w, h) * dpr));
     if (this.qualityPreset === 'perf720') {
-      const targetShort = Math.min(720, Math.max(480, Math.round(Math.min(w, h) * dpr)));
+      const targetShort = Math.min(720, nativeShort);
+      if (w >= h) {
+        ph = targetShort;
+        pw = Math.round(ph * aspect);
+      } else {
+        pw = targetShort;
+        ph = Math.round(pw / aspect);
+      }
+    } else if (isMobile) {
+      // Smooth crisp native resolution on iPhone/mobile without wasteful 1080p supersampling lag
+      const targetShort = Math.min(860, nativeShort);
       if (w >= h) {
         ph = targetShort;
         pw = Math.round(ph * aspect);
@@ -14529,9 +14540,7 @@ class GameRenderer {
         ph = Math.round(pw / aspect);
       }
     } else {
-      // Full HD 1080p minimum on minor axis (1920x1080 at 16:9, or native HiDPI up to 1440p)
-      const nativeShort = Math.round(Math.min(w, h) * dpr);
-      const targetShort = Math.min(1440, Math.max(1080, nativeShort));
+      const targetShort = Math.min(1440, Math.max(Math.min(1080, nativeShort), Math.min(1080, Math.round(Math.min(w, h) * 1.25))));
       if (w >= h) {
         ph = targetShort;
         pw = Math.round(ph * aspect);
@@ -14549,17 +14558,22 @@ class GameRenderer {
       ph = Math.max(1, Math.round(ph * scale));
     }
 
-    const sizeChanged = this.glCanvas.width !== pw || this.glCanvas.height !== ph;
+    // Keep 2D HUD canvas crisp without heavy 2x/3x software-composited fill-rate lag on iPhone
+    const hudDpr = isMobile ? Math.min(dpr, 1.5) : dpr;
+    const hudW = Math.max(1, Math.round(w * hudDpr));
+    const hudH = Math.max(1, Math.round(h * hudDpr));
+
+    const sizeChanged = this.glCanvas.width !== pw || this.glCanvas.height !== ph || this.hudCanvas.width !== hudW || this.hudCanvas.height !== hudH;
     if (force || sizeChanged) {
       this.glCanvas.width = pw;
       this.glCanvas.height = ph;
-      this.hudCanvas.width = pw;
-      this.hudCanvas.height = ph;
+      this.hudCanvas.width = hudW;
+      this.hudCanvas.height = hudH;
       this._rebuildPostFBOs(pw, ph);
     }
     this.dpr = dpr;
-    this.hudScaleX = pw / w;
-    this.hudScaleY = ph / h;
+    this.hudScaleX = hudW / w;
+    this.hudScaleY = hudH / h;
     this.width = w;
     this.height = h;
     if (!this.contextLost && !gl.isContextLost()) {
@@ -14590,7 +14604,7 @@ class GameRenderer {
       age: 0,
       maxAge: isFloor ? FLOOR_BLOOD_FADE_DURATION : Infinity,
     });
-    if (this.bloodDecals.length > 420) {
+    if (this.bloodDecals.length > 260) {
       this.bloodDecals.shift();
     }
 
@@ -14703,8 +14717,8 @@ class GameRenderer {
         leavesStain: isJet && Math.random() < 0.45,
       });
     }
-    if (this.particles.length > 420) {
-      this.particles.splice(0, this.particles.length - 420);
+    if (this.particles.length > 300) {
+      this.particles.splice(0, this.particles.length - 300);
     }
   }
 
@@ -14797,8 +14811,8 @@ class GameRenderer {
         isBlood: false,
       });
     }
-    if (this.particles.length > 440) {
-      this.particles.splice(0, this.particles.length - 440);
+    if (this.particles.length > 300) {
+      this.particles.splice(0, this.particles.length - 300);
     }
   }
 
@@ -14848,8 +14862,8 @@ class GameRenderer {
         isBlood: false,
       });
     }
-    if (this.particles.length > 440) {
-      this.particles.splice(0, this.particles.length - 440);
+    if (this.particles.length > 300) {
+      this.particles.splice(0, this.particles.length - 300);
     }
   }
 
@@ -15277,39 +15291,46 @@ class GameRenderer {
       }
     }
 
-    // Draw Spark's Armored Protective Box beside the South Armory (only Spark can enter!)
-    const sb = MAP_CONFIG.sparkBox;
-    if (sb && this.sparkBoxMesh) {
-      bindAndDraw(this.sparkBoxMesh, mat4Model(sb.x, sb.y || 0, sb.z, 0, 1.0, 1.0, 0));
-      if (!state.isMenu && state.spark) {
-        const sp = this._projectToScreen(sb.x, (sb.y || 0) + 2.85, sb.z - 0.85, mvp);
-        if (sp && sp.dist < 36.0) {
-          const sk = state.spark;
-          let label = '🐾 SPARK ARMORED BOX';
-          let subLabel = 'READY · CALL [X] OR AUTO-DEPLOY';
-          let col = '#38bdf8';
-          if (sk.state === 'active') {
-            label = `🐾 SPARK HUNTING · ${Math.ceil(sk.activeTimer)}s`;
-            subLabel = 'PROTECTIVE BOX OPEN — ONLY SPARK ACCESS';
-            col = '#ff9100';
-          } else if (sk.state === 'retreating') {
-            label = '🐾 SPARK RETREATING TO BOX';
-            subLabel = 'RETURNING TO ARMORED SHELTER';
-            col = '#ffd54f';
-          } else if (sk.cooldownTimer > 0) {
-            label = `🐾 SPARK IN ARMORED BOX · ${Math.ceil(sk.cooldownTimer)}s`;
-            subLabel = 'RECHARGING INSIDE ARMORED SHELTER';
-            col = '#94a3b8';
-          }
-          screenTags.push({
-            ...sp,
-            isWallBuy: true,
-            label,
-            subLabel,
-            color: col,
-          });
-        }
-      }
+  }
+
+  _drawProtectiveWall(mvp, camPos, camDir, state) {
+    if (state && state.isMenu) return;
+    const p = state && state.player;
+    const px = p ? p.x : camPos[0];
+    const pz = p ? p.z : camPos[2];
+    const half = MAP_CONFIG.halfSize - 0.62;
+    const h = 6.6;
+    const verts = [];
+    const pulse = 0.85 + 0.15 * Math.sin(this.time * 2.8);
+
+    const pushWall = (x0, z0, x1, z1, distToPlayer) => {
+      // Subtle always-on containment shimmer + stronger protective glow when player approaches within 10m
+      const prox = Math.max(0, 1 - distToPlayer / 10.5);
+      const alpha = (0.045 + prox * prox * 0.24) * pulse;
+      if (alpha <= 0.01) return;
+      const r = 0.14, g = 0.82, b = 0.96;
+      const push = (x, y, z, u, v, a) => verts.push(x, y, z, u, v, r, g, b, a);
+      const topA = alpha * 0.22;
+      const botA = alpha;
+      push(x0, 0.04, z0, 0, 1, botA);
+      push(x1, 0.04, z1, 1, 1, botA);
+      push(x1, h, z1, 1, 0, topA);
+      push(x0, 0.04, z0, 0, 1, botA);
+      push(x1, h, z1, 1, 0, topA);
+      push(x0, h, z0, 0, 0, topA);
+    };
+
+    // 4 inner perimeter protective containment walls (smooth play boundary)
+    pushWall(-half, -half, half, -half, Math.abs(pz - (-half)));
+    pushWall(half, half, -half, half, Math.abs(pz - half));
+    pushWall(-half, half, -half, -half, Math.abs(px - (-half)));
+    pushWall(half, -half, half, half, Math.abs(px - half));
+
+    if (verts.length) {
+      const gl = this.gl;
+      gl.depthMask(false);
+      this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, verts, { fog: 0.12 });
+      gl.depthMask(true);
     }
   }
 
@@ -15332,8 +15353,17 @@ class GameRenderer {
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.uniform1i(this.sLoc.uTex, 0);
 
+    // Reuse pre-allocated scratch Float32Array to avoid per-draw GC allocations
+    const n = verts.length;
+    if (!this._dynScratchBuf || this._dynScratchBuf.length < n) {
+      let nextCap = Math.max(8192, this._dynScratchBuf ? this._dynScratchBuf.length * 2 : 8192);
+      while (nextCap < n) nextCap *= 2;
+      this._dynScratchBuf = new Float32Array(nextCap);
+    }
+    for (let i = 0; i < n; i++) this._dynScratchBuf[i] = verts[i];
+
     gl.bindBuffer(gl.ARRAY_BUFFER, this.dynVbo);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.DYNAMIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, this._dynScratchBuf.subarray(0, n), gl.DYNAMIC_DRAW);
 
     const stride = 9 * 4;
     this._setEnabledAttribs([this.sLoc.aPos, this.sLoc.aUV, this.sLoc.aColor]);
@@ -15341,7 +15371,7 @@ class GameRenderer {
     if (this.sLoc.aUV >= 0) gl.vertexAttribPointer(this.sLoc.aUV, 2, gl.FLOAT, false, stride, 3 * 4);
     if (this.sLoc.aColor >= 0) gl.vertexAttribPointer(this.sLoc.aColor, 4, gl.FLOAT, false, stride, 5 * 4);
 
-    gl.drawArrays(gl.TRIANGLES, 0, verts.length / 9);
+    gl.drawArrays(gl.TRIANGLES, 0, n / 9);
   }
 
   _pushBillboard(arr, x, y, z, w, h, right, up, col = [1, 1, 1, 1]) {
@@ -15359,226 +15389,18 @@ class GameRenderer {
     v(bl, 0, 1); v(tr, 1, 0); v(tl, 0, 0);
   }
 
-  _getMenuSoldierPose() {
-    const sx = 0.76;
-    const sy = 0.0;
-    const sz = 20.6;
-    const yaw = -0.30 + Math.sin(this.time * 0.42) * 0.025;
-    const scale = 1.90;
-    const breathY = Math.sin(this.time * 2.8) * 0.015;
-    const cy = Math.cos(yaw), syr = Math.sin(yaw);
-    // Exact world-space position of the glowing 3D cigarette tip in his mouth!
-    const lx = -0.082, ly = 0.815, lz = 0.195;
-    const cigX = sx + (lx * cy + lz * syr) * scale;
-    const cigY = sy + ly * scale + breathY;
-    const cigZ = sz + (-lx * syr + lz * cy) * scale;
-    return { sx, sy, sz, yaw, scale, breathY, cigX, cigY, cigZ };
-  }
-
   updateMenuDiorama(dt) {
-    // 1. Advance the relentless 3D alien swarm stalking forward down the dark corridor behind the soldier!
-    for (const a of this.menuAliens) {
-      a.z += a.speed * dt;
-      if (a.z > a.zMax) {
-        a.z = a.zMin - Math.random() * 4.0;
-      }
-      a.x = a.laneX + Math.sin(this.time * (a.crawler ? 2.4 : 1.1) + a.weavePhase) * (a.boss ? 0.35 : 0.72);
-      if (a.flying) {
-        a.y = a.hoverHeight + Math.sin(this.time * 3.4 + a.weavePhase) * 0.36;
-      } else if (a.crawler && Math.abs(a.x) < 3.1 && a.z > 15.1 && a.z < 16.9) {
-        // Crawlers literally climb right over the low supply crate behind the soldier!
-        a.y = 1.22;
-      } else {
-        a.y = 0;
-      }
-    }
-
-    // 2. Cigarette ember glow & curling 3D smoke wisps + periodic exhale plumes!
-    const pose = this._getMenuSoldierPose();
-    const puffWave = Math.sin(this.time * 1.15);
-    const puffGlow = puffWave > 0.55 ? (puffWave - 0.55) / 0.45 : 0;
-
-    // Warm orange cigarette ember flicker lighting the soldier's jawline in the dark!
-    this.dynamicLight.x = pose.cigX + 0.05;
-    this.dynamicLight.y = pose.cigY + 0.04;
-    this.dynamicLight.z = pose.cigZ + 0.18;
-    this.dynamicLight.color = [1.0, 0.38, 0.12];
-    this.dynamicLight.intensity = 0.48 + puffGlow * 0.72 + Math.sin(this.time * 17.0) * 0.08;
-
-    // Continuous lazy curling cigarette smoke ribbon from the burning tip
-    this._menuSmokeAccum += dt;
-    while (this._menuSmokeAccum >= 0.095) {
-      this._menuSmokeAccum -= 0.095;
-      this.menuSmoke.push({
-        x: pose.cigX + (Math.random() - 0.5) * 0.015,
-        y: pose.cigY + 0.015,
-        z: pose.cigZ + (Math.random() - 0.5) * 0.015,
-        vx: -0.11 + (Math.random() - 0.5) * 0.09,
-        vy: 0.28 + Math.random() * 0.16,
-        vz: 0.04 + (Math.random() - 0.5) * 0.08,
-        size: 0.048 + Math.random() * 0.032,
-        grow: 0.18 + Math.random() * 0.10,
-        life: 1.45 + Math.random() * 0.95,
-        maxLife: 2.4,
-        alpha: 0.13 + puffGlow * 0.08,
-        ember: Math.random() < 0.06,
-      });
-    }
-
-    // Periodic thicker smoke exhale billow after each slow drag
-    this._menuExhaleTimer += dt;
-    if (this._menuExhaleTimer >= 4.4) {
-      this._menuExhaleTimer = 0;
-      for (let i = 0; i < 8; i++) {
-        this.menuSmoke.push({
-          x: pose.cigX + 0.04 + (Math.random() - 0.5) * 0.04,
-          y: pose.cigY + 0.02 + (Math.random() - 0.5) * 0.03,
-          z: pose.cigZ + 0.02 + Math.random() * 0.05,
-          vx: -0.26 - Math.random() * 0.20,
-          vy: 0.16 + Math.random() * 0.20,
-          vz: 0.20 + Math.random() * 0.20,
-          size: 0.08 + Math.random() * 0.06,
-          grow: 0.26 + Math.random() * 0.14,
-          life: 1.35 + Math.random() * 0.8,
-          maxLife: 2.15,
-          alpha: 0.16,
-          ember: false,
-        });
-      }
-    }
-
-    for (let i = this.menuSmoke.length - 1; i >= 0; i--) {
-      const s = this.menuSmoke[i];
-      s.life -= dt;
-      if (s.life <= 0) {
-        this.menuSmoke.splice(i, 1);
-        continue;
-      }
-      if (s.ember) {
-        s.vy -= 1.2 * dt;
-        s.x += s.vx * dt;
-        s.y += s.vy * dt;
-        s.z += s.vz * dt;
-      } else {
-        s.x += (s.vx + Math.sin(this.time * 2.3 + i) * 0.07) * dt;
-        s.y += s.vy * dt;
-        s.z += s.vz * dt;
-        s.size += s.grow * dt;
-        s.vx *= (1 - dt * 0.65);
-        s.vz *= (1 - dt * 0.65);
-      }
-    }
-    if (this.menuSmoke.length > 130) {
-      this.menuSmoke.splice(0, this.menuSmoke.length - 130);
-    }
+    // Clean atmospheric dark subterranean Bio-Lab corridor backdrop (Soldier Vance removed from menu)
+    const pulse = 0.5 + 0.5 * Math.sin(this.time * 1.4);
+    this.dynamicLight.x = 0.0;
+    this.dynamicLight.y = 4.2;
+    this.dynamicLight.z = 14.0;
+    this.dynamicLight.color = [0.85, 0.14, 0.10];
+    this.dynamicLight.intensity = 0.28 + pulse * 0.22;
   }
 
   _drawMenuDiorama(proj, viewData, mvp, camPos, camDir) {
-    const gl = this.gl;
-    const pose = this._getMenuSoldierPose();
-
-    // 1. Draw the 22+ 3D Aliens Swarming Forward Behind the Soldier (sorted far -> near)
-    const sorted = [...this.menuAliens].sort((a, b) => a.z - b.z);
-    for (const a of sorted) {
-      const mesh = this.entityMeshes[a.type] || this.entityMeshes.skitter;
-      if (!mesh) continue;
-      // Aliens face & stalk straight toward the soldier's back!
-      const yawToSoldier = Math.atan2(pose.sx - a.x, pose.sz - a.z);
-      const animSpeed = a.flying ? 26 : a.crawler ? 15.5 : a.type === 'skitter' ? 11.2 : a.boss ? 6.5 : 8.2;
-      const animPhase = this.time * animSpeed + a.animOffset * 6.28;
-      const closeFactor = Math.max(0, (a.z - 12.0) / 6.0);
-      const attackAmt = Math.min(0.85, closeFactor * 0.65 + (Math.sin(this.time * 3.1 + a.weavePhase) > 0.7 ? 0.35 : 0));
-      const scaleY = a.height;
-      const scaleXZ = (a.crawler || a.flying) ? a.height * 1.18 : a.height;
-      const modelMat = mat4Model(a.x, a.y, a.z, yawToSoldier, scaleY, scaleXZ, attackAmt * 0.25);
-
-      this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, {
-        animPhase,
-        attack: attackAmt,
-        isFlying: Boolean(a.flying),
-        twitch: a.boss ? 0.55 : 0.95,
-      });
-    }
-
-    // 2. Draw the Heroic 3D Human Military Soldier Smoking a Cigarette in Foreground!
-    if (this.entityMeshes.menu_soldier) {
-      const soldierMat = mat4Model(pose.sx, pose.sy, pose.sz, pose.yaw, pose.scale, pose.scale, 0);
-      this._draw3DEntity(this.entityMeshes.menu_soldier, mvp, soldierMat, camPos, camDir, {
-        animPhase: this.time * 1.4,
-        attack: 0,
-        isFlying: false,
-        twitch: 0,
-      });
-    }
-
-    // 3. Draw His Detailed TRUE 3D M4A1 SOPMOD Rifle Right in His Gloved Hands!
-    if (this.heroRifleMesh && this.weaponProg) {
-      const soldierBase = mat4Model(pose.sx, pose.sy, pose.sz, pose.yaw, 1.0, 1.0, 0);
-      const rifleLocal = mat4Transform3D(0.05, 1.18 + pose.breathY, 0.26, 0.14, -2.12, -0.10, 1.42, 1.42, 1.42);
-      const rifleWorld = mat4Multiply(soldierBase, rifleLocal);
-      const rifleMv = mat4Multiply(viewData.mat, rifleWorld);
-
-      gl.useProgram(this.weaponProg);
-      gl.uniformMatrix4fv(this.vmLoc.uProj, false, proj);
-      gl.uniformMatrix4fv(this.vmLoc.uModel, false, rifleMv);
-      gl.uniform1f(this.vmLoc.uBoltBack, 0);
-      gl.uniform1f(this.vmLoc.uPumpBack, 0);
-      gl.uniform1f(this.vmLoc.uMagDrop, 0);
-      gl.uniform1f(this.vmLoc.uFlashScale, 0);
-      gl.uniform1f(this.vmLoc.uMuzzleFlash, 0);
-      gl.uniform1f(this.vmLoc.uFlashSpin, 0);
-      gl.uniform3f(this.vmLoc.uMuzzlePos, 0, 0, -0.58);
-      gl.uniform3f(this.vmLoc.uMuzzleViewPos, 0, 0, -0.58);
-      gl.uniform1f(this.vmLoc.uOverclock, 0.0);
-      gl.uniform1f(this.vmLoc.uTime, this.time);
-      gl.uniform1f(this.vmLoc.uBrightness, this.brightness);
-      gl.uniform1f(this.vmLoc.uDirectToneMap, this._directToneMap);
-
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.heroRifleMesh.vbo);
-      const stride = 11 * 4;
-      this._setEnabledAttribs([this.vmLoc.aPos, this.vmLoc.aNorm, this.vmLoc.aColor, this.vmLoc.aPart, this.vmLoc.aMetal]);
-      if (this.vmLoc.aPos >= 0) gl.vertexAttribPointer(this.vmLoc.aPos, 3, gl.FLOAT, false, stride, 0);
-      if (this.vmLoc.aNorm >= 0) gl.vertexAttribPointer(this.vmLoc.aNorm, 3, gl.FLOAT, false, stride, 3 * 4);
-      if (this.vmLoc.aColor >= 0) gl.vertexAttribPointer(this.vmLoc.aColor, 3, gl.FLOAT, false, stride, 6 * 4);
-      if (this.vmLoc.aPart >= 0) gl.vertexAttribPointer(this.vmLoc.aPart, 1, gl.FLOAT, false, stride, 9 * 4);
-      if (this.vmLoc.aMetal >= 0) gl.vertexAttribPointer(this.vmLoc.aMetal, 1, gl.FLOAT, false, stride, 10 * 4);
-      gl.drawArrays(gl.TRIANGLES, 0, this.heroRifleMesh.count);
-    }
-
-    // 4. Draw Glowing Cigarette Ember Bloom + Rising Curling 3D Cigarette Smoke Plumes!
-    gl.depthMask(false);
-    const smokeVerts = [];
-    const puffPulse = 0.65 + 0.35 * Math.sin(this.time * 1.15);
-    this._pushBillboard(
-      smokeVerts,
-      pose.cigX, pose.cigY - 0.05, pose.cigZ,
-      0.11 + puffPulse * 0.05, 0.11 + puffPulse * 0.05,
-      viewData.right, viewData.up,
-      [1.0, 0.42, 0.08, 0.72 + puffPulse * 0.22]
-    );
-    for (const s of this.menuSmoke) {
-      const lifeNorm = Math.max(0, s.life / s.maxLife);
-      const fade = Math.min(1, lifeNorm * 2.2) * Math.min(1, (1 - lifeNorm) * 4.5 + 0.35);
-      if (s.ember) {
-        this._pushBillboard(
-          smokeVerts,
-          s.x, s.y - 0.02, s.z,
-          0.038, 0.038,
-          viewData.right, viewData.up,
-          [1.0, 0.48, 0.10, fade * 0.9]
-        );
-      } else {
-        this._pushBillboard(
-          smokeVerts,
-          s.x, s.y - s.size * 0.5, s.z,
-          s.size, s.size,
-          viewData.right, viewData.up,
-          [0.74, 0.78, 0.84, s.alpha * fade]
-        );
-      }
-    }
-    this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, smokeVerts, { fog: 0.08 });
-    gl.depthMask(true);
+    // Soldier Vance & menu swarm removed — clean 3D subterranean corridor background
   }
 
   _drawAmbientAtmosphere(mvp, camPos, camDir, viewData) {
@@ -15796,6 +15618,9 @@ class GameRenderer {
     // 2B. Draw 8 Randomized Cut Wall Gashes with Ceiling-to-Floor Flowing Dark Red Blood & Bottomless 6ft Pools!
     this._drawWallBloodGashes(mvp, camPos, camDir);
 
+    // 2C. Draw Smooth Protective Perimeter Containment Wall
+    this._drawProtectiveWall(mvp, camPos, camDir, state);
+
     // 3. Draw Containment Breach Portals + Flickering Crimson Core & Flying Shadows
     const flatRight = [Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)];
     const worldUp = [0, 1, 0];
@@ -15893,11 +15718,6 @@ class GameRenderer {
       const dx = rp.x - cam.x, dz = rp.z - cam.z;
       entities.push({ kind: 'player', distSq: dx * dx + dz * dz, data: rp });
     }
-    if (state.spark && (state.spark.state === 'active' || state.spark.state === 'retreating')) {
-      const sk = state.spark;
-      const dx = sk.x - cam.x, dz = sk.z - cam.z;
-      entities.push({ kind: 'spark', distSq: dx * dx + dz * dz, data: sk });
-    }
     entities.sort((a, b) => b.distSq - a.distSq);
 
     for (const ent of entities) {
@@ -15958,36 +15778,6 @@ class GameRenderer {
               isFrozen,
               isHollowCelestial: a.type === 'hollow_celestial',
             });
-          }
-        }
-      } else if (ent.kind === 'spark') {
-        const sk = ent.data;
-        const mesh = this.entityMeshes.spark_dog;
-        if (mesh) {
-          // Massive Flesheater-sized Black Lab Astronaut Dog with fast predatory gallop & ferocious bite lunge!
-          const scaleY = sk.height || 1.88;
-          const scaleXZ = scaleY * 1.16;
-          const attackAmt = sk.attackAnim > 0 ? Math.min(1.15, sk.attackAnim * 3.8) : 0;
-          const gallopSpeed = sk.sprintBoost > 0 ? 22.0 : 17.5;
-          const modelMat = mat4Model(sk.x, sk.y || 0, sk.z, sk.yaw || 0, scaleY, scaleXZ, attackAmt * 0.34);
-          this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, {
-            animPhase: this.time * gallopSpeed,
-            attack: attackAmt,
-            twitch: attackAmt > 0.1 ? 0.55 : 0.14,
-          });
-          if (!state.isMenu) {
-            const sp = this._projectToScreen(sk.x, (sk.y || 0) + scaleY + 0.35, sk.z, mvp);
-            if (sp && sp.dist < 42.0) {
-              screenTags.push({
-                ...sp,
-                hp: Math.max(1, sk.activeTimer || 1),
-                maxHp: sk.maxActiveDuration || 30,
-                label: sk.state === 'retreating'
-                  ? '🐾 SPARK · RETREATING'
-                  : `🐾 SPARK · ${Math.ceil(sk.activeTimer || 0)}s`,
-                isTeammate: true,
-              });
-            }
           }
         }
       } else {
@@ -16118,29 +15908,55 @@ class GameRenderer {
       const ammoVerts = [];
       const healthVerts = [];
       const nukeVerts = [];
+      const megaGlowVerts = [];
       const megaVerts = [];
       for (const pk of state.pickups) {
         const isMega = pk.kind === 'mega_wipe';
-        const bob = Math.sin(this.time * (isMega ? 5.8 : 4.8) + pk.phase) * (isMega ? 0.32 : 0.24);
-        const pulse = (isMega ? 2.25 : 1.62) + Math.sin(this.time * 6.5 + pk.phase) * (isMega ? 0.28 : 0.18);
         const blink = pk.life < 5.0 && Math.floor(this.time * 10) % 2 === 0 ? 0.35 : 1.0;
-        const target = pk.kind === 'max_health' ? healthVerts : pk.kind === 'nuke' ? nukeVerts : isMega ? megaVerts : ammoVerts;
-        this._pushBillboard(target, pk.x, pk.y + 0.35 + bob, pk.z, pulse, pulse, flatRight, worldUp, [1, 1, 1, blink]);
-        const sp = this._projectToScreen(pk.x, pk.y + (isMega ? 2.55 : 2.05) + bob, pk.z, mvp);
+        let drawX = pk.x;
+        let drawY = pk.y + 0.35;
+        let drawZ = pk.z;
+        let pulse;
+        if (isMega) {
+          // Aggressive in-place shake + pulsing glowing orange aura!
+          const t = this.time;
+          const pOff = pk.phase || 0;
+          const shakeLat = Math.sin(t * 58.0 + pOff) * 0.15 + Math.cos(t * 91.0 + pOff * 1.7) * 0.09;
+          const shakeVert = Math.cos(t * 67.0 + pOff * 1.3) * 0.13 + Math.sin(t * 103.0 + pOff) * 0.07;
+          const shakeDepth = Math.sin(t * 73.0 + pOff * 2.1) * 0.08;
+          drawX += flatRight[0] * shakeLat + camDir[0] * shakeDepth;
+          drawY += 0.22 + shakeVert;
+          drawZ += flatRight[2] * shakeLat + camDir[2] * shakeDepth;
+          pulse = 2.30 + Math.sin(t * 18.0 + pOff) * 0.16;
+
+          const glowPulse = 0.88 + 0.16 * Math.sin(t * 14.0 + pOff);
+          const outerSize = pulse * 1.85 * glowPulse;
+          const midSize = pulse * 1.38 * glowPulse;
+          this._pushBillboard(megaGlowVerts, drawX, drawY - outerSize * 0.22, drawZ, outerSize, outerSize, flatRight, worldUp, [1.0, 0.44, 0.02, 0.62 * blink]);
+          this._pushBillboard(megaGlowVerts, drawX, drawY - midSize * 0.14, drawZ, midSize, midSize, flatRight, worldUp, [1.0, 0.66, 0.08, 0.78 * blink]);
+          this._pushBillboard(megaVerts, drawX, drawY, drawZ, pulse, pulse, flatRight, worldUp, [1, 1, 1, blink]);
+        } else {
+          const bob = Math.sin(this.time * 4.8 + pk.phase) * 0.24;
+          drawY += bob;
+          pulse = 1.62 + Math.sin(this.time * 6.5 + pk.phase) * 0.18;
+          const target = pk.kind === 'max_health' ? healthVerts : pk.kind === 'nuke' ? nukeVerts : ammoVerts;
+          this._pushBillboard(target, drawX, drawY, drawZ, pulse, pulse, flatRight, worldUp, [1, 1, 1, blink]);
+        }
+        const sp = this._projectToScreen(drawX, drawY + (isMega ? 2.25 : 1.70), drawZ, mvp);
         if (sp && sp.dist < (isMega ? 68 : 44)) {
           const label = pk.kind === 'max_health'
             ? '♥ MAX HEALTH'
             : pk.kind === 'nuke'
             ? '☢ NUKE BOMB!'
             : isMega
-            ? '⚡ DISMEMBER!'
+            ? 'DISMEMBER!'
             : '✦ MAX AMMO';
           const color = pk.kind === 'max_health'
             ? '#39ff88'
             : pk.kind === 'nuke'
             ? '#ff6d00'
             : isMega
-            ? '#ff1744'
+            ? '#ff8c00'
             : '#ffd54f';
           screenTags.push({ ...sp, hp: 1, maxHp: 1, label, pickupColor: color, isPickup: true });
         }
@@ -16148,7 +15964,8 @@ class GameRenderer {
       this._drawSpriteQuads(this.textures.maxAmmo, mvp, camPos, camDir, ammoVerts, { fog: 0.14 });
       this._drawSpriteQuads(this.textures.maxHealth, mvp, camPos, camDir, healthVerts, { fog: 0.14 });
       this._drawSpriteQuads(this.textures.nukeBomb, mvp, camPos, camDir, nukeVerts, { fog: 0.14 });
-      this._drawSpriteQuads(this.textures.megaPowerup, mvp, camPos, camDir, megaVerts, { fog: 0.08 });
+      this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, megaGlowVerts, { fog: 0.05 });
+      this._drawSpriteQuads(this.textures.megaPowerup, mvp, camPos, camDir, megaVerts, { fog: 0.06 });
     }
 
     // 6. Bullet Tracers
@@ -17736,30 +17553,6 @@ class GameRenderer {
       ctx.fillRect(wx - bs * 0.25, wy - 0.6, bs * 0.5, 1.2);
     }
 
-    // Spark's Armored Protective Box — armored cyan square at south staging bay
-    if (MAP_CONFIG.sparkBox) {
-      const sbx = toMapX(MAP_CONFIG.sparkBox.x);
-      const sby = toMapY(MAP_CONFIG.sparkBox.z);
-      ctx.fillStyle = '#0ea5e9';
-      ctx.fillRect(sbx - 3.6, sby - 3.6, 7.2, 7.2);
-      ctx.strokeStyle = '#e0f2fe';
-      ctx.lineWidth = 1.0;
-      ctx.strokeRect(sbx - 3.6, sby - 3.6, 7.2, 7.2);
-    }
-
-    // Spark live marker when deployed & hunting enemies
-    if (state.spark && (state.spark.state === 'active' || state.spark.state === 'retreating')) {
-      const skx = toMapX(state.spark.x);
-      const sky = toMapY(state.spark.z);
-      ctx.fillStyle = state.spark.state === 'retreating' ? '#ffd54f' : '#38bdf8';
-      ctx.beginPath();
-      ctx.arc(skx, sky, 4.4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
-    }
-
     // Minimalist Enemies — solid bright RED dots (Hollow Celestial renders as a sharp sandy-gold diamond)
     for (const a of state.aliens) {
       if (a.hp <= 0) continue;
@@ -18778,7 +18571,7 @@ class XenobreakGame {
     this._roundAnimTimer = 0;
     this.nextAlienId = 1;
     this.aliens = [];
-    this.spark = this._createSparkState();
+    this._lastPerksHtml = '';
     this.remotePlayers = [];
     this.projectiles = [];
     this.pickups = [];
@@ -18889,10 +18682,6 @@ class XenobreakGame {
         this.triggerImmunity();
         return;
       }
-      if (code === 'KeyX' && !e.repeat) {
-        this.callSpark(true);
-        return;
-      }
       if (code === 'KeyE') {
         const wallWep = this._getNearestWallWeapon();
         if (wallWep) {
@@ -18902,11 +18691,6 @@ class XenobreakGame {
         const ss = MAP_CONFIG.shieldStation;
         if (ss && Math.hypot(this.player.x - ss.x, this.player.z - ss.z) <= ss.radius) {
           this.buyItem('upgrade', 'shield_vest');
-          return;
-        }
-        const sb = MAP_CONFIG.sparkBox;
-        if (sb && Math.hypot(this.player.x - sb.x, this.player.z - sb.z) <= sb.radius) {
-          this.callSpark(true);
           return;
         }
         const ak = MAP_CONFIG.armoryKiosk;
@@ -18937,6 +18721,19 @@ class XenobreakGame {
       if (e.code === 'KeyC' || e.code === 'ControlLeft') {
         this.player.crouching = false;
       }
+    });
+
+    // Clear all held inputs on blur/tab-switch so movement or fire never gets stuck
+    window.addEventListener('blur', () => {
+      this.keys = {};
+      this.mouseDown = false;
+      this.rightMouseDown = false;
+      this.dragAiming = false;
+      this.touchFiring = false;
+      this.touchMoveX = 0;
+      this.touchMoveY = 0;
+      this.touchSprint = false;
+      if (this.player) this.player.crouching = false;
     });
 
     // Pointer lock + seamless fallback drag/hover aim + auto-pause when releasing pointer lock via ESC
@@ -19119,14 +18916,7 @@ class XenobreakGame {
       });
     });
 
-    const controlsToggleBtn = document.getElementById('btn-toggle-controls');
-    const controlsDrawer = document.getElementById('home-controls-drawer');
-    const controlsCaret = document.getElementById('controls-caret');
-    controlsToggleBtn?.addEventListener('click', () => {
-      const willOpen = controlsDrawer?.classList.contains('hidden');
-      controlsDrawer?.classList.toggle('hidden', !willOpen);
-      if (controlsCaret) controlsCaret.textContent = willOpen ? '▴' : '▾';
-    });
+    // Controls & Intel menu option removed
 
     document.getElementById('btn-mp-connect')?.addEventListener('click', () => {
       this.audio.unlock();
@@ -19313,32 +19103,6 @@ class XenobreakGame {
       };
       shieldBtn.addEventListener('touchstart', triggerShieldBuy, { passive: false });
       shieldBtn.addEventListener('click', triggerShieldBuy);
-    }
-
-    const sparkPromptBtn = document.getElementById('spark-prompt');
-    if (sparkPromptBtn) {
-      const triggerSparkPrompt = (e) => {
-        if (this.mode !== 'playing') return;
-        e.preventDefault();
-        e.stopPropagation();
-        this.audio.unlock();
-        this.callSpark(true);
-      };
-      sparkPromptBtn.addEventListener('touchstart', triggerSparkPrompt, { passive: false });
-      sparkPromptBtn.addEventListener('click', triggerSparkPrompt);
-    }
-
-    const sparkCallBtn = document.getElementById('spark-call-btn');
-    if (sparkCallBtn) {
-      const triggerSparkCall = (e) => {
-        if (this.mode !== 'playing') return;
-        e.preventDefault();
-        e.stopPropagation();
-        this.audio.unlock();
-        this.callSpark(true);
-      };
-      sparkCallBtn.addEventListener('touchstart', triggerSparkCall, { passive: false });
-      sparkCallBtn.addEventListener('click', triggerSparkCall);
     }
 
     const kioskBtn = document.getElementById('kiosk-prompt');
@@ -20724,11 +20488,11 @@ class XenobreakGame {
     });
     this.audio.playMaxAmmoDrop();
     this._showMedal(
-      '⚡ DISMEMBER SPAWNED!',
+      'DISMEMBER SPAWNED!',
       `${MEGA_POWERUP_POINTS.toLocaleString()} PTS OBTAINED · GRAB TO DISMEMBER ALL ENEMIES IN ROUND!`,
-      '#ff1744'
+      '#ff8c00'
     );
-    this._pushKillFeed('⚡ DISMEMBER SPAWNED — WALK OVER TO DISMEMBER THE ENTIRE ROUND!', '#ff1744');
+    this._pushKillFeed('DISMEMBER SPAWNED — WALK OVER TO DISMEMBER THE ENTIRE ROUND!', '#ff8c00');
   }
 
   spawnPowerupDrop(x, y, z, forcedKind = null) {
@@ -20765,9 +20529,9 @@ class XenobreakGame {
       : kind === 'nuke'
       ? '☢ NUKE BOMB DROPPED — WALK OVER TO DETONATE!'
       : kind === 'mega_wipe'
-      ? '⚡ DISMEMBER SPAWNED — WALK OVER TO DISMEMBER THE ENTIRE ROUND!'
+      ? 'DISMEMBER SPAWNED — WALK OVER TO DISMEMBER THE ENTIRE ROUND!'
       : 'MAX AMMO CRATE DROPPED — WALK OVER TO COLLECT!';
-    const col = kind === 'max_health' ? '#22c55e' : kind === 'nuke' ? '#f97316' : kind === 'mega_wipe' ? '#ff1744' : '#eab308';
+    const col = kind === 'max_health' ? '#22c55e' : kind === 'nuke' ? '#f97316' : kind === 'mega_wipe' ? '#ff8c00' : '#eab308';
     this._pushKillFeed(msg, col);
   }
 
@@ -20822,11 +20586,11 @@ class XenobreakGame {
       this.dismemberSeed = Math.floor(Math.random() * 100000) + 1;
       this.screenShake = 1.25;
       this.renderer.setDynamicLight(this.player.x, 6.5, this.player.z, [1.0, 0.08, 0.14], 28.0);
-      this._showPowerupBanner('DISMEMBER ACTIVATED', 'DISMEMBER!', 'ALL ENEMIES TORN APART IN BLOOD!', '#ff1744');
+      this._showPowerupBanner('DISMEMBER ACTIVATED', 'DISMEMBER!', 'ALL ENEMIES TORN APART IN BLOOD!', '#ff8c00');
       this.scorePopups.push({
-        pointsText: '⚡ DISMEMBER!',
+        pointsText: 'DISMEMBER!',
         label: 'ENTIRE ROUND DISMEMBERED',
-        color: '#ff1744',
+        color: '#ff8c00',
         life: 2.5,
         maxLife: 2.5,
         offsetX: 0,
@@ -20864,7 +20628,7 @@ class XenobreakGame {
       this._checkGoldMilestone();
       this.aliens = [];
       this.waveRemaining = 0;
-      this._pushKillFeed('⚡ DISMEMBER! ALL ENEMIES IN THE ROUND TORN TO SHREDS!', '#ff1744');
+      this._pushKillFeed('DISMEMBER! ALL ENEMIES IN THE ROUND TORN TO SHREDS!', '#ff8c00');
       this._refreshHUD();
       return;
     }
@@ -22017,10 +21781,12 @@ class XenobreakGame {
     if (hpBar) {
       const pct = Math.max(0, Math.min(100, (this.player.hp / this.player.maxHp) * 100));
       hpBar.style.width = pct + '%';
-      hpBar.style.background = pct < 35 ? '#d32f2f' : pct < 65 ? '#ff9800' : '#26c6da';
+      hpBar.style.background = pct < 35
+        ? 'linear-gradient(90deg, #166534, #16a34a, #22c55e)'
+        : 'linear-gradient(90deg, #15803d, #22c55e, #4ade80)';
     }
 
-    // Compact mature SVG perk pills
+    // Compact mature SVG perk pills (dirty-checked so 60Hz HP regen never thrashes DOM/layout)
     const perkRow = document.getElementById('hud-perks');
     if (perkRow) {
       const badges = [];
@@ -22029,7 +21795,11 @@ class XenobreakGame {
         const u = UPGRADES[id];
         badges.push(`<span class="perk-pill" style="border-color:${u.color};color:${u.color}" title="${u.name}">${this._getPerkSvg(id)}${lvl > 1 ? `<span>${lvl}</span>` : ''}</span>`);
       }
-      perkRow.innerHTML = badges.join('');
+      const nextHtml = badges.join('');
+      if (nextHtml !== this._lastPerksHtml) {
+        this._lastPerksHtml = nextHtml;
+        perkRow.innerHTML = nextHtml;
+      }
     }
     this._refreshChallengeHUD();
   }
@@ -22043,7 +21813,6 @@ class XenobreakGame {
     if (this.keys['ArrowRight']) p.yaw -= turnSpd * dt;
     if (this.keys['ArrowUp']) p.pitch = Math.min(1.25, p.pitch + 1.6 * dt);
     if (this.keys['ArrowDown']) p.pitch = Math.max(-1.25, p.pitch - 1.6 * dt);
-    if (this.keys['KeyF']) this.tryFire();
 
     // Subtle CoD Mobile touch aim-assist magnetism when aiming closely at an alien
     if (this.touchMode && (this.touchFiring || this.touchAds)) {
@@ -22127,16 +21896,20 @@ class XenobreakGame {
       p.vz += (dirZ * targetSpd - p.vz) * Math.min(1, dt * accel);
     }
 
-    // Gravity & Vertical physics (walkable ramps + jumpable crates + double jump!)
+    // Gravity, Smooth Sub-Stepped Protective Wall Sliding & Vertical Physics
     p.vy -= JUMP_GRAVITY * dt;
-    const nextX = p.x + p.vx * dt;
-    const nextZ = p.z + p.vz * dt;
-    const col = resolveHorizontalCollision(nextX, p.y, nextZ, 0.44, 0.58);
-    p.x = col.x;
-    p.z = col.z;
+    const moved = resolveSmoothMovement(p.x, p.y, p.z, p.vx, p.vz, dt, 0.44, 0.58);
+    p.x = moved.x;
+    p.z = moved.z;
+    p.vx = moved.vx;
+    p.vz = moved.vz;
 
     const floorY = getFloorHeightAt(p.x, p.y, p.z, 0.44);
     p.y += p.vy * dt;
+    if (p.y > ARENA_CEILING_Y) {
+      p.y = ARENA_CEILING_Y;
+      if (p.vy > 0) p.vy = 0;
+    }
     if (p.y <= floorY) {
       p.y = floorY;
       p.vy = 0;
@@ -22168,9 +21941,12 @@ class XenobreakGame {
     if (!this.isMultiplayer && p.hp < p.maxHp) {
       p.regenDelay -= dt;
       if (p.regenDelay <= 0) {
+        const prevInt = Math.ceil(p.hp);
         const rate = (this.upgrades.jugger_core ? 32 : 20) * 0.75; // 24 / 15 HP/s
         p.hp = Math.min(p.maxHp, p.hp + rate * dt);
-        this._refreshHUD();
+        if (Math.ceil(p.hp) !== prevInt || p.hp >= p.maxHp) {
+          this._refreshHUD();
+        }
       }
     }
 
@@ -22219,29 +21995,9 @@ class XenobreakGame {
       }
     }
 
-    // Proximity Spark Armored Box Prompt
-    const sb = MAP_CONFIG.sparkBox;
-    const nearSparkBox = Boolean(
-      sb &&
-      !nearestWall &&
-      !nearShield &&
-      Math.hypot(p.x - sb.x, p.z - sb.z) <= sb.radius &&
-      Math.abs(p.y - (sb.y || 0)) < 1.8
-    );
-    const sparkPrompt = document.getElementById('spark-prompt');
-    if (sparkPrompt) {
-      if (nearSparkBox && this.spark && this.spark.state === 'boxed' && this.spark.cooldownTimer <= 0) {
-        const action = this.touchMode ? 'TAP' : '[E]';
-        sparkPrompt.textContent = `${action} UNLEASH SPARK TO ATTACK!`;
-        sparkPrompt.classList.remove('hidden');
-      } else {
-        sparkPrompt.classList.add('hidden');
-      }
-    }
-
     // Proximity Armory Kiosk Prompt
     const ak = MAP_CONFIG.armoryKiosk;
-    const nearKiosk = !nearestWall && !nearShield && !nearSparkBox && Math.hypot(p.x - ak.x, p.z - ak.z) <= ak.radius + 1.2;
+    const nearKiosk = !nearestWall && !nearShield && Math.hypot(p.x - ak.x, p.z - ak.z) <= ak.radius + 1.2;
     const kioskPrompt = document.getElementById('kiosk-prompt');
     if (kioskPrompt) kioskPrompt.classList.toggle('hidden', !nearKiosk);
 
@@ -22267,254 +22023,7 @@ class XenobreakGame {
     this.camera.pitch = p.pitch;
   }
 
-  _createSparkState() {
-    const sb = MAP_CONFIG.sparkBox || { x: -4.4, y: 0, z: 45.2, doorX: -4.4, doorZ: 43.25 };
-    return {
-      state: 'boxed', // 'boxed' | 'active' | 'retreating'
-      x: sb.x,
-      y: sb.y || 0,
-      z: sb.z,
-      yaw: Math.PI, // faces -Z toward arena
-      height: SPARK_CONFIG.height,
-      radius: SPARK_CONFIG.radius,
-      activeTimer: 0,
-      maxActiveDuration: SPARK_CONFIG.activeDuration,
-      cooldownTimer: 0,
-      autoWaitTimer: 0,
-      biteCooldown: 0,
-      attackAnim: 0,
-      growlTimer: 0,
-      sprintBoost: 0,
-      targetId: null,
-    };
-  }
-
-  callSpark(manual = true) {
-    if (!this.spark) this.spark = this._createSparkState();
-    const sk = this.spark;
-    const sb = MAP_CONFIG.sparkBox || { x: -4.4, y: 0, z: 45.2, doorX: -4.4, doorZ: 43.25 };
-
-    if (sk.state === 'boxed') {
-      if (sk.cooldownTimer > 0) {
-        if (manual) {
-          this._showMedal('SPARK RECHARGING IN BOX', `READY IN ${Math.ceil(sk.cooldownTimer)}s`, '#94a3b8');
-        }
-        return false;
-      }
-      sk.state = 'active';
-      sk.x = sb.doorX;
-      sk.y = sb.y || 0;
-      sk.z = sb.doorZ;
-      sk.yaw = Math.PI;
-      sk.activeTimer = SPARK_CONFIG.activeDuration;
-      sk.maxActiveDuration = SPARK_CONFIG.activeDuration;
-      sk.autoWaitTimer = 0;
-      sk.biteCooldown = 0.08;
-      sk.growlTimer = 1.6;
-      sk.sprintBoost = manual ? 6.5 : 3.0;
-      sk.targetId = null;
-      this.audio.playSparkGrowl(true);
-      this.audio.playBattleVoice('spark_deploy');
-      this._showMedal(
-        '🐾 SPARK UNLEASHED!',
-        manual ? 'CHARGING AT FULL SPEED FOR 30 SECONDS!' : 'AUTO-DEPLOYED FROM ARMORED BOX FOR 30s!',
-        '#ff9100'
-      );
-      this._updateSparkUI();
-      return true;
-    }
-
-    if (sk.state === 'active' && manual) {
-      // Redirect Spark immediately at turbo speed toward the threat closest to the player!
-      sk.sprintBoost = 5.5;
-      sk.targetId = null;
-      this.audio.playSparkGrowl(true);
-      this._showMedal('🐾 SPARK ATTACK ORDER!', 'SPRINTING TO MAUL NEAREST HOSTILE!', '#ffd54f');
-      return true;
-    }
-
-    return false;
-  }
-
-  _updateSparkUI() {
-    const btn = document.getElementById('spark-call-btn');
-    if (!btn || !this.spark) return;
-    const sk = this.spark;
-    const keyHint = this.touchMode ? '' : ' [X]';
-    if (sk.state === 'active') {
-      btn.textContent = `🐾 SPARK HUNTING · ${Math.ceil(sk.activeTimer)}s`;
-      btn.className = 'spark-call-btn active';
-    } else if (sk.state === 'retreating') {
-      btn.textContent = '🐾 SPARK RETREATING';
-      btn.className = 'spark-call-btn active';
-    } else if (sk.cooldownTimer > 0) {
-      btn.textContent = `🐾 SPARK IN BOX · ${Math.ceil(sk.cooldownTimer)}s`;
-      btn.className = 'spark-call-btn cooldown';
-    } else {
-      btn.textContent = `🐾 CALL SPARK${keyHint}`;
-      btn.className = 'spark-call-btn ready';
-    }
-  }
-
-  _updateSpark(dt) {
-    if (!this.spark) this.spark = this._createSparkState();
-    const sk = this.spark;
-    const sb = MAP_CONFIG.sparkBox || { x: -4.4, y: 0, z: 45.2, doorX: -4.4, doorZ: 43.25 };
-
-    if (sk.attackAnim > 0) sk.attackAnim = Math.max(0, sk.attackAnim - dt);
-    if (sk.biteCooldown > 0) sk.biteCooldown = Math.max(0, sk.biteCooldown - dt);
-    if (sk.growlTimer > 0) sk.growlTimer = Math.max(0, sk.growlTimer - dt);
-    if (sk.sprintBoost > 0) sk.sprintBoost = Math.max(0, sk.sprintBoost - dt);
-
-    const aliveAliens = this.aliens.filter((a) => a.hp > 0);
-
-    if (sk.state === 'boxed') {
-      sk.x = sb.x;
-      sk.y = sb.y || 0;
-      sk.z = sb.z;
-      if (sk.cooldownTimer > 0) {
-        sk.cooldownTimer = Math.max(0, sk.cooldownTimer - dt);
-      } else if (aliveAliens.length > 0 && !this.isMultiplayer) {
-        // Automatically activates to defend the player when enemies are active!
-        sk.autoWaitTimer += dt;
-        const playerThreatened = aliveAliens.some(
-          (a) => Math.hypot(a.x - this.player.x, a.z - this.player.z) < 13.0
-        );
-        if (sk.autoWaitTimer >= SPARK_CONFIG.autoTriggerDelay || playerThreatened) {
-          this.callSpark(false);
-        }
-      }
-      this._updateSparkUI();
-      return;
-    }
-
-    if (sk.state === 'active') {
-      sk.activeTimer -= dt;
-      if (sk.activeTimer <= 0 || (aliveAliens.length === 0 && this.waveRemaining <= 0)) {
-        sk.state = 'retreating';
-        sk.targetId = null;
-        this._updateSparkUI();
-        return;
-      }
-
-      // Select target (keep current target if alive, else pick closest enemy weighted toward protecting player)
-      let target = aliveAliens.find((a) => a.id === sk.targetId) || null;
-      if (!target && aliveAliens.length > 0) {
-        let bestScore = Infinity;
-        for (const a of aliveAliens) {
-          const dSpark = Math.hypot(a.x - sk.x, a.z - sk.z);
-          const dPlayer = Math.hypot(a.x - this.player.x, a.z - this.player.z);
-          const score = dSpark * 0.55 + dPlayer * 0.45;
-          if (score < bestScore) {
-            bestScore = score;
-            target = a;
-          }
-        }
-        sk.targetId = target ? target.id : null;
-      }
-
-      if (target) {
-        const dx = target.x - sk.x;
-        const dz = target.z - sk.z;
-        const dist = Math.hypot(dx, dz) || 0.001;
-        sk.yaw = Math.atan2(dx, dz);
-
-        const biteReach = SPARK_CONFIG.biteRange + (target.collisionRadius || target.radius || 0.6) * 0.65;
-        if (dist > biteReach * 0.78) {
-          const spd = sk.sprintBoost > 0 ? SPARK_CONFIG.callSpeed : SPARK_CONFIG.speed;
-          const step = Math.min(dist, spd * dt);
-          const nx = sk.x + (dx / dist) * step;
-          const nz = sk.z + (dz / dist) * step;
-          const col = resolveHorizontalCollision(nx, sk.y, nz, 0.72, 0.75, true);
-          sk.x = col.x;
-          sk.z = col.z;
-          sk.y = getFloorHeightAt(sk.x, sk.y, sk.z, 0.6);
-
-          // Loud intimidating charging growl as Spark closes in!
-          if (sk.growlTimer <= 0 && dist < 16.0) {
-            this.audio.playSparkGrowl(dist < 6.0);
-            sk.growlTimer = 2.4 + Math.random() * 1.4;
-          }
-        }
-
-        // Gruesome high-intensity chewing attack when in bite range!
-        if (dist <= biteReach && sk.biteCooldown <= 0) {
-          sk.biteCooldown = SPARK_CONFIG.biteInterval;
-          sk.attackAnim = 0.36;
-          this.audio.playSparkGrowl(false);
-          this.audio.playSparkBite();
-
-          target.hp -= SPARK_CONFIG.biteDamage;
-          target.hitFlash = 1.0;
-
-          // Massive gruesome arterial blood & gore bursts as Spark chews up the enemy!
-          const hitY = target.y + (target.height || 1.6) * 0.45;
-          this.renderer.spawnBloodBurst(target.x, hitY, target.z, target.hp <= 0 ? 110 : 48, true, target.ichorColor);
-          this.renderer.addBloodDecal(target.x, target.y + 0.012, target.z, [0, 1, 0], target.hp <= 0 ? 3.6 : 1.9, false);
-
-          if (target.hp <= 0) {
-            this.audio.playAlienSound(target.type, 'death');
-            for (let s = 0; s < 4; s++) {
-              const ang = Math.random() * Math.PI * 2;
-              const rad = 0.5 + Math.random() * 1.6;
-              this.renderer.addBloodDecal(
-                target.x + Math.cos(ang) * rad,
-                target.y + 0.015,
-                target.z + Math.sin(ang) * rad,
-                [0, 1, 0],
-                1.6 + Math.random() * 1.2,
-                false
-              );
-            }
-            const pts = target.score || 100;
-            this._awardPoints(pts, { x: target.x, y: target.y, z: target.z });
-            this.player.kills += 1;
-            this.player.streak += 1;
-            this.player.bestStreak = Math.max(this.player.bestStreak, this.player.streak);
-            this._advanceChallenge('kills', 1);
-            if (target.type === 'wasp') this._advanceChallenge('wasp_kills', 1);
-            this._checkGoldMilestone();
-            this._registerKillFeedback(`SPARK MAULED ${target.name}`, pts, false, target.boss, target.x, target.z, false, true);
-            this.waveKills += 1;
-            const idx = this.aliens.indexOf(target);
-            if (idx >= 0) this.aliens.splice(idx, 1);
-            sk.targetId = null;
-          }
-        }
-      }
-      this._updateSparkUI();
-      return;
-    }
-
-    if (sk.state === 'retreating') {
-      const dx = sb.doorX - sk.x;
-      const dz = sb.doorZ - sk.z;
-      const dist = Math.hypot(dx, dz);
-      if (dist <= 1.25) {
-        sk.state = 'boxed';
-        sk.x = sb.x;
-        sk.y = sb.y || 0;
-        sk.z = sb.z;
-        sk.cooldownTimer = SPARK_CONFIG.cooldown;
-        sk.autoWaitTimer = 0;
-        sk.targetId = null;
-        this._showMedal('🐾 SPARK SECURED IN BOX', `ARMORED SHELTER SEALED · RECHARGING (${SPARK_CONFIG.cooldown}s)`, '#38bdf8');
-      } else {
-        sk.yaw = Math.atan2(dx, dz);
-        const step = Math.min(dist, SPARK_CONFIG.callSpeed * dt);
-        const nx = sk.x + (dx / dist) * step;
-        const nz = sk.z + (dz / dist) * step;
-        const col = resolveHorizontalCollision(nx, sk.y, nz, 0.65, 0.75, true);
-        sk.x = col.x;
-        sk.z = col.z;
-        sk.y = getFloorHeightAt(sk.x, sk.y, sk.z, 0.55);
-      }
-      this._updateSparkUI();
-    }
-  }
-
   _updateSoloAI(dt) {
-    this._updateSpark(dt);
     // Wave progression (7s intermission through Round 15, shortening to 4s after Round 15)
     const activeCap = Math.min(32, 16 + Math.floor(this.wave / 4));
     const pillEl = document.getElementById('intermission-pill');
@@ -23532,8 +23041,11 @@ class XenobreakGame {
       }
 
       if (this.immunityTimer > 0) {
+        const prevTenth = Math.ceil(this.immunityTimer * 2);
         this.immunityTimer = Math.max(0, this.immunityTimer - dt);
-        this._refreshHUD();
+        if (Math.ceil(this.immunityTimer * 2) !== prevTenth || this.immunityTimer <= 0) {
+          this._refreshHUD();
+        }
       } else if (this.immunityCooldown > 0) {
         const prevSec = Math.ceil(this.immunityCooldown);
         this.immunityCooldown = Math.max(0, this.immunityCooldown - dt);
@@ -23595,7 +23107,6 @@ class XenobreakGame {
       camera: this.camera,
       player: this.player,
       aliens: this.aliens,
-      spark: this.spark,
       waveRemaining: this.waveRemaining,
       remotePlayers: this.remotePlayers,
       projectiles: this.projectiles,

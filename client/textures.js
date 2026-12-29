@@ -1428,55 +1428,69 @@ function createMegaPowerupDropHD() {
   ctx.clearRect(0, 0, 512, 512);
   const cx = 256, cy = 248;
 
-  // Radiant crimson-magenta blood-nova aura
-  const glow = ctx.createRadialGradient(cx, cy, 24, cx, cy, 248);
-  glow.addColorStop(0, 'rgba(255, 255, 255, 1.0)');
-  glow.addColorStop(0.28, 'rgba(255, 40, 80, 0.94)');
-  glow.addColorStop(0.58, 'rgba(180, 0, 32, 0.72)');
-  glow.addColorStop(0.82, 'rgba(250, 204, 21, 0.35)');
-  glow.addColorStop(1, 'rgba(140, 0, 24, 0)');
+  // Intense radiant glowing orange aura surrounding the Dismember emblem
+  const glow = ctx.createRadialGradient(cx, cy, 32, cx, cy, 252);
+  glow.addColorStop(0.0, 'rgba(255, 245, 205, 1.0)');
+  glow.addColorStop(0.26, 'rgba(255, 152, 20, 0.96)');
+  glow.addColorStop(0.52, 'rgba(255, 92, 0, 0.86)');
+  glow.addColorStop(0.76, 'rgba(255, 68, 0, 0.48)');
+  glow.addColorStop(1.0, 'rgba(255, 60, 0, 0)');
   ctx.fillStyle = glow;
-  ctx.beginPath(); ctx.arc(cx, cy, 248, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy, 252, 0, Math.PI * 2); ctx.fill();
 
-  // Outer energy starburst ring
+  // Glowing molten-orange outer ring & crimson core disc
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.strokeStyle = '#fde047';
-  ctx.lineWidth = 10;
+  ctx.shadowColor = 'rgba(255, 128, 0, 0.95)';
+  ctx.shadowBlur = 28;
+  ctx.strokeStyle = '#ff9800';
+  ctx.lineWidth = 14;
   ctx.beginPath();
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2;
-    const r = i % 2 === 0 ? 156 : 112;
-    if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
-    else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-  }
-  ctx.closePath();
-  const coreGrad = ctx.createRadialGradient(0, 0, 12, 0, 0, 140);
-  coreGrad.addColorStop(0, '#fff5f5');
-  coreGrad.addColorStop(0.35, '#ff4d6d');
-  coreGrad.addColorStop(0.7, '#b91c1c');
+  ctx.arc(0, 0, 134, 0, Math.PI * 2);
+  const coreGrad = ctx.createRadialGradient(0, 0, 10, 0, 0, 134);
+  coreGrad.addColorStop(0, '#ffedd5');
+  coreGrad.addColorStop(0.32, '#ff6d00');
+  coreGrad.addColorStop(0.68, '#b91c1c');
   coreGrad.addColorStop(1, '#450a0a');
   ctx.fillStyle = coreGrad;
   ctx.fill();
   ctx.stroke();
 
-  // Bold golden-crimson lightning/cleave emblem in center
-  ctx.fillStyle = '#fef08a';
-  ctx.strokeStyle = '#3b020d';
-  ctx.lineWidth = 8;
+  // Inner bright orange-gold ring accent
+  ctx.shadowBlur = 0;
+  ctx.strokeStyle = '#ffbe3d';
+  ctx.lineWidth = 5;
   ctx.beginPath();
-  ctx.moveTo(16, -92);
-  ctx.lineTo(-56, 8);
-  ctx.lineTo(-4, 8);
-  ctx.lineTo(-22, 94);
-  ctx.lineTo(58, -12);
-  ctx.lineTo(4, -12);
-  ctx.closePath();
-  ctx.fill();
+  ctx.arc(0, 0, 114, 0, Math.PI * 2);
   ctx.stroke();
+
+  // Fierce triple-claw dismemberment slash marks in center (NO lightning!)
+  ctx.fillStyle = '#fff3d6';
+  ctx.strokeStyle = '#4a0608';
+  ctx.lineWidth = 7;
+  const slashes = [
+    { ox: -44, oy: -4, len: 146, w: 18, rot: -0.62 },
+    { ox: 0, oy: 0, len: 172, w: 22, rot: -0.62 },
+    { ox: 44, oy: 4, len: 146, w: 18, rot: -0.62 },
+  ];
+  for (const s of slashes) {
+    ctx.save();
+    ctx.translate(s.ox, s.oy);
+    ctx.rotate(s.rot);
+    ctx.beginPath();
+    ctx.moveTo(0, -s.len * 0.5);
+    ctx.quadraticCurveTo(s.w, -s.len * 0.1, s.w * 0.45, s.len * 0.5);
+    ctx.quadraticCurveTo(-s.w * 0.75, s.len * 0.08, 0, -s.len * 0.5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
   ctx.restore();
 
-  ctx.fillStyle = '#fef08a';
+  ctx.shadowColor = 'rgba(255, 115, 0, 0.95)';
+  ctx.shadowBlur = 16;
+  ctx.fillStyle = '#ffbe3d';
   ctx.strokeStyle = '#3b020d';
   ctx.lineWidth = 10;
   ctx.font = '900 44px Georgia, serif';

@@ -1022,6 +1022,7 @@ export class GameRenderer {
     this._flashSpin = 0;
     this.contextLost = false;
     this._enabledAttribs = new Set();
+    this._dynScratchBuf = new Float32Array(8192);
 
     glCanvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
@@ -1040,6 +1041,8 @@ export class GameRenderer {
       this.weaponMeshes = {};
       this.wallWeaponMeshes = {};
       this.heroRifleMesh = null;
+      this.shieldVestHoverMesh = null;
+      this.revivalBandageMesh = null;
       this.bloodMeshes = {};
       this._initGL();
       this._uploadTextures();
@@ -1086,7 +1089,7 @@ export class GameRenderer {
 
   _initAmbientDust() {
     this.ambientDust = [];
-    for (let i = 0; i < 84; i++) {
+    for (let i = 0; i < 56; i++) {
       this.ambientDust.push({
         ox: (Math.random() - 0.5) * 26,
         oy: 0.35 + Math.random() * 5.8,
@@ -4890,17 +4893,29 @@ export class GameRenderer {
     const w = Math.max(1, this.glCanvas.clientWidth || window.innerWidth || 1);
     const h = Math.max(1, this.glCanvas.clientHeight || window.innerHeight || 1);
     const aspect = w / h;
+    const isMobile = (navigator.maxTouchPoints > 0 && Math.min(w, h) <= 560)
+      || /iPhone|iPad|iPod|Android/i.test(navigator.userAgent || '');
 
-    // Enforce true 1080p Full HD (1920x1080 at 16:9) internal rendering in Ultra/High presets
     const maxGpuDim = (!this.contextLost && !gl.isContextLost())
       ? Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 2048)
       : 2048;
-    const maxLong = Math.min(2560, maxGpuDim);
+    const maxLong = Math.min(isMobile ? 1600 : 2560, maxGpuDim);
 
     let pw;
     let ph;
+    const nativeShort = Math.max(360, Math.round(Math.min(w, h) * dpr));
     if (this.qualityPreset === 'perf720') {
-      const targetShort = Math.min(720, Math.max(480, Math.round(Math.min(w, h) * dpr)));
+      const targetShort = Math.min(720, nativeShort);
+      if (w >= h) {
+        ph = targetShort;
+        pw = Math.round(ph * aspect);
+      } else {
+        pw = targetShort;
+        ph = Math.round(pw / aspect);
+      }
+    } else if (isMobile) {
+      // Smooth crisp native resolution on iPhone/mobile without wasteful 1080p supersampling lag
+      const targetShort = Math.min(860, nativeShort);
       if (w >= h) {
         ph = targetShort;
         pw = Math.round(ph * aspect);
@@ -4909,9 +4924,7 @@ export class GameRenderer {
         ph = Math.round(pw / aspect);
       }
     } else {
-      // Full HD 1080p minimum on minor axis (1920x1080 at 16:9, or native HiDPI up to 1440p)
-      const nativeShort = Math.round(Math.min(w, h) * dpr);
-      const targetShort = Math.min(1440, Math.max(1080, nativeShort));
+      const targetShort = Math.min(1440, Math.max(Math.min(1080, nativeShort), Math.min(1080, Math.round(Math.min(w, h) * 1.25))));
       if (w >= h) {
         ph = targetShort;
         pw = Math.round(ph * aspect);
@@ -4929,17 +4942,22 @@ export class GameRenderer {
       ph = Math.max(1, Math.round(ph * scale));
     }
 
-    const sizeChanged = this.glCanvas.width !== pw || this.glCanvas.height !== ph;
+    // Keep 2D HUD canvas crisp without heavy 2x/3x software-composited fill-rate lag on iPhone
+    const hudDpr = isMobile ? Math.min(dpr, 1.5) : dpr;
+    const hudW = Math.max(1, Math.round(w * hudDpr));
+    const hudH = Math.max(1, Math.round(h * hudDpr));
+
+    const sizeChanged = this.glCanvas.width !== pw || this.glCanvas.height !== ph || this.hudCanvas.width !== hudW || this.hudCanvas.height !== hudH;
     if (force || sizeChanged) {
       this.glCanvas.width = pw;
       this.glCanvas.height = ph;
-      this.hudCanvas.width = pw;
-      this.hudCanvas.height = ph;
+      this.hudCanvas.width = hudW;
+      this.hudCanvas.height = hudH;
       this._rebuildPostFBOs(pw, ph);
     }
     this.dpr = dpr;
-    this.hudScaleX = pw / w;
-    this.hudScaleY = ph / h;
+    this.hudScaleX = hudW / w;
+    this.hudScaleY = hudH / h;
     this.width = w;
     this.height = h;
     if (!this.contextLost && !gl.isContextLost()) {
@@ -4970,7 +4988,7 @@ export class GameRenderer {
       age: 0,
       maxAge: isFloor ? FLOOR_BLOOD_FADE_DURATION : Infinity,
     });
-    if (this.bloodDecals.length > 420) {
+    if (this.bloodDecals.length > 260) {
       this.bloodDecals.shift();
     }
 
@@ -5083,8 +5101,8 @@ export class GameRenderer {
         leavesStain: isJet && Math.random() < 0.45,
       });
     }
-    if (this.particles.length > 420) {
-      this.particles.splice(0, this.particles.length - 420);
+    if (this.particles.length > 300) {
+      this.particles.splice(0, this.particles.length - 300);
     }
   }
 
@@ -5177,8 +5195,8 @@ export class GameRenderer {
         isBlood: false,
       });
     }
-    if (this.particles.length > 440) {
-      this.particles.splice(0, this.particles.length - 440);
+    if (this.particles.length > 300) {
+      this.particles.splice(0, this.particles.length - 300);
     }
   }
 
@@ -5228,8 +5246,8 @@ export class GameRenderer {
         isBlood: false,
       });
     }
-    if (this.particles.length > 440) {
-      this.particles.splice(0, this.particles.length - 440);
+    if (this.particles.length > 300) {
+      this.particles.splice(0, this.particles.length - 300);
     }
   }
 
@@ -5657,39 +5675,46 @@ export class GameRenderer {
       }
     }
 
-    // Draw Spark's Armored Protective Box beside the South Armory (only Spark can enter!)
-    const sb = MAP_CONFIG.sparkBox;
-    if (sb && this.sparkBoxMesh) {
-      bindAndDraw(this.sparkBoxMesh, mat4Model(sb.x, sb.y || 0, sb.z, 0, 1.0, 1.0, 0));
-      if (!state.isMenu && state.spark) {
-        const sp = this._projectToScreen(sb.x, (sb.y || 0) + 2.85, sb.z - 0.85, mvp);
-        if (sp && sp.dist < 36.0) {
-          const sk = state.spark;
-          let label = '🐾 SPARK ARMORED BOX';
-          let subLabel = 'READY · CALL [X] OR AUTO-DEPLOY';
-          let col = '#38bdf8';
-          if (sk.state === 'active') {
-            label = `🐾 SPARK HUNTING · ${Math.ceil(sk.activeTimer)}s`;
-            subLabel = 'PROTECTIVE BOX OPEN — ONLY SPARK ACCESS';
-            col = '#ff9100';
-          } else if (sk.state === 'retreating') {
-            label = '🐾 SPARK RETREATING TO BOX';
-            subLabel = 'RETURNING TO ARMORED SHELTER';
-            col = '#ffd54f';
-          } else if (sk.cooldownTimer > 0) {
-            label = `🐾 SPARK IN ARMORED BOX · ${Math.ceil(sk.cooldownTimer)}s`;
-            subLabel = 'RECHARGING INSIDE ARMORED SHELTER';
-            col = '#94a3b8';
-          }
-          screenTags.push({
-            ...sp,
-            isWallBuy: true,
-            label,
-            subLabel,
-            color: col,
-          });
-        }
-      }
+  }
+
+  _drawProtectiveWall(mvp, camPos, camDir, state) {
+    if (state && state.isMenu) return;
+    const p = state && state.player;
+    const px = p ? p.x : camPos[0];
+    const pz = p ? p.z : camPos[2];
+    const half = MAP_CONFIG.halfSize - 0.62;
+    const h = 6.6;
+    const verts = [];
+    const pulse = 0.85 + 0.15 * Math.sin(this.time * 2.8);
+
+    const pushWall = (x0, z0, x1, z1, distToPlayer) => {
+      // Subtle always-on containment shimmer + stronger protective glow when player approaches within 10m
+      const prox = Math.max(0, 1 - distToPlayer / 10.5);
+      const alpha = (0.045 + prox * prox * 0.24) * pulse;
+      if (alpha <= 0.01) return;
+      const r = 0.14, g = 0.82, b = 0.96;
+      const push = (x, y, z, u, v, a) => verts.push(x, y, z, u, v, r, g, b, a);
+      const topA = alpha * 0.22;
+      const botA = alpha;
+      push(x0, 0.04, z0, 0, 1, botA);
+      push(x1, 0.04, z1, 1, 1, botA);
+      push(x1, h, z1, 1, 0, topA);
+      push(x0, 0.04, z0, 0, 1, botA);
+      push(x1, h, z1, 1, 0, topA);
+      push(x0, h, z0, 0, 0, topA);
+    };
+
+    // 4 inner perimeter protective containment walls (smooth play boundary)
+    pushWall(-half, -half, half, -half, Math.abs(pz - (-half)));
+    pushWall(half, half, -half, half, Math.abs(pz - half));
+    pushWall(-half, half, -half, -half, Math.abs(px - (-half)));
+    pushWall(half, -half, half, half, Math.abs(px - half));
+
+    if (verts.length) {
+      const gl = this.gl;
+      gl.depthMask(false);
+      this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, verts, { fog: 0.12 });
+      gl.depthMask(true);
     }
   }
 
@@ -5712,8 +5737,17 @@ export class GameRenderer {
     gl.bindTexture(gl.TEXTURE_2D, tex);
     gl.uniform1i(this.sLoc.uTex, 0);
 
+    // Reuse pre-allocated scratch Float32Array to avoid per-draw GC allocations
+    const n = verts.length;
+    if (!this._dynScratchBuf || this._dynScratchBuf.length < n) {
+      let nextCap = Math.max(8192, this._dynScratchBuf ? this._dynScratchBuf.length * 2 : 8192);
+      while (nextCap < n) nextCap *= 2;
+      this._dynScratchBuf = new Float32Array(nextCap);
+    }
+    for (let i = 0; i < n; i++) this._dynScratchBuf[i] = verts[i];
+
     gl.bindBuffer(gl.ARRAY_BUFFER, this.dynVbo);
-    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.DYNAMIC_DRAW);
+    gl.bufferData(gl.ARRAY_BUFFER, this._dynScratchBuf.subarray(0, n), gl.DYNAMIC_DRAW);
 
     const stride = 9 * 4;
     this._setEnabledAttribs([this.sLoc.aPos, this.sLoc.aUV, this.sLoc.aColor]);
@@ -5721,7 +5755,7 @@ export class GameRenderer {
     if (this.sLoc.aUV >= 0) gl.vertexAttribPointer(this.sLoc.aUV, 2, gl.FLOAT, false, stride, 3 * 4);
     if (this.sLoc.aColor >= 0) gl.vertexAttribPointer(this.sLoc.aColor, 4, gl.FLOAT, false, stride, 5 * 4);
 
-    gl.drawArrays(gl.TRIANGLES, 0, verts.length / 9);
+    gl.drawArrays(gl.TRIANGLES, 0, n / 9);
   }
 
   _pushBillboard(arr, x, y, z, w, h, right, up, col = [1, 1, 1, 1]) {
@@ -5739,226 +5773,18 @@ export class GameRenderer {
     v(bl, 0, 1); v(tr, 1, 0); v(tl, 0, 0);
   }
 
-  _getMenuSoldierPose() {
-    const sx = 0.76;
-    const sy = 0.0;
-    const sz = 20.6;
-    const yaw = -0.30 + Math.sin(this.time * 0.42) * 0.025;
-    const scale = 1.90;
-    const breathY = Math.sin(this.time * 2.8) * 0.015;
-    const cy = Math.cos(yaw), syr = Math.sin(yaw);
-    // Exact world-space position of the glowing 3D cigarette tip in his mouth!
-    const lx = -0.082, ly = 0.815, lz = 0.195;
-    const cigX = sx + (lx * cy + lz * syr) * scale;
-    const cigY = sy + ly * scale + breathY;
-    const cigZ = sz + (-lx * syr + lz * cy) * scale;
-    return { sx, sy, sz, yaw, scale, breathY, cigX, cigY, cigZ };
-  }
-
   updateMenuDiorama(dt) {
-    // 1. Advance the relentless 3D alien swarm stalking forward down the dark corridor behind the soldier!
-    for (const a of this.menuAliens) {
-      a.z += a.speed * dt;
-      if (a.z > a.zMax) {
-        a.z = a.zMin - Math.random() * 4.0;
-      }
-      a.x = a.laneX + Math.sin(this.time * (a.crawler ? 2.4 : 1.1) + a.weavePhase) * (a.boss ? 0.35 : 0.72);
-      if (a.flying) {
-        a.y = a.hoverHeight + Math.sin(this.time * 3.4 + a.weavePhase) * 0.36;
-      } else if (a.crawler && Math.abs(a.x) < 3.1 && a.z > 15.1 && a.z < 16.9) {
-        // Crawlers literally climb right over the low supply crate behind the soldier!
-        a.y = 1.22;
-      } else {
-        a.y = 0;
-      }
-    }
-
-    // 2. Cigarette ember glow & curling 3D smoke wisps + periodic exhale plumes!
-    const pose = this._getMenuSoldierPose();
-    const puffWave = Math.sin(this.time * 1.15);
-    const puffGlow = puffWave > 0.55 ? (puffWave - 0.55) / 0.45 : 0;
-
-    // Warm orange cigarette ember flicker lighting the soldier's jawline in the dark!
-    this.dynamicLight.x = pose.cigX + 0.05;
-    this.dynamicLight.y = pose.cigY + 0.04;
-    this.dynamicLight.z = pose.cigZ + 0.18;
-    this.dynamicLight.color = [1.0, 0.38, 0.12];
-    this.dynamicLight.intensity = 0.48 + puffGlow * 0.72 + Math.sin(this.time * 17.0) * 0.08;
-
-    // Continuous lazy curling cigarette smoke ribbon from the burning tip
-    this._menuSmokeAccum += dt;
-    while (this._menuSmokeAccum >= 0.095) {
-      this._menuSmokeAccum -= 0.095;
-      this.menuSmoke.push({
-        x: pose.cigX + (Math.random() - 0.5) * 0.015,
-        y: pose.cigY + 0.015,
-        z: pose.cigZ + (Math.random() - 0.5) * 0.015,
-        vx: -0.11 + (Math.random() - 0.5) * 0.09,
-        vy: 0.28 + Math.random() * 0.16,
-        vz: 0.04 + (Math.random() - 0.5) * 0.08,
-        size: 0.048 + Math.random() * 0.032,
-        grow: 0.18 + Math.random() * 0.10,
-        life: 1.45 + Math.random() * 0.95,
-        maxLife: 2.4,
-        alpha: 0.13 + puffGlow * 0.08,
-        ember: Math.random() < 0.06,
-      });
-    }
-
-    // Periodic thicker smoke exhale billow after each slow drag
-    this._menuExhaleTimer += dt;
-    if (this._menuExhaleTimer >= 4.4) {
-      this._menuExhaleTimer = 0;
-      for (let i = 0; i < 8; i++) {
-        this.menuSmoke.push({
-          x: pose.cigX + 0.04 + (Math.random() - 0.5) * 0.04,
-          y: pose.cigY + 0.02 + (Math.random() - 0.5) * 0.03,
-          z: pose.cigZ + 0.02 + Math.random() * 0.05,
-          vx: -0.26 - Math.random() * 0.20,
-          vy: 0.16 + Math.random() * 0.20,
-          vz: 0.20 + Math.random() * 0.20,
-          size: 0.08 + Math.random() * 0.06,
-          grow: 0.26 + Math.random() * 0.14,
-          life: 1.35 + Math.random() * 0.8,
-          maxLife: 2.15,
-          alpha: 0.16,
-          ember: false,
-        });
-      }
-    }
-
-    for (let i = this.menuSmoke.length - 1; i >= 0; i--) {
-      const s = this.menuSmoke[i];
-      s.life -= dt;
-      if (s.life <= 0) {
-        this.menuSmoke.splice(i, 1);
-        continue;
-      }
-      if (s.ember) {
-        s.vy -= 1.2 * dt;
-        s.x += s.vx * dt;
-        s.y += s.vy * dt;
-        s.z += s.vz * dt;
-      } else {
-        s.x += (s.vx + Math.sin(this.time * 2.3 + i) * 0.07) * dt;
-        s.y += s.vy * dt;
-        s.z += s.vz * dt;
-        s.size += s.grow * dt;
-        s.vx *= (1 - dt * 0.65);
-        s.vz *= (1 - dt * 0.65);
-      }
-    }
-    if (this.menuSmoke.length > 130) {
-      this.menuSmoke.splice(0, this.menuSmoke.length - 130);
-    }
+    // Clean atmospheric dark subterranean Bio-Lab corridor backdrop (Soldier Vance removed from menu)
+    const pulse = 0.5 + 0.5 * Math.sin(this.time * 1.4);
+    this.dynamicLight.x = 0.0;
+    this.dynamicLight.y = 4.2;
+    this.dynamicLight.z = 14.0;
+    this.dynamicLight.color = [0.85, 0.14, 0.10];
+    this.dynamicLight.intensity = 0.28 + pulse * 0.22;
   }
 
   _drawMenuDiorama(proj, viewData, mvp, camPos, camDir) {
-    const gl = this.gl;
-    const pose = this._getMenuSoldierPose();
-
-    // 1. Draw the 22+ 3D Aliens Swarming Forward Behind the Soldier (sorted far -> near)
-    const sorted = [...this.menuAliens].sort((a, b) => a.z - b.z);
-    for (const a of sorted) {
-      const mesh = this.entityMeshes[a.type] || this.entityMeshes.skitter;
-      if (!mesh) continue;
-      // Aliens face & stalk straight toward the soldier's back!
-      const yawToSoldier = Math.atan2(pose.sx - a.x, pose.sz - a.z);
-      const animSpeed = a.flying ? 26 : a.crawler ? 15.5 : a.type === 'skitter' ? 11.2 : a.boss ? 6.5 : 8.2;
-      const animPhase = this.time * animSpeed + a.animOffset * 6.28;
-      const closeFactor = Math.max(0, (a.z - 12.0) / 6.0);
-      const attackAmt = Math.min(0.85, closeFactor * 0.65 + (Math.sin(this.time * 3.1 + a.weavePhase) > 0.7 ? 0.35 : 0));
-      const scaleY = a.height;
-      const scaleXZ = (a.crawler || a.flying) ? a.height * 1.18 : a.height;
-      const modelMat = mat4Model(a.x, a.y, a.z, yawToSoldier, scaleY, scaleXZ, attackAmt * 0.25);
-
-      this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, {
-        animPhase,
-        attack: attackAmt,
-        isFlying: Boolean(a.flying),
-        twitch: a.boss ? 0.55 : 0.95,
-      });
-    }
-
-    // 2. Draw the Heroic 3D Human Military Soldier Smoking a Cigarette in Foreground!
-    if (this.entityMeshes.menu_soldier) {
-      const soldierMat = mat4Model(pose.sx, pose.sy, pose.sz, pose.yaw, pose.scale, pose.scale, 0);
-      this._draw3DEntity(this.entityMeshes.menu_soldier, mvp, soldierMat, camPos, camDir, {
-        animPhase: this.time * 1.4,
-        attack: 0,
-        isFlying: false,
-        twitch: 0,
-      });
-    }
-
-    // 3. Draw His Detailed TRUE 3D M4A1 SOPMOD Rifle Right in His Gloved Hands!
-    if (this.heroRifleMesh && this.weaponProg) {
-      const soldierBase = mat4Model(pose.sx, pose.sy, pose.sz, pose.yaw, 1.0, 1.0, 0);
-      const rifleLocal = mat4Transform3D(0.05, 1.18 + pose.breathY, 0.26, 0.14, -2.12, -0.10, 1.42, 1.42, 1.42);
-      const rifleWorld = mat4Multiply(soldierBase, rifleLocal);
-      const rifleMv = mat4Multiply(viewData.mat, rifleWorld);
-
-      gl.useProgram(this.weaponProg);
-      gl.uniformMatrix4fv(this.vmLoc.uProj, false, proj);
-      gl.uniformMatrix4fv(this.vmLoc.uModel, false, rifleMv);
-      gl.uniform1f(this.vmLoc.uBoltBack, 0);
-      gl.uniform1f(this.vmLoc.uPumpBack, 0);
-      gl.uniform1f(this.vmLoc.uMagDrop, 0);
-      gl.uniform1f(this.vmLoc.uFlashScale, 0);
-      gl.uniform1f(this.vmLoc.uMuzzleFlash, 0);
-      gl.uniform1f(this.vmLoc.uFlashSpin, 0);
-      gl.uniform3f(this.vmLoc.uMuzzlePos, 0, 0, -0.58);
-      gl.uniform3f(this.vmLoc.uMuzzleViewPos, 0, 0, -0.58);
-      gl.uniform1f(this.vmLoc.uOverclock, 0.0);
-      gl.uniform1f(this.vmLoc.uTime, this.time);
-      gl.uniform1f(this.vmLoc.uBrightness, this.brightness);
-      gl.uniform1f(this.vmLoc.uDirectToneMap, this._directToneMap);
-
-      gl.bindBuffer(gl.ARRAY_BUFFER, this.heroRifleMesh.vbo);
-      const stride = 11 * 4;
-      this._setEnabledAttribs([this.vmLoc.aPos, this.vmLoc.aNorm, this.vmLoc.aColor, this.vmLoc.aPart, this.vmLoc.aMetal]);
-      if (this.vmLoc.aPos >= 0) gl.vertexAttribPointer(this.vmLoc.aPos, 3, gl.FLOAT, false, stride, 0);
-      if (this.vmLoc.aNorm >= 0) gl.vertexAttribPointer(this.vmLoc.aNorm, 3, gl.FLOAT, false, stride, 3 * 4);
-      if (this.vmLoc.aColor >= 0) gl.vertexAttribPointer(this.vmLoc.aColor, 3, gl.FLOAT, false, stride, 6 * 4);
-      if (this.vmLoc.aPart >= 0) gl.vertexAttribPointer(this.vmLoc.aPart, 1, gl.FLOAT, false, stride, 9 * 4);
-      if (this.vmLoc.aMetal >= 0) gl.vertexAttribPointer(this.vmLoc.aMetal, 1, gl.FLOAT, false, stride, 10 * 4);
-      gl.drawArrays(gl.TRIANGLES, 0, this.heroRifleMesh.count);
-    }
-
-    // 4. Draw Glowing Cigarette Ember Bloom + Rising Curling 3D Cigarette Smoke Plumes!
-    gl.depthMask(false);
-    const smokeVerts = [];
-    const puffPulse = 0.65 + 0.35 * Math.sin(this.time * 1.15);
-    this._pushBillboard(
-      smokeVerts,
-      pose.cigX, pose.cigY - 0.05, pose.cigZ,
-      0.11 + puffPulse * 0.05, 0.11 + puffPulse * 0.05,
-      viewData.right, viewData.up,
-      [1.0, 0.42, 0.08, 0.72 + puffPulse * 0.22]
-    );
-    for (const s of this.menuSmoke) {
-      const lifeNorm = Math.max(0, s.life / s.maxLife);
-      const fade = Math.min(1, lifeNorm * 2.2) * Math.min(1, (1 - lifeNorm) * 4.5 + 0.35);
-      if (s.ember) {
-        this._pushBillboard(
-          smokeVerts,
-          s.x, s.y - 0.02, s.z,
-          0.038, 0.038,
-          viewData.right, viewData.up,
-          [1.0, 0.48, 0.10, fade * 0.9]
-        );
-      } else {
-        this._pushBillboard(
-          smokeVerts,
-          s.x, s.y - s.size * 0.5, s.z,
-          s.size, s.size,
-          viewData.right, viewData.up,
-          [0.74, 0.78, 0.84, s.alpha * fade]
-        );
-      }
-    }
-    this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, smokeVerts, { fog: 0.08 });
-    gl.depthMask(true);
+    // Soldier Vance & menu swarm removed — clean 3D subterranean corridor background
   }
 
   _drawAmbientAtmosphere(mvp, camPos, camDir, viewData) {
@@ -6176,6 +6002,9 @@ export class GameRenderer {
     // 2B. Draw 8 Randomized Cut Wall Gashes with Ceiling-to-Floor Flowing Dark Red Blood & Bottomless 6ft Pools!
     this._drawWallBloodGashes(mvp, camPos, camDir);
 
+    // 2C. Draw Smooth Protective Perimeter Containment Wall
+    this._drawProtectiveWall(mvp, camPos, camDir, state);
+
     // 3. Draw Containment Breach Portals + Flickering Crimson Core & Flying Shadows
     const flatRight = [Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)];
     const worldUp = [0, 1, 0];
@@ -6273,11 +6102,6 @@ export class GameRenderer {
       const dx = rp.x - cam.x, dz = rp.z - cam.z;
       entities.push({ kind: 'player', distSq: dx * dx + dz * dz, data: rp });
     }
-    if (state.spark && (state.spark.state === 'active' || state.spark.state === 'retreating')) {
-      const sk = state.spark;
-      const dx = sk.x - cam.x, dz = sk.z - cam.z;
-      entities.push({ kind: 'spark', distSq: dx * dx + dz * dz, data: sk });
-    }
     entities.sort((a, b) => b.distSq - a.distSq);
 
     for (const ent of entities) {
@@ -6338,36 +6162,6 @@ export class GameRenderer {
               isFrozen,
               isHollowCelestial: a.type === 'hollow_celestial',
             });
-          }
-        }
-      } else if (ent.kind === 'spark') {
-        const sk = ent.data;
-        const mesh = this.entityMeshes.spark_dog;
-        if (mesh) {
-          // Massive Flesheater-sized Black Lab Astronaut Dog with fast predatory gallop & ferocious bite lunge!
-          const scaleY = sk.height || 1.88;
-          const scaleXZ = scaleY * 1.16;
-          const attackAmt = sk.attackAnim > 0 ? Math.min(1.15, sk.attackAnim * 3.8) : 0;
-          const gallopSpeed = sk.sprintBoost > 0 ? 22.0 : 17.5;
-          const modelMat = mat4Model(sk.x, sk.y || 0, sk.z, sk.yaw || 0, scaleY, scaleXZ, attackAmt * 0.34);
-          this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, {
-            animPhase: this.time * gallopSpeed,
-            attack: attackAmt,
-            twitch: attackAmt > 0.1 ? 0.55 : 0.14,
-          });
-          if (!state.isMenu) {
-            const sp = this._projectToScreen(sk.x, (sk.y || 0) + scaleY + 0.35, sk.z, mvp);
-            if (sp && sp.dist < 42.0) {
-              screenTags.push({
-                ...sp,
-                hp: Math.max(1, sk.activeTimer || 1),
-                maxHp: sk.maxActiveDuration || 30,
-                label: sk.state === 'retreating'
-                  ? '🐾 SPARK · RETREATING'
-                  : `🐾 SPARK · ${Math.ceil(sk.activeTimer || 0)}s`,
-                isTeammate: true,
-              });
-            }
           }
         }
       } else {
@@ -6498,29 +6292,55 @@ export class GameRenderer {
       const ammoVerts = [];
       const healthVerts = [];
       const nukeVerts = [];
+      const megaGlowVerts = [];
       const megaVerts = [];
       for (const pk of state.pickups) {
         const isMega = pk.kind === 'mega_wipe';
-        const bob = Math.sin(this.time * (isMega ? 5.8 : 4.8) + pk.phase) * (isMega ? 0.32 : 0.24);
-        const pulse = (isMega ? 2.25 : 1.62) + Math.sin(this.time * 6.5 + pk.phase) * (isMega ? 0.28 : 0.18);
         const blink = pk.life < 5.0 && Math.floor(this.time * 10) % 2 === 0 ? 0.35 : 1.0;
-        const target = pk.kind === 'max_health' ? healthVerts : pk.kind === 'nuke' ? nukeVerts : isMega ? megaVerts : ammoVerts;
-        this._pushBillboard(target, pk.x, pk.y + 0.35 + bob, pk.z, pulse, pulse, flatRight, worldUp, [1, 1, 1, blink]);
-        const sp = this._projectToScreen(pk.x, pk.y + (isMega ? 2.55 : 2.05) + bob, pk.z, mvp);
+        let drawX = pk.x;
+        let drawY = pk.y + 0.35;
+        let drawZ = pk.z;
+        let pulse;
+        if (isMega) {
+          // Aggressive in-place shake + pulsing glowing orange aura!
+          const t = this.time;
+          const pOff = pk.phase || 0;
+          const shakeLat = Math.sin(t * 58.0 + pOff) * 0.15 + Math.cos(t * 91.0 + pOff * 1.7) * 0.09;
+          const shakeVert = Math.cos(t * 67.0 + pOff * 1.3) * 0.13 + Math.sin(t * 103.0 + pOff) * 0.07;
+          const shakeDepth = Math.sin(t * 73.0 + pOff * 2.1) * 0.08;
+          drawX += flatRight[0] * shakeLat + camDir[0] * shakeDepth;
+          drawY += 0.22 + shakeVert;
+          drawZ += flatRight[2] * shakeLat + camDir[2] * shakeDepth;
+          pulse = 2.30 + Math.sin(t * 18.0 + pOff) * 0.16;
+
+          const glowPulse = 0.88 + 0.16 * Math.sin(t * 14.0 + pOff);
+          const outerSize = pulse * 1.85 * glowPulse;
+          const midSize = pulse * 1.38 * glowPulse;
+          this._pushBillboard(megaGlowVerts, drawX, drawY - outerSize * 0.22, drawZ, outerSize, outerSize, flatRight, worldUp, [1.0, 0.44, 0.02, 0.62 * blink]);
+          this._pushBillboard(megaGlowVerts, drawX, drawY - midSize * 0.14, drawZ, midSize, midSize, flatRight, worldUp, [1.0, 0.66, 0.08, 0.78 * blink]);
+          this._pushBillboard(megaVerts, drawX, drawY, drawZ, pulse, pulse, flatRight, worldUp, [1, 1, 1, blink]);
+        } else {
+          const bob = Math.sin(this.time * 4.8 + pk.phase) * 0.24;
+          drawY += bob;
+          pulse = 1.62 + Math.sin(this.time * 6.5 + pk.phase) * 0.18;
+          const target = pk.kind === 'max_health' ? healthVerts : pk.kind === 'nuke' ? nukeVerts : ammoVerts;
+          this._pushBillboard(target, drawX, drawY, drawZ, pulse, pulse, flatRight, worldUp, [1, 1, 1, blink]);
+        }
+        const sp = this._projectToScreen(drawX, drawY + (isMega ? 2.25 : 1.70), drawZ, mvp);
         if (sp && sp.dist < (isMega ? 68 : 44)) {
           const label = pk.kind === 'max_health'
             ? '♥ MAX HEALTH'
             : pk.kind === 'nuke'
             ? '☢ NUKE BOMB!'
             : isMega
-            ? '⚡ DISMEMBER!'
+            ? 'DISMEMBER!'
             : '✦ MAX AMMO';
           const color = pk.kind === 'max_health'
             ? '#39ff88'
             : pk.kind === 'nuke'
             ? '#ff6d00'
             : isMega
-            ? '#ff1744'
+            ? '#ff8c00'
             : '#ffd54f';
           screenTags.push({ ...sp, hp: 1, maxHp: 1, label, pickupColor: color, isPickup: true });
         }
@@ -6528,7 +6348,8 @@ export class GameRenderer {
       this._drawSpriteQuads(this.textures.maxAmmo, mvp, camPos, camDir, ammoVerts, { fog: 0.14 });
       this._drawSpriteQuads(this.textures.maxHealth, mvp, camPos, camDir, healthVerts, { fog: 0.14 });
       this._drawSpriteQuads(this.textures.nukeBomb, mvp, camPos, camDir, nukeVerts, { fog: 0.14 });
-      this._drawSpriteQuads(this.textures.megaPowerup, mvp, camPos, camDir, megaVerts, { fog: 0.08 });
+      this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, megaGlowVerts, { fog: 0.05 });
+      this._drawSpriteQuads(this.textures.megaPowerup, mvp, camPos, camDir, megaVerts, { fog: 0.06 });
     }
 
     // 6. Bullet Tracers
@@ -8114,30 +7935,6 @@ export class GameRenderer {
       // Inner crate bar detail so it unmistakably reads as a box icon
       ctx.fillStyle = '#090b10';
       ctx.fillRect(wx - bs * 0.25, wy - 0.6, bs * 0.5, 1.2);
-    }
-
-    // Spark's Armored Protective Box — armored cyan square at south staging bay
-    if (MAP_CONFIG.sparkBox) {
-      const sbx = toMapX(MAP_CONFIG.sparkBox.x);
-      const sby = toMapY(MAP_CONFIG.sparkBox.z);
-      ctx.fillStyle = '#0ea5e9';
-      ctx.fillRect(sbx - 3.6, sby - 3.6, 7.2, 7.2);
-      ctx.strokeStyle = '#e0f2fe';
-      ctx.lineWidth = 1.0;
-      ctx.strokeRect(sbx - 3.6, sby - 3.6, 7.2, 7.2);
-    }
-
-    // Spark live marker when deployed & hunting enemies
-    if (state.spark && (state.spark.state === 'active' || state.spark.state === 'retreating')) {
-      const skx = toMapX(state.spark.x);
-      const sky = toMapY(state.spark.z);
-      ctx.fillStyle = state.spark.state === 'retreating' ? '#ffd54f' : '#38bdf8';
-      ctx.beginPath();
-      ctx.arc(skx, sky, 4.4, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = 1.2;
-      ctx.stroke();
     }
 
     // Minimalist Enemies — solid bright RED dots (Hollow Celestial renders as a sharp sandy-gold diamond)

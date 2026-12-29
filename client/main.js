@@ -27,13 +27,13 @@ import {
   MEGA_POWERUP_POINTS,
   MODES,
   MSG,
+  ARENA_CEILING_Y,
   NORMAL_JUMP_VELOCITY,
   POWERUP_DROP_CONFIG,
   REVIVAL_IMMUNITY_DURATION,
   SHIELD_VEST_COST,
   SHIELD_VEST_MAX_TIER,
   SHIELD_VEST_PER_TIER,
-  SPARK_CONFIG,
   TEAMS,
   UPGRADES,
   WEAPONS,
@@ -45,6 +45,7 @@ import {
   getWaveIntermissionDuration,
   raycastMap,
   resolveHorizontalCollision,
+  resolveSmoothMovement,
 } from '../shared/protocol.js';
 import { SoundEngine } from './audio.js';
 import { GameRenderer } from './engine.js';
@@ -334,7 +335,7 @@ export class XenobreakGame {
     this._roundAnimTimer = 0;
     this.nextAlienId = 1;
     this.aliens = [];
-    this.spark = this._createSparkState();
+    this._lastPerksHtml = '';
     this.remotePlayers = [];
     this.projectiles = [];
     this.pickups = [];
@@ -445,10 +446,6 @@ export class XenobreakGame {
         this.triggerImmunity();
         return;
       }
-      if (code === 'KeyX' && !e.repeat) {
-        this.callSpark(true);
-        return;
-      }
       if (code === 'KeyE') {
         const wallWep = this._getNearestWallWeapon();
         if (wallWep) {
@@ -458,11 +455,6 @@ export class XenobreakGame {
         const ss = MAP_CONFIG.shieldStation;
         if (ss && Math.hypot(this.player.x - ss.x, this.player.z - ss.z) <= ss.radius) {
           this.buyItem('upgrade', 'shield_vest');
-          return;
-        }
-        const sb = MAP_CONFIG.sparkBox;
-        if (sb && Math.hypot(this.player.x - sb.x, this.player.z - sb.z) <= sb.radius) {
-          this.callSpark(true);
           return;
         }
         const ak = MAP_CONFIG.armoryKiosk;
@@ -493,6 +485,19 @@ export class XenobreakGame {
       if (e.code === 'KeyC' || e.code === 'ControlLeft') {
         this.player.crouching = false;
       }
+    });
+
+    // Clear all held inputs on blur/tab-switch so movement or fire never gets stuck
+    window.addEventListener('blur', () => {
+      this.keys = {};
+      this.mouseDown = false;
+      this.rightMouseDown = false;
+      this.dragAiming = false;
+      this.touchFiring = false;
+      this.touchMoveX = 0;
+      this.touchMoveY = 0;
+      this.touchSprint = false;
+      if (this.player) this.player.crouching = false;
     });
 
     // Pointer lock + seamless fallback drag/hover aim + auto-pause when releasing pointer lock via ESC
@@ -675,14 +680,7 @@ export class XenobreakGame {
       });
     });
 
-    const controlsToggleBtn = document.getElementById('btn-toggle-controls');
-    const controlsDrawer = document.getElementById('home-controls-drawer');
-    const controlsCaret = document.getElementById('controls-caret');
-    controlsToggleBtn?.addEventListener('click', () => {
-      const willOpen = controlsDrawer?.classList.contains('hidden');
-      controlsDrawer?.classList.toggle('hidden', !willOpen);
-      if (controlsCaret) controlsCaret.textContent = willOpen ? '▴' : '▾';
-    });
+    // Controls & Intel menu option removed
 
     document.getElementById('btn-mp-connect')?.addEventListener('click', () => {
       this.audio.unlock();
@@ -869,32 +867,6 @@ export class XenobreakGame {
       };
       shieldBtn.addEventListener('touchstart', triggerShieldBuy, { passive: false });
       shieldBtn.addEventListener('click', triggerShieldBuy);
-    }
-
-    const sparkPromptBtn = document.getElementById('spark-prompt');
-    if (sparkPromptBtn) {
-      const triggerSparkPrompt = (e) => {
-        if (this.mode !== 'playing') return;
-        e.preventDefault();
-        e.stopPropagation();
-        this.audio.unlock();
-        this.callSpark(true);
-      };
-      sparkPromptBtn.addEventListener('touchstart', triggerSparkPrompt, { passive: false });
-      sparkPromptBtn.addEventListener('click', triggerSparkPrompt);
-    }
-
-    const sparkCallBtn = document.getElementById('spark-call-btn');
-    if (sparkCallBtn) {
-      const triggerSparkCall = (e) => {
-        if (this.mode !== 'playing') return;
-        e.preventDefault();
-        e.stopPropagation();
-        this.audio.unlock();
-        this.callSpark(true);
-      };
-      sparkCallBtn.addEventListener('touchstart', triggerSparkCall, { passive: false });
-      sparkCallBtn.addEventListener('click', triggerSparkCall);
     }
 
     const kioskBtn = document.getElementById('kiosk-prompt');
@@ -2280,11 +2252,11 @@ export class XenobreakGame {
     });
     this.audio.playMaxAmmoDrop();
     this._showMedal(
-      '⚡ DISMEMBER SPAWNED!',
+      'DISMEMBER SPAWNED!',
       `${MEGA_POWERUP_POINTS.toLocaleString()} PTS OBTAINED · GRAB TO DISMEMBER ALL ENEMIES IN ROUND!`,
-      '#ff1744'
+      '#ff8c00'
     );
-    this._pushKillFeed('⚡ DISMEMBER SPAWNED — WALK OVER TO DISMEMBER THE ENTIRE ROUND!', '#ff1744');
+    this._pushKillFeed('DISMEMBER SPAWNED — WALK OVER TO DISMEMBER THE ENTIRE ROUND!', '#ff8c00');
   }
 
   spawnPowerupDrop(x, y, z, forcedKind = null) {
@@ -2321,9 +2293,9 @@ export class XenobreakGame {
       : kind === 'nuke'
       ? '☢ NUKE BOMB DROPPED — WALK OVER TO DETONATE!'
       : kind === 'mega_wipe'
-      ? '⚡ DISMEMBER SPAWNED — WALK OVER TO DISMEMBER THE ENTIRE ROUND!'
+      ? 'DISMEMBER SPAWNED — WALK OVER TO DISMEMBER THE ENTIRE ROUND!'
       : 'MAX AMMO CRATE DROPPED — WALK OVER TO COLLECT!';
-    const col = kind === 'max_health' ? '#22c55e' : kind === 'nuke' ? '#f97316' : kind === 'mega_wipe' ? '#ff1744' : '#eab308';
+    const col = kind === 'max_health' ? '#22c55e' : kind === 'nuke' ? '#f97316' : kind === 'mega_wipe' ? '#ff8c00' : '#eab308';
     this._pushKillFeed(msg, col);
   }
 
@@ -2378,11 +2350,11 @@ export class XenobreakGame {
       this.dismemberSeed = Math.floor(Math.random() * 100000) + 1;
       this.screenShake = 1.25;
       this.renderer.setDynamicLight(this.player.x, 6.5, this.player.z, [1.0, 0.08, 0.14], 28.0);
-      this._showPowerupBanner('DISMEMBER ACTIVATED', 'DISMEMBER!', 'ALL ENEMIES TORN APART IN BLOOD!', '#ff1744');
+      this._showPowerupBanner('DISMEMBER ACTIVATED', 'DISMEMBER!', 'ALL ENEMIES TORN APART IN BLOOD!', '#ff8c00');
       this.scorePopups.push({
-        pointsText: '⚡ DISMEMBER!',
+        pointsText: 'DISMEMBER!',
         label: 'ENTIRE ROUND DISMEMBERED',
-        color: '#ff1744',
+        color: '#ff8c00',
         life: 2.5,
         maxLife: 2.5,
         offsetX: 0,
@@ -2420,7 +2392,7 @@ export class XenobreakGame {
       this._checkGoldMilestone();
       this.aliens = [];
       this.waveRemaining = 0;
-      this._pushKillFeed('⚡ DISMEMBER! ALL ENEMIES IN THE ROUND TORN TO SHREDS!', '#ff1744');
+      this._pushKillFeed('DISMEMBER! ALL ENEMIES IN THE ROUND TORN TO SHREDS!', '#ff8c00');
       this._refreshHUD();
       return;
     }
@@ -3573,10 +3545,12 @@ export class XenobreakGame {
     if (hpBar) {
       const pct = Math.max(0, Math.min(100, (this.player.hp / this.player.maxHp) * 100));
       hpBar.style.width = pct + '%';
-      hpBar.style.background = pct < 35 ? '#d32f2f' : pct < 65 ? '#ff9800' : '#26c6da';
+      hpBar.style.background = pct < 35
+        ? 'linear-gradient(90deg, #166534, #16a34a, #22c55e)'
+        : 'linear-gradient(90deg, #15803d, #22c55e, #4ade80)';
     }
 
-    // Compact mature SVG perk pills
+    // Compact mature SVG perk pills (dirty-checked so 60Hz HP regen never thrashes DOM/layout)
     const perkRow = document.getElementById('hud-perks');
     if (perkRow) {
       const badges = [];
@@ -3585,7 +3559,11 @@ export class XenobreakGame {
         const u = UPGRADES[id];
         badges.push(`<span class="perk-pill" style="border-color:${u.color};color:${u.color}" title="${u.name}">${this._getPerkSvg(id)}${lvl > 1 ? `<span>${lvl}</span>` : ''}</span>`);
       }
-      perkRow.innerHTML = badges.join('');
+      const nextHtml = badges.join('');
+      if (nextHtml !== this._lastPerksHtml) {
+        this._lastPerksHtml = nextHtml;
+        perkRow.innerHTML = nextHtml;
+      }
     }
     this._refreshChallengeHUD();
   }
@@ -3599,7 +3577,6 @@ export class XenobreakGame {
     if (this.keys['ArrowRight']) p.yaw -= turnSpd * dt;
     if (this.keys['ArrowUp']) p.pitch = Math.min(1.25, p.pitch + 1.6 * dt);
     if (this.keys['ArrowDown']) p.pitch = Math.max(-1.25, p.pitch - 1.6 * dt);
-    if (this.keys['KeyF']) this.tryFire();
 
     // Subtle CoD Mobile touch aim-assist magnetism when aiming closely at an alien
     if (this.touchMode && (this.touchFiring || this.touchAds)) {
@@ -3683,16 +3660,20 @@ export class XenobreakGame {
       p.vz += (dirZ * targetSpd - p.vz) * Math.min(1, dt * accel);
     }
 
-    // Gravity & Vertical physics (walkable ramps + jumpable crates + double jump!)
+    // Gravity, Smooth Sub-Stepped Protective Wall Sliding & Vertical Physics
     p.vy -= JUMP_GRAVITY * dt;
-    const nextX = p.x + p.vx * dt;
-    const nextZ = p.z + p.vz * dt;
-    const col = resolveHorizontalCollision(nextX, p.y, nextZ, 0.44, 0.58);
-    p.x = col.x;
-    p.z = col.z;
+    const moved = resolveSmoothMovement(p.x, p.y, p.z, p.vx, p.vz, dt, 0.44, 0.58);
+    p.x = moved.x;
+    p.z = moved.z;
+    p.vx = moved.vx;
+    p.vz = moved.vz;
 
     const floorY = getFloorHeightAt(p.x, p.y, p.z, 0.44);
     p.y += p.vy * dt;
+    if (p.y > ARENA_CEILING_Y) {
+      p.y = ARENA_CEILING_Y;
+      if (p.vy > 0) p.vy = 0;
+    }
     if (p.y <= floorY) {
       p.y = floorY;
       p.vy = 0;
@@ -3724,9 +3705,12 @@ export class XenobreakGame {
     if (!this.isMultiplayer && p.hp < p.maxHp) {
       p.regenDelay -= dt;
       if (p.regenDelay <= 0) {
+        const prevInt = Math.ceil(p.hp);
         const rate = (this.upgrades.jugger_core ? 32 : 20) * 0.75; // 24 / 15 HP/s
         p.hp = Math.min(p.maxHp, p.hp + rate * dt);
-        this._refreshHUD();
+        if (Math.ceil(p.hp) !== prevInt || p.hp >= p.maxHp) {
+          this._refreshHUD();
+        }
       }
     }
 
@@ -3775,29 +3759,9 @@ export class XenobreakGame {
       }
     }
 
-    // Proximity Spark Armored Box Prompt
-    const sb = MAP_CONFIG.sparkBox;
-    const nearSparkBox = Boolean(
-      sb &&
-      !nearestWall &&
-      !nearShield &&
-      Math.hypot(p.x - sb.x, p.z - sb.z) <= sb.radius &&
-      Math.abs(p.y - (sb.y || 0)) < 1.8
-    );
-    const sparkPrompt = document.getElementById('spark-prompt');
-    if (sparkPrompt) {
-      if (nearSparkBox && this.spark && this.spark.state === 'boxed' && this.spark.cooldownTimer <= 0) {
-        const action = this.touchMode ? 'TAP' : '[E]';
-        sparkPrompt.textContent = `${action} UNLEASH SPARK TO ATTACK!`;
-        sparkPrompt.classList.remove('hidden');
-      } else {
-        sparkPrompt.classList.add('hidden');
-      }
-    }
-
     // Proximity Armory Kiosk Prompt
     const ak = MAP_CONFIG.armoryKiosk;
-    const nearKiosk = !nearestWall && !nearShield && !nearSparkBox && Math.hypot(p.x - ak.x, p.z - ak.z) <= ak.radius + 1.2;
+    const nearKiosk = !nearestWall && !nearShield && Math.hypot(p.x - ak.x, p.z - ak.z) <= ak.radius + 1.2;
     const kioskPrompt = document.getElementById('kiosk-prompt');
     if (kioskPrompt) kioskPrompt.classList.toggle('hidden', !nearKiosk);
 
@@ -3823,254 +3787,7 @@ export class XenobreakGame {
     this.camera.pitch = p.pitch;
   }
 
-  _createSparkState() {
-    const sb = MAP_CONFIG.sparkBox || { x: -4.4, y: 0, z: 45.2, doorX: -4.4, doorZ: 43.25 };
-    return {
-      state: 'boxed', // 'boxed' | 'active' | 'retreating'
-      x: sb.x,
-      y: sb.y || 0,
-      z: sb.z,
-      yaw: Math.PI, // faces -Z toward arena
-      height: SPARK_CONFIG.height,
-      radius: SPARK_CONFIG.radius,
-      activeTimer: 0,
-      maxActiveDuration: SPARK_CONFIG.activeDuration,
-      cooldownTimer: 0,
-      autoWaitTimer: 0,
-      biteCooldown: 0,
-      attackAnim: 0,
-      growlTimer: 0,
-      sprintBoost: 0,
-      targetId: null,
-    };
-  }
-
-  callSpark(manual = true) {
-    if (!this.spark) this.spark = this._createSparkState();
-    const sk = this.spark;
-    const sb = MAP_CONFIG.sparkBox || { x: -4.4, y: 0, z: 45.2, doorX: -4.4, doorZ: 43.25 };
-
-    if (sk.state === 'boxed') {
-      if (sk.cooldownTimer > 0) {
-        if (manual) {
-          this._showMedal('SPARK RECHARGING IN BOX', `READY IN ${Math.ceil(sk.cooldownTimer)}s`, '#94a3b8');
-        }
-        return false;
-      }
-      sk.state = 'active';
-      sk.x = sb.doorX;
-      sk.y = sb.y || 0;
-      sk.z = sb.doorZ;
-      sk.yaw = Math.PI;
-      sk.activeTimer = SPARK_CONFIG.activeDuration;
-      sk.maxActiveDuration = SPARK_CONFIG.activeDuration;
-      sk.autoWaitTimer = 0;
-      sk.biteCooldown = 0.08;
-      sk.growlTimer = 1.6;
-      sk.sprintBoost = manual ? 6.5 : 3.0;
-      sk.targetId = null;
-      this.audio.playSparkGrowl(true);
-      this.audio.playBattleVoice('spark_deploy');
-      this._showMedal(
-        '🐾 SPARK UNLEASHED!',
-        manual ? 'CHARGING AT FULL SPEED FOR 30 SECONDS!' : 'AUTO-DEPLOYED FROM ARMORED BOX FOR 30s!',
-        '#ff9100'
-      );
-      this._updateSparkUI();
-      return true;
-    }
-
-    if (sk.state === 'active' && manual) {
-      // Redirect Spark immediately at turbo speed toward the threat closest to the player!
-      sk.sprintBoost = 5.5;
-      sk.targetId = null;
-      this.audio.playSparkGrowl(true);
-      this._showMedal('🐾 SPARK ATTACK ORDER!', 'SPRINTING TO MAUL NEAREST HOSTILE!', '#ffd54f');
-      return true;
-    }
-
-    return false;
-  }
-
-  _updateSparkUI() {
-    const btn = document.getElementById('spark-call-btn');
-    if (!btn || !this.spark) return;
-    const sk = this.spark;
-    const keyHint = this.touchMode ? '' : ' [X]';
-    if (sk.state === 'active') {
-      btn.textContent = `🐾 SPARK HUNTING · ${Math.ceil(sk.activeTimer)}s`;
-      btn.className = 'spark-call-btn active';
-    } else if (sk.state === 'retreating') {
-      btn.textContent = '🐾 SPARK RETREATING';
-      btn.className = 'spark-call-btn active';
-    } else if (sk.cooldownTimer > 0) {
-      btn.textContent = `🐾 SPARK IN BOX · ${Math.ceil(sk.cooldownTimer)}s`;
-      btn.className = 'spark-call-btn cooldown';
-    } else {
-      btn.textContent = `🐾 CALL SPARK${keyHint}`;
-      btn.className = 'spark-call-btn ready';
-    }
-  }
-
-  _updateSpark(dt) {
-    if (!this.spark) this.spark = this._createSparkState();
-    const sk = this.spark;
-    const sb = MAP_CONFIG.sparkBox || { x: -4.4, y: 0, z: 45.2, doorX: -4.4, doorZ: 43.25 };
-
-    if (sk.attackAnim > 0) sk.attackAnim = Math.max(0, sk.attackAnim - dt);
-    if (sk.biteCooldown > 0) sk.biteCooldown = Math.max(0, sk.biteCooldown - dt);
-    if (sk.growlTimer > 0) sk.growlTimer = Math.max(0, sk.growlTimer - dt);
-    if (sk.sprintBoost > 0) sk.sprintBoost = Math.max(0, sk.sprintBoost - dt);
-
-    const aliveAliens = this.aliens.filter((a) => a.hp > 0);
-
-    if (sk.state === 'boxed') {
-      sk.x = sb.x;
-      sk.y = sb.y || 0;
-      sk.z = sb.z;
-      if (sk.cooldownTimer > 0) {
-        sk.cooldownTimer = Math.max(0, sk.cooldownTimer - dt);
-      } else if (aliveAliens.length > 0 && !this.isMultiplayer) {
-        // Automatically activates to defend the player when enemies are active!
-        sk.autoWaitTimer += dt;
-        const playerThreatened = aliveAliens.some(
-          (a) => Math.hypot(a.x - this.player.x, a.z - this.player.z) < 13.0
-        );
-        if (sk.autoWaitTimer >= SPARK_CONFIG.autoTriggerDelay || playerThreatened) {
-          this.callSpark(false);
-        }
-      }
-      this._updateSparkUI();
-      return;
-    }
-
-    if (sk.state === 'active') {
-      sk.activeTimer -= dt;
-      if (sk.activeTimer <= 0 || (aliveAliens.length === 0 && this.waveRemaining <= 0)) {
-        sk.state = 'retreating';
-        sk.targetId = null;
-        this._updateSparkUI();
-        return;
-      }
-
-      // Select target (keep current target if alive, else pick closest enemy weighted toward protecting player)
-      let target = aliveAliens.find((a) => a.id === sk.targetId) || null;
-      if (!target && aliveAliens.length > 0) {
-        let bestScore = Infinity;
-        for (const a of aliveAliens) {
-          const dSpark = Math.hypot(a.x - sk.x, a.z - sk.z);
-          const dPlayer = Math.hypot(a.x - this.player.x, a.z - this.player.z);
-          const score = dSpark * 0.55 + dPlayer * 0.45;
-          if (score < bestScore) {
-            bestScore = score;
-            target = a;
-          }
-        }
-        sk.targetId = target ? target.id : null;
-      }
-
-      if (target) {
-        const dx = target.x - sk.x;
-        const dz = target.z - sk.z;
-        const dist = Math.hypot(dx, dz) || 0.001;
-        sk.yaw = Math.atan2(dx, dz);
-
-        const biteReach = SPARK_CONFIG.biteRange + (target.collisionRadius || target.radius || 0.6) * 0.65;
-        if (dist > biteReach * 0.78) {
-          const spd = sk.sprintBoost > 0 ? SPARK_CONFIG.callSpeed : SPARK_CONFIG.speed;
-          const step = Math.min(dist, spd * dt);
-          const nx = sk.x + (dx / dist) * step;
-          const nz = sk.z + (dz / dist) * step;
-          const col = resolveHorizontalCollision(nx, sk.y, nz, 0.72, 0.75, true);
-          sk.x = col.x;
-          sk.z = col.z;
-          sk.y = getFloorHeightAt(sk.x, sk.y, sk.z, 0.6);
-
-          // Loud intimidating charging growl as Spark closes in!
-          if (sk.growlTimer <= 0 && dist < 16.0) {
-            this.audio.playSparkGrowl(dist < 6.0);
-            sk.growlTimer = 2.4 + Math.random() * 1.4;
-          }
-        }
-
-        // Gruesome high-intensity chewing attack when in bite range!
-        if (dist <= biteReach && sk.biteCooldown <= 0) {
-          sk.biteCooldown = SPARK_CONFIG.biteInterval;
-          sk.attackAnim = 0.36;
-          this.audio.playSparkGrowl(false);
-          this.audio.playSparkBite();
-
-          target.hp -= SPARK_CONFIG.biteDamage;
-          target.hitFlash = 1.0;
-
-          // Massive gruesome arterial blood & gore bursts as Spark chews up the enemy!
-          const hitY = target.y + (target.height || 1.6) * 0.45;
-          this.renderer.spawnBloodBurst(target.x, hitY, target.z, target.hp <= 0 ? 110 : 48, true, target.ichorColor);
-          this.renderer.addBloodDecal(target.x, target.y + 0.012, target.z, [0, 1, 0], target.hp <= 0 ? 3.6 : 1.9, false);
-
-          if (target.hp <= 0) {
-            this.audio.playAlienSound(target.type, 'death');
-            for (let s = 0; s < 4; s++) {
-              const ang = Math.random() * Math.PI * 2;
-              const rad = 0.5 + Math.random() * 1.6;
-              this.renderer.addBloodDecal(
-                target.x + Math.cos(ang) * rad,
-                target.y + 0.015,
-                target.z + Math.sin(ang) * rad,
-                [0, 1, 0],
-                1.6 + Math.random() * 1.2,
-                false
-              );
-            }
-            const pts = target.score || 100;
-            this._awardPoints(pts, { x: target.x, y: target.y, z: target.z });
-            this.player.kills += 1;
-            this.player.streak += 1;
-            this.player.bestStreak = Math.max(this.player.bestStreak, this.player.streak);
-            this._advanceChallenge('kills', 1);
-            if (target.type === 'wasp') this._advanceChallenge('wasp_kills', 1);
-            this._checkGoldMilestone();
-            this._registerKillFeedback(`SPARK MAULED ${target.name}`, pts, false, target.boss, target.x, target.z, false, true);
-            this.waveKills += 1;
-            const idx = this.aliens.indexOf(target);
-            if (idx >= 0) this.aliens.splice(idx, 1);
-            sk.targetId = null;
-          }
-        }
-      }
-      this._updateSparkUI();
-      return;
-    }
-
-    if (sk.state === 'retreating') {
-      const dx = sb.doorX - sk.x;
-      const dz = sb.doorZ - sk.z;
-      const dist = Math.hypot(dx, dz);
-      if (dist <= 1.25) {
-        sk.state = 'boxed';
-        sk.x = sb.x;
-        sk.y = sb.y || 0;
-        sk.z = sb.z;
-        sk.cooldownTimer = SPARK_CONFIG.cooldown;
-        sk.autoWaitTimer = 0;
-        sk.targetId = null;
-        this._showMedal('🐾 SPARK SECURED IN BOX', `ARMORED SHELTER SEALED · RECHARGING (${SPARK_CONFIG.cooldown}s)`, '#38bdf8');
-      } else {
-        sk.yaw = Math.atan2(dx, dz);
-        const step = Math.min(dist, SPARK_CONFIG.callSpeed * dt);
-        const nx = sk.x + (dx / dist) * step;
-        const nz = sk.z + (dz / dist) * step;
-        const col = resolveHorizontalCollision(nx, sk.y, nz, 0.65, 0.75, true);
-        sk.x = col.x;
-        sk.z = col.z;
-        sk.y = getFloorHeightAt(sk.x, sk.y, sk.z, 0.55);
-      }
-      this._updateSparkUI();
-    }
-  }
-
   _updateSoloAI(dt) {
-    this._updateSpark(dt);
     // Wave progression (7s intermission through Round 15, shortening to 4s after Round 15)
     const activeCap = Math.min(32, 16 + Math.floor(this.wave / 4));
     const pillEl = document.getElementById('intermission-pill');
@@ -5088,8 +4805,11 @@ export class XenobreakGame {
       }
 
       if (this.immunityTimer > 0) {
+        const prevTenth = Math.ceil(this.immunityTimer * 2);
         this.immunityTimer = Math.max(0, this.immunityTimer - dt);
-        this._refreshHUD();
+        if (Math.ceil(this.immunityTimer * 2) !== prevTenth || this.immunityTimer <= 0) {
+          this._refreshHUD();
+        }
       } else if (this.immunityCooldown > 0) {
         const prevSec = Math.ceil(this.immunityCooldown);
         this.immunityCooldown = Math.max(0, this.immunityCooldown - dt);
@@ -5151,7 +4871,6 @@ export class XenobreakGame {
       camera: this.camera,
       player: this.player,
       aliens: this.aliens,
-      spark: this.spark,
       waveRemaining: this.waveRemaining,
       remotePlayers: this.remotePlayers,
       projectiles: this.projectiles,

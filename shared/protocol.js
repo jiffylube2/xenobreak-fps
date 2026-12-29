@@ -877,7 +877,6 @@ export const MAP_CONFIG = {
   playerSpawn: { x: 0, y: 0, z: 36.25, yaw: 0 },
   armoryKiosk: { x: 0, y: 0, z: 43.5, radius: 3.6 },
   shieldStation: { x: 3.85, y: 0, z: 43.4, displayX: 3.85, displayY: 1.44, displayZ: 45.45, radius: 3.5, scale: 1.25 },
-  sparkBox: { x: -4.4, y: 0, z: 45.2, doorX: -4.4, doorZ: 43.25, radius: 3.8 },
   wallWeapons: [
     {
       id: 'pulse_rifle',
@@ -987,10 +986,9 @@ export const MAP_CONFIG = {
     { x: 32.5, z: 1.25, w: 3.0, d: 3.0, y0: 0, y1: 1.15, tex: 'crate', tint: [0.74, 0.70, 0.64] },
     { x: 38.1, z: 34.4, w: 3.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.74, 0.70, 0.64] },
 
-    // South Armory Terminal + Adjacent 25% Larger 5-Tier Shield Vest Display Station + Spark's Armored Protective Box (only Spark can enter)
+    // South Armory Terminal + Adjacent 25% Larger 5-Tier Shield Vest Display Station
     { x: 0, z: 45.5, w: 4.2, d: 1.6, y0: 0, y1: 3.0, tex: 'armory', tint: [0.88, 0.88, 0.88] },
     { x: 3.85, z: 45.5, w: 2.5, d: 1.88, y0: 0, y1: 1.44, tex: 'platform', tint: [0.50, 0.72, 0.94] },
-    { x: -4.4, z: 45.2, w: 2.5, d: 2.2, y0: 0, y1: 2.3, tex: 'crate', tint: [0.34, 0.38, 0.44], sparkBox: true },
 
     // Overhead Subterranean Steel Catwalk Girders & Horror Ceiling Rafters
     { x: 0, z: -22.5, w: 52.5, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
@@ -1029,17 +1027,18 @@ export function getRampHeightAt(x, z) {
   return maxY;
 }
 
-export function resolveHorizontalCollision(x, y, z, radius, stepHeight = 0.55, ignoreSparkBox = false) {
-  let rx = x;
-  let rz = z;
-  const limit = MAP_CONFIG.halfSize - radius - 0.1;
+export const PROTECTIVE_WALL_MARGIN = 0.65;
+export const ARENA_CEILING_Y = 6.35;
+
+export function resolveHorizontalCollision(x, y, z, radius, stepHeight = 0.55) {
+  let rx = Number.isFinite(x) ? x : 0;
+  let rz = Number.isFinite(z) ? z : 0;
+  const limit = MAP_CONFIG.halfSize - radius - PROTECTIVE_WALL_MARGIN;
   rx = Math.max(-limit, Math.min(limit, rx));
   rz = Math.max(-limit, Math.min(limit, rz));
 
-  for (let pass = 0; pass < 2; pass++) {
+  for (let pass = 0; pass < 3; pass++) {
     for (const b of MAP_CONFIG.boxes) {
-      // Only Spark may enter/exit his armored protective box
-      if (ignoreSparkBox && b.sparkBox) continue;
       // Skip overhead arches or ledges we are standing above or can step onto
       if (b.y0 > y + 1.65) continue;
       if (b.y1 <= y + stepHeight) continue;
@@ -1075,8 +1074,44 @@ export function resolveHorizontalCollision(x, y, z, radius, stepHeight = 0.55, i
         }
       }
     }
+    rx = Math.max(-limit, Math.min(limit, rx));
+    rz = Math.max(-limit, Math.min(limit, rz));
   }
   return { x: rx, z: rz };
+}
+
+// Sub-stepped protective wall & obstacle movement for silky-smooth sliding without tunneling or corner snagging
+export function resolveSmoothMovement(x, y, z, vx, vz, dt, radius = 0.44, stepHeight = 0.58) {
+  const disp = Math.hypot(vx * dt, vz * dt);
+  const maxStep = Math.max(0.18, radius * 0.62);
+  const steps = Math.max(1, Math.min(6, Math.ceil(disp / maxStep)));
+  const subDt = dt / steps;
+  let cx = Number.isFinite(x) ? x : 0;
+  let cz = Number.isFinite(z) ? z : 0;
+  let cvx = Number.isFinite(vx) ? vx : 0;
+  let cvz = Number.isFinite(vz) ? vz : 0;
+
+  for (let s = 0; s < steps; s++) {
+    const targetX = cx + cvx * subDt;
+    const targetZ = cz + cvz * subDt;
+    const col = resolveHorizontalCollision(targetX, y, targetZ, radius, stepHeight);
+    const pushX = col.x - targetX;
+    const pushZ = col.z - targetZ;
+    const pushLen = Math.hypot(pushX, pushZ);
+    if (pushLen > 1e-4) {
+      // Cancel only the velocity component pushing into the wall so player glides smoothly along it
+      const nx = pushX / pushLen;
+      const nz = pushZ / pushLen;
+      const vn = cvx * nx + cvz * nz;
+      if (vn < 0) {
+        cvx -= vn * nx;
+        cvz -= vn * nz;
+      }
+    }
+    cx = col.x;
+    cz = col.z;
+  }
+  return { x: cx, z: cz, vx: cvx, vz: cvz };
 }
 
 export function getFloorHeightAt(x, y, z, radius = 0.42) {
