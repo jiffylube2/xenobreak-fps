@@ -21,6 +21,13 @@ export class SoundEngine {
     this.bossMusicGain = null;
     this.bossMusicTimer = null;
     this.activeBossMusic = null;
+    this.menuPianoNodes = null;
+    this.menuPianoGain = null;
+    this.menuPianoReverbSend = null;
+    this.menuPianoTimer = null;
+    this.menuPianoActive = false;
+    this._wantMenuPiano = false;
+    this._pianoReverbBuffer = null;
     this._activeVoices = 0;
     this._gunBanks = {};
     this._shellBanks = null;
@@ -118,7 +125,13 @@ export class SoundEngine {
         this._ensureShellBanks();
       }
       if (this.ctx && (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted')) {
-        this.ctx.resume().catch(() => {});
+        this.ctx.resume().then(() => {
+          if (this._wantMenuPiano && !this.menuPianoActive && !this.ambientNodes && !this.bossMusicNodes) {
+            this.startMenuPiano();
+          }
+        }).catch(() => {});
+      } else if (this.ctx && this.ctx.state === 'running' && this._wantMenuPiano && !this.menuPianoActive && !this.ambientNodes && !this.bossMusicNodes) {
+        this.startMenuPiano();
       }
       // iOS Safari hardware audio unlock pulse (plays 1 silent sample once per gesture if needed)
       if (this.ctx && !this._iosPrimed) {
@@ -893,9 +906,325 @@ export class SoundEngine {
     setTimeout(cleanup, 6500);
   }
 
+  // Synthesize a haunting, slightly detuned abandoned-hall acoustic horror piano note
+  // with felt-hammer transient, steel-string inharmonic partials, dynamic dark lowpass bloom,
+  // subtle eerie pitch sag, stereo keyboard panning, and deep cathedral reverb send.
+  _playEeriePianoNote(freq, velocity = 0.24, duration = 3.8, delay = 0, pan = 0, detuneCents = 5.5) {
+    if (
+      this.muted ||
+      this.volume <= 0.005 ||
+      !this.ctx ||
+      this.ctx.state !== 'running' ||
+      !this.menuPianoGain ||
+      this._activeVoices >= 42
+    ) {
+      return;
+    }
+    const f0 = Math.max(27.5, Number(freq) || 220);
+    const dur = Math.max(0.45, Number(duration) || 3.2);
+    const vel = Math.max(0.01, Math.min(0.65, Number(velocity) || 0.22));
+    const t = this.ctx.currentTime + Math.max(0, Number(delay) || 0);
+
+    // Subtle pitch sag over the decay tail gives the eerie warped/haunted piano feel
+    const sagRatio = f0 > 320 ? 0.9945 : 0.9965;
+    const detuneRatio = Math.pow(2, detuneCents / 1200);
+
+    // Dynamic hammer-strike lowpass filter (bright attack -> dark resonant wood body)
+    const lp = this.ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    const openHz = Math.min(5200, Math.max(680, f0 * (4.6 + vel * 5.0)));
+    const darkHz = Math.min(1350, Math.max(210, f0 * 1.48));
+    lp.frequency.setValueAtTime(openHz, t);
+    lp.frequency.exponentialRampToValueAtTime(darkHz, t + Math.min(dur * 0.45, 0.85));
+    lp.Q.value = 0.95;
+
+    // Master acoustic piano amplitude envelope (crisp 4ms hammer strike -> long natural decay)
+    const env = this.ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t);
+    env.gain.linearRampToValueAtTime(vel, t + 0.0045);
+    env.gain.exponentialRampToValueAtTime(vel * 0.44, t + Math.min(0.32, dur * 0.22));
+    env.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+
+    // 1) Primary detuned piano unison strings (triangle + sine pair for warm acoustic body)
+    const oscA = this.ctx.createOscillator();
+    oscA.type = 'triangle';
+    oscA.frequency.setValueAtTime(f0, t);
+    oscA.frequency.exponentialRampToValueAtTime(f0 * sagRatio, t + dur);
+    const gA = this.ctx.createGain();
+    gA.gain.value = 0.62;
+
+    const oscB = this.ctx.createOscillator();
+    oscB.type = 'sine';
+    oscB.frequency.setValueAtTime(f0 * detuneRatio, t);
+    oscB.frequency.exponentialRampToValueAtTime(f0 * detuneRatio * sagRatio, t + dur);
+    const gB = this.ctx.createGain();
+    gB.gain.value = 0.56;
+
+    // 2) Warm 2nd harmonic partial (gives upright/grand piano richness)
+    const osc2 = this.ctx.createOscillator();
+    osc2.type = 'sine';
+    osc2.frequency.setValueAtTime(f0 * 2.0018, t);
+    osc2.frequency.exponentialRampToValueAtTime(f0 * 2.0018 * sagRatio, t + dur);
+    const g2 = this.ctx.createGain();
+    g2.gain.setValueAtTime(0.28, t);
+    g2.gain.exponentialRampToValueAtTime(0.001, t + dur * 0.68);
+
+    // 3) Slightly inharmonic 3rd steel-string partial (authentic piano string stiffness)
+    const osc3 = this.ctx.createOscillator();
+    osc3.type = 'sine';
+    osc3.frequency.setValueAtTime(f0 * 3.0065, t);
+    osc3.frequency.exponentialRampToValueAtTime(f0 * 3.0065 * sagRatio, t + dur * 0.55);
+    const g3 = this.ctx.createGain();
+    g3.gain.setValueAtTime(f0 < 600 ? 0.14 : 0.08, t);
+    g3.gain.exponentialRampToValueAtTime(0.0008, t + dur * 0.42);
+
+    oscA.connect(gA); gA.connect(lp);
+    oscB.connect(gB); gB.connect(lp);
+    osc2.connect(g2); g2.connect(lp);
+    osc3.connect(g3); g3.connect(lp);
+
+    const nodes = [oscA, gA, oscB, gB, osc2, g2, osc3, g3, lp, env];
+
+    // 4) Subtle felt-hammer wooden key impact transient
+    if (this.noiseBuffer) {
+      const hammer = this.ctx.createBufferSource();
+      hammer.buffer = this.noiseBuffer;
+      const hFilt = this.ctx.createBiquadFilter();
+      hFilt.type = 'bandpass';
+      hFilt.frequency.value = Math.min(2600, Math.max(420, f0 * 2.9));
+      hFilt.Q.value = 2.4;
+      const hGain = this.ctx.createGain();
+      hGain.gain.setValueAtTime(0.0001, t);
+      hGain.gain.linearRampToValueAtTime(vel * 0.24, t + 0.0025);
+      hGain.gain.exponentialRampToValueAtTime(0.0001, t + 0.024);
+      hammer.connect(hFilt);
+      hFilt.connect(hGain);
+      hGain.connect(env);
+      const offset = Math.random() * Math.max(0, (this.noiseBuffer.duration || 3.0) - 0.1);
+      hammer.start(t, offset);
+      hammer.stop(t + 0.032);
+      nodes.push(hammer, hFilt, hGain);
+    }
+
+    lp.connect(env);
+
+    // Stereo keyboard placement (bass left, treble right) + dry/wet haunted hall routing
+    let outNode = env;
+    if (typeof this.ctx.createStereoPanner === 'function') {
+      const panner = this.ctx.createStereoPanner();
+      panner.pan.value = Math.max(-0.85, Math.min(0.85, pan));
+      env.connect(panner);
+      outNode = panner;
+      nodes.push(panner);
+    }
+    outNode.connect(this.menuPianoGain);
+    if (this.menuPianoReverbSend) {
+      const wet = this.ctx.createGain();
+      wet.gain.value = 0.88;
+      outNode.connect(wet);
+      wet.connect(this.menuPianoReverbSend);
+      nodes.push(wet);
+    }
+
+    this._bindVoiceCleanup(oscA, nodes);
+    oscA.start(t);
+    oscB.start(t);
+    osc2.start(t);
+    osc3.start(t);
+    oscA.stop(t + dur + 0.06);
+    oscB.stop(t + dur + 0.06);
+    osc2.stop(t + dur * 0.72 + 0.06);
+    osc3.stop(t + dur * 0.48 + 0.06);
+  }
+
+  // Eerie, scary horror piano theme for the main menu screen:
+  // Slow, haunting, slightly out-of-tune abandoned-hall D minor / Phrygian / tritone piano
+  // with deep resonant bass tolls, sparse ghostly high-register notes, and cold empty reverb.
+  startMenuPiano() {
+    this._wantMenuPiano = true;
+    this.unlock();
+    if (!this.ctx || this.ctx.state !== 'running') return;
+    if (this.menuPianoActive && this.menuPianoNodes) return;
+    if (this.ambientNodes || this.bossMusicNodes) return;
+
+    this.menuPianoActive = true;
+    const t = this.ctx.currentTime;
+
+    const menuBus = this.ctx.createGain();
+    menuBus.gain.setValueAtTime(0.0001, t);
+    menuBus.gain.linearRampToValueAtTime(0.54, t + 1.1);
+    menuBus.connect(this.sfxBus);
+
+    // Dedicated dark cathedral / abandoned-asylum stereo reverb tail for the horror piano
+    if (!this._pianoReverbBuffer) {
+      this._pianoReverbBuffer = this._createArenaImpulse(2.75, 2.05);
+    }
+    const revSend = this.ctx.createGain();
+    revSend.gain.value = 0.62;
+    const convolver = this.ctx.createConvolver();
+    convolver.buffer = this._pianoReverbBuffer;
+    const revHP = this.ctx.createBiquadFilter();
+    revHP.type = 'highpass';
+    revHP.frequency.value = 95;
+    const revLP = this.ctx.createBiquadFilter();
+    revLP.type = 'lowpass';
+    revLP.frequency.value = 1950;
+    revSend.connect(convolver);
+    convolver.connect(revHP);
+    revHP.connect(revLP);
+    revLP.connect(menuBus);
+
+    // Ultra-subtle eerie dark-room dread bed (keeps piano unmistakable while adding chills)
+    const subBed = this.ctx.createOscillator();
+    subBed.type = 'sine';
+    subBed.frequency.value = 36.71; // D1 deep floor rumble
+    const subBedGain = this.ctx.createGain();
+    subBedGain.gain.value = 0.075;
+    subBed.connect(subBedGain);
+    subBedGain.connect(menuBus);
+
+    const ghostAir = this.ctx.createBufferSource();
+    ghostAir.buffer = this.noiseBuffer;
+    ghostAir.loop = true;
+    const airBP = this.ctx.createBiquadFilter();
+    airBP.type = 'bandpass';
+    airBP.frequency.value = 310;
+    airBP.Q.value = 5.2;
+    const airLfo = this.ctx.createOscillator();
+    airLfo.type = 'sine';
+    airLfo.frequency.value = 0.07;
+    const airLfoGain = this.ctx.createGain();
+    airLfoGain.gain.value = 120;
+    airLfo.connect(airLfoGain);
+    airLfoGain.connect(airBP.frequency);
+    const airGain = this.ctx.createGain();
+    airGain.gain.value = 0.055;
+    ghostAir.connect(airBP);
+    airBP.connect(airGain);
+    airGain.connect(menuBus);
+
+    subBed.start(t);
+    ghostAir.start(t);
+    airLfo.start(t);
+
+    this.menuPianoGain = menuBus;
+    this.menuPianoReverbSend = revSend;
+    this.menuPianoNodes = [subBed, ghostAir, airLfo];
+
+    // 32-step haunting horror piano score (~1.12s/step, ~36s eerie cycle) in D minor / Phrygian / tritone
+    // Each step can have bass (left hand), lead (right hand), and optional eerie cluster/grace note.
+    const score = [
+      // Phrase A: Lonely haunted music-box motif over deep D2 toll
+      { bass: [73.42, 146.83], lead: [587.33], dur: 4.6, vel: 0.28 },            // 0: D2+D3, D5
+      { lead: [622.25], dur: 3.4, vel: 0.21 },                                  // 1: Eb5 (Phrygian chill)
+      { lead: [587.33], dur: 3.8, vel: 0.23 },                                  // 2: D5
+      { lead: [440.00], dur: 4.2, vel: 0.22 },                                  // 3: A4
+      { bass: [58.27], lead: [466.16], dur: 4.5, vel: 0.24 },                   // 4: Bb1, Bb4
+      { lead: [440.00], dur: 3.6, vel: 0.20 },                                  // 5: A4
+      { lead: [349.23], dur: 4.4, vel: 0.22 },                                  // 6: F4
+      { lead: [311.13], dur: 4.2, vel: 0.19 },                                  // 7: Eb4 (unsettled)
+
+      // Phrase B: Creeping tritone & minor-second dread
+      { bass: [51.91, 103.83], lead: [587.33], dur: 4.8, vel: 0.27 },           // 8: G#1+G#2 (tritone!), D5
+      { lead: [622.25], dur: 3.4, vel: 0.22 },                                  // 9: Eb5
+      { lead: [415.30], dur: 4.6, vel: 0.24 },                                  // 10: G#4 (haunted tritone)
+      { /* haunting silence */ },                                                // 11: breath
+      { bass: [55.00], lead: [440.00], dur: 4.4, vel: 0.24 },                   // 12: A1, A4
+      { lead: [554.37, 587.33], dur: 4.0, vel: 0.20, detune: 8.5 },             // 13: C#5 + D5 minor-2nd shiver!
+      { lead: [440.00], dur: 4.2, vel: 0.21 },                                  // 14: A4
+      { /* silence */ },                                                         // 15: tension pause
+
+      // Phrase C: Abandoned conservatory descent & sudden low-key horror slam
+      { bass: [73.42], lead: [698.46], dur: 4.4, vel: 0.25 },                   // 16: D2, F5
+      { lead: [659.25], dur: 3.4, vel: 0.20 },                                  // 17: E5
+      { lead: [622.25], dur: 3.8, vel: 0.22 },                                  // 18: Eb5
+      { lead: [554.37], dur: 4.2, vel: 0.23 },                                  // 19: C#5
+      { bass: [77.78, 110.00], lead: [587.33], dur: 4.6, vel: 0.25 },           // 20: Eb2+A2 tritone bass, D5
+      { lead: [415.30], dur: 3.8, vel: 0.21 },                                  // 21: G#4
+      { bass: [36.71, 51.91, 73.42], dur: 5.4, vel: 0.34, detune: 9.0 },        // 22: Scary deep D1+G#1+D2 slam!
+      { /* reverberating darkness */ },                                          // 23: tail rings out
+
+      // Phrase D: Fragile high ghostly echo fading into the void
+      { lead: [880.00], dur: 4.4, vel: 0.17, detune: 7.5 },                     // 24: A5 fragile whisper
+      { lead: [830.61], dur: 4.0, vel: 0.16, detune: 8.0 },                     // 25: G#5
+      { bass: [69.30], lead: [698.46], dur: 4.6, vel: 0.21 },                   // 26: C#2, F5
+      { lead: [622.25], dur: 4.2, vel: 0.19 },                                  // 27: Eb5
+      { bass: [55.00], lead: [587.33], dur: 4.8, vel: 0.22 },                   // 28: A1, D5
+      { lead: [440.00], dur: 4.4, vel: 0.18 },                                  // 29: A4
+      { lead: [311.13, 329.63], dur: 4.6, vel: 0.16, detune: 8.5 },             // 30: Eb4+E4 eerie rub
+      { /* cold empty silence before loop */ },                                  // 31: breath
+    ];
+
+    let step = 0;
+    const playStep = () => {
+      if (!this.ctx || this.ctx.state !== 'running' || this.muted || !this.menuPianoActive || !this.menuPianoGain) return;
+      if (typeof document !== 'undefined' && document.hidden) return;
+      const ev = score[step % score.length];
+      step++;
+      if (!ev) return;
+
+      // Subtle human rubato timing jitter so the piano feels like ghostly fingers, not a metronome
+      const rubato = Math.random() * 0.045;
+      const baseDetune = ev.detune || (4.5 + Math.random() * 2.8);
+
+      if (ev.bass) {
+        ev.bass.forEach((hz, idx) => {
+          const pan = -0.34 + idx * 0.12;
+          this._playEeriePianoNote(hz, (ev.vel || 0.26) * (idx === 0 ? 1.05 : 0.72), ev.dur || 4.8, rubato + idx * 0.032, pan, baseDetune);
+        });
+      }
+      if (ev.lead) {
+        ev.lead.forEach((hz, idx) => {
+          const pan = 0.22 + (idx % 2) * 0.18 + (Math.random() - 0.5) * 0.16;
+          this._playEeriePianoNote(hz, (ev.vel || 0.22) * (idx === 0 ? 1.0 : 0.82), ev.dur || 3.8, rubato + 0.018 + idx * 0.048, pan, baseDetune + idx * 1.6);
+        });
+      }
+    };
+
+    // Strike the opening haunted piano toll immediately after a brief 90ms fade-in
+    setTimeout(() => {
+      if (this.menuPianoActive) playStep();
+    }, 90);
+
+    this.menuPianoTimer = setInterval(playStep, 1120);
+  }
+
+  stopMenuPiano() {
+    this._wantMenuPiano = false;
+    this.menuPianoActive = false;
+    if (this.menuPianoTimer) {
+      clearInterval(this.menuPianoTimer);
+      this.menuPianoTimer = null;
+    }
+    if (!this.menuPianoNodes || !this.ctx) {
+      this.menuPianoNodes = null;
+      this.menuPianoGain = null;
+      this.menuPianoReverbSend = null;
+      return;
+    }
+    const t = this.ctx.currentTime;
+    const bus = this.menuPianoGain;
+    const rev = this.menuPianoReverbSend;
+    const nodes = this.menuPianoNodes;
+    this.menuPianoNodes = null;
+    this.menuPianoGain = null;
+    this.menuPianoReverbSend = null;
+    if (bus) {
+      try { bus.gain.setTargetAtTime(0.0001, t, 0.18); } catch {}
+    }
+    setTimeout(() => {
+      for (const n of nodes) {
+        try { n.stop(); n.disconnect(); } catch {}
+      }
+      try { rev?.disconnect(); } catch {}
+      try { bus?.disconnect(); } catch {}
+    }, 420);
+  }
+
   // Scary dark-fantasy horror background music: ominous sub-bass organ drone,
   // dissonant tritone bowed-string swells, and ghostly echoing chimes!
   startAmbientHorror() {
+    this.stopMenuPiano();
     this.unlock();
     if (!this.ctx || this.ambientNodes) return;
     const t = this.ctx.currentTime;
@@ -1021,6 +1350,7 @@ export class SoundEngine {
   // Driving D Phrygian Dominant (Hijaz) percussion, sharp plucked desert oud ostinato,
   // hollow celestial bell counter-melodies, swirling sandstorm drone & resonant brass stabs!
   startBossMusic(theme = 'hollow_celestial') {
+    this.stopMenuPiano();
     this.unlock();
     if (!this.ctx) return;
     if (this.activeBossMusic === theme && this.bossMusicNodes) return;

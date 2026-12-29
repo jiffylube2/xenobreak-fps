@@ -109,9 +109,41 @@ export class XenobreakGame {
     this._renderMenuUpdates();
     this._renderArmoryGrid();
     this._refreshHUD();
+    this._initMenuAudio();
 
     this.lastFrame = performance.now();
     requestAnimationFrame((t) => this._loop(t));
+  }
+
+  _isInMenuFlow() {
+    return (
+      this.mode === 'menu' ||
+      ((this.mode === 'paused' || this.mode === 'challenges') && this._pauseReturnMode === 'menu')
+    );
+  }
+
+  _initMenuAudio() {
+    // Attempt immediate start (succeeds if browser autoplay policy allows) and queue for first gesture
+    this.audio.startMenuPiano();
+    const unlockMenuAudio = (e) => {
+      // Do not restart menu piano if the user is clicking directly into Solo Play
+      const targetBtn = e?.target?.closest?.('#btn-play-solo, #btn-restart');
+      if (targetBtn) {
+        this.audio.stopMenuPiano();
+        return;
+      }
+      if (this._isInMenuFlow()) {
+        this.audio.startMenuPiano();
+      }
+    };
+    window.addEventListener('pointerdown', unlockMenuAudio, { passive: true });
+    window.addEventListener('touchstart', unlockMenuAudio, { passive: true });
+    window.addEventListener('keydown', unlockMenuAudio, { passive: true });
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && this._isInMenuFlow() && this.audio.ctx && this.audio.ctx.state !== 'running') {
+        this.audio.ctx.resume().catch(() => {});
+      }
+    });
   }
 
   _loadSettings() {
@@ -740,6 +772,7 @@ export class XenobreakGame {
       this.mode = 'menu';
       this._pauseReturnMode = 'playing';
       this._showOverlay('menu');
+      this.audio.startMenuPiano();
     });
     document.getElementById('btn-settings-reset')?.addEventListener('click', () => {
       this.audio.unlock();
@@ -827,6 +860,7 @@ export class XenobreakGame {
       document.getElementById('battle-comms-hud')?.classList.add('hidden');
       this.mode = 'menu';
       this._showOverlay('menu');
+      this.audio.startMenuPiano();
     });
 
     document.getElementById('btn-mute')?.addEventListener('click', () => {
@@ -1197,6 +1231,8 @@ export class XenobreakGame {
       this._resetMatchState();
       this.mode = 'playing';
       this._showOverlay(null);
+      this.audio.stopMenuPiano();
+      this.audio.startAmbientHorror();
       this._setMpStatus(`Connected to Room ${msg.room.code}`, false);
       const badge = document.getElementById('hud-room-badge');
       if (badge) {
@@ -1354,8 +1390,10 @@ export class XenobreakGame {
       if (this.isMultiplayer) {
         this._setMpStatus('Disconnected from server — switched to Menu.', true);
         this.isMultiplayer = false;
+        this.audio.stopAmbientHorror();
         this.mode = 'menu';
         this._showOverlay('menu');
+        this.audio.startMenuPiano();
       }
     });
   }
@@ -1406,6 +1444,7 @@ export class XenobreakGame {
 
   startSoloMatch() {
     this.isMultiplayer = false;
+    this.audio.stopMenuPiano();
     this._resetMatchState();
     this.mode = 'playing';
     this._showOverlay(null);
