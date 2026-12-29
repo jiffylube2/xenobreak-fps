@@ -4,6 +4,15 @@
 import { MAP_CONFIG, WEAPONS } from '../shared/protocol.js';
 import { createArenaTextures } from './textures.js';
 
+export const FLOOR_BLOOD_FADE_DURATION = 3.5;
+
+export function computeFloorBloodFade(age, duration = FLOOR_BLOOD_FADE_DURATION) {
+  if (age <= 0) return 1;
+  if (age >= duration) return 0;
+  const t = age / duration;
+  return 1 - t * t * (3 - 2 * t);
+}
+
 // Lightweight 4x4 Column-Major Matrix math for WebGL
 function mat4Identity(out = new Float32Array(16)) {
   out.fill(0);
@@ -426,6 +435,7 @@ const MODEL_FS = GLSL_PREC + GLSL_PBR_COMMON + `
   uniform float uTime;
   uniform float uBrightness;
   uniform float uDirectToneMap;
+  uniform float uAlpha;
   varying vec3 vWorldPos;
   varying vec3 vLocalPos;
   varying vec3 vNorm;
@@ -455,7 +465,7 @@ const MODEL_FS = GLSL_PREC + GLSL_PBR_COMMON + `
       em = mix(em, uOverrideColor * 1.8, uOverrideMix);
       float fogE = clamp((dist - 36.0) / 80.0, 0.0, 0.16);
       em = mix(em, vec3(0.012, 0.010, 0.016), fogE);
-      gl_FragColor = vec4(encodeOutput(em, uDirectToneMap, uBrightness), 1.0);
+      gl_FragColor = vec4(encodeOutput(em, uDirectToneMap, uBrightness), uAlpha);
       return;
     }
 
@@ -488,7 +498,7 @@ const MODEL_FS = GLSL_PREC + GLSL_PBR_COMMON + `
       col = mix(col, uOverrideColor, uOverrideMix);
       float fogB = clamp(1.0 - exp(-max(dist - 5.0, 0.0) * 0.026), 0.0, 0.84);
       col = mix(col, vec3(0.012, 0.010, 0.016), fogB);
-      gl_FragColor = vec4(encodeOutput(col, uDirectToneMap, uBrightness), 1.0);
+      gl_FragColor = vec4(encodeOutput(col, uDirectToneMap, uBrightness), uAlpha);
       return;
     }
 
@@ -563,7 +573,7 @@ const MODEL_FS = GLSL_PREC + GLSL_PBR_COMMON + `
     float fog = clamp(1.0 - exp(-max(dist - 6.0, 0.0) * 0.023), 0.0, 0.82);
     col = mix(col, vec3(0.012, 0.010, 0.016), fog);
 
-    gl_FragColor = vec4(encodeOutput(col, uDirectToneMap, uBrightness), 1.0);
+    gl_FragColor = vec4(encodeOutput(col, uDirectToneMap, uBrightness), uAlpha);
   }
 `;
 
@@ -1223,6 +1233,7 @@ export class GameRenderer {
       uOverrideMix: gl.getUniformLocation(this.modelProg, 'uOverrideMix'),
       uBrightness: gl.getUniformLocation(this.modelProg, 'uBrightness'),
       uDirectToneMap: gl.getUniformLocation(this.modelProg, 'uDirectToneMap'),
+      uAlpha: gl.getUniformLocation(this.modelProg, 'uAlpha'),
     };
 
     this.sLoc = {
@@ -3983,6 +3994,7 @@ export class GameRenderer {
     gl.uniform1f(this.mLoc.uOverrideMix, opts.overrideMix || 0.0);
     gl.uniform1f(this.mLoc.uBrightness, this.brightness);
     gl.uniform1f(this.mLoc.uDirectToneMap, this._directToneMap);
+    gl.uniform1f(this.mLoc.uAlpha, opts.alpha !== undefined ? opts.alpha : 1.0);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
     const stride = 10 * 4;
@@ -4067,6 +4079,7 @@ export class GameRenderer {
   }
 
   addBloodDecal(x, y, z, normal = [0, 1, 0], size = 1.65, isIchor = false) {
+    const isFloor = normal[1] > 0.7;
     this.bloodDecals.push({
       x: x + normal[0] * (0.018 + Math.random() * 0.015),
       y: y + normal[1] * (0.018 + Math.random() * 0.015),
@@ -4076,7 +4089,9 @@ export class GameRenderer {
       rot: Math.random() * Math.PI * 2,
       variant: Math.random() < 0.5 ? 0 : 1,
       isIchor,
+      isFloor,
       age: 0,
+      maxAge: isFloor ? FLOOR_BLOOD_FADE_DURATION : Infinity,
     });
     if (this.bloodDecals.length > 420) {
       this.bloodDecals.shift();
@@ -4084,9 +4099,11 @@ export class GameRenderer {
 
     // Spawn a 3D raised glossy blood mound on floors or 3D bulging drip cluster on walls!
     if (!isIchor && size >= 1.25) {
-      const isFloor = Math.abs(normal[1]) > 0.7;
       this.bloodMounds3D.push({
         meshKey: isFloor ? 'blood_mound' : 'wall_drip',
+        isFloor,
+        age: 0,
+        maxAge: isFloor ? FLOOR_BLOOD_FADE_DURATION : Infinity,
         x: x + normal[0] * 0.03,
         y: isFloor ? y : y + normal[1] * 0.02,
         z: z + normal[2] * 0.03,
@@ -4273,6 +4290,22 @@ export class GameRenderer {
     this.time += dt;
     this.dynamicLight.intensity = Math.max(0, this.dynamicLight.intensity - dt * 16);
     if (this.shotgunPumpTimer > 0) this.shotgunPumpTimer = Math.max(0, this.shotgunPumpTimer - dt);
+
+    // Slowly fade out floor blood stains & 3D floor blood mounds over 3.5 seconds
+    for (let i = this.bloodDecals.length - 1; i >= 0; i--) {
+      const d = this.bloodDecals[i];
+      d.age += dt;
+      if (d.isFloor && d.age >= d.maxAge) {
+        this.bloodDecals.splice(i, 1);
+      }
+    }
+    for (let i = this.bloodMounds3D.length - 1; i >= 0; i--) {
+      const m = this.bloodMounds3D[i];
+      m.age += dt;
+      if (m.isFloor && m.age >= m.maxAge) {
+        this.bloodMounds3D.splice(i, 1);
+      }
+    }
 
     // Update 3D physics-driven blood droplets, clots, torn meat, bones & organs!
     const mapLim = MAP_CONFIG.halfSize - 0.4;
@@ -4862,12 +4895,18 @@ export class GameRenderer {
     // 1B. Draw TRUE 3D Wall-Mounted Buyable Weapons in World Space!
     this._drawWallWeapons(proj, viewData.mat, mvp, state, screenTags);
 
-    // 2. Draw Persistent Floor & Wall Glossy Arterial Blood / Ichor Decals
+    // 2. Draw Floor (3.5s Fade) & Persistent Wall Glossy Arterial Blood / Ichor Decals
     gl.depthMask(false);
     const bloodVerts1 = [];
     const bloodVerts2 = [];
     const ichorVerts = [];
     for (const d of this.bloodDecals) {
+      let alpha = 0.96;
+      if (d.isFloor) {
+        const fade = computeFloorBloodFade(d.age, d.maxAge);
+        if (fade <= 0.004) continue;
+        alpha = 0.96 * fade;
+      }
       const target = d.isIchor ? ichorVerts : (d.variant === 1 ? bloodVerts2 : bloodVerts1);
       const n = d.normal;
       const s = d.size * 0.5;
@@ -4887,7 +4926,7 @@ export class GameRenderer {
       const p1 = [d.x + t1[0] - t2[0], d.y + t1[1] - t2[1], d.z + t1[2] - t2[2]];
       const p2 = [d.x + t1[0] + t2[0], d.y + t1[1] + t2[1], d.z + t1[2] + t2[2]];
       const p3 = [d.x - t1[0] + t2[0], d.y - t1[1] + t2[1], d.z - t1[2] + t2[2]];
-      const push = (p, u, v) => target.push(p[0], p[1], p[2], u, v, 1, 1, 1, 0.96);
+      const push = (p, u, v) => target.push(p[0], p[1], p[2], u, v, 1, 1, 1, alpha);
       push(p0, 0, 1); push(p1, 1, 1); push(p2, 1, 0);
       push(p0, 0, 1); push(p2, 1, 0); push(p3, 0, 0);
     }
@@ -4921,13 +4960,26 @@ export class GameRenderer {
     this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, coreVerts, { fog: 0.35 });
     gl.depthMask(true);
 
-    // 3B. Draw TRUE 3D Gruesome Blood Mounds, Wall Blood Drips & Flying/Settled 3D Gore Gibs, Bones & Organs!
+    // 3B. Draw TRUE 3D Gruesome Blood Mounds (3.5s Floor Fade), Wall Blood Drips & Flying/Settled 3D Gore Gibs, Bones & Organs!
     for (const m of this.bloodMounds3D) {
+      if (m.isFloor) continue;
       const mesh = this.bloodMeshes[m.meshKey];
       if (!mesh) continue;
       const modelMat = mat4Transform3D(m.x, m.y, m.z, m.rx, m.ry, m.rz, m.sx, m.sy, m.sz);
       this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, {});
     }
+    gl.depthMask(false);
+    for (const m of this.bloodMounds3D) {
+      if (!m.isFloor) continue;
+      const mesh = this.bloodMeshes[m.meshKey];
+      if (!mesh) continue;
+      const fade = computeFloorBloodFade(m.age, m.maxAge);
+      if (fade <= 0.004) continue;
+      const sy = m.sy * (0.25 + 0.75 * fade);
+      const modelMat = mat4Transform3D(m.x, m.y, m.z, m.rx, m.ry, m.rz, m.sx, sy, m.sz);
+      this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, { alpha: fade });
+    }
+    gl.depthMask(true);
     for (const g of this.bloodGibs) {
       const mesh = this.bloodMeshes[g.meshKey] || this.bloodMeshes.blood_drop;
       if (!mesh) continue;

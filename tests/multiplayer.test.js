@@ -7,6 +7,49 @@ import WebSocket from 'ws';
 import { createMultiplayerServer } from '../server/index.js';
 import { GameRoom } from '../server/room.js';
 import { ALIEN_TYPES, MSG, MODES, TEAMS, getBossForWave, getWaveEnemyCount } from '../shared/protocol.js';
+import { FLOOR_BLOOD_FADE_DURATION, GameRenderer, computeFloorBloodFade } from '../client/engine.js';
+
+function testFloorBloodStainFade() {
+  assert.equal(FLOOR_BLOOD_FADE_DURATION, 3.5);
+  assert.equal(computeFloorBloodFade(0), 1);
+  assert.equal(computeFloorBloodFade(1.75), 0.5);
+  assert.equal(computeFloorBloodFade(3.5), 0);
+  assert.ok(computeFloorBloodFade(0.5) < 1 && computeFloorBloodFade(0.5) > 0.5);
+  assert.ok(computeFloorBloodFade(3.0) > 0 && computeFloorBloodFade(3.0) < 0.5);
+
+  const renderer = Object.create(GameRenderer.prototype);
+  renderer.time = 0;
+  renderer.dynamicLight = { intensity: 0 };
+  renderer.shotgunPumpTimer = 0;
+  renderer.bloodDecals = [];
+  renderer.bloodMounds3D = [];
+  renderer.bloodGibs = [];
+  renderer.particles = [];
+  renderer.tracers = [];
+  renderer.visorBlood = [];
+  renderer.shellCasings = [];
+
+  // Floor blood stain (decal + 3D mound) vs wall blood stain (decal + wall drip)
+  renderer.addBloodDecal(1, 0, 1, [0, 1, 0], 2.0, false);
+  renderer.addBloodDecal(2, 1, 2, [1, 0, 0], 2.0, false);
+  assert.equal(renderer.bloodDecals.length, 2);
+  assert.equal(renderer.bloodMounds3D.length, 2);
+
+  // Mid-fade at 1.75s: still present and fading
+  renderer.updateEffects(1.75);
+  assert.equal(renderer.bloodDecals.length, 2);
+  assert.equal(renderer.bloodMounds3D.length, 2);
+  assert.equal(computeFloorBloodFade(renderer.bloodDecals[0].age, renderer.bloodDecals[0].maxAge), 0.5);
+  assert.equal(computeFloorBloodFade(renderer.bloodMounds3D[0].age, renderer.bloodMounds3D[0].maxAge), 0.5);
+
+  // At 3.5s: floor decal & floor 3D mound removed, wall decal & wall drip remain
+  renderer.updateEffects(1.75);
+  assert.equal(renderer.bloodDecals.length, 1);
+  assert.equal(renderer.bloodDecals[0].isFloor, false);
+  assert.equal(renderer.bloodMounds3D.length, 1);
+  assert.equal(renderer.bloodMounds3D[0].isFloor, false);
+  console.log('✓ Floor blood stains & 3D blood mounds fade smoothly over 3.5s while wall stains persist');
+}
 
 function testWaveAndBossRules() {
   // Rounds 1-7: 25 enemies
@@ -65,6 +108,7 @@ function waitForMsg(ws, predicate, timeoutMs = 4000) {
 }
 
 async function runTests() {
+  testFloorBloodStainFade();
   testWaveAndBossRules();
   const server = createMultiplayerServer(0); // random ephemeral port
   const addr = await server.listen();
