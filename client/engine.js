@@ -354,38 +354,59 @@ const MODEL_FS = `
       return;
     }
 
-    // Wet-gore & slimy chitin horror lighting: deep shadows + sharp slimy specular + sinister crimson rim!
-    vec3 keyDir = normalize(vec3(0.35, 0.85, 0.42));
+    // High-definition 3-point sculpted horror lighting: crisp bevel/plane contrast, dual-lobe specular & razor rim!
+    vec3 keyDir = normalize(vec3(0.42, 0.80, 0.56));
+    vec3 fillDir = normalize(vec3(-0.68, 0.28, 0.42));
+    vec3 backDir = normalize(vec3(-0.22, 0.35, -0.91));
     float keyDiff = max(dot(n, keyDir), 0.0);
+    float fillDiff = max(dot(n, fillDir), 0.0);
+    float backDiff = max(dot(n, backDir), 0.0);
+    float ndotv = max(dot(n, V), 0.0);
+
     vec3 keyH = normalize(keyDir + V);
-    float keySpec = pow(max(dot(n, keyH), 0.0), 42.0) * 0.95;
-    float fresnel = pow(1.0 - max(dot(n, V), 0.0), 2.4);
+    vec3 fillH = normalize(fillDir + V);
+    float broadSpec = pow(max(dot(n, keyH), 0.0), 18.0) * 0.28;
+    float sharpSpec = pow(max(dot(n, keyH), 0.0), 58.0) * 0.92;
+    float fillSpec = pow(max(dot(n, fillH), 0.0), 28.0) * 0.26;
+    float fresnel = pow(1.0 - ndotv, 2.65);
 
-    // Deep pitch horror shadow + bloody/eerie rim silhouette
-    vec3 light = vec3(0.08, 0.08, 0.10)
-               + vec3(0.45, 0.44, 0.48) * keyDiff
-               + vec3(0.68, 0.10, 0.14) * fresnel * 0.65
-               + vec3(0.18, 0.24, 0.32) * fresnel * 0.26;
+    // Subtle upward/plane cavity contrast so sculpted armor plates, muscles, ribs & facial planes pop cleanly
+    float cavity = 0.76 + 0.24 * clamp(n.y * 0.52 + abs(n.x) * 0.28 + max(n.z, 0.0) * 0.24, 0.0, 1.0);
+    float hemi = 0.5 + 0.5 * n.y;
 
-    // Weapon tactical flashlight illuminating the monster with wet, glistening slime specular!
+    // Deep horror ambient + crisp key + cool steel flank fill + dramatic crimson/steel rim silhouette
+    vec3 light = mix(vec3(0.055, 0.058, 0.075), vec3(0.13, 0.14, 0.175), hemi)
+               + vec3(0.58, 0.56, 0.60) * keyDiff
+               + vec3(0.22, 0.28, 0.38) * fillDiff
+               + vec3(0.24, 0.10, 0.12) * backDiff
+               + vec3(0.74, 0.13, 0.16) * fresnel * 0.62
+               + vec3(0.32, 0.44, 0.58) * fresnel * 0.44;
+
+    // Weapon tactical flashlight illuminating models with crisp wet/metallic edge specular!
     float cosAng = dot(-V, normalize(uCamDir));
-    float spot = smoothstep(0.50, 0.96, cosAng) / (1.0 + dist * dist * 0.0052);
-    float spotDiff = max(dot(n, V), 0.20);
-    float spotSpec = pow(max(dot(n, V), 0.0), 46.0) * 1.45;
-    light += vec3(1.55, 1.48, 1.38) * spot * (spotDiff + spotSpec);
+    float spot = smoothstep(0.48, 0.96, cosAng) / (1.0 + dist * dist * 0.0048);
+    float spotDiff = max(dot(n, V), 0.24);
+    float spotSpec = pow(ndotv, 48.0) * 1.48;
+    light += vec3(1.58, 1.52, 1.42) * spot * (spotDiff + spotSpec * 0.72);
 
     if (uFlashIntensity > 0.01) {
       vec3 toL = uFlashPos - vWorldPos;
       float d = length(toL);
-      float att = uFlashIntensity / (1.0 + d * d * 0.036);
-      light += uFlashColor * att * 1.05;
+      float att = uFlashIntensity / (1.0 + d * d * 0.032);
+      vec3 L = toL / max(d, 0.001);
+      float fDiff = 0.35 + 0.65 * max(dot(n, L), 0.0);
+      vec3 fH = normalize(L + V);
+      float fSpec = pow(max(dot(n, fH), 0.0), 34.0) * 0.55;
+      light += uFlashColor * att * (fDiff * 1.12 + fSpec);
     }
 
-    vec3 col = vColor * light + vec3(keySpec * 0.36);
+    vec3 specTint = mix(vec3(0.86, 0.90, 0.96), vColor * 0.6 + vec3(0.55), 0.45);
+    vec3 col = vColor * light * cavity
+             + specTint * (broadSpec * 0.32 + sharpSpec * 0.42 + fillSpec * 0.24);
     col = mix(col, vec3(1.0, 0.92, 0.72), uFlashWhite * 0.85);
     col = mix(col, uOverrideColor, uOverrideMix);
 
-    float fog = clamp((dist - 10.0) / 44.0, 0.0, 0.84);
+    float fog = clamp((dist - 12.0) / 46.0, 0.0, 0.80);
     col = mix(col, vec3(0.015, 0.012, 0.018), fog);
     col = pow(max(col, vec3(0.0)), vec3(1.0 / mix(1.0, br, 0.55))) * br + max(0.0, br - 1.0) * vec3(0.028);
 
@@ -515,11 +536,11 @@ const WEAPON_FS = `
   varying float vLocalZ;
   void main() {
     float br = max(0.35, uBrightness);
-    // Part 6: 3D incandescent muzzle flash bloom
+    // Part 6: 3D incandescent muzzle flash bloom (+15% brighter and richer flare)
     if (vPart > 5.5) {
       if (uMuzzleFlash < 0.01) discard;
-      vec3 fireCol = mix(vec3(1.0, 0.42, 0.08), vec3(1.0, 0.96, 0.84), clamp(vMetal, 0.0, 1.0));
-      gl_FragColor = vec4(fireCol * (1.25 + uMuzzleFlash * 0.55), clamp(uMuzzleFlash * 0.95, 0.0, 0.94));
+      vec3 fireCol = mix(vec3(1.0, 0.45, 0.09), vec3(1.0, 0.97, 0.86), clamp(vMetal, 0.0, 1.0));
+      gl_FragColor = vec4(fireCol * (1.44 + uMuzzleFlash * 0.63), clamp(uMuzzleFlash * 1.04, 0.0, 0.98));
       return;
     }
 
@@ -567,16 +588,16 @@ const WEAPON_FS = `
              + specCol * (keySpec + fillSpec)
              + vec3(0.34, 0.40, 0.48) * fresnel;
 
-    // Real-time 3D muzzle flash warm orange bounce light across barrel, rails & gloved hands
+    // Real-time 3D muzzle flash warm orange bounce light across barrel, rails & gloved hands (+15%)
     if (uMuzzleFlash > 0.01) {
       vec3 toMuz = uMuzzleViewPos - vViewPos;
       float md = length(toMuz);
       vec3 ML = toMuz / max(md, 0.001);
-      float mAtt = (uMuzzleFlash * 1.55) / (1.0 + md * md * 7.5);
-      float mDiff = max(dot(n, ML), 0.15);
+      float mAtt = (uMuzzleFlash * 1.78) / (1.0 + md * md * 6.5);
+      float mDiff = max(dot(n, ML), 0.16);
       vec3 mH = normalize(ML + V);
-      float mSpec = pow(max(dot(n, mH), 0.0), 26.0) * (0.35 + vMetal * 0.65);
-      col += vec3(1.0, 0.62, 0.22) * mAtt * (vColor * mDiff * 1.4 + mSpec);
+      float mSpec = pow(max(dot(n, mH), 0.0), 24.0) * (0.38 + vMetal * 0.68);
+      col += vec3(1.0, 0.64, 0.24) * mAtt * (vColor * mDiff * 1.45 + mSpec);
     }
 
     // Subtle overclock heat-blued barrel & rail ember glow at higher upgrade tiers
@@ -1012,8 +1033,8 @@ export class GameRenderer {
   _buildEntityModels() {
     const gl = this.gl;
 
-    // 3D Primitive Builders outputting [x,y,z, nx,ny,nz, r,g,b, partId] (10 floats/vert)
-    const addEllipsoid = (arr, cx, cy, cz, rx, ry, rz, col, part = 0, segs = 10, rings = 7) => {
+    // High-Definition 3D Primitive Builders outputting [x,y,z, nx,ny,nz, r,g,b, partId] (10 floats/vert)
+    const addEllipsoid = (arr, cx, cy, cz, rx, ry, rz, col, part = 0, segs = 12, rings = 9) => {
       const pushV = (x, y, z, nx, ny, nz) => {
         arr.push(x, y, z, nx, ny, nz, col[0], col[1], col[2], part);
       };
@@ -1052,8 +1073,39 @@ export class GameRenderer {
       quad([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0]);
     };
 
-    // Connects 3D point A to point B with a volumetric 3D limb segment!
-    const addLimb = (arr, x0, y0, z0, x1, y1, z1, r0, r1, col, part = 0) => {
+    // Rotated 3D box (pitch rx, yaw ry, roll rz) with exact transformed normals for angled armor, blades & facial planes!
+    const addRotBox = (arr, cx, cy, cz, w, h, d, rx, ry, rz, col, part = 0) => {
+      const cX = Math.cos(rx), sX = Math.sin(rx);
+      const cY = Math.cos(ry), sY = Math.sin(ry);
+      const cZ = Math.cos(rz), sZ = Math.sin(rz);
+      const rot = (x, y, z) => {
+        const x1 = x * cZ - y * sZ, y1 = x * sZ + y * cZ, z1 = z;
+        const y2 = y1 * cX - z1 * sX, z2 = y1 * sX + z1 * cX, x2 = x1;
+        return [x2 * cY + z2 * sY, y2, -x2 * sY + z2 * cY];
+      };
+      const hw = w * 0.5, hh = h * 0.5, hd = d * 0.5;
+      const faces = [
+        { p: [[-hw, -hh, hd], [hw, -hh, hd], [hw, hh, hd], [-hw, hh, hd]], n: [0, 0, 1] },
+        { p: [[hw, -hh, -hd], [-hw, -hh, -hd], [-hw, hh, -hd], [hw, hh, -hd]], n: [0, 0, -1] },
+        { p: [[-hw, -hh, -hd], [-hw, -hh, hd], [-hw, hh, hd], [-hw, hh, -hd]], n: [-1, 0, 0] },
+        { p: [[hw, -hh, hd], [hw, -hh, -hd], [hw, hh, -hd], [hw, hh, hd]], n: [1, 0, 0] },
+        { p: [[-hw, hh, hd], [hw, hh, hd], [hw, hh, -hd], [-hw, hh, -hd]], n: [0, 1, 0] },
+        { p: [[-hw, -hh, -hd], [hw, -hh, -hd], [hw, -hh, hd], [-hw, -hh, hd]], n: [0, -1, 0] },
+      ];
+      for (const f of faces) {
+        const rn = rot(f.n[0], f.n[1], f.n[2]);
+        const pts = f.p.map((v) => {
+          const rv = rot(v[0], v[1], v[2]);
+          return [cx + rv[0], cy + rv[1], cz + rv[2]];
+        });
+        const pv = (p) => arr.push(p[0], p[1], p[2], rn[0], rn[1], rn[2], col[0], col[1], col[2], part);
+        pv(pts[0]); pv(pts[1]); pv(pts[2]);
+        pv(pts[0]); pv(pts[2]); pv(pts[3]);
+      }
+    };
+
+    // Connects 3D point A to point B with a volumetric capped 3D limb/horn/plate tube!
+    const addLimb = (arr, x0, y0, z0, x1, y1, z1, r0, r1, col, part = 0, sides = 8) => {
       const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0;
       const len = Math.hypot(dx, dy, dz) || 0.001;
       const ux = dx / len, uy = dy / len, uz = dz / len;
@@ -1064,7 +1116,7 @@ export class GameRenderer {
       const qx = uy * pz - uz * py;
       const qy = uz * px - ux * pz;
       const qz = ux * py - uy * px;
-      const sides = 6;
+      const pv = (p, n) => arr.push(p[0], p[1], p[2], n[0], n[1], n[2], col[0], col[1], col[2], part);
       for (let i = 0; i < sides; i++) {
         const a0 = (i / sides) * Math.PI * 2;
         const a1 = ((i + 1) / sides) * Math.PI * 2;
@@ -1076,10 +1128,70 @@ export class GameRenderer {
         const b1 = [x0 + n1[0] * r0, y0 + n1[1] * r0, z0 + n1[2] * r0];
         const t1 = [x1 + n1[0] * r1, y1 + n1[1] * r1, z1 + n1[2] * r1];
         const t0 = [x1 + n0[0] * r1, y1 + n0[1] * r1, z1 + n0[2] * r1];
-        const pv = (p, n) => arr.push(p[0], p[1], p[2], n[0], n[1], n[2], col[0], col[1], col[2], part);
         pv(b0, n0); pv(b1, n1); pv(t1, n1);
         pv(b0, n0); pv(t1, n1); pv(t0, n0);
+        if (r0 > 0.008) {
+          pv([x0, y0, z0], [-ux, -uy, -uz]); pv(b1, [-ux, -uy, -uz]); pv(b0, [-ux, -uy, -uz]);
+        }
+        if (r1 > 0.008) {
+          pv([x1, y1, z1], [ux, uy, uz]); pv(t0, [ux, uy, uz]); pv(t1, [ux, uy, uz]);
+        }
       }
+    };
+
+    // 3D Torus / Ring for tactical collars, goggle rims, furnace rings, belts, halos & armor bands
+    const addRing = (arr, cx, cy, cz, majorR, minorR, axis, col, part = 0, segs = 14, tubeSegs = 6) => {
+      const toWorld = (u, v, w) => {
+        if (axis === 'x') return [cx + w, cy + u, cz + v];
+        if (axis === 'z') return [cx + u, cy + v, cz + w];
+        return [cx + u, cy + w, cz + v]; // default 'y' (horizontal ring)
+      };
+      const toNorm = (u, v, w) => {
+        if (axis === 'x') return [w, u, v];
+        if (axis === 'z') return [u, v, w];
+        return [u, w, v];
+      };
+      const pt = (th, ph) => {
+        const ct = Math.cos(th), st = Math.sin(th);
+        const cp = Math.cos(ph), sp = Math.sin(ph);
+        const r = majorR + minorR * cp;
+        const pos = toWorld(r * ct, r * st, minorR * sp);
+        const n = toNorm(cp * ct, cp * st, sp);
+        return [pos[0], pos[1], pos[2], n[0], n[1], n[2]];
+      };
+      const pv = (p) => arr.push(p[0], p[1], p[2], p[3], p[4], p[5], col[0], col[1], col[2], part);
+      for (let i = 0; i < segs; i++) {
+        const t0 = (i / segs) * Math.PI * 2;
+        const t1 = ((i + 1) / segs) * Math.PI * 2;
+        for (let j = 0; j < tubeSegs; j++) {
+          const p0 = (j / tubeSegs) * Math.PI * 2;
+          const p1 = ((j + 1) / tubeSegs) * Math.PI * 2;
+          const a = pt(t0, p0), b = pt(t1, p0), c = pt(t1, p1), d = pt(t0, p1);
+          pv(a); pv(b); pv(c);
+          pv(a); pv(c); pv(d);
+        }
+      }
+    };
+
+    // Sculpted double-sided 3D tapered wing / fin / blade panel with crisp lighting normals
+    const addTriPanel = (arr, p0, p1, p2, col, part = 0, thickness = 0.012) => {
+      const e1x = p1[0] - p0[0], e1y = p1[1] - p0[1], e1z = p1[2] - p0[2];
+      const e2x = p2[0] - p0[0], e2y = p2[1] - p0[1], e2z = p2[2] - p0[2];
+      let nx = e1y * e2z - e1z * e2y;
+      let ny = e1z * e2x - e1x * e2z;
+      let nz = e1x * e2y - e1y * e2x;
+      const nl = Math.hypot(nx, ny, nz) || 1;
+      nx /= nl; ny /= nl; nz /= nl;
+      const off = thickness * 0.5;
+      const f0 = [p0[0] + nx * off, p0[1] + ny * off, p0[2] + nz * off];
+      const f1 = [p1[0] + nx * off, p1[1] + ny * off, p1[2] + nz * off];
+      const f2 = [p2[0] + nx * off, p2[1] + ny * off, p2[2] + nz * off];
+      const b0 = [p0[0] - nx * off, p0[1] - ny * off, p0[2] - nz * off];
+      const b1 = [p1[0] - nx * off, p1[1] - ny * off, p1[2] - nz * off];
+      const b2 = [p2[0] - nx * off, p2[1] - ny * off, p2[2] - nz * off];
+      const pv = (p, n) => arr.push(p[0], p[1], p[2], n[0], n[1], n[2], col[0], col[1], col[2], part);
+      pv(f0, [nx, ny, nz]); pv(f1, [nx, ny, nz]); pv(f2, [nx, ny, nz]);
+      pv(b0, [-nx, -ny, -nz]); pv(b2, [-nx, -ny, -nz]); pv(b1, [-nx, -ny, -nz]);
     };
 
     const upload = (verts) => {
@@ -1089,294 +1201,540 @@ export class GameRenderer {
       return { vbo, count: verts.length / 10 };
     };
 
-    // 1. SKITTERFIEND: Nightmarish hunched xenomorph-stalker with exposed spine, gaping fanged maw, 5 predator eyes & bloody scythes
+    // 1. SKITTERFIEND: Hyper-defined hunched xenomorph-stalker with layered carapace armor, exposed sternum/ribs, split fanged maw, inner jaw, 5 recessed eyes, razor scythes & barbed tail
     {
       const v = [];
-      const flesh = [0.34, 0.24, 0.24];
-      const darkChitin = [0.11, 0.10, 0.13];
-      const bone = [0.78, 0.72, 0.58];
-      const blood = [0.56, 0.03, 0.06];
-      const darkMaw = [0.05, 0.01, 0.02];
-      const eyeRed = [1.0, 0.08, 0.08];
-      const eyeAmber = [1.0, 0.62, 0.08];
-      // Emaciated hunched torso + pulsing bloody chest cavity + glistening ribs
-      addEllipsoid(v, 0, 0.54, -0.02, 0.17, 0.23, 0.15, flesh, 0);
-      addEllipsoid(v, 0, 0.52, 0.07, 0.12, 0.15, 0.10, blood, 0);
-      addEllipsoid(v, 0, 0.52, 0.10, 0.055, 0.07, 0.05, [0.95, 0.08, 0.12], 4); // pulsing heart core
-      for (let i = 0; i < 5; i++) {
-        const ry = 0.41 + i * 0.052;
-        addLimb(v, -0.15, ry, 0.02, -0.02, ry - 0.01, 0.16, 0.014, 0.01, bone, 0);
-        addLimb(v, 0.15, ry, 0.02, 0.02, ry - 0.01, 0.16, 0.014, 0.01, bone, 0);
-      }
-      // Jagged exposed dorsal spine vertebrae curving down back
+      const flesh = [0.33, 0.21, 0.22];
+      const tendon = [0.45, 0.14, 0.16];
+      const darkChitin = [0.10, 0.10, 0.14];
+      const ridgeChitin = [0.20, 0.21, 0.27];
+      const bone = [0.84, 0.77, 0.62];
+      const blood = [0.62, 0.03, 0.06];
+      const darkMaw = [0.04, 0.01, 0.02];
+      const eyeRed = [1.0, 0.09, 0.09];
+      const eyeAmber = [1.0, 0.66, 0.10];
+
+      // Sculpted lean pelvis + muscular abs + hunched rib-plated chest cavity + pulsing heart core
+      addEllipsoid(v, 0, 0.40, -0.02, 0.13, 0.09, 0.11, darkChitin, 0, 10, 7);
+      addEllipsoid(v, 0, 0.56, -0.02, 0.175, 0.22, 0.155, flesh, 0, 12, 9);
+      addEllipsoid(v, 0, 0.54, 0.075, 0.125, 0.15, 0.095, blood, 0, 10, 7);
+      addEllipsoid(v, 0, 0.55, 0.11, 0.055, 0.072, 0.052, [1.0, 0.10, 0.14], 4, 9, 7);
+      // Sternum bone plate + 6 pairs of sculpted curved ribs framing the exposed chest cavity
+      addLimb(v, 0, 0.68, 0.135, 0, 0.43, 0.135, 0.016, 0.012, bone, 0, 6);
       for (let i = 0; i < 6; i++) {
-        const sy = 0.36 + i * 0.08;
-        const sz = -0.14 - Math.sin((i / 5) * Math.PI) * 0.05;
-        addLimb(v, 0, sy, sz, 0, sy + 0.04, sz - 0.11, 0.024, 0.006, bone, 0);
+        const ry = 0.41 + i * 0.048;
+        const flare = 0.155 + Math.sin((i / 5) * Math.PI) * 0.035;
+        addLimb(v, -flare, ry, 0.01, -0.11, ry - 0.01, 0.13, 0.016, 0.013, bone, 0, 6);
+        addLimb(v, -0.11, ry - 0.01, 0.13, -0.02, ry - 0.015, 0.165, 0.013, 0.008, bone, 0, 6);
+        addLimb(v, flare, ry, 0.01, 0.11, ry - 0.01, 0.13, 0.016, 0.013, bone, 0, 6);
+        addLimb(v, 0.11, ry - 0.01, 0.13, 0.02, ry - 0.015, 0.165, 0.013, 0.008, bone, 0, 6);
       }
-      // Elongated swept-back xenomorph skull + split gaping jaw + rows of curved fangs + inner tongue!
-      addEllipsoid(v, 0, 0.85, 0.01, 0.13, 0.14, 0.26, darkChitin, 3);
-      addEllipsoid(v, 0, 0.89, -0.14, 0.09, 0.09, 0.18, darkChitin, 3); // swept cranial crest
-      addEllipsoid(v, 0, 0.74, 0.16, 0.10, 0.07, 0.12, darkMaw, 3); // gaping black throat
-      addLimb(v, 0, 0.74, 0.16, 0, 0.71, 0.32, 0.022, 0.008, blood, 3); // protruding inner tongue
-      // Split lower mandibles
-      addLimb(v, -0.08, 0.74, 0.12, -0.11, 0.66, 0.27, 0.026, 0.012, flesh, 3);
-      addLimb(v, 0.08, 0.74, 0.12, 0.11, 0.66, 0.27, 0.026, 0.012, flesh, 3);
-      // Razor-sharp curved fangs (upper & lower rows)
-      for (const fx of [-0.075, -0.038, 0.0, 0.038, 0.075]) {
-        addLimb(v, fx, 0.79, 0.24, fx * 0.9, 0.73, 0.27, 0.012, 0.003, bone, 3);
-        addLimb(v, fx * 0.85, 0.68, 0.23, fx * 0.8, 0.74, 0.26, 0.011, 0.003, bone, 3);
+      // Layered overlapping dorsal chitin plates + 7 jagged exposed spine spikes
+      for (let i = 0; i < 4; i++) {
+        const py = 0.46 + i * 0.078;
+        addRotBox(v, 0, py, -0.135, 0.24 - i * 0.018, 0.055, 0.065, -0.32, 0, 0, ridgeChitin, 0);
       }
-      // 5 asymmetric piercing glowing predator eyes
-      addEllipsoid(v, -0.075, 0.85, 0.22, 0.032, 0.022, 0.022, eyeRed, 4);
-      addEllipsoid(v, 0.075, 0.85, 0.22, 0.032, 0.022, 0.022, eyeRed, 4);
-      addEllipsoid(v, -0.042, 0.89, 0.21, 0.020, 0.018, 0.018, eyeAmber, 4);
-      addEllipsoid(v, 0.042, 0.89, 0.21, 0.020, 0.018, 0.018, eyeAmber, 4);
-      addEllipsoid(v, 0, 0.93, 0.19, 0.022, 0.022, 0.020, eyeRed, 4);
-      // Digitigrade stalker legs with bony spurs
-      addLimb(v, -0.12, 0.42, 0, -0.25, 0.24, -0.10, 0.052, 0.036, darkChitin, 1);
-      addLimb(v, -0.25, 0.24, -0.10, -0.18, 0.0, 0.05, 0.036, 0.020, bone, 1);
-      addLimb(v, 0.12, 0.42, 0, 0.25, 0.24, -0.10, 0.052, 0.036, darkChitin, 2);
-      addLimb(v, 0.25, 0.24, -0.10, 0.18, 0.0, 0.05, 0.036, 0.020, bone, 2);
-      // Long blood-soaked mantis scythe arms + secondary hook claws
-      addLimb(v, -0.16, 0.66, 0.02, -0.38, 0.60, 0.20, 0.044, 0.028, flesh, 1);
-      addLimb(v, -0.38, 0.60, 0.20, -0.20, 0.46, 0.50, 0.032, 0.008, bone, 1);
-      addLimb(v, -0.26, 0.51, 0.39, -0.16, 0.41, 0.54, 0.018, 0.005, blood, 1);
-      addLimb(v, 0.16, 0.66, 0.02, 0.38, 0.60, 0.20, 0.044, 0.028, flesh, 2);
-      addLimb(v, 0.38, 0.60, 0.20, 0.20, 0.46, 0.50, 0.032, 0.008, bone, 2);
-      addLimb(v, 0.26, 0.51, 0.39, 0.16, 0.41, 0.54, 0.018, 0.005, blood, 2);
-      // Whipping barbed tail
-      addLimb(v, 0, 0.38, -0.12, 0.08, 0.28, -0.38, 0.042, 0.024, darkChitin, 0);
-      addLimb(v, 0.08, 0.28, -0.38, -0.06, 0.46, -0.58, 0.024, 0.006, blood, 0);
+      for (let i = 0; i < 7; i++) {
+        const sy = 0.36 + i * 0.068;
+        const sz = -0.155 - Math.sin((i / 6) * Math.PI) * 0.045;
+        addLimb(v, 0, sy, sz, 0, sy + 0.045, sz - 0.13, 0.024, 0.005, bone, 0, 6);
+      }
+      // Sculpted shoulder collarbones & neck tendons
+      addLimb(v, -0.17, 0.69, 0.02, 0, 0.72, 0.09, 0.028, 0.022, ridgeChitin, 0, 6);
+      addLimb(v, 0.17, 0.69, 0.02, 0, 0.72, 0.09, 0.028, 0.022, ridgeChitin, 0, 6);
+      addLimb(v, -0.045, 0.71, 0.04, -0.03, 0.80, 0.08, 0.018, 0.014, tendon, 0, 6);
+      addLimb(v, 0.045, 0.71, 0.04, 0.03, 0.80, 0.08, 0.018, 0.014, tendon, 0, 6);
+
+      // Elongated sculpted xenomorph skull with ribbed cranial dome, brow ridges, cheekbones, split mandibles & inner jaw
+      addEllipsoid(v, 0, 0.855, 0.01, 0.128, 0.135, 0.255, darkChitin, 3, 12, 9);
+      addEllipsoid(v, 0, 0.895, -0.165, 0.088, 0.082, 0.20, ridgeChitin, 3, 10, 8);
+      // Cranial dorsal fin-ribs along dome
+      for (let i = 0; i < 4; i++) {
+        addRotBox(v, 0, 0.96 - i * 0.012, 0.06 - i * 0.095, 0.028, 0.032, 0.068, -0.25, 0, 0, bone, 3);
+      }
+      // Heavy angled brow ridges & sculpted cheekbones framing the eyes
+      addRotBox(v, -0.065, 0.885, 0.205, 0.072, 0.022, 0.048, 0.12, 0.25, -0.22, ridgeChitin, 3);
+      addRotBox(v, 0.065, 0.885, 0.205, 0.072, 0.022, 0.048, 0.12, -0.25, 0.22, ridgeChitin, 3);
+      addEllipsoid(v, 0, 0.745, 0.165, 0.105, 0.072, 0.125, darkMaw, 3, 9, 7);
+      // Protruding barbed inner pharyngeal jaw + tendon tongue
+      addLimb(v, 0, 0.745, 0.14, 0, 0.715, 0.34, 0.024, 0.012, blood, 3, 7);
+      addEllipsoid(v, 0, 0.715, 0.345, 0.026, 0.022, 0.032, darkChitin, 3, 6, 5);
+      addLimb(v, -0.014, 0.725, 0.36, -0.012, 0.695, 0.38, 0.007, 0.002, bone, 3, 5);
+      addLimb(v, 0.014, 0.725, 0.36, 0.012, 0.695, 0.38, 0.007, 0.002, bone, 3, 5);
+      // Articulated split lower mandibles with outer chitin guards
+      addLimb(v, -0.088, 0.76, 0.11, -0.118, 0.655, 0.275, 0.028, 0.014, ridgeChitin, 3, 7);
+      addLimb(v, 0.088, 0.76, 0.11, 0.118, 0.655, 0.275, 0.028, 0.014, ridgeChitin, 3, 7);
+      addLimb(v, -0.095, 0.72, 0.16, -0.105, 0.67, 0.26, 0.016, 0.010, tendon, 3, 6);
+      addLimb(v, 0.095, 0.72, 0.16, 0.105, 0.67, 0.26, 0.016, 0.010, tendon, 3, 6);
+      // Upper & lower curved fangs
+      for (const fx of [-0.082, -0.048, -0.016, 0.016, 0.048, 0.082]) {
+        addLimb(v, fx, 0.798, 0.245, fx * 0.92, 0.732, 0.28, 0.012, 0.0025, bone, 3, 5);
+        addLimb(v, fx * 0.88, 0.675, 0.235, fx * 0.82, 0.742, 0.268, 0.011, 0.0025, bone, 3, 5);
+      }
+      // 5 piercing asymmetric predatory eyes
+      addEllipsoid(v, -0.078, 0.855, 0.228, 0.032, 0.021, 0.022, eyeRed, 4, 8, 6);
+      addEllipsoid(v, 0.078, 0.855, 0.228, 0.032, 0.021, 0.022, eyeRed, 4, 8, 6);
+      addEllipsoid(v, -0.042, 0.895, 0.218, 0.021, 0.017, 0.018, eyeAmber, 4, 7, 5);
+      addEllipsoid(v, 0.042, 0.895, 0.218, 0.021, 0.017, 0.018, eyeAmber, 4, 7, 5);
+      addEllipsoid(v, 0, 0.932, 0.198, 0.023, 0.021, 0.020, eyeRed, 4, 7, 5);
+
+      // Digitigrade stalker legs with thigh plates, knee spurs, shin tendons & 3-toed talons
+      for (const s of [-1, 1]) {
+        const p = s < 0 ? 1 : 2;
+        addEllipsoid(v, s * 0.13, 0.40, 0.0, 0.056, 0.062, 0.060, ridgeChitin, p, 8, 6);
+        addLimb(v, s * 0.13, 0.40, 0.0, s * 0.255, 0.24, -0.105, 0.055, 0.038, darkChitin, p, 8);
+        addEllipsoid(v, s * 0.255, 0.24, -0.105, 0.040, 0.042, 0.042, ridgeChitin, p, 7, 5);
+        addLimb(v, s * 0.255, 0.24, -0.105, s * 0.28, 0.29, -0.19, 0.022, 0.005, bone, p, 6); // hock spur
+        addLimb(v, s * 0.255, 0.24, -0.105, s * 0.18, 0.02, 0.05, 0.038, 0.024, flesh, p, 8);
+        // 3 clawed talons per foot
+        addLimb(v, s * 0.18, 0.025, 0.05, s * 0.18, 0.0, 0.145, 0.018, 0.004, bone, p, 5);
+        addLimb(v, s * 0.18, 0.025, 0.05, s * 0.23, 0.0, 0.12, 0.015, 0.004, bone, p, 5);
+        addLimb(v, s * 0.18, 0.025, 0.05, s * 0.13, 0.0, 0.12, 0.015, 0.004, bone, p, 5);
+      }
+
+      // Articulated shoulder plates + muscular upper arms + elbow spurs + serrated blood-soaked mantis scythe blades!
+      for (const s of [-1, 1]) {
+        const p = s < 0 ? 1 : 2;
+        addEllipsoid(v, s * 0.175, 0.675, 0.015, 0.062, 0.058, 0.062, ridgeChitin, p, 8, 6);
+        addLimb(v, s * 0.18, 0.675, 0.015, s * 0.26, 0.77, -0.05, 0.026, 0.006, bone, p, 6); // shoulder spike
+        addLimb(v, s * 0.17, 0.665, 0.02, s * 0.39, 0.60, 0.20, 0.048, 0.032, flesh, p, 8);
+        addEllipsoid(v, s * 0.39, 0.60, 0.20, 0.038, 0.038, 0.038, darkChitin, p, 7, 5);
+        addLimb(v, s * 0.39, 0.60, 0.20, s * 0.45, 0.66, 0.12, 0.022, 0.005, bone, p, 5); // elbow spur
+        // Primary razor bone-scythe blade + bloody inner cutting edge
+        addLimb(v, s * 0.39, 0.60, 0.20, s * 0.20, 0.45, 0.54, 0.035, 0.007, bone, p, 7);
+        addTriPanel(v, [s * 0.38, 0.59, 0.22], [s * 0.29, 0.48, 0.38], [s * 0.18, 0.43, 0.56], blood, p, 0.012);
+        addLimb(v, s * 0.31, 0.53, 0.34, s * 0.24, 0.43, 0.48, 0.016, 0.004, blood, p, 5);
+      }
+
+      // Multi-segment armored whipping xenomorph tail with serrated spear-tip
+      addLimb(v, 0, 0.38, -0.11, 0.06, 0.30, -0.32, 0.044, 0.030, darkChitin, 0, 7);
+      addLimb(v, 0.06, 0.30, -0.32, 0.02, 0.38, -0.52, 0.030, 0.018, ridgeChitin, 0, 7);
+      addLimb(v, 0.02, 0.38, -0.52, -0.05, 0.52, -0.68, 0.018, 0.004, blood, 0, 6);
+      addTriPanel(v, [0.02, 0.38, -0.52], [-0.02, 0.48, -0.62], [-0.07, 0.55, -0.71], bone, 0, 0.012);
       this.entityMeshes.skitter = upload(v);
     }
 
-    // 2. GORE-MAULER: Bloated meat-hulk with torn ribcage, festering glowing pustules, circular toothed lamprey maw & cleaver arms
+    // 2. GORE-MAULER: Hyper-detailed bloated meat-hulk with scarred muscle folds, torn open abdominal maw, festering boils, concentric lamprey fangs & serrated bone cleavers
     {
       const v = [];
-      const flesh = [0.42, 0.14, 0.15];
-      const dark = [0.18, 0.08, 0.09];
-      const gore = [0.58, 0.03, 0.06];
-      const bone = [0.82, 0.75, 0.62];
-      const pustule = [0.95, 0.72, 0.12];
-      // Massive bloated torso + torn open bloody gut + jagged protruding rib shards
-      addEllipsoid(v, 0, 0.53, 0, 0.34, 0.29, 0.27, flesh, 0);
-      addEllipsoid(v, 0, 0.50, 0.16, 0.18, 0.16, 0.12, gore, 0);
-      for (let i = -2; i <= 2; i++) {
-        addLimb(v, i * 0.08, 0.42, 0.24, i * 0.05, 0.50, 0.31, 0.016, 0.004, bone, 0);
-        addLimb(v, i * 0.08, 0.60, 0.24, i * 0.05, 0.52, 0.31, 0.016, 0.004, bone, 0);
+      const flesh = [0.43, 0.14, 0.15];
+      const scarFlesh = [0.54, 0.22, 0.21];
+      const dark = [0.16, 0.07, 0.09];
+      const gore = [0.64, 0.025, 0.05];
+      const bone = [0.85, 0.78, 0.64];
+      const pustule = [0.98, 0.76, 0.12];
+
+      // Sculpted massive torso + pectoral slabs + torn open bloody gut maw + dangling organs + broken jagged ribs
+      addEllipsoid(v, 0, 0.53, -0.01, 0.345, 0.295, 0.27, flesh, 0, 14, 10);
+      addEllipsoid(v, -0.14, 0.64, 0.13, 0.14, 0.11, 0.12, scarFlesh, 0, 10, 7); // left pec
+      addEllipsoid(v, 0.14, 0.64, 0.13, 0.14, 0.11, 0.12, scarFlesh, 0, 10, 7);  // right pec
+      addEllipsoid(v, 0, 0.48, 0.17, 0.20, 0.175, 0.125, gore, 0, 10, 8);
+      addEllipsoid(v, 0, 0.49, 0.23, 0.085, 0.08, 0.06, [0.96, 0.12, 0.10], 4, 8, 6); // exposed throbbing organ
+      // Jagged broken chest & stomach rib teeth framing torn gut
+      for (let i = -3; i <= 3; i++) {
+        const bx = i * 0.056;
+        addLimb(v, bx, 0.38, 0.24, bx * 0.75, 0.47, 0.32, 0.018, 0.004, bone, 0, 6);
+        addLimb(v, bx, 0.59, 0.24, bx * 0.75, 0.51, 0.32, 0.018, 0.004, bone, 0, 6);
       }
-      // Hunched meat-collar + tall bloody dorsal bone spikes + festering glowing boils
-      addEllipsoid(v, 0, 0.70, -0.08, 0.29, 0.17, 0.22, dark, 0);
-      for (let i = -2; i <= 2; i++) {
-        addLimb(v, i * 0.11, 0.76, -0.08, i * 0.16, 0.98 - Math.abs(i) * 0.04, -0.24, 0.038, 0.008, bone, 0);
+      // Hunched armored bone-collar hump + 7 massive curved dorsal bone spikes + collared glowing boils
+      addEllipsoid(v, 0, 0.72, -0.09, 0.31, 0.18, 0.23, dark, 0, 12, 8);
+      for (let i = -3; i <= 3; i++) {
+        const h = 1.02 - Math.abs(i) * 0.045;
+        addLimb(v, i * 0.09, 0.78, -0.08, i * 0.14, h, -0.25, 0.038, 0.007, bone, 0, 7);
       }
-      addEllipsoid(v, -0.24, 0.68, 0.08, 0.065, 0.055, 0.055, pustule, 4);
-      addEllipsoid(v, 0.26, 0.62, 0.10, 0.055, 0.055, 0.05, [1.0, 0.36, 0.08], 4);
-      addEllipsoid(v, -0.18, 0.78, -0.18, 0.06, 0.05, 0.05, pustule, 4);
-      // Sunken skull with circular toothed lamprey maw + asymmetric burning eyes
-      addEllipsoid(v, 0, 0.79, 0.16, 0.18, 0.16, 0.18, dark, 3);
-      addEllipsoid(v, 0, 0.74, 0.30, 0.11, 0.095, 0.06, [0.05, 0.01, 0.02], 3);
-      // Ring of 8 jagged lamprey teeth
-      for (let i = 0; i < 8; i++) {
-        const ang = (i / 8) * Math.PI * 2;
-        const tx = Math.cos(ang) * 0.095, ty = 0.74 + Math.sin(ang) * 0.082;
-        addLimb(v, tx, ty, 0.32, tx * 0.55, 0.74 + Math.sin(ang) * 0.045, 0.36, 0.014, 0.003, bone, 3);
+      for (const [px, py, pz, pr, pc] of [
+        [-0.25, 0.69, 0.09, 0.068, pustule],
+        [0.27, 0.63, 0.11, 0.058, [1.0, 0.38, 0.08]],
+        [-0.19, 0.79, -0.18, 0.062, pustule],
+        [0.16, 0.77, -0.19, 0.052, [1.0, 0.55, 0.10]],
+        [-0.28, 0.48, 0.06, 0.048, pustule],
+      ]) {
+        addEllipsoid(v, px, py, pz, pr * 1.18, pr * 1.12, pr * 0.9, dark, 0, 7, 5);
+        addEllipsoid(v, px * 1.03, py + 0.005, pz * 1.04, pr, pr * 0.88, pr * 0.88, pc, 4, 8, 6);
       }
-      addEllipsoid(v, -0.08, 0.85, 0.30, 0.036, 0.026, 0.025, [1.0, 0.42, 0.05], 4);
-      addEllipsoid(v, 0.08, 0.84, 0.30, 0.028, 0.034, 0.025, [1.0, 0.12, 0.08], 4);
-      addEllipsoid(v, 0.02, 0.89, 0.29, 0.022, 0.020, 0.020, [1.0, 0.75, 0.12], 4);
-      // Heavy stomping legs
-      addLimb(v, -0.19, 0.34, 0, -0.22, 0.0, 0.03, 0.12, 0.095, dark, 1);
-      addLimb(v, 0.19, 0.34, 0, 0.22, 0.0, 0.03, 0.12, 0.095, dark, 2);
-      // Colossal mutated bone-cleaver arms with jagged bloody spurs
-      addLimb(v, -0.32, 0.64, 0.04, -0.48, 0.34, 0.26, 0.11, 0.085, flesh, 1);
-      addLimb(v, -0.48, 0.34, 0.26, -0.44, 0.18, 0.56, 0.072, 0.012, bone, 1);
-      addLimb(v, -0.46, 0.26, 0.41, -0.38, 0.14, 0.58, 0.030, 0.006, gore, 1);
-      addLimb(v, 0.32, 0.64, 0.04, 0.48, 0.34, 0.26, 0.11, 0.085, flesh, 2);
-      addLimb(v, 0.48, 0.34, 0.26, 0.44, 0.18, 0.56, 0.072, 0.012, bone, 2);
-      addLimb(v, 0.46, 0.26, 0.41, 0.38, 0.14, 0.58, 0.030, 0.006, gore, 2);
+
+      // Heavy sunken armored skull with brow horn-ridges, circular lamprey maw & double tooth rings!
+      addEllipsoid(v, 0, 0.80, 0.16, 0.185, 0.165, 0.19, dark, 3, 12, 9);
+      addRotBox(v, 0, 0.895, 0.26, 0.26, 0.042, 0.075, 0.22, 0, 0, bone, 3); // heavy bone brow crest
+      addRing(v, 0, 0.74, 0.31, 0.105, 0.026, 'z', scarFlesh, 3, 12, 6); // swollen lip ring
+      addEllipsoid(v, 0, 0.74, 0.295, 0.105, 0.092, 0.065, [0.04, 0.01, 0.015], 3, 9, 7);
+      // Concentric ring of 10 curved lamprey teeth
+      for (let i = 0; i < 10; i++) {
+        const ang = (i / 10) * Math.PI * 2;
+        const tx = Math.cos(ang) * 0.10, ty = 0.74 + Math.sin(ang) * 0.088;
+        addLimb(v, tx, ty, 0.325, tx * 0.52, 0.74 + Math.sin(ang) * 0.046, 0.375, 0.015, 0.003, bone, 3, 5);
+      }
+      // 4 blazing asymmetric sunken eyes
+      addEllipsoid(v, -0.082, 0.855, 0.315, 0.036, 0.025, 0.024, [1.0, 0.44, 0.06], 4, 7, 5);
+      addEllipsoid(v, 0.082, 0.845, 0.315, 0.030, 0.034, 0.024, [1.0, 0.12, 0.08], 4, 7, 5);
+      addEllipsoid(v, 0.022, 0.898, 0.305, 0.023, 0.020, 0.020, [1.0, 0.78, 0.12], 4, 6, 5);
+      addEllipsoid(v, -0.035, 0.902, 0.302, 0.018, 0.018, 0.018, [1.0, 0.22, 0.08], 4, 6, 5);
+
+      // Heavy armored stomping legs with bone knee-guards & cloven claws
+      for (const s of [-1, 1]) {
+        const p = s < 0 ? 1 : 2;
+        addLimb(v, s * 0.20, 0.36, 0, s * 0.23, 0.17, 0.02, 0.135, 0.115, flesh, p, 8);
+        addEllipsoid(v, s * 0.23, 0.18, 0.09, 0.075, 0.065, 0.055, bone, p, 7, 5); // bone kneecap
+        addLimb(v, s * 0.23, 0.17, 0.02, s * 0.22, 0.0, 0.04, 0.115, 0.10, dark, p, 8);
+        addLimb(v, s * 0.18, 0.03, 0.10, s * 0.17, 0.0, 0.21, 0.032, 0.008, bone, p, 5);
+        addLimb(v, s * 0.26, 0.03, 0.10, s * 0.28, 0.0, 0.21, 0.032, 0.008, bone, p, 5);
+      }
+
+      // Colossal mutated shoulder pauldrons & serrated bone-cleaver arms with meat hooks!
+      for (const s of [-1, 1]) {
+        const p = s < 0 ? 1 : 2;
+        addEllipsoid(v, s * 0.34, 0.67, 0.02, 0.13, 0.12, 0.12, scarFlesh, p, 9, 7);
+        addLimb(v, s * 0.34, 0.74, 0.0, s * 0.46, 0.88, -0.06, 0.042, 0.008, bone, p, 6);
+        addLimb(v, s * 0.33, 0.64, 0.04, s * 0.49, 0.34, 0.26, 0.118, 0.092, flesh, p, 8);
+        addLimb(v, s * 0.49, 0.34, 0.26, s * 0.56, 0.42, 0.18, 0.038, 0.008, bone, p, 6); // elbow spike
+        // Massive serrated bone cleaver fused to forearm + dripping gore edge
+        addLimb(v, s * 0.49, 0.34, 0.26, s * 0.44, 0.16, 0.60, 0.075, 0.012, bone, p, 8);
+        addTriPanel(v, [s * 0.48, 0.34, 0.28], [s * 0.47, 0.14, 0.45], [s * 0.42, 0.15, 0.62], gore, p, 0.022);
+        addLimb(v, s * 0.47, 0.26, 0.42, s * 0.37, 0.13, 0.60, 0.030, 0.006, gore, p, 6);
+      }
       this.entityMeshes.mauler = upload(v);
     }
 
-    // 3. BILE-SPITTER: Floating necrotic wraith with skeletal ribcage cradling a pulsing acid sac, screaming unhinged skull & 8 writhing tentacles
+    // 3. BILE-SPITTER: Floating necrotic acid wraith with cathedral skeletal ribcage, veined pulsing bile heart, horned screaming skull & 8 barbed sucker-tentacles
     {
       const v = [];
-      const skin = [0.24, 0.29, 0.22];
-      const sac = [0.44, 0.98, 0.14];
-      const dark = [0.11, 0.14, 0.11];
-      const bone = [0.74, 0.76, 0.62];
-      // Pulsing glowing acid sac clutched by crooked skeletal ribs
-      addEllipsoid(v, 0, 0.56, -0.02, 0.22, 0.21, 0.22, sac, 4);
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        addLimb(v, Math.cos(a) * 0.14, 0.72, Math.sin(a) * 0.14, Math.cos(a) * 0.25, 0.52, Math.sin(a) * 0.25, 0.018, 0.008, bone, 0);
-      }
-      // Elongated screaming skull with unhinged dripping acid jaw & bone halo
-      addEllipsoid(v, 0, 0.84, 0.04, 0.14, 0.17, 0.16, skin, 3);
-      addEllipsoid(v, 0, 0.72, 0.14, 0.09, 0.095, 0.08, [0.05, 0.12, 0.03], 3); // unhinged screaming mouth
-      addEllipsoid(v, 0, 0.71, 0.17, 0.05, 0.055, 0.05, sac, 4); // glowing throat acid
-      for (const fx of [-0.06, -0.02, 0.02, 0.06]) {
-        addLimb(v, fx, 0.78, 0.19, fx, 0.73, 0.21, 0.010, 0.003, bone, 3);
-      }
-      // 4 eerie pinprick venom eyes
-      addEllipsoid(v, -0.062, 0.87, 0.18, 0.032, 0.026, 0.024, [0.78, 1.0, 0.15], 4);
-      addEllipsoid(v, 0.062, 0.87, 0.18, 0.032, 0.026, 0.024, [0.78, 1.0, 0.15], 4);
-      addEllipsoid(v, -0.032, 0.92, 0.17, 0.020, 0.018, 0.018, [1.0, 0.95, 0.2], 4);
-      addEllipsoid(v, 0.032, 0.92, 0.17, 0.020, 0.018, 0.018, [1.0, 0.95, 0.2], 4);
-      // Halo of jagged back spines
-      for (let i = -2; i <= 2; i++) {
-        addLimb(v, i * 0.07, 0.88, -0.06, i * 0.16, 1.04 - Math.abs(i) * 0.03, -0.18, 0.018, 0.005, bone, 3);
-      }
-      // 8 multi-segmented writhing hanging tentacles
+      const skin = [0.22, 0.29, 0.20];
+      const dark = [0.09, 0.14, 0.10];
+      const sac = [0.46, 1.0, 0.14];
+      const sacHot = [0.76, 1.0, 0.28];
+      const bone = [0.80, 0.82, 0.66];
+
+      // Multi-lobed pulsing radioactive acid heart-sac + glowing nodes + curved dorsal spine
+      addEllipsoid(v, 0, 0.56, -0.02, 0.21, 0.215, 0.215, sac, 4, 12, 9);
+      addEllipsoid(v, -0.12, 0.52, 0.09, 0.085, 0.085, 0.08, sacHot, 4, 8, 6);
+      addEllipsoid(v, 0.12, 0.52, 0.09, 0.085, 0.085, 0.08, sacHot, 4, 8, 6);
+      addRing(v, 0, 0.69, -0.01, 0.175, 0.024, 'y', bone, 0, 12, 6); // upper collarbone ring
+      // 8 sculpted two-segment skeletal ribs cradling the acid core
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2;
-        const tx = Math.cos(a) * 0.17, tz = Math.sin(a) * 0.17;
-        const mx = tx * 1.55, mz = tz * 1.55;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        addLimb(v, ca * 0.14, 0.72, sa * 0.14, ca * 0.27, 0.56, sa * 0.27, 0.020, 0.014, bone, 0, 6);
+        addLimb(v, ca * 0.27, 0.56, sa * 0.27, ca * 0.16, 0.39, sa * 0.16, 0.014, 0.008, bone, 0, 6);
+      }
+      // Sculpted shoulder bone fins
+      addLimb(v, -0.18, 0.70, -0.04, -0.34, 0.84, -0.14, 0.032, 0.006, bone, 0, 6);
+      addLimb(v, 0.18, 0.70, -0.04, 0.34, 0.84, -0.14, 0.032, 0.006, bone, 0, 6);
+
+      // Elongated screaming wraith skull with cheekbones, recessed eye sockets, unhinged acid jaw & 7-spine bone crown
+      addEllipsoid(v, 0, 0.85, 0.04, 0.145, 0.175, 0.165, skin, 3, 12, 9);
+      addRotBox(v, -0.10, 0.83, 0.12, 0.055, 0.032, 0.08, 0.15, 0.35, -0.2, bone, 3); // cheekbone L
+      addRotBox(v, 0.10, 0.83, 0.12, 0.055, 0.032, 0.08, 0.15, -0.35, 0.2, bone, 3);  // cheekbone R
+      addEllipsoid(v, 0, 0.72, 0.145, 0.095, 0.10, 0.085, [0.03, 0.10, 0.02], 3, 9, 7);
+      addEllipsoid(v, 0, 0.71, 0.178, 0.055, 0.058, 0.052, sacHot, 4, 8, 6);
+      // Hinged skeletal lower jaw struts + sharp acid fangs
+      addLimb(v, -0.095, 0.78, 0.11, -0.075, 0.62, 0.20, 0.018, 0.012, bone, 3, 6);
+      addLimb(v, 0.095, 0.78, 0.11, 0.075, 0.62, 0.20, 0.018, 0.012, bone, 3, 6);
+      addLimb(v, -0.075, 0.62, 0.20, 0.075, 0.62, 0.20, 0.014, 0.014, bone, 3, 6);
+      for (const fx of [-0.062, -0.031, 0.0, 0.031, 0.062]) {
+        addLimb(v, fx, 0.785, 0.195, fx, 0.73, 0.218, 0.010, 0.0025, bone, 3, 5);
+        addLimb(v, fx * 0.85, 0.635, 0.205, fx * 0.85, 0.685, 0.215, 0.009, 0.0025, bone, 3, 5);
+      }
+      // 4 glowing venomous eyes
+      addEllipsoid(v, -0.064, 0.875, 0.188, 0.033, 0.026, 0.024, [0.80, 1.0, 0.16], 4, 7, 5);
+      addEllipsoid(v, 0.064, 0.875, 0.188, 0.033, 0.026, 0.024, [0.80, 1.0, 0.16], 4, 7, 5);
+      addEllipsoid(v, -0.034, 0.925, 0.175, 0.021, 0.018, 0.018, [1.0, 0.96, 0.22], 4, 6, 5);
+      addEllipsoid(v, 0.034, 0.925, 0.175, 0.021, 0.018, 0.018, [1.0, 0.96, 0.22], 4, 6, 5);
+      // 7-spine radial bone crown halo
+      for (let i = -3; i <= 3; i++) {
+        addLimb(v, i * 0.055, 0.89, -0.05, i * 0.135, 1.09 - Math.abs(i) * 0.025, -0.18, 0.020, 0.004, bone, 3, 6);
+      }
+      // 8 triple-segmented writhing hanging tentacles with glowing acid sucker nodes & barbed bone tips
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const tx = ca * 0.17, tz = sa * 0.17;
+        const mx = ca * 0.27, mz = sa * 0.27;
+        const lx = ca * 0.22, lz = sa * 0.22;
         const part = i % 2 === 0 ? 1 : 2;
-        addLimb(v, tx, 0.42, tz, mx, 0.22, mz, 0.038, 0.022, dark, part);
-        addLimb(v, mx, 0.22, mz, tx * 1.15, 0.02, tz * 1.15, 0.022, 0.006, skin, part);
+        addLimb(v, tx, 0.41, tz, mx, 0.25, mz, 0.040, 0.026, dark, part, 7);
+        addEllipsoid(v, mx, 0.25, mz, 0.028, 0.022, 0.028, sac, 4, 6, 4);
+        addLimb(v, mx, 0.25, mz, lx, 0.09, lz, 0.026, 0.014, skin, part, 7);
+        addLimb(v, lx, 0.09, lz, ca * 0.16, 0.0, sa * 0.16, 0.014, 0.004, bone, part, 6);
       }
       this.entityMeshes.spitter = upload(v);
     }
 
-    // 4. APEX XENO-TYRANT (BOSS): Towering 4-armed abyssal demon-alien with fanged furnace chest maw, curved demon horns, 6 burning eyes & barbed tail
+    // 4. BOSS 1 (Wave 10): APEX XENO-TYRANT — Ultra-detailed towering 4-armed abyssal furnace demon-lord!
     {
       const v = [];
-      const armor = [0.16, 0.07, 0.09];
+      const armor = [0.13, 0.06, 0.08];
+      const plate = [0.24, 0.11, 0.14];
       const flesh = [0.46, 0.09, 0.11];
-      const bone = [0.86, 0.78, 0.62];
+      const bone = [0.88, 0.80, 0.64];
       const core = [1.0, 0.36, 0.04];
-      const blood = [0.64, 0.03, 0.05];
-      // Towering armored chest + glowing hellfire furnace chest-maw ringed with vertical bone teeth!
-      addEllipsoid(v, 0, 0.56, 0, 0.30, 0.28, 0.24, armor, 0);
-      addEllipsoid(v, 0, 0.56, 0.17, 0.16, 0.14, 0.10, core, 4);
+      const coreHot = [1.0, 0.82, 0.22];
+      const blood = [0.68, 0.025, 0.05];
+
+      // Sculpted armored pelvis + abdominal armor slabs + towering demonic rib-plated torso
+      addEllipsoid(v, 0, 0.38, 0.0, 0.21, 0.11, 0.17, armor, 0, 12, 8);
+      for (let i = 0; i < 3; i++) {
+        addRotBox(v, 0, 0.39 + i * 0.055, 0.15 - i * 0.008, 0.24 - i * 0.02, 0.044, 0.075, -0.15, 0, 0, plate, 0);
+      }
+      addEllipsoid(v, 0, 0.59, -0.02, 0.32, 0.27, 0.25, armor, 0, 14, 11);
+      // Heavy layered pectoral armor slabs flanking the furnace chest-maw
+      addRotBox(v, -0.22, 0.68, 0.14, 0.18, 0.16, 0.11, 0.12, 0.32, -0.15, plate, 0);
+      addRotBox(v, 0.22, 0.68, 0.14, 0.18, 0.16, 0.11, 0.12, -0.32, 0.15, plate, 0);
+      // Multi-layered ROARING HELLFIRE FURNACE CHEST-MAW (dark rim + orange magma ring + white-hot core + 14 curved bone teeth!)
+      addRing(v, 0, 0.58, 0.19, 0.165, 0.032, 'z', plate, 0, 14, 6);
+      addEllipsoid(v, 0, 0.58, 0.185, 0.155, 0.145, 0.095, core, 4, 12, 9);
+      addEllipsoid(v, 0, 0.58, 0.225, 0.088, 0.082, 0.055, coreHot, 4, 9, 7);
       for (let i = -3; i <= 3; i++) {
-        addLimb(v, i * 0.048, 0.66, 0.22, i * 0.038, 0.58, 0.26, 0.014, 0.004, bone, 0);
-        addLimb(v, i * 0.048, 0.46, 0.22, i * 0.038, 0.54, 0.26, 0.014, 0.004, bone, 0);
+        addLimb(v, i * 0.046, 0.70, 0.22, i * 0.036, 0.60, 0.285, 0.016, 0.003, bone, 0, 6);
+        addLimb(v, i * 0.046, 0.46, 0.22, i * 0.036, 0.55, 0.285, 0.016, 0.003, bone, 0, 6);
       }
-      // Spiked shoulder pauldrons
-      addLimb(v, -0.24, 0.74, 0, -0.44, 0.90, -0.06, 0.06, 0.012, bone, 0);
-      addLimb(v, 0.24, 0.74, 0, 0.44, 0.90, -0.06, 0.06, 0.012, bone, 0);
-      // Armored demon-skull + massive multi-segment curved horns + fanged jaw + 6 burning eyes
-      addEllipsoid(v, 0, 0.86, 0.06, 0.17, 0.15, 0.20, armor, 3);
-      addEllipsoid(v, 0, 0.76, 0.19, 0.11, 0.07, 0.10, [0.05, 0.01, 0.01], 3);
-      for (const fx of [-0.07, -0.035, 0, 0.035, 0.07]) {
-        addLimb(v, fx, 0.80, 0.25, fx, 0.74, 0.27, 0.013, 0.003, bone, 3);
+      // Sculpted dorsal spine ridge + 8 curved bone dorsal spikes down the back
+      for (let i = 0; i < 8; i++) {
+        const sy = 0.38 + i * 0.062;
+        const sz = -0.23 - Math.sin((i / 7) * Math.PI) * 0.05;
+        addRotBox(v, 0, sy, sz + 0.03, 0.14, 0.045, 0.06, -0.25, 0, 0, plate, 0);
+        addLimb(v, 0, sy, sz, 0, sy + 0.07, sz - 0.19, 0.032, 0.006, bone, 0, 6);
       }
-      // Giant curved demon horns
-      addLimb(v, -0.11, 0.92, 0.02, -0.28, 1.04, -0.06, 0.048, 0.028, bone, 3);
-      addLimb(v, -0.28, 1.04, -0.06, -0.34, 1.18, 0.08, 0.028, 0.008, bone, 3);
-      addLimb(v, 0.11, 0.92, 0.02, 0.28, 1.04, -0.06, 0.048, 0.028, bone, 3);
-      addLimb(v, 0.28, 1.04, -0.06, 0.34, 1.18, 0.08, 0.028, 0.008, bone, 3);
+      // Multi-plate spiked siege shoulder pauldrons + glowing shoulder magma vents!
+      for (const s of [-1, 1]) {
+        addRotBox(v, s * 0.32, 0.77, 0.0, 0.20, 0.15, 0.24, 0, 0, s * -0.35, plate, 0);
+        addRotBox(v, s * 0.38, 0.72, 0.0, 0.14, 0.10, 0.20, 0, 0, s * -0.55, armor, 0);
+        addLimb(v, s * 0.28, 0.80, 0.0, s * 0.52, 1.00, -0.06, 0.056, 0.010, bone, 0, 8);
+        addLimb(v, s * 0.35, 0.77, -0.08, s * 0.54, 0.90, -0.20, 0.034, 0.007, bone, 0, 6);
+        addEllipsoid(v, s * 0.27, 0.78, 0.10, 0.040, 0.032, 0.035, core, 4, 7, 5);
+      }
+
+      // Intricately sculpted horned abyssal demon skull + armored crest + 3-segment sweeping curved horns + 6 blazing eyes + fanged jaw
+      addEllipsoid(v, 0, 0.88, 0.06, 0.175, 0.155, 0.215, armor, 3, 14, 10);
+      addRotBox(v, 0, 0.96, 0.02, 0.15, 0.065, 0.28, -0.20, 0, 0, plate, 3); // central cranial crest
+      addRotBox(v, 0, 0.91, 0.21, 0.24, 0.042, 0.085, 0.25, 0, 0, plate, 3); // heavy armored brow ridge
+      addEllipsoid(v, 0, 0.765, 0.205, 0.12, 0.075, 0.115, [0.04, 0.01, 0.01], 3, 10, 7);
+      addEllipsoid(v, 0, 0.765, 0.22, 0.062, 0.042, 0.05, core, 4, 7, 5); // burning furnace throat
+      // Hinged split lower demon jaw + 10 curved fangs
+      addLimb(v, -0.11, 0.79, 0.14, -0.10, 0.69, 0.29, 0.032, 0.018, plate, 3, 7);
+      addLimb(v, 0.11, 0.79, 0.14, 0.10, 0.69, 0.29, 0.032, 0.018, plate, 3, 7);
+      addLimb(v, -0.10, 0.69, 0.29, 0.10, 0.69, 0.29, 0.020, 0.020, plate, 3, 7);
+      for (const fx of [-0.084, -0.048, -0.016, 0.016, 0.048, 0.084]) {
+        addLimb(v, fx, 0.815, 0.265, fx * 0.92, 0.745, 0.295, 0.014, 0.0025, bone, 3, 5);
+        addLimb(v, fx * 0.85, 0.70, 0.28, fx * 0.82, 0.76, 0.295, 0.012, 0.0025, bone, 3, 5);
+      }
+      // Colossal 3-segment sweeping curved demon horns + secondary temple horns
+      for (const s of [-1, 1]) {
+        addLimb(v, s * 0.11, 0.94, 0.02, s * 0.27, 1.04, -0.06, 0.056, 0.038, plate, 3, 8);
+        addLimb(v, s * 0.27, 1.04, -0.06, s * 0.37, 1.16, 0.02, 0.038, 0.022, bone, 3, 8);
+        addLimb(v, s * 0.37, 1.16, 0.02, s * 0.33, 1.30, 0.16, 0.022, 0.006, bone, 3, 7);
+        // Secondary lower brow horns
+        addLimb(v, s * 0.14, 0.87, 0.06, s * 0.26, 0.92, 0.16, 0.024, 0.006, bone, 3, 6);
+      }
       // 6 blazing predatory eyes
-      addEllipsoid(v, -0.085, 0.87, 0.22, 0.034, 0.024, 0.024, [1.0, 0.75, 0.08], 4);
-      addEllipsoid(v, 0.085, 0.87, 0.22, 0.034, 0.024, 0.024, [1.0, 0.75, 0.08], 4);
-      addEllipsoid(v, -0.045, 0.91, 0.22, 0.022, 0.018, 0.018, [1.0, 0.15, 0.08], 4);
-      addEllipsoid(v, 0.045, 0.91, 0.22, 0.022, 0.018, 0.018, [1.0, 0.15, 0.08], 4);
-      addEllipsoid(v, -0.11, 0.90, 0.19, 0.020, 0.018, 0.018, [1.0, 0.12, 0.08], 4);
-      addEllipsoid(v, 0.11, 0.90, 0.19, 0.020, 0.018, 0.018, [1.0, 0.12, 0.08], 4);
-      // Thick armored legs
-      addLimb(v, -0.17, 0.34, 0, -0.20, 0.0, 0.02, 0.095, 0.078, armor, 1);
-      addLimb(v, 0.17, 0.34, 0, 0.20, 0.0, 0.02, 0.095, 0.078, armor, 2);
-      // 4 massive articulated double-jointed scythe arms with blood-soaked blades
-      addLimb(v, -0.28, 0.70, 0, -0.52, 0.82, 0.16, 0.068, 0.042, flesh, 1);
-      addLimb(v, -0.52, 0.82, 0.16, -0.40, 0.72, 0.48, 0.042, 0.010, bone, 1);
-      addLimb(v, 0.28, 0.70, 0, 0.52, 0.82, 0.16, 0.068, 0.042, flesh, 2);
-      addLimb(v, 0.52, 0.82, 0.16, 0.40, 0.72, 0.48, 0.042, 0.010, bone, 2);
-      addLimb(v, -0.26, 0.52, 0, -0.50, 0.40, 0.24, 0.062, 0.036, armor, 1);
-      addLimb(v, -0.50, 0.40, 0.24, -0.34, 0.28, 0.54, 0.036, 0.008, blood, 1);
-      addLimb(v, 0.26, 0.52, 0, 0.50, 0.40, 0.24, 0.062, 0.036, armor, 2);
-      addLimb(v, 0.50, 0.40, 0.24, 0.34, 0.28, 0.54, 0.036, 0.008, blood, 2);
-      // Whipping spiked demon tail
-      addLimb(v, 0, 0.34, -0.18, 0.10, 0.24, -0.48, 0.06, 0.03, armor, 0);
-      addLimb(v, 0.10, 0.24, -0.48, -0.05, 0.46, -0.74, 0.03, 0.008, bone, 0);
+      for (const [ex, ey, ez, rx, ry, col] of [
+        [-0.088, 0.88, 0.235, 0.036, 0.024, [1.0, 0.78, 0.10]],
+        [0.088, 0.88, 0.235, 0.036, 0.024, [1.0, 0.78, 0.10]],
+        [-0.044, 0.92, 0.235, 0.024, 0.018, [1.0, 0.16, 0.08]],
+        [0.044, 0.92, 0.235, 0.024, 0.018, [1.0, 0.16, 0.08]],
+        [-0.120, 0.91, 0.20, 0.022, 0.018, [1.0, 0.14, 0.08]],
+        [0.120, 0.91, 0.20, 0.022, 0.018, [1.0, 0.14, 0.08]],
+      ]) {
+        addEllipsoid(v, ex, ey, ez, rx, ry, ry, col, 4, 7, 5);
+      }
+
+      // Armored digitigrade titan legs with thigh plates, spiked knee guards & 3-clawed war hooves
+      for (const s of [-1, 1]) {
+        const p = s < 0 ? 1 : 2;
+        addLimb(v, s * 0.18, 0.36, 0.0, s * 0.24, 0.19, -0.05, 0.108, 0.088, armor, p, 9);
+        addRotBox(v, s * 0.23, 0.22, 0.05, 0.11, 0.11, 0.075, -0.25, 0, 0, plate, p);
+        addLimb(v, s * 0.23, 0.22, 0.08, s * 0.24, 0.27, 0.17, 0.028, 0.006, bone, p, 6); // knee spike
+        addLimb(v, s * 0.24, 0.19, -0.05, s * 0.20, 0.02, 0.04, 0.088, 0.074, plate, p, 9);
+        addLimb(v, s * 0.20, 0.03, 0.06, s * 0.20, 0.0, 0.20, 0.032, 0.007, bone, p, 6);
+        addLimb(v, s * 0.15, 0.03, 0.06, s * 0.13, 0.0, 0.18, 0.024, 0.006, bone, p, 5);
+        addLimb(v, s * 0.25, 0.03, 0.06, s * 0.28, 0.0, 0.18, 0.024, 0.006, bone, p, 5);
+      }
+
+      // 4 MASSIVE articulated double-jointed demon arms with elbow spurs & sculpted double-edged bone/magma scythes!
+      for (const s of [-1, 1]) {
+        const p = s < 0 ? 1 : 2;
+        // Upper pair: muscular flesh arms -> armored bracers -> colossal serrated bone scythes
+        addEllipsoid(v, s * 0.30, 0.72, 0.02, 0.085, 0.082, 0.082, flesh, p, 8, 6);
+        addLimb(v, s * 0.30, 0.71, 0.02, s * 0.55, 0.84, 0.16, 0.074, 0.050, flesh, p, 8);
+        addEllipsoid(v, s * 0.55, 0.84, 0.16, 0.054, 0.054, 0.054, plate, p, 7, 5);
+        addLimb(v, s * 0.55, 0.84, 0.16, s * 0.64, 0.94, 0.06, 0.028, 0.006, bone, p, 6);
+        addLimb(v, s * 0.55, 0.84, 0.16, s * 0.41, 0.71, 0.56, 0.048, 0.009, bone, p, 8);
+        addTriPanel(v, [s * 0.54, 0.83, 0.18], [s * 0.46, 0.66, 0.40], [s * 0.39, 0.69, 0.58], blood, p, 0.018);
+
+        // Lower pair: obsidian armored arms -> blazing magma-rimmed curved war blades!
+        addEllipsoid(v, s * 0.27, 0.52, 0.02, 0.074, 0.072, 0.072, armor, p, 8, 6);
+        addLimb(v, s * 0.27, 0.52, 0.02, s * 0.52, 0.40, 0.24, 0.066, 0.044, armor, p, 8);
+        addEllipsoid(v, s * 0.52, 0.40, 0.24, 0.048, 0.048, 0.048, plate, p, 7, 5);
+        addLimb(v, s * 0.52, 0.40, 0.24, s * 0.34, 0.26, 0.60, 0.042, 0.008, blood, p, 8);
+        addTriPanel(v, [s * 0.50, 0.39, 0.26], [s * 0.42, 0.22, 0.44], [s * 0.32, 0.24, 0.62], core, p, 0.016);
+      }
+
+      // 5-segment armored whipping scorpion-demon tail ending in a blazing barbed harpoon blade!
+      addLimb(v, 0, 0.35, -0.18, 0.06, 0.26, -0.38, 0.068, 0.048, armor, 0, 8);
+      addLimb(v, 0.06, 0.26, -0.38, 0.09, 0.26, -0.58, 0.048, 0.034, plate, 0, 8);
+      addLimb(v, 0.09, 0.26, -0.58, 0.02, 0.40, -0.76, 0.034, 0.022, armor, 0, 7);
+      addLimb(v, 0.02, 0.40, -0.76, -0.06, 0.58, -0.84, 0.022, 0.006, bone, 0, 7);
+      addTriPanel(v, [0.02, 0.40, -0.76], [-0.02, 0.52, -0.82], [-0.08, 0.62, -0.86], core, 0, 0.016);
       this.entityMeshes.tyrant = upload(v);
     }
 
-    // 5. XENO-MITE (crawling): 8-legged facehugger arachnid with 6 glowing red spider eyes, serrated pincers & barbed venom sac
+    // 5. XENO-MITE (crawling): Hyper-detailed 8-legged facehugger arachnid with segmented chitin carapace, veined pulsing venom sac, 6 recessed crimson eyes, pedipalps & serrated pincers
     {
       const v = [];
-      const shell = [0.16, 0.17, 0.21];
-      const venom = [0.46, 1.0, 0.12];
-      const legCol = [0.10, 0.11, 0.14];
-      const bone = [0.84, 0.76, 0.60];
-      const blood = [0.62, 0.04, 0.06];
-      addEllipsoid(v, 0, 0.42, 0.06, 0.36, 0.22, 0.42, shell, 0);
-      addEllipsoid(v, 0, 0.64, -0.30, 0.29, 0.24, 0.34, venom, 4);
-      // Dorsal carapace spikes
-      for (const zOff of [-0.14, 0.04, 0.20]) {
-        addLimb(v, 0, 0.56, zOff, 0, 0.74, zOff - 0.10, 0.032, 0.008, bone, 0);
+      const shell = [0.14, 0.15, 0.20];
+      const plate = [0.24, 0.26, 0.33];
+      const venom = [0.48, 1.0, 0.14];
+      const legCol = [0.09, 0.10, 0.14];
+      const bone = [0.86, 0.78, 0.62];
+      const blood = [0.68, 0.03, 0.06];
+
+      // Sculpted armored cephalothorax + 4 overlapping beveled dorsal chitin plates
+      addEllipsoid(v, 0, 0.41, 0.08, 0.35, 0.21, 0.42, shell, 0, 12, 9);
+      for (let i = 0; i < 4; i++) {
+        const pz = -0.14 + i * 0.15;
+        addRotBox(v, 0, 0.57 - Math.abs(i - 1.5) * 0.018, pz, 0.46 - Math.abs(i - 1.5) * 0.06, 0.055, 0.12, 0.18, 0, 0, plate, 0);
+        addLimb(v, 0, 0.59, pz, 0, 0.76, pz - 0.11, 0.030, 0.006, bone, 0, 6);
       }
-      // Cluster of 6 glowing crimson spider eyes!
-      addEllipsoid(v, -0.13, 0.45, 0.44, 0.055, 0.045, 0.045, [1.0, 0.08, 0.08], 4);
-      addEllipsoid(v, 0.13, 0.45, 0.44, 0.055, 0.045, 0.045, [1.0, 0.08, 0.08], 4);
-      addEllipsoid(v, -0.05, 0.49, 0.46, 0.038, 0.034, 0.034, [1.0, 0.25, 0.08], 4);
-      addEllipsoid(v, 0.05, 0.49, 0.46, 0.038, 0.034, 0.034, [1.0, 0.25, 0.08], 4);
-      addEllipsoid(v, -0.20, 0.42, 0.38, 0.034, 0.030, 0.030, [1.0, 0.08, 0.08], 4);
-      addEllipsoid(v, 0.20, 0.42, 0.38, 0.034, 0.030, 0.030, [1.0, 0.08, 0.08], 4);
-      // Hooked blood-tipped snapping mandibles
-      addLimb(v, -0.20, 0.32, 0.38, -0.26, 0.28, 0.58, 0.048, 0.028, bone, 3);
-      addLimb(v, -0.26, 0.28, 0.58, -0.08, 0.20, 0.76, 0.028, 0.008, blood, 3);
-      addLimb(v, 0.20, 0.32, 0.38, 0.26, 0.28, 0.58, 0.048, 0.028, bone, 3);
-      addLimb(v, 0.26, 0.28, 0.58, 0.08, 0.20, 0.76, 0.028, 0.008, blood, 3);
-      // 8 spindly high-arched arachnid legs!
+      // Bulbous glowing venom abdomen caged in curved obsidian rib bands + twin barbed spinnerets
+      addEllipsoid(v, 0, 0.65, -0.34, 0.30, 0.25, 0.36, venom, 4, 12, 9);
+      for (const rz of [-0.18, -0.34, -0.50]) {
+        addRing(v, 0, 0.65, rz, 0.27 - Math.abs(rz + 0.34) * 0.32, 0.022, 'z', plate, 0, 12, 5);
+      }
+      addLimb(v, -0.10, 0.64, -0.64, -0.18, 0.72, -0.84, 0.028, 0.006, bone, 0, 6);
+      addLimb(v, 0.10, 0.64, -0.64, 0.18, 0.72, -0.84, 0.028, 0.006, bone, 0, 6);
+
+      // Sculpted armored brow shield + 6 glowing crimson spider eyes + snapping double-jointed serrated mandibles + pedipalps!
+      addRotBox(v, 0, 0.52, 0.42, 0.38, 0.05, 0.12, 0.25, 0, 0, plate, 3);
+      for (const [ex, ey, ez, rx, ry, col] of [
+        [-0.13, 0.455, 0.45, 0.056, 0.046, [1.0, 0.08, 0.08]],
+        [0.13, 0.455, 0.45, 0.056, 0.046, [1.0, 0.08, 0.08]],
+        [-0.05, 0.495, 0.47, 0.038, 0.034, [1.0, 0.28, 0.08]],
+        [0.05, 0.495, 0.47, 0.038, 0.034, [1.0, 0.28, 0.08]],
+        [-0.21, 0.425, 0.39, 0.034, 0.030, [1.0, 0.08, 0.08]],
+        [0.21, 0.425, 0.39, 0.034, 0.030, [1.0, 0.08, 0.08]],
+      ]) {
+        addEllipsoid(v, ex, ey, ez, rx, ry, ry, col, 4, 7, 5);
+      }
+      for (const s of [-1, 1]) {
+        // Serrated bloody pincers + inner fang tooth + pedipalp feeler
+        addLimb(v, s * 0.20, 0.33, 0.38, s * 0.29, 0.29, 0.60, 0.050, 0.030, bone, 3, 7);
+        addLimb(v, s * 0.29, 0.29, 0.60, s * 0.08, 0.20, 0.80, 0.030, 0.006, blood, 3, 7);
+        addLimb(v, s * 0.22, 0.25, 0.66, s * 0.12, 0.24, 0.69, 0.015, 0.004, bone, 3, 5);
+        addLimb(v, s * 0.28, 0.39, 0.36, s * 0.40, 0.42, 0.56, 0.022, 0.012, plate, 3, 6);
+        addLimb(v, s * 0.40, 0.42, 0.56, s * 0.36, 0.26, 0.68, 0.012, 0.004, bone, 3, 5);
+      }
+      // 8 triple-segmented high-arched arachnid legs with knee joints & dorsal leg spikes!
       for (const zOff of [-0.26, -0.08, 0.10, 0.28]) {
         const reach = 0.72 + (zOff > 0 ? 0.10 : 0);
-        addLimb(v, -0.28, 0.40, zOff, -reach, 0.56, zOff + 0.04, 0.044, 0.028, legCol, 1);
-        addLimb(v, -reach, 0.56, zOff + 0.04, -reach - 0.14, 0.0, zOff + 0.10, 0.028, 0.010, bone, 1);
-        addLimb(v, 0.28, 0.40, zOff, reach, 0.56, zOff + 0.04, 0.044, 0.028, legCol, 2);
-        addLimb(v, reach, 0.56, zOff + 0.04, reach + 0.14, 0.0, zOff + 0.10, 0.028, 0.010, bone, 2);
+        for (const s of [-1, 1]) {
+          const p = s < 0 ? 1 : 2;
+          addEllipsoid(v, s * 0.29, 0.40, zOff, 0.052, 0.048, 0.048, plate, p, 6, 5);
+          addLimb(v, s * 0.29, 0.40, zOff, s * reach, 0.60, zOff + 0.04, 0.046, 0.030, legCol, p, 7);
+          addEllipsoid(v, s * reach, 0.60, zOff + 0.04, 0.038, 0.038, 0.038, plate, p, 6, 5);
+          addLimb(v, s * reach, 0.60, zOff + 0.04, s * (reach + 0.06), 0.72, zOff + 0.02, 0.018, 0.004, bone, p, 5);
+          addLimb(v, s * reach, 0.60, zOff + 0.04, s * (reach + 0.10), 0.26, zOff + 0.08, 0.030, 0.018, shell, p, 7);
+          addLimb(v, s * (reach + 0.10), 0.26, zOff + 0.08, s * (reach + 0.16), 0.0, zOff + 0.12, 0.018, 0.006, bone, p, 6);
+        }
       }
       this.entityMeshes.crawler = upload(v);
     }
 
-    // 6. PLASMA WASP (flying): Swooping bio-hornet nightmare with snapping mandibles, dangling hooked talons & harpoon plasma stinger
+    // 6. PLASMA WASP (flying): Hyper-detailed swooping bio-hornet with banded segmented abdomen, plasma core vents, faceted eyes, antennae, serrated mandibles & veined aerodynamic wings!
     {
       const v = [];
-      const body = [0.16, 0.13, 0.19];
-      const stripe = [0.92, 0.52, 0.10];
-      const wing = [0.58, 0.88, 0.96];
-      const bone = [0.84, 0.76, 0.62];
-      addEllipsoid(v, 0, 0.56, 0.08, 0.22, 0.20, 0.28, body, 0);
-      addEllipsoid(v, 0, 0.36, -0.26, 0.18, 0.18, 0.36, stripe, 0);
-      // Glowing harpoon plasma stinger
-      addLimb(v, 0, 0.26, -0.50, 0, 0.06, -0.88, 0.062, 0.008, [0.1, 0.98, 1.0], 4);
-      // Armored insect skull + 4 compound predator eyes + snapping fangs
-      addEllipsoid(v, 0, 0.64, 0.36, 0.17, 0.17, 0.17, body, 3);
-      addEllipsoid(v, -0.10, 0.67, 0.49, 0.062, 0.058, 0.042, [1.0, 0.22, 0.08], 4);
-      addEllipsoid(v, 0.10, 0.67, 0.49, 0.062, 0.058, 0.042, [1.0, 0.22, 0.08], 4);
-      addEllipsoid(v, 0, 0.74, 0.48, 0.032, 0.028, 0.028, [1.0, 0.85, 0.12], 4);
-      addLimb(v, -0.09, 0.54, 0.44, -0.04, 0.42, 0.62, 0.028, 0.008, bone, 3);
-      addLimb(v, 0.09, 0.54, 0.44, 0.04, 0.42, 0.62, 0.028, 0.008, bone, 3);
-      // Dangling hooked predator talons
-      addLimb(v, -0.14, 0.42, 0.14, -0.22, 0.18, 0.34, 0.030, 0.008, bone, 0);
-      addLimb(v, 0.14, 0.42, 0.14, 0.22, 0.18, 0.34, 0.030, 0.008, bone, 0);
-      // 4 sweeping 3D flapping wings!
-      addBox(v, -0.58, 0.68, 0.04, 0.90, 0.025, 0.28, wing, 1);
-      addBox(v, 0.58, 0.68, 0.04, 0.90, 0.025, 0.28, wing, 2);
-      addBox(v, -0.46, 0.62, -0.18, 0.66, 0.02, 0.18, wing, 1);
-      addBox(v, 0.46, 0.62, -0.18, 0.66, 0.02, 0.18, wing, 2);
+      const body = [0.14, 0.12, 0.18];
+      const armor = [0.24, 0.21, 0.29];
+      const stripe = [0.96, 0.56, 0.10];
+      const wingMem = [0.54, 0.90, 0.98];
+      const wingSpar = [0.18, 0.22, 0.28];
+      const plasma = [0.12, 0.98, 1.0];
+      const bone = [0.86, 0.78, 0.62];
+
+      // Armored hornet thorax with dorsal ridge plates + glowing lateral plasma vents
+      addEllipsoid(v, 0, 0.56, 0.08, 0.22, 0.20, 0.28, body, 0, 12, 9);
+      addRotBox(v, 0, 0.72, 0.06, 0.24, 0.06, 0.34, -0.15, 0, 0, armor, 0);
+      addEllipsoid(v, -0.20, 0.58, 0.06, 0.036, 0.048, 0.09, plasma, 4, 6, 5);
+      addEllipsoid(v, 0.20, 0.58, 0.06, 0.036, 0.048, 0.09, plasma, 4, 6, 5);
+
+      // Segmented yellow-amber & obsidian banded hornet abdomen (5 crisp overlapping rings!)
+      for (let i = 0; i < 5; i++) {
+        const t = i / 4;
+        const az = -0.14 - t * 0.36;
+        const ay = 0.44 - t * 0.16;
+        const rad = 0.185 - Math.abs(t - 0.35) * 0.11;
+        const col = i % 2 === 0 ? stripe : body;
+        addEllipsoid(v, 0, ay, az, rad, rad * 0.92, 0.095, col, 0, 10, 7);
+        if (i % 2 === 1) {
+          addRing(v, 0, ay, az, rad * 0.95, 0.015, 'z', plasma, 4, 10, 4);
+        }
+      }
+      // Barbed glowing plasma harpoon stinger
+      addLimb(v, 0, 0.26, -0.50, 0, 0.05, -0.92, 0.062, 0.006, plasma, 4, 8);
+      addLimb(v, -0.04, 0.16, -0.68, -0.11, 0.20, -0.60, 0.016, 0.004, bone, 0, 5);
+      addLimb(v, 0.04, 0.16, -0.68, 0.11, 0.20, -0.60, 0.016, 0.004, bone, 0, 5);
+
+      // Angular armored hornet skull + faceted compound eyes + ocelli + swept antennae + serrated mandibles!
+      addEllipsoid(v, 0, 0.64, 0.37, 0.175, 0.175, 0.175, body, 3, 12, 9);
+      addRotBox(v, 0, 0.74, 0.42, 0.22, 0.045, 0.14, 0.24, 0, 0, armor, 3);
+      addEllipsoid(v, -0.11, 0.67, 0.49, 0.066, 0.064, 0.046, [1.0, 0.20, 0.08], 4, 8, 6);
+      addEllipsoid(v, 0.11, 0.67, 0.49, 0.066, 0.064, 0.046, [1.0, 0.20, 0.08], 4, 8, 6);
+      addEllipsoid(v, 0, 0.745, 0.49, 0.032, 0.028, 0.028, [1.0, 0.88, 0.14], 4, 6, 5);
+      // Articulated swept insect antennae
+      for (const s of [-1, 1]) {
+        addLimb(v, s * 0.06, 0.76, 0.46, s * 0.16, 0.90, 0.56, 0.016, 0.010, armor, 3, 5);
+        addLimb(v, s * 0.16, 0.90, 0.56, s * 0.26, 0.84, 0.68, 0.010, 0.004, stripe, 3, 5);
+        // Snapping serrated pincers
+        addLimb(v, s * 0.10, 0.54, 0.44, s * 0.12, 0.46, 0.56, 0.030, 0.018, armor, 3, 6);
+        addLimb(v, s * 0.12, 0.46, 0.56, s * 0.03, 0.39, 0.66, 0.018, 0.005, bone, 3, 6);
+      }
+      // 4 dangling articulated predator talons
+      for (const s of [-1, 1]) {
+        addLimb(v, s * 0.14, 0.43, 0.18, s * 0.24, 0.26, 0.28, 0.030, 0.018, armor, 0, 6);
+        addLimb(v, s * 0.24, 0.26, 0.28, s * 0.19, 0.10, 0.42, 0.018, 0.005, bone, 0, 6);
+        addLimb(v, s * 0.14, 0.40, -0.02, s * 0.26, 0.22, 0.04, 0.026, 0.015, body, 0, 6);
+        addLimb(v, s * 0.26, 0.22, 0.04, s * 0.22, 0.08, 0.18, 0.015, 0.005, bone, 0, 6);
+      }
+      // 4 sculpted veined aerodynamic tapered bio-wings with dark chitin spars!
+      for (const s of [-1, 1]) {
+        const p = s < 0 ? 1 : 2;
+        // Forewing leading spar + tapered membrane panels
+        addLimb(v, s * 0.14, 0.68, 0.12, s * 1.12, 0.78, 0.08, 0.024, 0.008, wingSpar, p, 6);
+        addLimb(v, s * 0.16, 0.67, 0.08, s * 0.82, 0.70, -0.14, 0.014, 0.005, wingSpar, p, 5);
+        addTriPanel(v, [s * 0.14, 0.68, 0.12], [s * 1.12, 0.78, 0.08], [s * 0.84, 0.70, -0.15], wingMem, p, 0.014);
+        addTriPanel(v, [s * 0.14, 0.68, 0.12], [s * 0.84, 0.70, -0.15], [s * 0.16, 0.66, -0.08], wingMem, p, 0.014);
+        // Hindwing spar + tapered membrane
+        addLimb(v, s * 0.14, 0.62, -0.08, s * 0.84, 0.66, -0.24, 0.018, 0.006, wingSpar, p, 5);
+        addTriPanel(v, [s * 0.14, 0.62, -0.08], [s * 0.84, 0.66, -0.24], [s * 0.56, 0.60, -0.38], wingMem, p, 0.012);
+        addTriPanel(v, [s * 0.14, 0.62, -0.08], [s * 0.56, 0.60, -0.38], [s * 0.14, 0.58, -0.24], wingMem, p, 0.012);
+      }
       this.entityMeshes.wasp = upload(v);
     }
 
-    // 7. HUMAN TACTICAL MARINE (multiplayer teammate with 3D modern military carbine)
+    // 7. HUMAN TACTICAL MARINE (detailed multiplayer teammate with plate carrier, FAST helmet, cyan visor & 3D carbine)
     {
       const v = [];
       const armor = [0.24, 0.29, 0.34];
-      const dark = [0.14, 0.16, 0.19];
+      const plate = [0.34, 0.30, 0.23];
+      const dark = [0.13, 0.15, 0.18];
       const fde = [0.46, 0.39, 0.29];
-      addBox(v, 0, 0.58, 0, 0.34, 0.36, 0.22, armor, 0);
-      addEllipsoid(v, 0, 0.88, 0, 0.13, 0.14, 0.14, armor, 3);
-      addBox(v, 0, 0.89, 0.11, 0.18, 0.07, 0.06, [0.15, 0.88, 1.0], 4);
-      addLimb(v, -0.10, 0.40, 0, -0.11, 0.0, 0, 0.075, 0.065, dark, 1);
-      addLimb(v, 0.10, 0.40, 0, 0.11, 0.0, 0, 0.075, 0.065, dark, 2);
-      addLimb(v, -0.22, 0.68, 0, -0.16, 0.52, 0.22, 0.055, 0.045, armor, 1);
-      addLimb(v, 0.22, 0.68, 0, 0.12, 0.52, 0.18, 0.055, 0.045, armor, 2);
-      // Teammate 3D tactical carbine (receiver + handguard + barrel + FDE mag + optic + stock)
+      addBox(v, 0, 0.58, 0, 0.32, 0.35, 0.20, armor, 0);
+      addBox(v, 0, 0.60, 0.01, 0.28, 0.26, 0.23, plate, 0);
+      addBox(v, -0.07, 0.54, 0.13, 0.055, 0.09, 0.04, fde, 0);
+      addBox(v, 0.0, 0.54, 0.13, 0.055, 0.09, 0.04, fde, 0);
+      addBox(v, 0.07, 0.54, 0.13, 0.055, 0.09, 0.04, fde, 0);
+      addBox(v, 0, 0.62, -0.14, 0.22, 0.24, 0.10, dark, 0);
+      addEllipsoid(v, 0, 0.88, 0, 0.135, 0.14, 0.145, armor, 3, 12, 9);
+      addBox(v, 0, 0.89, 0.115, 0.18, 0.068, 0.06, [0.16, 0.90, 1.0], 4);
+      addBox(v, 0, 0.95, 0.12, 0.048, 0.042, 0.03, dark, 3);
+      addLimb(v, -0.10, 0.40, 0, -0.11, 0.0, 0, 0.075, 0.065, dark, 1, 8);
+      addLimb(v, 0.10, 0.40, 0, 0.11, 0.0, 0, 0.075, 0.065, dark, 2, 8);
+      addBox(v, -0.105, 0.22, 0.065, 0.08, 0.08, 0.04, dark, 1);
+      addBox(v, 0.105, 0.22, 0.065, 0.08, 0.08, 0.04, dark, 2);
+      addLimb(v, -0.22, 0.68, 0, -0.16, 0.52, 0.22, 0.058, 0.046, armor, 1, 8);
+      addLimb(v, 0.22, 0.68, 0, 0.12, 0.52, 0.18, 0.058, 0.046, armor, 2, 8);
+      // Teammate 3D tactical carbine
       addBox(v, 0.04, 0.54, 0.24, 0.055, 0.075, 0.26, dark, 0);
       addBox(v, 0.04, 0.55, 0.44, 0.046, 0.052, 0.20, fde, 0);
-      addLimb(v, 0.04, 0.55, 0.52, 0.04, 0.55, 0.72, 0.014, 0.014, dark, 0);
+      addLimb(v, 0.04, 0.55, 0.52, 0.04, 0.55, 0.72, 0.014, 0.014, dark, 0, 7);
       addBox(v, 0.04, 0.44, 0.28, 0.036, 0.13, 0.06, fde, 0);
       addBox(v, 0.04, 0.61, 0.24, 0.042, 0.048, 0.08, dark, 0);
       addBox(v, 0.04, 0.52, 0.08, 0.045, 0.085, 0.14, dark, 0);
@@ -1385,356 +1743,719 @@ export class GameRenderer {
 
     // ===== 6 MORE UNIQUE HORROR BOSS 3D MODELS (7 TOTAL BOSSES EVERY 10 ROUNDS) =====
 
-    // BOSS 2 (Wave 20): ABYSSAL BROODMOTHER — Colossal 8-legged arachnid matriarch with glowing venom sacs & bone crown
+    // BOSS 2 (Wave 20): ABYSSAL BROODMOTHER — Ultra-detailed colossal armored arachnid queen with ribbed egg-sac abdomen, bone crown, 8 recessed eyes, serrated venom pincers & 8 triple-segment scythe legs!
     {
       const v = [];
-      const shell = [0.14, 0.11, 0.17];
-      const armor = [0.22, 0.14, 0.24];
-      const venom = [0.42, 1.0, 0.12];
-      const bone = [0.85, 0.78, 0.62];
-      const blood = [0.68, 0.03, 0.06];
-      // Massive thorax + triple pulsing venom egg sacs
-      addEllipsoid(v, 0, 0.44, 0.08, 0.38, 0.24, 0.44, shell, 0);
-      addEllipsoid(v, 0, 0.66, -0.36, 0.36, 0.30, 0.42, venom, 4);
-      addEllipsoid(v, -0.26, 0.58, -0.28, 0.17, 0.15, 0.18, [0.68, 1.0, 0.22], 4);
-      addEllipsoid(v, 0.26, 0.58, -0.28, 0.17, 0.15, 0.18, [0.68, 1.0, 0.22], 4);
-      // Dorsal jagged crown spikes
-      for (let i = -2; i <= 2; i++) {
-        addLimb(v, i * 0.11, 0.60, 0.04, i * 0.18, 0.92 - Math.abs(i) * 0.05, -0.14, 0.036, 0.008, bone, 0);
+      const shell = [0.12, 0.09, 0.16];
+      const armor = [0.24, 0.15, 0.28];
+      const carapaceTrim = [0.34, 0.22, 0.38];
+      const venom = [0.44, 1.0, 0.14];
+      const venomHot = [0.78, 1.0, 0.28];
+      const bone = [0.88, 0.80, 0.64];
+      const blood = [0.70, 0.025, 0.06];
+
+      // Sculpted segmented cephalothorax with overlapping beveled obsidian-violet carapace plates
+      addEllipsoid(v, 0, 0.44, 0.08, 0.39, 0.24, 0.46, shell, 0, 14, 10);
+      for (let i = 0; i < 4; i++) {
+        const pz = -0.14 + i * 0.16;
+        addRotBox(v, 0, 0.62 - Math.abs(i - 1.5) * 0.022, pz, 0.56 - Math.abs(i - 1.5) * 0.08, 0.068, 0.14, 0.18, 0, 0, armor, 0);
       }
-      // Horrifying armored spider head + 8 blazing crimson spider eyes + huge blood-drenched pincers
-      addEllipsoid(v, 0, 0.48, 0.46, 0.24, 0.18, 0.22, armor, 3);
+      // Regal 7-spire jagged arachnid bone tiara/crown rising behind head!
+      for (let i = -3; i <= 3; i++) {
+        const h = 1.02 - Math.abs(i) * 0.065;
+        addLimb(v, i * 0.095, 0.62, 0.08, i * 0.165, h, -0.12, 0.036, 0.006, bone, 0, 7);
+      }
+      // Enormous multi-chambered pulsing egg/venom abdomen caged by 4 curved armored rib arches + 5 egg pods + twin venomous spinneret stingers!
+      addEllipsoid(v, 0, 0.68, -0.40, 0.38, 0.32, 0.46, venom, 4, 14, 10);
+      for (let i = 0; i < 4; i++) {
+        const rz = -0.16 - i * 0.16;
+        const rad = 0.35 - Math.abs(i - 1.5) * 0.05;
+        addRing(v, 0, 0.68, rz, rad, 0.032, 'z', carapaceTrim, 0, 14, 6);
+      }
       for (const [ex, ey, ez, er] of [
-        [-0.14, 0.52, 0.62, 0.052], [0.14, 0.52, 0.62, 0.052],
-        [-0.05, 0.56, 0.65, 0.042], [0.05, 0.56, 0.65, 0.042],
-        [-0.22, 0.48, 0.55, 0.036], [0.22, 0.48, 0.55, 0.036],
-        [-0.09, 0.62, 0.58, 0.030], [0.09, 0.62, 0.58, 0.030],
+        [-0.30, 0.60, -0.32, 0.16], [0.30, 0.60, -0.32, 0.16],
+        [-0.24, 0.80, -0.48, 0.13], [0.24, 0.80, -0.48, 0.13],
+        [0.0, 0.94, -0.40, 0.14],
       ]) {
-        addEllipsoid(v, ex, ey, ez, er, er * 0.9, er * 0.9, [1.0, 0.08, 0.10], 4);
+        addEllipsoid(v, ex, ey, ez, er, er * 0.9, er * 1.05, venomHot, 4, 9, 7);
       }
-      addLimb(v, -0.22, 0.36, 0.54, -0.34, 0.30, 0.78, 0.058, 0.034, bone, 3);
-      addLimb(v, -0.34, 0.30, 0.78, -0.10, 0.22, 0.98, 0.034, 0.008, blood, 3);
-      addLimb(v, 0.22, 0.36, 0.54, 0.34, 0.30, 0.78, 0.058, 0.034, bone, 3);
-      addLimb(v, 0.34, 0.30, 0.78, 0.10, 0.22, 0.98, 0.034, 0.008, blood, 3);
-      // 8 towering blade-tipped arachnid legs
+      addLimb(v, -0.14, 0.66, -0.80, -0.26, 0.78, -1.06, 0.044, 0.008, bone, 0, 7);
+      addLimb(v, 0.14, 0.66, -0.80, 0.26, 0.78, -1.06, 0.044, 0.008, bone, 0, 7);
+
+      // Horrifying layered armored spider head + brow visor + 8 blazing crimson spider eyes + pedipalps + serrated bloody venom mandibles!
+      addEllipsoid(v, 0, 0.48, 0.48, 0.26, 0.19, 0.24, armor, 3, 14, 10);
+      addRotBox(v, 0, 0.60, 0.56, 0.40, 0.055, 0.15, 0.28, 0, 0, carapaceTrim, 3);
+      for (const [ex, ey, ez, er] of [
+        [-0.145, 0.525, 0.65, 0.054], [0.145, 0.525, 0.65, 0.054],
+        [-0.052, 0.565, 0.68, 0.044], [0.052, 0.565, 0.68, 0.044],
+        [-0.228, 0.485, 0.57, 0.038], [0.228, 0.485, 0.57, 0.038],
+        [-0.095, 0.625, 0.60, 0.032], [0.095, 0.625, 0.60, 0.032],
+      ]) {
+        addEllipsoid(v, ex, ey, ez, er, er * 0.9, er * 0.9, [1.0, 0.08, 0.10], 4, 8, 6);
+      }
+      for (const s of [-1, 1]) {
+        // Massive double-jointed serrated blood-drenched mandibles + glowing green venom fangs
+        addLimb(v, s * 0.23, 0.36, 0.56, s * 0.37, 0.30, 0.82, 0.064, 0.038, bone, 3, 8);
+        addLimb(v, s * 0.37, 0.30, 0.82, s * 0.10, 0.20, 1.05, 0.038, 0.008, blood, 3, 8);
+        addLimb(v, s * 0.28, 0.26, 0.88, s * 0.16, 0.25, 0.92, 0.018, 0.004, bone, 3, 5);
+        addLimb(v, s * 0.12, 0.36, 0.66, s * 0.08, 0.22, 0.80, 0.022, 0.005, venom, 4, 6); // glowing venom fang
+        // Articulated armored pedipalps flanking mandibles
+        addLimb(v, s * 0.30, 0.45, 0.52, s * 0.48, 0.48, 0.72, 0.030, 0.018, carapaceTrim, 3, 7);
+        addLimb(v, s * 0.48, 0.48, 0.72, s * 0.44, 0.28, 0.88, 0.018, 0.006, bone, 3, 6);
+      }
+      // 8 towering 3-segment blade-tipped armored arachnid legs with knee spikes & dorsal chitin spines!
       for (const zOff of [-0.30, -0.10, 0.10, 0.30]) {
-        const reach = 0.82 + (zOff > 0 ? 0.12 : 0);
-        addLimb(v, -0.32, 0.44, zOff, -reach, 0.72, zOff + 0.05, 0.056, 0.034, shell, 1);
-        addLimb(v, -reach, 0.72, zOff + 0.05, -reach - 0.18, 0.0, zOff + 0.14, 0.034, 0.010, bone, 1);
-        addLimb(v, 0.32, 0.44, zOff, reach, 0.72, zOff + 0.05, 0.056, 0.034, shell, 2);
-        addLimb(v, reach, 0.72, zOff + 0.05, reach + 0.18, 0.0, zOff + 0.14, 0.034, 0.010, bone, 2);
+        const reach = 0.84 + (zOff > 0 ? 0.12 : 0);
+        for (const s of [-1, 1]) {
+          const p = s < 0 ? 1 : 2;
+          addEllipsoid(v, s * 0.34, 0.45, zOff, 0.072, 0.064, 0.064, armor, p, 8, 6);
+          addLimb(v, s * 0.34, 0.45, zOff, s * reach, 0.76, zOff + 0.05, 0.060, 0.038, shell, p, 8);
+          addEllipsoid(v, s * reach, 0.76, zOff + 0.05, 0.052, 0.052, 0.052, carapaceTrim, p, 7, 5);
+          addLimb(v, s * reach, 0.76, zOff + 0.05, s * (reach + 0.08), 0.92, zOff + 0.02, 0.024, 0.005, bone, p, 6);
+          addLimb(v, s * reach, 0.76, zOff + 0.05, s * (reach + 0.12), 0.34, zOff + 0.10, 0.038, 0.024, armor, p, 8);
+          addLimb(v, s * (reach + 0.12), 0.34, zOff + 0.10, s * (reach + 0.20), 0.0, zOff + 0.15, 0.024, 0.007, bone, p, 7);
+        }
       }
       this.entityMeshes.broodmother = upload(v);
     }
 
-    // BOSS 3 (Wave 30): THE FLESH BUTCHER — Stitched slaughterhouse corpse-titan with giant steel cleaver arm & meat hooks
+    // BOSS 3 (Wave 30): THE FLESH BUTCHER — Ultra-detailed stitched slaughterhouse titan with iron-caged head, stapled torn torso, leather butcher apron, hanging meat-hooks & colossal notched steel cleaver!
     {
       const v = [];
-      const flesh = [0.46, 0.16, 0.17];
-      const darkFlesh = [0.24, 0.08, 0.09];
-      const gore = [0.64, 0.02, 0.05];
-      const steel = [0.38, 0.42, 0.46];
-      const bone = [0.84, 0.76, 0.62];
-      // Hulking stitched body + gaping bloody belly & exposed spine/ribs
-      addEllipsoid(v, 0, 0.54, 0, 0.35, 0.31, 0.28, flesh, 0);
-      addEllipsoid(v, 0, 0.48, 0.18, 0.22, 0.20, 0.14, gore, 0);
-      addEllipsoid(v, 0, 0.50, 0.24, 0.10, 0.10, 0.08, [1.0, 0.18, 0.08], 4);
+      const flesh = [0.47, 0.16, 0.17];
+      const paleFlesh = [0.58, 0.26, 0.24];
+      const darkFlesh = [0.22, 0.07, 0.08];
+      const gore = [0.68, 0.02, 0.045];
+      const apron = [0.16, 0.08, 0.06];
+      const steel = [0.42, 0.46, 0.52];
+      const rust = [0.36, 0.18, 0.12];
+      const bone = [0.86, 0.78, 0.64];
+
+      // Hulking stitched corpse torso + surgical iron staples + gaping bloody belly & exposed ribcage/heart!
+      addEllipsoid(v, 0, 0.55, -0.01, 0.36, 0.31, 0.28, flesh, 0, 14, 10);
+      addEllipsoid(v, -0.15, 0.68, 0.14, 0.15, 0.12, 0.12, paleFlesh, 0, 10, 7);
+      addEllipsoid(v, 0.15, 0.68, 0.14, 0.15, 0.12, 0.12, paleFlesh, 0, 10, 7);
+      addEllipsoid(v, 0, 0.50, 0.18, 0.22, 0.20, 0.14, gore, 0, 10, 8);
+      addEllipsoid(v, 0, 0.52, 0.25, 0.105, 0.105, 0.08, [1.0, 0.16, 0.08], 4, 9, 7);
+      // Exposed curved ribs + iron surgical staples stitched across chest wounds!
       for (let i = -2; i <= 2; i++) {
-        addLimb(v, -0.22, 0.42 + i * 0.045, 0.14, -0.04, 0.44 + i * 0.045, 0.28, 0.018, 0.008, bone, 0);
-        addLimb(v, 0.22, 0.42 + i * 0.045, 0.14, 0.04, 0.44 + i * 0.045, 0.28, 0.018, 0.008, bone, 0);
+        addLimb(v, -0.24, 0.42 + i * 0.048, 0.14, -0.04, 0.45 + i * 0.048, 0.295, 0.020, 0.008, bone, 0, 6);
+        addLimb(v, 0.24, 0.42 + i * 0.048, 0.14, 0.04, 0.45 + i * 0.048, 0.295, 0.020, 0.008, bone, 0, 6);
+        addBox(v, -0.19, 0.62 + i * 0.04, 0.23, 0.042, 0.010, 0.014, steel, 0); // surgical staples
+        addBox(v, 0.19, 0.62 + i * 0.04, 0.23, 0.042, 0.010, 0.014, steel, 0);
       }
-      // Rust-stained iron meat hooks protruding from hunched shoulders
-      addLimb(v, -0.28, 0.76, -0.04, -0.36, 0.98, 0.04, 0.032, 0.018, steel, 0);
-      addLimb(v, -0.36, 0.98, 0.04, -0.26, 0.94, 0.18, 0.018, 0.006, gore, 0);
-      addLimb(v, 0.28, 0.76, -0.04, 0.36, 0.98, 0.04, 0.032, 0.018, steel, 0);
-      addLimb(v, 0.36, 0.98, 0.04, 0.26, 0.94, 0.18, 0.018, 0.006, gore, 0);
-      // Caged iron butcher-mask skull with blazing furnace eyes & fanged jaw
-      addEllipsoid(v, 0, 0.85, 0.10, 0.18, 0.18, 0.18, darkFlesh, 3);
-      addBox(v, 0, 0.85, 0.26, 0.22, 0.025, 0.03, steel, 3);
-      addBox(v, 0, 0.91, 0.25, 0.20, 0.025, 0.03, steel, 3);
-      addEllipsoid(v, -0.075, 0.88, 0.25, 0.036, 0.028, 0.028, [1.0, 0.65, 0.06], 4);
-      addEllipsoid(v, 0.075, 0.88, 0.25, 0.036, 0.028, 0.028, [1.0, 0.65, 0.06], 4);
-      // Heavy stomping legs
-      addLimb(v, -0.20, 0.34, 0, -0.22, 0.0, 0.02, 0.13, 0.10, darkFlesh, 1);
-      addLimb(v, 0.20, 0.34, 0, 0.22, 0.0, 0.02, 0.13, 0.10, darkFlesh, 2);
-      // Right arm: GIGANTIC blood-drenched steel butcher cleaver fused into the forearm!
-      addLimb(v, 0.34, 0.66, 0.02, 0.50, 0.44, 0.24, 0.11, 0.085, flesh, 2);
-      addBox(v, 0.48, 0.36, 0.54, 0.032, 0.24, 0.56, steel, 2);
-      addBox(v, 0.48, 0.24, 0.56, 0.036, 0.06, 0.56, gore, 2); // dripping bloody blade edge
-      // Left arm: spiked iron-and-bone hook flail
-      addLimb(v, -0.34, 0.66, 0.02, -0.50, 0.42, 0.22, 0.11, 0.085, flesh, 1);
-      addLimb(v, -0.50, 0.42, 0.22, -0.44, 0.24, 0.56, 0.048, 0.012, steel, 1);
-      addLimb(v, -0.44, 0.24, 0.56, -0.28, 0.20, 0.62, 0.024, 0.006, gore, 1);
+      // Heavy blood-stained leather butcher apron waist-wrap + tattered front flap + iron chain belt!
+      addRing(v, 0, 0.36, 0.0, 0.33, 0.036, 'y', rust, 0, 16, 6);
+      addRotBox(v, 0, 0.24, 0.22, 0.36, 0.26, 0.04, -0.10, 0, 0, apron, 0);
+      addRotBox(v, 0, 0.16, 0.235, 0.32, 0.10, 0.045, -0.10, 0, 0, gore, 0); // blood-soaked hem
+      // Trophy skull hanging on iron belt chain!
+      addEllipsoid(v, -0.25, 0.32, 0.22, 0.065, 0.075, 0.068, bone, 0, 8, 6);
+      addEllipsoid(v, -0.27, 0.33, 0.28, 0.016, 0.014, 0.012, [0.05, 0.02, 0.02], 0, 5, 4);
+      addEllipsoid(v, -0.23, 0.33, 0.28, 0.016, 0.014, 0.012, [0.05, 0.02, 0.02], 0, 5, 4);
+
+      // Massive iron meat-hook rack bolted into hunched shoulders & back!
+      addBox(v, 0, 0.78, -0.14, 0.56, 0.065, 0.09, rust, 0);
+      for (const s of [-1, 1]) {
+        addLimb(v, s * 0.26, 0.78, -0.12, s * 0.38, 1.06, -0.02, 0.034, 0.020, steel, 0, 7);
+        addLimb(v, s * 0.38, 1.06, -0.02, s * 0.26, 1.02, 0.18, 0.020, 0.005, gore, 0, 7);
+        addLimb(v, s * 0.14, 0.80, -0.14, s * 0.18, 1.04, -0.24, 0.026, 0.006, rust, 0, 6);
+      }
+
+      // Riveted IRON-CAGE BUTCHER MASK skull with vertical & horizontal grate bars, bolts, blazing eyes & steel teeth!
+      addEllipsoid(v, 0, 0.86, 0.10, 0.19, 0.185, 0.19, darkFlesh, 3, 14, 10);
+      addRing(v, 0, 0.86, 0.10, 0.198, 0.020, 'y', rust, 3, 14, 5);
+      addRing(v, 0, 0.94, 0.10, 0.185, 0.018, 'y', steel, 3, 14, 5);
+      addRing(v, 0, 0.77, 0.11, 0.185, 0.018, 'y', steel, 3, 14, 5);
+      // Vertical iron mask cage bars + crown bolts
+      for (let i = -3; i <= 3; i++) {
+        const bx = i * 0.048;
+        addBox(v, bx, 0.86, 0.275 - Math.abs(i) * 0.012, 0.016, 0.20, 0.018, steel, 3);
+      }
+      addBox(v, 0, 0.85, 0.285, 0.26, 0.022, 0.024, rust, 3);
+      addBox(v, 0, 0.92, 0.275, 0.24, 0.022, 0.024, steel, 3);
+      addEllipsoid(v, -0.075, 0.885, 0.26, 0.038, 0.028, 0.028, [1.0, 0.68, 0.06], 4, 8, 6);
+      addEllipsoid(v, 0.075, 0.885, 0.26, 0.038, 0.028, 0.028, [1.0, 0.68, 0.06], 4, 8, 6);
+
+      // Heavy armored stomping slaughterhouse legs with bolted iron shin plates & spiked iron boots
+      for (const s of [-1, 1]) {
+        const p = s < 0 ? 1 : 2;
+        addLimb(v, s * 0.21, 0.35, 0, s * 0.23, 0.16, 0.02, 0.135, 0.115, darkFlesh, p, 9);
+        addBox(v, s * 0.23, 0.16, 0.10, 0.13, 0.16, 0.055, rust, p); // iron shin plate
+        addLimb(v, s * 0.23, 0.16, 0.02, s * 0.22, 0.0, 0.04, 0.115, 0.105, apron, p, 9);
+        addBox(v, s * 0.22, 0.035, 0.08, 0.16, 0.07, 0.22, steel, p);
+      }
+
+      // RIGHT ARM: Swollen stapled bicep + riveted iron gauntlet bolted into a COLOSSAL NOTCHED STEEL BUTCHER CLEAVER!
+      addEllipsoid(v, 0.36, 0.69, 0.02, 0.13, 0.12, 0.12, paleFlesh, 2, 10, 8);
+      addLimb(v, 0.35, 0.66, 0.02, 0.52, 0.44, 0.24, 0.115, 0.092, flesh, 2, 9);
+      addRing(v, 0.51, 0.45, 0.23, 0.096, 0.024, 'z', rust, 2, 12, 5); // bolted steel wrist collar
+      addBox(v, 0.50, 0.42, 0.56, 0.030, 0.055, 0.64, rust, 2);   // thick cleaver spine
+      addBox(v, 0.50, 0.32, 0.58, 0.026, 0.19, 0.62, steel, 2);   // main steel cleaver face
+      addBox(v, 0.50, 0.20, 0.59, 0.032, 0.058, 0.63, gore, 2);   // razor blood-drenched cutting edge
+      // Iron rivets + hanging cleaver ring at blade tip
+      for (let r = 0; r < 4; r++) {
+        addBox(v, 0.50, 0.40, 0.34 + r * 0.14, 0.042, 0.022, 0.022, steel, 2);
+      }
+      addRing(v, 0.50, 0.38, 0.84, 0.035, 0.010, 'x', bone, 2, 10, 4);
+
+      // LEFT ARM: Chained iron gauntlet wielding a massive curved slaughterhouse meat-hook & twin spiked bone gaffs!
+      addEllipsoid(v, -0.36, 0.69, 0.02, 0.13, 0.12, 0.12, flesh, 1, 10, 8);
+      addLimb(v, -0.35, 0.66, 0.02, -0.52, 0.42, 0.22, 0.115, 0.090, flesh, 1, 9);
+      addRing(v, -0.51, 0.43, 0.22, 0.095, 0.022, 'z', rust, 1, 12, 5);
+      addLimb(v, -0.52, 0.42, 0.22, -0.46, 0.24, 0.60, 0.050, 0.020, steel, 1, 8);
+      addLimb(v, -0.46, 0.24, 0.60, -0.24, 0.18, 0.68, 0.026, 0.005, gore, 1, 7); // huge curved meat hook
+      addLimb(v, -0.49, 0.32, 0.42, -0.62, 0.24, 0.58, 0.024, 0.006, bone, 1, 6); // secondary bone gaff
       this.entityMeshes.butcher = upload(v);
     }
 
-    // BOSS 4 (Wave 40): PLAGUE LEVIATHAN — Floating eldritch horror with blinding toxic core, bone crown & 10 tentacles
+    // BOSS 4 (Wave 40): PLAGUE LEVIATHAN — Ultra-detailed floating eldritch acid deity with multi-ring toxic singularity core, cathedral ribcage, orbiting bone halo, 9-spire crown & 10 triple-segment barbed tentacles!
     {
       const v = [];
-      const skin = [0.15, 0.22, 0.15];
-      const dark = [0.08, 0.12, 0.09];
+      const skin = [0.14, 0.22, 0.15];
+      const dark = [0.07, 0.11, 0.08];
       const acid = [0.46, 1.0, 0.12];
-      const bone = [0.78, 0.80, 0.64];
-      // Huge pulsing radioactive green core caged in 8 curved ribs
-      addEllipsoid(v, 0, 0.58, 0, 0.29, 0.28, 0.29, acid, 4);
-      for (let i = 0; i < 8; i++) {
-        const a = (i / 8) * Math.PI * 2;
-        addLimb(v, Math.cos(a) * 0.18, 0.82, Math.sin(a) * 0.18, Math.cos(a) * 0.34, 0.56, Math.sin(a) * 0.34, 0.024, 0.012, bone, 0);
-        addLimb(v, Math.cos(a) * 0.34, 0.56, Math.sin(a) * 0.34, Math.cos(a) * 0.20, 0.34, Math.sin(a) * 0.20, 0.018, 0.008, bone, 0);
-      }
-      // Giant elongated horned plague skull + 6 neon green eyes + bone halo crown
-      addEllipsoid(v, 0, 0.90, 0.06, 0.20, 0.22, 0.22, skin, 3);
-      addEllipsoid(v, 0, 0.76, 0.20, 0.13, 0.12, 0.10, [0.03, 0.10, 0.02], 3);
-      addEllipsoid(v, 0, 0.76, 0.24, 0.075, 0.07, 0.06, acid, 4);
-      for (let i = -3; i <= 3; i++) {
-        addLimb(v, i * 0.075, 0.98, -0.02, i * 0.18, 1.24 - Math.abs(i) * 0.04, -0.18, 0.028, 0.006, bone, 3);
-      }
-      for (const [ex, ey, ez, er] of [
-        [-0.09, 0.93, 0.25, 0.040], [0.09, 0.93, 0.25, 0.040],
-        [-0.045, 0.99, 0.24, 0.028], [0.045, 0.99, 0.24, 0.028],
-        [-0.14, 0.98, 0.20, 0.024], [0.14, 0.98, 0.20, 0.024],
-      ]) {
-        addEllipsoid(v, ex, ey, ez, er, er * 0.85, er * 0.85, [0.80, 1.0, 0.18], 4);
-      }
-      // 10 massive writhing hanging tentacles with barbed tips
+      const acidHot = [0.80, 1.0, 0.30];
+      const bone = [0.82, 0.84, 0.68];
+
+      // Blinding multi-layered radioactive acid core + inner hot nucleus + orbiting skeletal halo rings!
+      addEllipsoid(v, 0, 0.58, 0, 0.29, 0.29, 0.29, acid, 4, 14, 11);
+      addEllipsoid(v, 0, 0.58, 0.18, 0.14, 0.14, 0.14, acidHot, 4, 10, 8);
+      addRing(v, 0, 0.80, 0, 0.25, 0.028, 'y', bone, 0, 16, 6);
+      addRing(v, 0, 0.38, 0, 0.24, 0.026, 'y', bone, 0, 16, 6);
+      // 10 curved cathedral skeletal ribs encasing the pulsing acid furnace
       for (let i = 0; i < 10; i++) {
         const a = (i / 10) * Math.PI * 2;
-        const tx = Math.cos(a) * 0.24, tz = Math.sin(a) * 0.24;
-        const mx = tx * 1.75, mz = tz * 1.75;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        addLimb(v, ca * 0.18, 0.83, sa * 0.18, ca * 0.37, 0.58, sa * 0.37, 0.026, 0.016, bone, 0, 7);
+        addLimb(v, ca * 0.37, 0.58, sa * 0.37, ca * 0.22, 0.35, sa * 0.22, 0.020, 0.010, bone, 0, 7);
+        if (i % 2 === 0) {
+          addEllipsoid(v, ca * 0.37, 0.58, sa * 0.37, 0.045, 0.045, 0.045, acidHot, 4, 7, 5);
+        }
+      }
+      // Sculpted decayed floating shoulder mantle plates + glowing spore nodules
+      for (const s of [-1, 1]) {
+        addRotBox(v, s * 0.34, 0.82, -0.02, 0.24, 0.075, 0.28, 0.12, 0, s * -0.45, dark, 0);
+        addLimb(v, s * 0.36, 0.86, -0.04, s * 0.56, 1.08, -0.18, 0.036, 0.007, bone, 0, 7);
+        addEllipsoid(v, s * 0.32, 0.87, 0.06, 0.055, 0.050, 0.055, acid, 4, 8, 6);
+      }
+
+      // Colossal horned plague-wraith skull + hollow sculpted cheekbones + 6 blazing toxic eyes + unhinged jaw + 9-spire bone crown!
+      addEllipsoid(v, 0, 0.92, 0.06, 0.21, 0.23, 0.23, skin, 3, 14, 11);
+      addRotBox(v, -0.15, 0.89, 0.18, 0.075, 0.044, 0.10, 0.15, 0.35, -0.22, bone, 3);
+      addRotBox(v, 0.15, 0.89, 0.18, 0.075, 0.044, 0.10, 0.15, -0.35, 0.22, bone, 3);
+      addEllipsoid(v, 0, 0.76, 0.21, 0.135, 0.125, 0.105, [0.02, 0.09, 0.02], 3, 10, 8);
+      addEllipsoid(v, 0, 0.76, 0.255, 0.082, 0.078, 0.065, acidHot, 4, 8, 6);
+      // Hinged screaming jaw + dripping acid tongue + upper/lower fang rows
+      addLimb(v, -0.13, 0.82, 0.16, -0.10, 0.63, 0.27, 0.024, 0.015, bone, 3, 6);
+      addLimb(v, 0.13, 0.82, 0.16, 0.10, 0.63, 0.27, 0.024, 0.015, bone, 3, 6);
+      addLimb(v, -0.10, 0.63, 0.27, 0.10, 0.63, 0.27, 0.018, 0.018, bone, 3, 6);
+      for (const fx of [-0.08, -0.04, 0, 0.04, 0.08]) {
+        addLimb(v, fx, 0.84, 0.27, fx, 0.77, 0.295, 0.013, 0.003, bone, 3, 5);
+        addLimb(v, fx * 0.85, 0.65, 0.27, fx * 0.85, 0.71, 0.285, 0.011, 0.003, bone, 3, 5);
+      }
+      // Grand 9-spire radial bone crown halo
+      for (let i = -4; i <= 4; i++) {
+        addLimb(v, i * 0.062, 1.00, -0.02, i * 0.165, 1.32 - Math.abs(i) * 0.038, -0.20, 0.028, 0.005, bone, 3, 7);
+      }
+      for (const [ex, ey, ez, er] of [
+        [-0.095, 0.94, 0.265, 0.042], [0.095, 0.94, 0.265, 0.042],
+        [-0.048, 1.00, 0.255, 0.030], [0.048, 1.00, 0.255, 0.030],
+        [-0.148, 0.99, 0.215, 0.026], [0.148, 0.99, 0.215, 0.026],
+      ]) {
+        addEllipsoid(v, ex, ey, ez, er, er * 0.85, er * 0.85, [0.82, 1.0, 0.20], 4, 8, 6);
+      }
+      // 10 massive triple-segmented writhing hanging tentacles with glowing acid suction nodes & bone harpoon barbs!
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        const ca = Math.cos(a), sa = Math.sin(a);
+        const tx = ca * 0.24, tz = sa * 0.24;
+        const mx = ca * 0.42, mz = sa * 0.42;
+        const lx = ca * 0.34, lz = sa * 0.34;
         const part = i % 2 === 0 ? 1 : 2;
-        addLimb(v, tx, 0.40, tz, mx, 0.20, mz, 0.048, 0.026, dark, part);
-        addLimb(v, mx, 0.20, mz, tx * 1.2, 0.0, tz * 1.2, 0.026, 0.007, skin, part);
+        addLimb(v, tx, 0.39, tz, mx, 0.23, mz, 0.052, 0.032, dark, part, 8);
+        addEllipsoid(v, mx, 0.23, mz, 0.036, 0.028, 0.036, acid, 4, 7, 5);
+        addLimb(v, mx, 0.23, mz, lx, 0.08, lz, 0.032, 0.018, skin, part, 7);
+        addLimb(v, lx, 0.08, lz, ca * 0.24, 0.0, sa * 0.24, 0.018, 0.005, bone, part, 6);
       }
       this.entityMeshes.leviathan = upload(v);
     }
 
-    // BOSS 5 (Wave 50): NIGHTMARE REAPER — Tall skeletal xenomorph assassin with colossal twin crimson scythes
+    // BOSS 5 (Wave 50): NIGHTMARE REAPER — Ultra-detailed sleek obsidian xenomorph apex assassin with ribbed blade-skull, plasma sternum core, 8 swept dorsal razor fins & colossal double-edged crimson scythes!
     {
       const v = [];
-      const obsidian = [0.08, 0.08, 0.11];
-      const crimson = [0.72, 0.04, 0.09];
-      const bone = [0.86, 0.80, 0.68];
-      const glow = [1.0, 0.12, 0.22];
-      // Gaunt tall torso + glowing crimson rib-core + swept dorsal razor fins
-      addEllipsoid(v, 0, 0.58, 0, 0.18, 0.27, 0.16, obsidian, 0);
-      addEllipsoid(v, 0, 0.58, 0.10, 0.09, 0.14, 0.07, glow, 4);
+      const obsidian = [0.08, 0.08, 0.12];
+      const darkPlate = [0.18, 0.18, 0.24];
+      const crimson = [0.76, 0.035, 0.09];
+      const bone = [0.88, 0.82, 0.70];
+      const glow = [1.0, 0.14, 0.24];
+
+      // Gaunt anatomical rib-armored torso + glowing crimson plasma spine/sternum + 6 curved obsidian chest ribs!
+      addEllipsoid(v, 0, 0.40, 0.0, 0.13, 0.085, 0.11, obsidian, 0, 10, 7);
+      addEllipsoid(v, 0, 0.60, 0.0, 0.185, 0.26, 0.165, obsidian, 0, 14, 10);
+      addEllipsoid(v, 0, 0.60, 0.115, 0.085, 0.155, 0.068, glow, 4, 10, 8);
       for (let i = 0; i < 6; i++) {
-        const sy = 0.40 + i * 0.08;
-        addLimb(v, 0, sy, -0.14, 0, sy + 0.08, -0.34, 0.026, 0.006, crimson, 0);
+        const ry = 0.46 + i * 0.048;
+        addLimb(v, -0.17, ry, 0.02, -0.04, ry - 0.01, 0.175, 0.017, 0.008, darkPlate, 0, 6);
+        addLimb(v, 0.17, ry, 0.02, 0.04, ry - 0.01, 0.175, 0.017, 0.008, darkPlate, 0, 6);
       }
-      // Swept elongated blade-crested alien skull + 6 blazing white-red eyes
-      addEllipsoid(v, 0, 0.90, 0.02, 0.14, 0.15, 0.34, obsidian, 3);
-      addLimb(v, 0, 0.95, -0.16, 0, 1.14, -0.54, 0.075, 0.010, bone, 3);
+      // Swept jagged collar shoulder blades + 8 razor-edged dorsal dorsal fins curving back!
+      addRotBox(v, -0.21, 0.76, -0.02, 0.14, 0.055, 0.22, -0.20, 0.25, -0.45, darkPlate, 0);
+      addRotBox(v, 0.21, 0.76, -0.02, 0.14, 0.055, 0.22, -0.20, -0.25, 0.45, darkPlate, 0);
+      for (let i = 0; i < 8; i++) {
+        const sy = 0.36 + i * 0.064;
+        const len = 0.24 + Math.sin((i / 7) * Math.PI) * 0.16;
+        addLimb(v, 0, sy, -0.14, 0, sy + 0.09, -0.14 - len, 0.026, 0.004, crimson, 0, 6);
+        addTriPanel(v, [0, sy - 0.02, -0.14], [0, sy + 0.09, -0.14 - len], [0, sy + 0.02, -0.12 - len * 0.72], bone, 0, 0.010);
+      }
+
+      // Ultra-elongated swept blade-crested xenomorph skull + metallic fangs + inner jaw + 6 blazing white-red eyes!
+      addEllipsoid(v, 0, 0.90, 0.02, 0.145, 0.15, 0.36, obsidian, 3, 14, 10);
+      addLimb(v, 0, 0.96, -0.12, 0, 1.18, -0.60, 0.082, 0.008, darkPlate, 3, 8);
+      addTriPanel(v, [0, 1.02, 0.08], [0, 1.24, -0.64], [0, 0.94, -0.34], crimson, 3, 0.014); // swept dorsal skull blade
+      // Sleek armored split mandibles + chrome-bone fangs + protruding inner killer jaw
+      addLimb(v, -0.095, 0.80, 0.18, -0.115, 0.72, 0.36, 0.024, 0.012, darkPlate, 3, 7);
+      addLimb(v, 0.095, 0.80, 0.18, 0.115, 0.72, 0.36, 0.024, 0.012, darkPlate, 3, 7);
+      addLimb(v, 0, 0.78, 0.22, 0, 0.75, 0.42, 0.022, 0.010, crimson, 3, 7);
+      for (const fx of [-0.078, -0.042, 0, 0.042, 0.078]) {
+        addLimb(v, fx, 0.83, 0.31, fx * 0.9, 0.76, 0.35, 0.012, 0.0025, bone, 3, 5);
+        addLimb(v, fx * 0.88, 0.73, 0.32, fx * 0.85, 0.79, 0.35, 0.011, 0.0025, bone, 3, 5);
+      }
       for (const [ex, ey, ez] of [
-        [-0.08, 0.90, 0.28], [0.08, 0.90, 0.28],
-        [-0.045, 0.94, 0.26], [0.045, 0.94, 0.26],
-        [-0.10, 0.94, 0.22], [0.10, 0.94, 0.22],
+        [-0.082, 0.905, 0.295], [0.082, 0.905, 0.295],
+        [-0.046, 0.945, 0.275], [0.046, 0.945, 0.275],
+        [-0.105, 0.945, 0.230], [0.105, 0.945, 0.230],
       ]) {
-        addEllipsoid(v, ex, ey, ez, 0.030, 0.020, 0.022, [1.0, 0.92, 0.92], 4);
+        addEllipsoid(v, ex, ey, ez, 0.032, 0.020, 0.022, [1.0, 0.92, 0.92], 4, 7, 5);
       }
-      // Stalking digitigrade legs
-      addLimb(v, -0.13, 0.42, 0, -0.26, 0.22, -0.12, 0.056, 0.038, obsidian, 1);
-      addLimb(v, -0.26, 0.22, -0.12, -0.18, 0.0, 0.06, 0.038, 0.018, bone, 1);
-      addLimb(v, 0.13, 0.42, 0, 0.26, 0.22, -0.12, 0.056, 0.038, obsidian, 2);
-      addLimb(v, 0.26, 0.22, -0.12, 0.18, 0.0, 0.06, 0.038, 0.018, bone, 2);
-      // COLOSSAL twin curved crimson bone-scythe arms!
-      addLimb(v, -0.20, 0.74, 0.02, -0.54, 0.72, 0.24, 0.052, 0.034, obsidian, 1);
-      addLimb(v, -0.54, 0.72, 0.24, -0.34, 0.56, 0.78, 0.046, 0.008, crimson, 1);
-      addLimb(v, -0.44, 0.64, 0.52, -0.22, 0.44, 0.86, 0.028, 0.005, bone, 1);
-      addLimb(v, 0.20, 0.74, 0.02, 0.54, 0.72, 0.24, 0.052, 0.034, obsidian, 2);
-      addLimb(v, 0.54, 0.72, 0.24, 0.34, 0.56, 0.78, 0.046, 0.008, crimson, 2);
-      addLimb(v, 0.44, 0.64, 0.52, 0.22, 0.44, 0.86, 0.028, 0.005, bone, 2);
+
+      // High-speed digitigrade predator legs with knee spurs, shin blades & 3-clawed raptor feet!
+      for (const s of [-1, 1]) {
+        const p = s < 0 ? 1 : 2;
+        addLimb(v, s * 0.13, 0.42, 0, s * 0.27, 0.23, -0.13, 0.058, 0.040, obsidian, p, 8);
+        addEllipsoid(v, s * 0.27, 0.23, -0.13, 0.044, 0.044, 0.044, darkPlate, p, 7, 5);
+        addLimb(v, s * 0.27, 0.23, -0.13, s * 0.30, 0.31, -0.25, 0.022, 0.005, crimson, p, 6);
+        addLimb(v, s * 0.27, 0.23, -0.13, s * 0.18, 0.02, 0.06, 0.040, 0.022, darkPlate, p, 8);
+        addLimb(v, s * 0.18, 0.025, 0.06, s * 0.18, 0.0, 0.18, 0.020, 0.004, bone, p, 5);
+        addLimb(v, s * 0.14, 0.025, 0.06, s * 0.12, 0.0, 0.16, 0.015, 0.004, bone, p, 5);
+        addLimb(v, s * 0.22, 0.025, 0.06, s * 0.25, 0.0, 0.16, 0.015, 0.004, bone, p, 5);
+      }
+
+      // COLOSSAL twin articulated double-edged crimson & bone scythe-arms with elbow counter-blades & glowing edge trim!
+      for (const s of [-1, 1]) {
+        const p = s < 0 ? 1 : 2;
+        addEllipsoid(v, s * 0.21, 0.74, 0.02, 0.068, 0.064, 0.068, darkPlate, p, 8, 6);
+        addLimb(v, s * 0.21, 0.74, 0.02, s * 0.56, 0.72, 0.24, 0.056, 0.036, obsidian, p, 8);
+        addEllipsoid(v, s * 0.56, 0.72, 0.24, 0.048, 0.048, 0.048, darkPlate, p, 7, 5);
+        // Swept back elbow counter-blade
+        addLimb(v, s * 0.56, 0.72, 0.24, s * 0.72, 0.86, -0.08, 0.028, 0.005, crimson, p, 6);
+        // Colossal forward curving scythe spine + razor crimson/bone blade panels + glowing plasma edge!
+        addLimb(v, s * 0.56, 0.72, 0.24, s * 0.36, 0.56, 0.82, 0.048, 0.008, crimson, p, 8);
+        addLimb(v, s * 0.44, 0.64, 0.54, s * 0.20, 0.42, 0.92, 0.028, 0.004, bone, p, 7);
+        addTriPanel(v, [s * 0.54, 0.71, 0.26], [s * 0.44, 0.54, 0.60], [s * 0.20, 0.42, 0.92], crimson, p, 0.016);
+        addTriPanel(v, [s * 0.44, 0.54, 0.60], [s * 0.32, 0.44, 0.78], [s * 0.19, 0.41, 0.94], glow, p, 0.010);
+      }
+
+      // Segmented bladed assassin whip-tail
+      addLimb(v, 0, 0.38, -0.12, 0.08, 0.28, -0.44, 0.044, 0.026, obsidian, 0, 7);
+      addLimb(v, 0.08, 0.28, -0.44, -0.04, 0.46, -0.78, 0.026, 0.008, crimson, 0, 7);
+      addTriPanel(v, [-0.04, 0.46, -0.78], [0.02, 0.56, -0.92], [-0.08, 0.62, -1.00], bone, 0, 0.014);
       this.entityMeshes.reaper = upload(v);
     }
 
-    // BOSS 6 (Wave 60): OBSIDIAN JUGGERNAUT — Heavily armored spiked iron-chitin siege titan with molten vents
+    // BOSS 6 (Wave 60): OBSIDIAN JUGGERNAUT — Ultra-detailed heavily armored siege dreadnought with beveled fortress plates, multi-slat magma furnace, twin exhaust smokestacks, horned ram helm & spiked crusher gauntlets!
     {
       const v = [];
-      const armor = [0.12, 0.13, 0.16];
-      const plate = [0.22, 0.23, 0.27];
+      const armor = [0.11, 0.12, 0.15];
+      const plate = [0.22, 0.24, 0.29];
+      const trim = [0.34, 0.36, 0.42];
       const magma = [1.0, 0.38, 0.04];
-      const bone = [0.80, 0.72, 0.58];
-      // Massive angular armored torso + glowing molten chest & shoulder furnace vents
-      addBox(v, 0, 0.56, 0, 0.64, 0.46, 0.44, armor, 0);
-      addBox(v, 0, 0.60, 0.22, 0.44, 0.24, 0.08, plate, 0);
-      addBox(v, 0, 0.58, 0.26, 0.24, 0.12, 0.05, magma, 4);
-      // Giant spiked shoulder armor pauldrons with dorsal magma exhaust chimneys
-      addBox(v, -0.44, 0.76, 0, 0.26, 0.26, 0.34, plate, 0);
-      addBox(v, 0.44, 0.76, 0, 0.26, 0.26, 0.34, plate, 0);
-      addLimb(v, -0.44, 0.88, -0.04, -0.54, 1.12, -0.14, 0.055, 0.015, bone, 0);
-      addLimb(v, 0.44, 0.88, -0.04, 0.54, 1.12, -0.14, 0.055, 0.015, bone, 0);
-      addEllipsoid(v, -0.24, 0.86, -0.14, 0.07, 0.07, 0.07, magma, 4);
-      addEllipsoid(v, 0.24, 0.86, -0.14, 0.07, 0.07, 0.07, magma, 4);
-      // Armored battering-ram horned helmet head + blazing furnace visor slit
-      addBox(v, 0, 0.88, 0.08, 0.30, 0.24, 0.30, armor, 3);
-      addBox(v, 0, 0.89, 0.24, 0.22, 0.05, 0.04, [1.0, 0.72, 0.08], 4);
-      addLimb(v, -0.14, 0.96, 0.14, -0.26, 1.08, 0.34, 0.045, 0.010, bone, 3);
-      addLimb(v, 0.14, 0.96, 0.14, 0.26, 1.08, 0.34, 0.045, 0.010, bone, 3);
-      // Pillar-like armored siege legs
-      addLimb(v, -0.22, 0.34, 0, -0.24, 0.0, 0.02, 0.15, 0.12, armor, 1);
-      addLimb(v, 0.22, 0.34, 0, 0.24, 0.0, 0.02, 0.15, 0.12, armor, 2);
-      // Colossal spiked battering-ram crusher arms
-      addLimb(v, -0.44, 0.66, 0.04, -0.58, 0.36, 0.24, 0.14, 0.12, armor, 1);
-      addBox(v, -0.58, 0.28, 0.36, 0.22, 0.24, 0.28, plate, 1);
-      addLimb(v, -0.58, 0.28, 0.48, -0.58, 0.28, 0.64, 0.036, 0.008, magma, 1);
-      addLimb(v, 0.44, 0.66, 0.04, 0.58, 0.36, 0.24, 0.14, 0.12, armor, 2);
-      addBox(v, 0.58, 0.28, 0.36, 0.22, 0.24, 0.28, plate, 2);
-      addLimb(v, 0.58, 0.28, 0.48, 0.58, 0.28, 0.64, 0.036, 0.008, magma, 2);
+      const magmaHot = [1.0, 0.82, 0.18];
+      const bone = [0.84, 0.76, 0.62];
+
+      // Massive beveled obsidian fortress torso + armored gorget collar + multi-slat recessed magma chest furnace!
+      addBox(v, 0, 0.56, 0, 0.66, 0.46, 0.46, armor, 0);
+      addRotBox(v, 0, 0.62, 0.22, 0.50, 0.26, 0.09, -0.10, 0, 0, plate, 0);
+      addBox(v, 0, 0.43, 0.22, 0.40, 0.12, 0.08, plate, 0); // lower abdominal plate
+      addBox(v, 0, 0.59, 0.27, 0.28, 0.14, 0.045, magma, 4);
+      addBox(v, 0, 0.59, 0.285, 0.18, 0.08, 0.03, magmaHot, 4);
+      // Armored iron furnace grille slats across chest reactor
+      for (const gx of [-0.10, -0.033, 0.033, 0.10]) {
+        addBox(v, gx, 0.59, 0.298, 0.020, 0.16, 0.020, trim, 0);
+      }
+      addRing(v, 0, 0.78, 0.02, 0.22, 0.036, 'y', plate, 0, 14, 6); // heavy gorget neck armor
+
+      // Colossal multi-tiered spiked siege shoulder pauldrons + twin angled dorsal magma exhaust smokestacks!
+      for (const s of [-1, 1]) {
+        addBox(v, s * 0.46, 0.77, 0, 0.28, 0.27, 0.36, plate, 0);
+        addRotBox(v, s * 0.52, 0.82, 0, 0.22, 0.14, 0.32, 0, 0, s * -0.45, trim, 0);
+        addBox(v, s * 0.46, 0.77, 0.19, 0.18, 0.06, 0.03, magma, 4); // pauldron front magma slit
+        // Triple forged siege spikes per shoulder
+        addLimb(v, s * 0.44, 0.90, -0.04, s * 0.56, 1.18, -0.14, 0.056, 0.012, bone, 0, 8);
+        addLimb(v, s * 0.54, 0.84, 0.06, s * 0.72, 1.02, 0.12, 0.040, 0.008, bone, 0, 7);
+        addLimb(v, s * 0.54, 0.84, -0.10, s * 0.70, 0.98, -0.22, 0.036, 0.008, bone, 0, 7);
+        // Dorsal magma exhaust smokestack pipes venting molten orange!
+        addLimb(v, s * 0.22, 0.76, -0.20, s * 0.28, 1.10, -0.30, 0.064, 0.056, plate, 0, 9);
+        addRing(v, s * 0.28, 1.10, -0.30, 0.058, 0.014, 'y', trim, 0, 10, 5);
+        addEllipsoid(v, s * 0.28, 1.12, -0.30, 0.048, 0.044, 0.048, magma, 4, 8, 6);
+      }
+
+      // Armored battering-ram horned siege helm + blazing molten visor slit + riveted jaw guard + forward ram tusks!
+      addBox(v, 0, 0.90, 0.08, 0.31, 0.25, 0.32, armor, 3);
+      addRotBox(v, 0, 1.03, 0.06, 0.10, 0.08, 0.34, -0.12, 0, 0, trim, 3); // central helmet mohawk ridge
+      addBox(v, 0, 0.905, 0.248, 0.24, 0.048, 0.042, magmaHot, 4); // blazing furnace visor
+      addBox(v, 0, 0.81, 0.22, 0.24, 0.075, 0.10, plate, 3); // heavy steel jaw guard
+      for (const s of [-1, 1]) {
+        addLimb(v, s * 0.15, 0.98, 0.14, s * 0.28, 1.10, 0.36, 0.050, 0.010, bone, 3, 8);
+        addLimb(v, s * 0.17, 0.84, 0.18, s * 0.24, 0.82, 0.36, 0.026, 0.006, trim, 3, 6); // jaw tusks
+      }
+
+      // Pillar-like dreadnought siege legs with heavy knee rams, hydraulic struts & wide iron greaves!
+      for (const s of [-1, 1]) {
+        const p = s < 0 ? 1 : 2;
+        addLimb(v, s * 0.23, 0.36, 0, s * 0.25, 0.17, 0.02, 0.155, 0.135, armor, p, 9);
+        addBox(v, s * 0.25, 0.20, 0.14, 0.15, 0.14, 0.08, trim, p); // knee battering ram
+        addLimb(v, s * 0.25, 0.20, 0.18, s * 0.25, 0.24, 0.28, 0.032, 0.008, bone, p, 6);
+        addLimb(v, s * 0.25, 0.17, 0.02, s * 0.24, 0.0, 0.03, 0.135, 0.125, plate, p, 9);
+        addBox(v, s * 0.24, 0.045, 0.08, 0.22, 0.09, 0.28, trim, p);
+      }
+
+      // Colossal spiked siege-hammer / battering-ram crusher arms with shield plates & molten magma knuckle spikes!
+      for (const s of [-1, 1]) {
+        const p = s < 0 ? 1 : 2;
+        addLimb(v, s * 0.46, 0.66, 0.04, s * 0.60, 0.36, 0.24, 0.145, 0.125, armor, p, 9);
+        addRotBox(v, s * 0.68, 0.44, 0.20, 0.06, 0.28, 0.28, 0, 0, s * 0.18, trim, p); // forearm shield plate
+        addBox(v, s * 0.60, 0.28, 0.38, 0.24, 0.26, 0.30, plate, p);
+        addBox(v, s * 0.60, 0.28, 0.535, 0.20, 0.18, 0.04, trim, p); // knuckle impact ram
+        for (const ky of [0.21, 0.28, 0.35]) {
+          addLimb(v, s * 0.60, ky, 0.54, s * 0.60, ky, 0.72, 0.030, 0.007, magma, p, 7);
+        }
+      }
       this.entityMeshes.juggernaut = upload(v);
     }
 
-    // BOSS 7 (Wave 70): VOID OVERLORD — Hovering 4-winged triple-skulled nightmare deity with scarlet-violet void core
+    // BOSS 7 (Wave 70): VOID OVERLORD — Ultra-detailed hovering 4-winged triple-skulled abyssal apex deity with orbiting void shards, skeletal-ribbed demon wings, twin war-skulls & blazing singularity core!
     {
       const v = [];
-      const abyss = [0.08, 0.04, 0.12];
-      const crimson = [0.68, 0.04, 0.18];
-      const voidCore = [1.0, 0.14, 0.72];
-      const bone = [0.88, 0.80, 0.68];
-      const wingMem = [0.36, 0.04, 0.16];
-      // Abyssal armored torso + blazing scarlet-violet void singularity chest core
-      addEllipsoid(v, 0, 0.56, 0, 0.28, 0.30, 0.24, abyss, 0);
-      addEllipsoid(v, 0, 0.58, 0.18, 0.16, 0.18, 0.12, voidCore, 4);
-      // 3 Fused horned demonic skulls (center crown + 2 snarling shoulder skulls!)
-      addEllipsoid(v, 0, 0.90, 0.06, 0.18, 0.18, 0.20, abyss, 3);
-      addEllipsoid(v, -0.075, 0.92, 0.23, 0.038, 0.028, 0.026, [1.0, 0.15, 0.35], 4);
-      addEllipsoid(v, 0.075, 0.92, 0.23, 0.038, 0.028, 0.026, [1.0, 0.15, 0.35], 4);
-      addEllipsoid(v, 0, 0.98, 0.22, 0.030, 0.030, 0.024, [1.0, 0.85, 0.20], 4);
-      // Center skull crown horns
-      addLimb(v, -0.12, 0.98, 0.02, -0.34, 1.24, -0.10, 0.046, 0.008, bone, 3);
-      addLimb(v, 0.12, 0.98, 0.02, 0.34, 1.24, -0.10, 0.046, 0.008, bone, 3);
-      // Left & Right fused shoulder skulls
-      addEllipsoid(v, -0.30, 0.78, 0.08, 0.12, 0.12, 0.14, crimson, 3);
-      addEllipsoid(v, -0.30, 0.80, 0.21, 0.032, 0.024, 0.022, [1.0, 0.25, 0.85], 4);
-      addEllipsoid(v, 0.30, 0.78, 0.08, 0.12, 0.12, 0.14, crimson, 3);
-      addEllipsoid(v, 0.30, 0.80, 0.21, 0.032, 0.024, 0.022, [1.0, 0.25, 0.85], 4);
-      // 4 MASSIVE sweeping skeletal demon wings (articulated left=1, right=2)
-      addBox(v, -0.78, 0.74, -0.10, 1.18, 0.04, 0.42, wingMem, 1);
-      addLimb(v, -0.22, 0.74, -0.10, -1.34, 0.92, -0.12, 0.044, 0.012, bone, 1);
-      addBox(v, 0.78, 0.74, -0.10, 1.18, 0.04, 0.42, wingMem, 2);
-      addLimb(v, 0.22, 0.74, -0.10, 1.34, 0.92, -0.12, 0.044, 0.012, bone, 2);
-      addBox(v, -0.62, 0.52, -0.16, 0.88, 0.032, 0.28, wingMem, 1);
-      addBox(v, 0.62, 0.52, -0.16, 0.88, 0.032, 0.28, wingMem, 2);
-      // Dangling abyssal talons & whipping barbed tail
-      addLimb(v, -0.18, 0.34, 0.06, -0.28, 0.04, 0.24, 0.056, 0.012, bone, 0);
-      addLimb(v, 0.18, 0.34, 0.06, 0.28, 0.04, 0.24, 0.056, 0.012, bone, 0);
-      addLimb(v, 0, 0.30, -0.12, 0, 0.02, -0.48, 0.06, 0.014, crimson, 0);
+      const abyss = [0.07, 0.035, 0.11];
+      const darkViolet = [0.18, 0.06, 0.26];
+      const crimson = [0.72, 0.04, 0.20];
+      const voidCore = [1.0, 0.14, 0.78];
+      const voidHot = [1.0, 0.78, 0.96];
+      const bone = [0.90, 0.82, 0.70];
+      const wingMem = [0.38, 0.04, 0.18];
+
+      // Sculpted royal abyssal carapace torso + blazing double-layered void singularity core + orbiting crystalline rib cage!
+      addEllipsoid(v, 0, 0.56, 0, 0.29, 0.31, 0.25, abyss, 0, 14, 11);
+      addRing(v, 0, 0.58, 0.18, 0.185, 0.026, 'z', darkViolet, 0, 16, 6);
+      addEllipsoid(v, 0, 0.58, 0.18, 0.165, 0.185, 0.125, voidCore, 4, 12, 9);
+      addEllipsoid(v, 0, 0.58, 0.24, 0.088, 0.095, 0.065, voidHot, 4, 9, 7);
+      // Curved skeletal chest ribs & floating obsidian void shards framing the singularity
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        addLimb(v, Math.cos(a) * 0.22, 0.58 + Math.sin(a) * 0.22, 0.18, Math.cos(a) * 0.32, 0.58 + Math.sin(a) * 0.30, 0.26, 0.018, 0.005, bone, 0, 6);
+      }
+
+      // TOWERING CENTRAL SOVEREIGN DEMON SKULL + 5-horn royal void crown + tri-eye constellation + fanged maw!
+      addEllipsoid(v, 0, 0.92, 0.06, 0.19, 0.19, 0.22, abyss, 3, 14, 11);
+      addRotBox(v, 0, 0.98, 0.18, 0.24, 0.042, 0.10, 0.22, 0, 0, darkViolet, 3);
+      addEllipsoid(v, -0.078, 0.93, 0.245, 0.040, 0.028, 0.026, [1.0, 0.16, 0.38], 4, 8, 6);
+      addEllipsoid(v, 0.078, 0.93, 0.245, 0.040, 0.028, 0.026, [1.0, 0.16, 0.38], 4, 8, 6);
+      addEllipsoid(v, 0, 0.995, 0.235, 0.032, 0.032, 0.024, [1.0, 0.88, 0.22], 4, 7, 5);
+      // Fanged glowing void maw
+      addEllipsoid(v, 0, 0.81, 0.21, 0.11, 0.075, 0.09, [0.04, 0.01, 0.05], 3, 9, 7);
+      addEllipsoid(v, 0, 0.81, 0.24, 0.055, 0.04, 0.04, voidCore, 4, 7, 5);
+      for (const fx of [-0.07, -0.035, 0, 0.035, 0.07]) {
+        addLimb(v, fx, 0.85, 0.26, fx, 0.79, 0.28, 0.012, 0.0025, bone, 3, 5);
+      }
+      // 5-horn sovereign abyssal crown (2 massive multi-segment outer horns + 3 vertical crown spires!)
+      for (const s of [-1, 1]) {
+        addLimb(v, s * 0.12, 1.00, 0.02, s * 0.28, 1.15, -0.06, 0.048, 0.028, darkViolet, 3, 8);
+        addLimb(v, s * 0.28, 1.15, -0.06, s * 0.40, 1.34, 0.06, 0.028, 0.006, bone, 3, 7);
+      }
+      addLimb(v, 0, 1.08, 0.04, 0, 1.36, -0.04, 0.032, 0.006, bone, 3, 7);
+      addLimb(v, -0.09, 1.06, 0.06, -0.14, 1.26, 0.02, 0.022, 0.005, crimson, 3, 6);
+      addLimb(v, 0.09, 1.06, 0.06, 0.14, 1.26, 0.02, 0.022, 0.005, crimson, 3, 6);
+
+      // TWO SNARLING FUSED SHOULDER WAR-SKULLS with glowing violet eyes, horns & fangs!
+      for (const s of [-1, 1]) {
+        addEllipsoid(v, s * 0.33, 0.79, 0.08, 0.135, 0.13, 0.155, crimson, 3, 11, 8);
+        addEllipsoid(v, s * 0.30, 0.82, 0.225, 0.032, 0.024, 0.022, [1.0, 0.26, 0.88], 4, 7, 5);
+        addEllipsoid(v, s * 0.38, 0.81, 0.205, 0.028, 0.022, 0.020, [1.0, 0.26, 0.88], 4, 7, 5);
+        addLimb(v, s * 0.34, 0.88, 0.06, s * 0.50, 1.04, 0.02, 0.028, 0.006, bone, 3, 6);
+        addLimb(v, s * 0.29, 0.73, 0.21, s * 0.29, 0.67, 0.23, 0.012, 0.003, bone, 3, 5);
+        addLimb(v, s * 0.36, 0.73, 0.20, s * 0.36, 0.67, 0.22, 0.012, 0.003, bone, 3, 5);
+      }
+
+      // 4 MASSIVE ARTICULATED SKELETAL-RIBBED DEMON WINGS (upper primary + lower secondary wings with fanning finger-spars & layered tattered membrane panels!)
+      for (const s of [-1, 1]) {
+        const p = s < 0 ? 1 : 2;
+        // Upper primary wing: shoulder bone -> elbow joint -> wing tip + 3 fanning finger-ribs + tapered membrane!
+        addLimb(v, s * 0.22, 0.74, -0.10, s * 0.80, 0.94, -0.12, 0.048, 0.032, bone, p, 8);
+        addLimb(v, s * 0.80, 0.94, -0.12, s * 1.48, 1.04, -0.06, 0.032, 0.008, bone, p, 7);
+        addLimb(v, s * 0.80, 0.94, -0.12, s * 1.36, 0.68, -0.16, 0.024, 0.006, bone, p, 6);
+        addLimb(v, s * 0.80, 0.94, -0.12, s * 1.06, 0.50, -0.20, 0.022, 0.006, bone, p, 6);
+        addLimb(v, s * 0.80, 0.94, -0.12, s * 0.86, 1.08, -0.04, 0.022, 0.005, crimson, p, 5); // wing thumb claw
+        addTriPanel(v, [s * 0.24, 0.74, -0.10], [s * 0.80, 0.94, -0.12], [s * 1.06, 0.50, -0.20], wingMem, p, 0.018);
+        addTriPanel(v, [s * 0.80, 0.94, -0.12], [s * 1.48, 1.04, -0.06], [s * 1.36, 0.68, -0.16], wingMem, p, 0.016);
+        addTriPanel(v, [s * 0.80, 0.94, -0.12], [s * 1.36, 0.68, -0.16], [s * 1.06, 0.50, -0.20], crimson, p, 0.016);
+
+        // Lower secondary demon wings!
+        addLimb(v, s * 0.20, 0.54, -0.14, s * 0.98, 0.56, -0.20, 0.032, 0.008, bone, p, 7);
+        addLimb(v, s * 0.20, 0.54, -0.14, s * 0.76, 0.34, -0.26, 0.022, 0.006, bone, p, 6);
+        addTriPanel(v, [s * 0.20, 0.54, -0.14], [s * 0.98, 0.56, -0.20], [s * 0.76, 0.34, -0.26], wingMem, p, 0.015);
+        addTriPanel(v, [s * 0.20, 0.54, -0.14], [s * 0.76, 0.34, -0.26], [s * 0.24, 0.38, -0.18], darkViolet, p, 0.015);
+      }
+
+      // Articulated void-claw arms + dangling abyssal raptor talons + segmented blazing void-blade tail!
+      for (const s of [-1, 1]) {
+        const p = s < 0 ? 1 : 2;
+        addLimb(v, s * 0.26, 0.62, 0.06, s * 0.44, 0.44, 0.24, 0.052, 0.034, darkViolet, p, 8);
+        addLimb(v, s * 0.44, 0.44, 0.24, s * 0.36, 0.32, 0.48, 0.034, 0.008, voidCore, p, 7);
+        // Dangling talons
+        addLimb(v, s * 0.18, 0.34, 0.06, s * 0.28, 0.14, 0.16, 0.056, 0.032, abyss, 0, 8);
+        addLimb(v, s * 0.28, 0.14, 0.16, s * 0.24, 0.0, 0.30, 0.032, 0.008, bone, 0, 7);
+      }
+      addLimb(v, 0, 0.30, -0.12, 0, 0.12, -0.36, 0.062, 0.036, darkViolet, 0, 8);
+      addLimb(v, 0, 0.12, -0.36, 0, 0.0, -0.66, 0.036, 0.010, crimson, 0, 7);
+      addTriPanel(v, [0, 0.04, -0.58], [0.06, 0.0, -0.74], [-0.06, 0.0, -0.74], voidCore, 0, 0.016);
       this.entityMeshes.overlord = upload(v);
     }
 
-    // 8. HERO HUMAN MILITARY OPERATOR (Home Menu 3D Diorama: battle-hardened soldier smoking a cigarette, gripping his 3D rifle!)
+    // 8. HERO HUMAN MILITARY OPERATOR (Home Menu 3D Diorama: ultra-detailed Special Forces Sgt. Vance smoking a cigarette, gripping his 3D M4A1 SOPMOD!)
     {
       const v = [];
-      const bduOlive = [0.23, 0.27, 0.21];
-      const bduDark = [0.16, 0.19, 0.16];
-      const vestCoyote = [0.36, 0.31, 0.23];
-      const pouchTan = [0.44, 0.37, 0.27];
-      const bootBlack = [0.09, 0.095, 0.105];
-      const gearCharcoal = [0.14, 0.15, 0.17];
-      const skin = [0.69, 0.51, 0.39];
-      const skinShadow = [0.52, 0.36, 0.27];
-      const stubble = [0.27, 0.21, 0.18];
-      const helmetCol = [0.21, 0.25, 0.19];
-      const goggleLens = [0.10, 0.14, 0.17];
-      const cigFilter = [0.78, 0.54, 0.26];
-      const cigPaper = [0.95, 0.94, 0.90];
-      const cigAsh = [0.30, 0.30, 0.33];
-      const cigEmber = [1.0, 0.34, 0.04];
+      const bduOlive = [0.22, 0.27, 0.20];
+      const bduMid = [0.28, 0.33, 0.25];
+      const bduDark = [0.14, 0.17, 0.14];
+      const vestCoyote = [0.38, 0.32, 0.23];
+      const vestTrim = [0.28, 0.23, 0.17];
+      const pouchTan = [0.48, 0.40, 0.29];
+      const bootBlack = [0.08, 0.085, 0.095];
+      const bootSole = [0.05, 0.055, 0.06];
+      const gearCharcoal = [0.14, 0.155, 0.18];
+      const steel = [0.42, 0.46, 0.52];
+      const brass = [0.76, 0.63, 0.30];
+      const skin = [0.71, 0.52, 0.39];
+      const skinHi = [0.79, 0.60, 0.46];
+      const skinShadow = [0.51, 0.35, 0.26];
+      const stubble = [0.26, 0.20, 0.17];
+      const hairDark = [0.14, 0.11, 0.09];
+      const helmetCol = [0.20, 0.24, 0.18];
+      const helmetRail = [0.28, 0.30, 0.26];
+      const goggleLens = [0.10, 0.18, 0.24];
+      const goggleRim = [0.11, 0.12, 0.14];
+      const scarfCol = [0.34, 0.30, 0.25];
+      const cigFilter = [0.80, 0.55, 0.26];
+      const cigPaper = [0.96, 0.95, 0.91];
+      const cigAsh = [0.32, 0.32, 0.35];
+      const cigEmber = [1.0, 0.36, 0.04];
 
-      // Planted wide combat stance: Heavy treaded boots + armored BDU cargo pants + kneepads + drop-leg holster
-      addBox(v, -0.105, 0.032, 0.035, 0.105, 0.064, 0.18, bootBlack, 0);
-      addBox(v, 0.115, 0.032, 0.015, 0.105, 0.064, 0.18, bootBlack, 0);
-      addLimb(v, -0.10, 0.06, 0.01, -0.095, 0.26, 0.02, 0.064, 0.068, bduDark, 0);
-      addLimb(v, 0.11, 0.06, -0.01, 0.105, 0.26, 0.01, 0.064, 0.068, bduDark, 0);
-      // Reinforced tactical kneepads
-      addBox(v, -0.095, 0.26, 0.072, 0.088, 0.085, 0.045, gearCharcoal, 0);
-      addBox(v, 0.105, 0.26, 0.062, 0.088, 0.085, 0.045, gearCharcoal, 0);
-      // Muscular thighs + right drop-leg pistol holster + cargo pocket
-      addLimb(v, -0.095, 0.26, 0.01, -0.085, 0.47, 0.0, 0.072, 0.082, bduOlive, 0);
-      addLimb(v, 0.105, 0.26, 0.0, 0.090, 0.47, 0.0, 0.072, 0.082, bduOlive, 0);
-      addBox(v, -0.165, 0.36, 0.02, 0.055, 0.11, 0.075, gearCharcoal, 0);
-      addBox(v, 0.168, 0.35, 0.01, 0.045, 0.10, 0.085, bduDark, 0);
+      // === COMBAT BOOTS, BLOUSED TROUSERS, KNEEPADS & DROP-LEG RIG ===
+      for (const side of [-1, 1]) {
+        const bx = side < 0 ? -0.105 : 0.115;
+        const bz = side < 0 ? 0.035 : 0.015;
+        // Lugged sole + boot heel + reinforced leather toe cap + laced ankle shaft
+        addBox(v, bx, 0.012, bz, 0.110, 0.024, 0.195, bootSole, 0);
+        addBox(v, bx, 0.036, bz - 0.005, 0.102, 0.042, 0.175, bootBlack, 0);
+        addEllipsoid(v, bx, 0.038, bz + 0.072, 0.049, 0.032, 0.048, gearCharcoal, 0, 8, 6);
+        addLimb(v, bx, 0.045, bz - 0.025, bx * 0.95, 0.135, bz - 0.02, 0.056, 0.058, bootBlack, 0, 8);
+        // Boot lace cross-bars on front shin
+        for (let l = 0; l < 3; l++) {
+          addBox(v, bx, 0.068 + l * 0.022, bz + 0.036, 0.044, 0.008, 0.012, gearCharcoal, 0);
+        }
+        // Bloused trouser cuff fold + sculpted calf
+        addRing(v, bx * 0.95, 0.142, bz - 0.015, 0.062, 0.018, 'y', bduDark, 0, 10, 5);
+        addLimb(v, bx * 0.95, 0.14, bz - 0.015, bx * 0.92, 0.265, bz - 0.005, 0.064, 0.070, bduDark, 0, 9);
+        // Articulated hard-shell polymer kneepad + dual elastic leg straps + brass rivets
+        addRotBox(v, bx * 0.92, 0.262, bz + 0.048, 0.092, 0.092, 0.042, -0.08, 0, 0, gearCharcoal, 0);
+        addBox(v, bx * 0.92, 0.262, bz + 0.066, 0.068, 0.064, 0.016, bootBlack, 0);
+        addRing(v, bx * 0.92, 0.285, bz - 0.002, 0.069, 0.009, 'y', bootBlack, 0, 10, 4);
+        addRing(v, bx * 0.92, 0.238, bz - 0.004, 0.067, 0.009, 'y', bootBlack, 0, 10, 4);
+        // Muscular BDU thighs
+        addLimb(v, bx * 0.92, 0.265, bz - 0.005, side * 0.088, 0.47, 0.0, 0.074, 0.084, bduOlive, 0, 9);
+      }
+      // Right-thigh molded Kydex drop-leg holster + visible pistol grip & slide + retention leg straps
+      addRing(v, -0.092, 0.39, 0.005, 0.082, 0.010, 'y', bootBlack, 0, 10, 4);
+      addRing(v, -0.094, 0.33, 0.008, 0.078, 0.010, 'y', bootBlack, 0, 10, 4);
+      addBox(v, -0.172, 0.365, 0.020, 0.056, 0.118, 0.078, gearCharcoal, 0);
+      addRotBox(v, -0.180, 0.428, 0.002, 0.032, 0.064, 0.038, -0.35, 0, 0.08, bootBlack, 0); // sidearm grip
+      addBox(v, -0.180, 0.422, 0.042, 0.028, 0.032, 0.072, steel, 0); // sidearm slide
+      // Left-thigh pleated cargo pocket + flap + dual mag sub-pouch
+      addBox(v, 0.172, 0.355, 0.010, 0.048, 0.115, 0.092, bduDark, 0);
+      addBox(v, 0.176, 0.402, 0.010, 0.048, 0.026, 0.095, bduMid, 0);
+      addBox(v, 0.176, 0.370, 0.042, 0.024, 0.068, 0.036, pouchTan, 0);
 
-      // Pelvis + heavy tactical belt + brass buckle + side utility pouches
-      addBox(v, 0.0, 0.465, 0.0, 0.26, 0.09, 0.165, bduDark, 0);
-      addBox(v, 0.0, 0.505, 0.0, 0.275, 0.042, 0.18, bootBlack, 0);
-      addBox(v, 0.0, 0.505, 0.095, 0.06, 0.046, 0.02, [0.58, 0.52, 0.32], 0);
-      addBox(v, -0.155, 0.50, 0.03, 0.055, 0.08, 0.07, vestCoyote, 0);
-      addBox(v, 0.155, 0.50, 0.03, 0.055, 0.08, 0.07, vestCoyote, 0);
+      // === LAYERED BATTLE BELT, COBRA BUCKLE, SHEATHED COMBAT KNIFE & POUCHES ===
+      addBox(v, 0.0, 0.468, 0.0, 0.268, 0.092, 0.170, bduDark, 0);
+      addBox(v, 0.0, 0.506, 0.0, 0.286, 0.048, 0.188, vestTrim, 0);
+      addBox(v, 0.0, 0.506, 0.002, 0.292, 0.030, 0.194, bootBlack, 0);
+      // Heavy machined brass/steel COBRA quick-release buckle
+      addBox(v, 0.0, 0.506, 0.102, 0.064, 0.042, 0.020, steel, 0);
+      addBox(v, 0.0, 0.506, 0.108, 0.044, 0.024, 0.014, brass, 0);
+      // Horizontal tactical fixed-blade combat knife sheathed at front-left hip
+      addRotBox(v, 0.095, 0.510, 0.104, 0.115, 0.026, 0.024, 0, -0.18, 0.10, bootBlack, 0);
+      addRotBox(v, 0.165, 0.518, 0.092, 0.056, 0.024, 0.026, 0, -0.18, 0.10, vestCoyote, 0); // knife handle
+      addRotBox(v, 0.136, 0.514, 0.098, 0.012, 0.044, 0.028, 0, -0.18, 0.10, steel, 0); // steel crossguard
+      // Hip utility/IFAK & dump pouches
+      addBox(v, -0.162, 0.500, 0.030, 0.058, 0.088, 0.078, vestCoyote, 0);
+      addBox(v, -0.168, 0.525, 0.030, 0.056, 0.022, 0.080, pouchTan, 0);
+      addBox(v, 0.162, 0.498, -0.020, 0.058, 0.092, 0.082, vestCoyote, 0);
 
-      // Broad muscular torso + Ballistic Plate Carrier Vest + 3D chest magazine pouches + frag + tactical radio & whip antenna
-      addBox(v, 0.0, 0.64, 0.0, 0.29, 0.25, 0.17, bduOlive, 0);
-      addBox(v, 0.0, 0.65, 0.01, 0.26, 0.23, 0.20, vestCoyote, 0);
-      // Triple MOLLE rifle mag pouches across lower front plate
-      addBox(v, -0.075, 0.59, 0.118, 0.055, 0.095, 0.045, pouchTan, 0);
-      addBox(v, 0.0, 0.59, 0.122, 0.055, 0.095, 0.045, pouchTan, 0);
-      addBox(v, 0.075, 0.59, 0.118, 0.055, 0.095, 0.045, pouchTan, 0);
-      // Chest admin patch + clipped frag grenade + shoulder straps
-      addBox(v, 0.0, 0.70, 0.112, 0.11, 0.048, 0.02, gearCharcoal, 0);
-      addEllipsoid(v, 0.105, 0.695, 0.115, 0.026, 0.034, 0.026, [0.22, 0.30, 0.20], 0);
-      addBox(v, -0.105, 0.775, 0.01, 0.068, 0.042, 0.16, vestCoyote, 0);
-      addBox(v, 0.105, 0.775, 0.01, 0.068, 0.042, 0.16, vestCoyote, 0);
-      // Tactical comms radio on back-left + whip antenna rising past helmet!
-      addBox(v, 0.13, 0.71, -0.10, 0.055, 0.11, 0.048, gearCharcoal, 0);
-      addLimb(v, 0.145, 0.76, -0.105, 0.175, 1.03, -0.13, 0.008, 0.004, bootBlack, 0);
-      // Armored tactical backpack on back
-      addBox(v, 0.0, 0.64, -0.135, 0.22, 0.24, 0.10, bduDark, 0);
+      // === SCULPTED BALLISTIC SAPI PLATE CARRIER, MOLLE WEBBING, MAGS, FRAG, CHEM-LIGHTS & ASSAULT PACK ===
+      addBox(v, 0.0, 0.642, 0.0, 0.298, 0.255, 0.175, bduOlive, 0);
+      // Cummerbund wrap + beveled front/back ballistic armor plates
+      addBox(v, 0.0, 0.618, 0.0, 0.305, 0.145, 0.195, vestTrim, 0);
+      addBox(v, 0.0, 0.652, 0.012, 0.256, 0.228, 0.208, vestCoyote, 0);
+      addRotBox(v, 0.0, 0.752, 0.012, 0.215, 0.058, 0.192, 0, 0, 0, vestCoyote, 0); // angled upper SAPI cut
+      // Crisp horizontal MOLLE webbing strips across chest
+      for (let row = 0; row < 4; row++) {
+        addBox(v, 0.0, 0.578 + row * 0.038, 0.119, 0.242, 0.012, 0.010, vestTrim, 0);
+      }
+      // Triple curved FDE PMAG pouches with visible magazine tops & retention bungees
+      for (const mx of [-0.076, 0.0, 0.076]) {
+        const mz = mx === 0 ? 0.128 : 0.123;
+        addBox(v, mx, 0.586, mz, 0.054, 0.096, 0.044, pouchTan, 0);
+        addBox(v, mx, 0.638, mz - 0.003, 0.044, 0.024, 0.032, gearCharcoal, 0); // exposed mag top
+        addBox(v, mx, 0.618, mz + 0.022, 0.050, 0.008, 0.008, bootBlack, 0); // bungee cord
+      }
+      // Upper chest admin pouch + tactical squad morale patch + clipped M67 frag grenade + twin glowing chem-lights!
+      addBox(v, -0.022, 0.708, 0.120, 0.118, 0.054, 0.022, gearCharcoal, 0);
+      addBox(v, -0.022, 0.710, 0.132, 0.088, 0.034, 0.008, pouchTan, 0); // velcro patch
+      addBox(v, -0.042, 0.716, 0.137, 0.034, 0.016, 0.004, [0.18, 0.25, 0.42], 0); // patch canton
+      addBox(v, 0.002, 0.716, 0.137, 0.040, 0.006, 0.004, [0.68, 0.16, 0.16], 0);
+      addBox(v, 0.002, 0.704, 0.137, 0.040, 0.006, 0.004, [0.68, 0.16, 0.16], 0);
+      // Clipped M67 Frag Grenade with metallic fuse & spoon
+      addEllipsoid(v, 0.106, 0.696, 0.120, 0.027, 0.034, 0.027, [0.22, 0.31, 0.20], 0, 9, 7);
+      addBox(v, 0.106, 0.732, 0.120, 0.018, 0.018, 0.018, steel, 0);
+      addBox(v, 0.120, 0.715, 0.122, 0.008, 0.032, 0.012, brass, 0);
+      // Twin tactical chem-lights tucked into shoulder MOLLE (subtle self-illuminated tactical glow!)
+      addLimb(v, -0.105, 0.692, 0.122, -0.105, 0.742, 0.122, 0.0055, 0.0055, [0.24, 1.0, 0.38], 4, 6);
+      addLimb(v, -0.090, 0.692, 0.122, -0.090, 0.736, 0.122, 0.0050, 0.0050, [1.0, 0.56, 0.10], 4, 6);
 
-      // Rugged bare human neck + battle-hardened face + jaw stubble + brow + eyes + nose + cheek scar
-      addLimb(v, 0.0, 0.76, 0.005, 0.0, 0.825, 0.012, 0.056, 0.050, skinShadow, 0);
-      // Head cranium & jaw (Part 3 so head breathes calmly without twitch when uTwitch=0)
-      addEllipsoid(v, 0.0, 0.875, 0.015, 0.088, 0.104, 0.096, skin, 3, 10, 8);
-      // Rugged stubble jaw & chin
-      addEllipsoid(v, 0.0, 0.822, 0.035, 0.066, 0.048, 0.072, stubble, 3, 8, 6);
-      // Sculpted nose bridge & strong brow ridge
-      addBox(v, 0.0, 0.868, 0.108, 0.024, 0.036, 0.030, skin, 3);
-      addBox(v, 0.0, 0.896, 0.094, 0.118, 0.022, 0.034, skinShadow, 3);
-      // Determined eyes under brow
-      addBox(v, -0.036, 0.880, 0.098, 0.026, 0.014, 0.014, [0.84, 0.82, 0.78], 3);
-      addBox(v, 0.036, 0.880, 0.098, 0.026, 0.014, 0.014, [0.84, 0.82, 0.78], 3);
-      addBox(v, -0.035, 0.880, 0.105, 0.013, 0.012, 0.008, [0.06, 0.07, 0.09], 3);
-      addBox(v, 0.035, 0.880, 0.105, 0.013, 0.012, 0.008, [0.06, 0.07, 0.09], 3);
-      // Battle scar across left cheek + ears
-      addLimb(v, 0.034, 0.872, 0.102, 0.062, 0.842, 0.088, 0.006, 0.004, [0.46, 0.18, 0.18], 3);
-      addEllipsoid(v, -0.088, 0.872, 0.012, 0.016, 0.028, 0.018, skinShadow, 3, 5, 4);
-      addEllipsoid(v, 0.088, 0.872, 0.012, 0.016, 0.028, 0.018, skinShadow, 3, 5, 4);
+      // Heavy padded ballistic shoulder straps + PTT comms push-to-talk box + coiled comms cable
+      addBox(v, -0.106, 0.778, 0.010, 0.072, 0.044, 0.168, vestCoyote, 0);
+      addBox(v, 0.106, 0.778, 0.010, 0.072, 0.044, 0.168, vestCoyote, 0);
+      addBox(v, -0.106, 0.785, 0.055, 0.076, 0.014, 0.022, bootBlack, 0);
+      addBox(v, 0.106, 0.752, 0.096, 0.036, 0.044, 0.024, bootBlack, 0); // PTT unit
+      addBox(v, 0.106, 0.752, 0.110, 0.018, 0.018, 0.008, [0.85, 0.16, 0.14], 0); // PTT red button
+      addLimb(v, 0.115, 0.772, 0.088, 0.112, 0.855, 0.030, 0.006, 0.006, bootBlack, 0, 5); // comms cable
 
-      // Tactical FAST Combat Helmet + NVG front mount shroud + side rails + pushed-up combat goggles + chinstrap
-      addEllipsoid(v, 0.0, 0.922, 0.006, 0.108, 0.084, 0.118, helmetCol, 3, 10, 8);
-      addBox(v, 0.0, 0.916, 0.095, 0.155, 0.024, 0.052, helmetCol, 3);
-      // Front NVG mount shroud + side ARC accessory rails + tactical comms earmuffs
-      addBox(v, 0.0, 0.946, 0.115, 0.044, 0.042, 0.026, gearCharcoal, 3);
-      addBox(v, -0.106, 0.905, 0.02, 0.018, 0.028, 0.095, gearCharcoal, 3);
-      addBox(v, 0.106, 0.905, 0.02, 0.018, 0.028, 0.095, gearCharcoal, 3);
-      addEllipsoid(v, -0.104, 0.872, 0.008, 0.026, 0.036, 0.034, gearCharcoal, 3, 6, 5);
-      addEllipsoid(v, 0.104, 0.872, 0.008, 0.026, 0.036, 0.034, gearCharcoal, 3, 6, 5);
-      // Pushed-up tactical goggles resting on helmet front
-      addBox(v, -0.042, 0.935, 0.110, 0.056, 0.036, 0.024, goggleLens, 3);
-      addBox(v, 0.042, 0.935, 0.110, 0.056, 0.036, 0.024, goggleLens, 3);
-      addBox(v, 0.0, 0.935, 0.112, 0.032, 0.018, 0.020, gearCharcoal, 3);
-      // Black helmet chinstrap framing jawline
-      addLimb(v, -0.086, 0.865, 0.025, -0.042, 0.802, 0.068, 0.009, 0.008, bootBlack, 3);
-      addLimb(v, 0.086, 0.865, 0.025, 0.042, 0.802, 0.068, 0.009, 0.008, bootBlack, 3);
+      // PRC-152 tactical radio + whip antenna + sculpted assault backpack with horizontal straps
+      addBox(v, 0.135, 0.715, -0.105, 0.058, 0.118, 0.050, gearCharcoal, 0);
+      addLimb(v, 0.148, 0.772, -0.110, 0.180, 1.055, -0.135, 0.008, 0.0035, bootBlack, 0, 6);
+      addBox(v, 0.0, 0.648, -0.145, 0.230, 0.255, 0.110, bduDark, 0);
+      addBox(v, 0.0, 0.700, -0.200, 0.185, 0.105, 0.036, vestTrim, 0);
+      addBox(v, 0.0, 0.585, -0.202, 0.195, 0.095, 0.038, bduOlive, 0);
+      addBox(v, 0.0, 0.652, -0.210, 0.235, 0.016, 0.022, bootBlack, 0);
+
+      // === SHEMAGH TACTICAL NECK SCARF, DOG-TAGS & MUSCULAR CORDED NECK ===
+      addRing(v, 0.0, 0.785, 0.012, 0.072, 0.028, 'y', scarfCol, 0, 12, 6);
+      addRing(v, 0.0, 0.768, 0.018, 0.080, 0.024, 'y', vestTrim, 0, 12, 5);
+      addLimb(v, 0.0, 0.772, 0.005, 0.0, 0.835, 0.014, 0.055, 0.048, skinShadow, 0, 10);
+      // Neck sternocleidomastoid muscle cords + metallic dog tags peeking over collar
+      addLimb(v, -0.042, 0.78, 0.035, -0.024, 0.832, 0.042, 0.014, 0.011, skin, 0, 6);
+      addLimb(v, 0.042, 0.78, 0.035, 0.024, 0.832, 0.042, 0.014, 0.011, skin, 0, 6);
+      addBox(v, 0.016, 0.776, 0.086, 0.020, 0.028, 0.005, steel, 0);
+
+      // === SCULPTED BATTLE-HARDENED FACE (CHEEKBONES, STUBBLE JAW, FURROWED BROW, DEFINED EYES, NOSE, LIPS & SCAR) ===
+      addEllipsoid(v, 0.0, 0.876, 0.016, 0.088, 0.104, 0.096, skin, 3, 14, 11);
+      // Sculpted cheekbones & square masculine jaw + 5-o'clock stubble beard & chin cleft
+      addEllipsoid(v, -0.055, 0.860, 0.068, 0.032, 0.026, 0.032, skinHi, 3, 8, 6);
+      addEllipsoid(v, 0.055, 0.860, 0.068, 0.032, 0.026, 0.032, skinHi, 3, 8, 6);
+      addEllipsoid(v, 0.0, 0.822, 0.036, 0.068, 0.049, 0.074, stubble, 3, 10, 8);
+      addBox(v, 0.0, 0.808, 0.072, 0.058, 0.032, 0.044, stubble, 3); // strong squared chin
+      // Sculpted nose bridge, tip & nostrils
+      addRotBox(v, 0.0, 0.869, 0.106, 0.022, 0.038, 0.032, -0.22, 0, 0, skinHi, 3);
+      addEllipsoid(v, 0.0, 0.854, 0.114, 0.018, 0.012, 0.015, skin, 3, 7, 5);
+      // Upper & lower lips clenching the cigarette
+      addBox(v, 0.0, 0.836, 0.101, 0.048, 0.011, 0.018, skinShadow, 3);
+      addBox(v, 0.0, 0.826, 0.099, 0.044, 0.010, 0.017, [0.56, 0.34, 0.28], 3);
+      // Prominent furrowed brow ridge + dark angled eyebrows (steely determined squint!)
+      addBox(v, 0.0, 0.896, 0.095, 0.122, 0.022, 0.034, skinShadow, 3);
+      addRotBox(v, -0.038, 0.897, 0.108, 0.040, 0.011, 0.012, 0, 0, 0.14, hairDark, 3);
+      addRotBox(v, 0.038, 0.897, 0.108, 0.040, 0.011, 0.012, 0, 0, -0.14, hairDark, 3);
+      // Crisp recessed eyes: upper eyelids, sclera, steel-blue irises & dark pupils
+      for (const s of [-1, 1]) {
+        addBox(v, s * 0.037, 0.885, 0.100, 0.032, 0.008, 0.016, skinShadow, 3); // upper lid
+        addBox(v, s * 0.037, 0.879, 0.099, 0.027, 0.013, 0.013, [0.88, 0.86, 0.82], 3); // sclera
+        addBox(v, s * 0.036, 0.879, 0.105, 0.014, 0.012, 0.008, [0.22, 0.38, 0.50], 3); // iris
+        addBox(v, s * 0.036, 0.879, 0.108, 0.007, 0.007, 0.005, [0.04, 0.05, 0.07], 3); // pupil
+      }
+      // Jagged battle scar across left cheek + subtle pale scar ridge + sculpted ears
+      addLimb(v, 0.033, 0.872, 0.104, 0.064, 0.840, 0.088, 0.006, 0.0035, [0.50, 0.18, 0.17], 3, 6);
+      addLimb(v, 0.038, 0.870, 0.103, 0.066, 0.842, 0.089, 0.003, 0.002, [0.80, 0.64, 0.54], 3, 5);
+      addEllipsoid(v, -0.088, 0.872, 0.012, 0.016, 0.028, 0.018, skinShadow, 3, 7, 5);
+      addEllipsoid(v, 0.088, 0.872, 0.012, 0.016, 0.028, 0.018, skinShadow, 3, 7, 5);
+
+      // === HIGH-CUT FAST BALLISTIC HELMET, ARC RAILS, HELMET LIGHT, COMTAC HEADSET + BOOM MIC & FRAMED GOGGLES ===
+      addEllipsoid(v, 0.0, 0.924, 0.006, 0.110, 0.086, 0.122, helmetCol, 3, 14, 10);
+      addBox(v, 0.0, 0.916, 0.096, 0.160, 0.022, 0.052, helmetCol, 3);
+      // Helmet top velcro IR patch + rear counterweight battery pack + side ARC rails
+      addBox(v, 0.0, 1.005, 0.005, 0.068, 0.010, 0.095, vestTrim, 3);
+      addBox(v, 0.0, 0.915, -0.118, 0.088, 0.048, 0.034, gearCharcoal, 3);
+      addBox(v, -0.108, 0.906, 0.020, 0.020, 0.028, 0.104, helmetRail, 3);
+      addBox(v, 0.108, 0.906, 0.020, 0.020, 0.028, 0.104, helmetRail, 3);
+      // Right-side helmet-mounted tactical strobe/flashlight
+      addLimb(v, -0.122, 0.914, -0.015, -0.122, 0.914, 0.075, 0.013, 0.015, gearCharcoal, 3, 8);
+      addEllipsoid(v, -0.122, 0.914, 0.078, 0.011, 0.011, 0.006, [0.92, 0.96, 1.0], 4, 6, 5);
+      // Peltor ComTac active comms earmuffs + steel rail brackets + articulated boom microphone!
+      for (const s of [-1, 1]) {
+        addEllipsoid(v, s * 0.106, 0.870, 0.008, 0.028, 0.040, 0.036, gearCharcoal, 3, 9, 7);
+        addEllipsoid(v, s * 0.114, 0.870, 0.008, 0.020, 0.030, 0.026, vestCoyote, 3, 7, 5);
+        addLimb(v, s * 0.108, 0.902, 0.008, s * 0.116, 0.875, 0.008, 0.006, 0.006, steel, 3, 5);
+      }
+      // Boom mic sweeping from left earmuff toward corner of his jaw
+      addLimb(v, 0.106, 0.858, 0.032, 0.068, 0.834, 0.092, 0.005, 0.004, bootBlack, 3, 5);
+      addEllipsoid(v, 0.062, 0.832, 0.098, 0.011, 0.008, 0.009, gearCharcoal, 3, 6, 5);
+      // Wilcox G24 NVG mount shroud + bungee retention cords
+      addBox(v, 0.0, 0.958, 0.118, 0.048, 0.046, 0.028, gearCharcoal, 3);
+      addBox(v, 0.0, 0.958, 0.130, 0.028, 0.028, 0.012, steel, 3);
+      // Pushed-up tactical ballistic goggles with sculpted rubber frames, smoked lenses & wrap-around strap!
+      addBox(v, -0.044, 0.935, 0.112, 0.062, 0.042, 0.026, goggleRim, 3);
+      addBox(v, 0.044, 0.935, 0.112, 0.062, 0.042, 0.026, goggleRim, 3);
+      addBox(v, -0.044, 0.935, 0.123, 0.048, 0.028, 0.010, goggleLens, 3);
+      addBox(v, 0.044, 0.935, 0.123, 0.048, 0.028, 0.010, goggleLens, 3);
+      addBox(v, 0.0, 0.936, 0.116, 0.032, 0.018, 0.022, goggleRim, 3);
+      addRing(v, 0.0, 0.932, 0.006, 0.113, 0.010, 'y', bootBlack, 3, 14, 5); // goggle wrap strap
+      // 4-point black tactical chinstrap + padded chin cup
+      addLimb(v, -0.088, 0.868, 0.025, -0.040, 0.800, 0.068, 0.008, 0.007, bootBlack, 3, 6);
+      addLimb(v, 0.088, 0.868, 0.025, 0.040, 0.800, 0.068, 0.008, 0.007, bootBlack, 3, 6);
+      addBox(v, 0.0, 0.798, 0.072, 0.062, 0.016, 0.022, gearCharcoal, 3);
 
       // ===== 3D CIGARETTE CLENCHED IN CORNER OF MOUTH + GLOWING ORANGE EMBER TIP! =====
-      // Tan cork filter at lips -> white rolled paper shaft -> grey ash collar -> SELF-ILLUMINATED burning ember (Part 4)!
-      addLimb(v, -0.024, 0.830, 0.096, -0.040, 0.826, 0.124, 0.0085, 0.0082, cigFilter, 3);
-      addLimb(v, -0.040, 0.826, 0.124, -0.072, 0.818, 0.178, 0.0082, 0.0078, cigPaper, 3);
-      addLimb(v, -0.072, 0.818, 0.178, -0.079, 0.816, 0.190, 0.0078, 0.0072, cigAsh, 3);
+      addLimb(v, -0.024, 0.830, 0.096, -0.040, 0.826, 0.124, 0.0085, 0.0082, cigFilter, 3, 8);
+      addLimb(v, -0.039, 0.826, 0.122, -0.042, 0.8255, 0.127, 0.0088, 0.0088, brass, 3, 7); // gold band
+      addLimb(v, -0.040, 0.826, 0.124, -0.072, 0.818, 0.178, 0.0082, 0.0078, cigPaper, 3, 8);
+      addLimb(v, -0.072, 0.818, 0.178, -0.079, 0.816, 0.190, 0.0078, 0.0070, cigAsh, 3, 8);
       // Glowing incandescent burning ember tip (Part 4 self-illuminated throbbing orange-red!)
-      addEllipsoid(v, -0.082, 0.815, 0.195, 0.0115, 0.0115, 0.0125, cigEmber, 4, 6, 5);
+      addEllipsoid(v, -0.082, 0.815, 0.195, 0.0115, 0.0115, 0.0125, cigEmber, 4, 8, 6);
 
-      // ===== MUSCULAR ARMS, ROLLED SLEEVES & TACTICAL GLOVES GRIPPING HIS 3D M4A1 RIFLE =====
-      // Right shoulder -> elbow -> forearm -> black gloved trigger hand gripping pistol grip
-      addEllipsoid(v, -0.185, 0.725, 0.0, 0.062, 0.065, 0.062, bduOlive, 0, 6, 5);
-      addLimb(v, -0.185, 0.715, 0.0, -0.215, 0.585, 0.055, 0.056, 0.048, bduOlive, 0);
-      addLimb(v, -0.215, 0.585, 0.055, -0.032, 0.578, 0.125, 0.044, 0.038, skin, 0);
-      addEllipsoid(v, -0.022, 0.578, 0.128, 0.042, 0.040, 0.046, bootBlack, 0, 6, 5);
+      // ===== MUSCULAR ARMS, ROLLED SLEEVES, TACTICAL WATCH & CARBON-KNUCKLE GLOVES GRIPPING HIS 3D M4A1 =====
+      // Right arm: shoulder pad -> bicep sleeve -> rolled cuff -> muscular bare forearm -> tactical glove
+      addEllipsoid(v, -0.188, 0.728, 0.0, 0.066, 0.068, 0.066, bduOlive, 0, 10, 8);
+      addBox(v, -0.238, 0.722, 0.004, 0.016, 0.056, 0.058, vestTrim, 0); // shoulder velcro patch
+      addLimb(v, -0.185, 0.715, 0.0, -0.215, 0.585, 0.055, 0.058, 0.050, bduOlive, 0, 9);
+      addRing(v, -0.212, 0.592, 0.052, 0.052, 0.014, 'y', bduDark, 0, 10, 5); // rolled sleeve cuff
+      addLimb(v, -0.215, 0.585, 0.055, -0.032, 0.578, 0.125, 0.045, 0.036, skin, 0, 9);
+      // Right Mechanix tactical glove + knuckle guard + gripping thumb & fingers
+      addEllipsoid(v, -0.022, 0.578, 0.128, 0.042, 0.040, 0.046, bootBlack, 0, 9, 7);
+      addBox(v, -0.028, 0.592, 0.148, 0.036, 0.016, 0.026, gearCharcoal, 0); // carbon knuckle guard
+      addLimb(v, -0.010, 0.598, 0.135, 0.014, 0.608, 0.155, 0.013, 0.010, bootBlack, 0, 6);
 
-      // Left shoulder -> elbow -> bare muscular forearm -> black gloved support hand cradling quad-rail handguard
-      addEllipsoid(v, 0.185, 0.725, 0.0, 0.062, 0.065, 0.062, bduOlive, 0, 6, 5);
-      addLimb(v, 0.185, 0.715, 0.0, 0.245, 0.585, 0.095, 0.056, 0.048, bduOlive, 0);
-      addLimb(v, 0.245, 0.585, 0.095, 0.172, 0.635, 0.215, 0.044, 0.038, skin, 0);
-      addEllipsoid(v, 0.168, 0.638, 0.222, 0.042, 0.040, 0.048, bootBlack, 0, 6, 5);
+      // Left arm: shoulder pad -> bicep sleeve -> rolled cuff -> muscular forearm -> tactical watch -> support glove
+      addEllipsoid(v, 0.188, 0.728, 0.0, 0.066, 0.068, 0.066, bduOlive, 0, 10, 8);
+      addBox(v, 0.238, 0.722, 0.004, 0.016, 0.056, 0.058, vestTrim, 0);
+      addLimb(v, 0.185, 0.715, 0.0, 0.245, 0.585, 0.095, 0.058, 0.050, bduOlive, 0, 9);
+      addRing(v, 0.240, 0.592, 0.090, 0.052, 0.014, 'y', bduDark, 0, 10, 5);
+      addLimb(v, 0.245, 0.585, 0.095, 0.172, 0.635, 0.215, 0.045, 0.036, skin, 0, 9);
+      // Matte tactical field watch on left wrist with faint glowing green dial!
+      addRing(v, 0.186, 0.626, 0.192, 0.039, 0.009, 'z', bootBlack, 0, 10, 5);
+      addBox(v, 0.176, 0.646, 0.198, 0.026, 0.012, 0.028, gearCharcoal, 0);
+      addBox(v, 0.176, 0.652, 0.198, 0.016, 0.004, 0.016, [0.16, 0.92, 0.42], 4);
+      // Left Mechanix glove cradling quad-rail handguard
+      addEllipsoid(v, 0.168, 0.638, 0.222, 0.042, 0.040, 0.048, bootBlack, 0, 9, 7);
+      addBox(v, 0.176, 0.625, 0.245, 0.038, 0.018, 0.026, gearCharcoal, 0);
+      addLimb(v, 0.155, 0.655, 0.232, 0.132, 0.668, 0.248, 0.013, 0.010, bootBlack, 0, 6);
 
       this.entityMeshes.menu_soldier = upload(v);
     }
@@ -2044,32 +2765,33 @@ export class GameRenderer {
       }
     };
 
-    // Multi-fin 3D incandescent muzzle flash star geometry (Part 6, appended last for clean alpha blending)
+    // Multi-fin 3D incandescent muzzle flash star geometry (Part 6, +15% bigger & brighter blast)
     const addMuzzleFlash = (arr, mx, my, mz, scale = 1.0) => {
+      const s = scale * 1.15;
       const pushTri = (p0, p1, p2, heat) => {
-        arr.push(p0[0], p0[1], p0[2], 0, 0, 1, 1.0, 0.72, 0.24, 6, heat);
-        arr.push(p1[0], p1[1], p1[2], 0, 0, 1, 1.0, 0.52, 0.12, 6, heat * 0.5);
-        arr.push(p2[0], p2[1], p2[2], 0, 0, 1, 1.0, 0.52, 0.12, 6, heat * 0.5);
+        arr.push(p0[0], p0[1], p0[2], 0, 0, 1, 1.0, 0.78, 0.28, 6, heat);
+        arr.push(p1[0], p1[1], p1[2], 0, 0, 1, 1.0, 0.56, 0.14, 6, heat * 0.52);
+        arr.push(p2[0], p2[1], p2[2], 0, 0, 1, 1.0, 0.56, 0.14, 6, heat * 0.52);
       };
-      // 4 radial star spikes perpendicular to barrel + forward jet cone
-      for (let i = 0; i < 6; i++) {
-        const a = (i / 6) * Math.PI * 2;
-        const rOut = (i % 2 === 0 ? 0.105 : 0.072) * scale;
-        const rW = 0.022 * scale;
+      // 8 radial star spikes perpendicular to barrel (alternating primary/secondary rays)
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const rOut = (i % 2 === 0 ? 0.108 : 0.074) * s;
+        const rW = (i % 2 === 0 ? 0.023 : 0.017) * s;
         const dx = Math.cos(a), dy = Math.sin(a);
         const px = -dy * rW, py = dx * rW;
-        const tip = [mx + dx * rOut, my + dy * rOut, mz - 0.028 * scale];
-        const b1 = [mx + px, my + py, mz + 0.006 * scale];
-        const b2 = [mx - px, my - py, mz + 0.006 * scale];
-        pushTri(b1, b2, tip, 0.85);
-        pushTri(b2, b1, tip, 0.85);
+        const tip = [mx + dx * rOut, my + dy * rOut, mz - 0.030 * s];
+        const b1 = [mx + px, my + py, mz + 0.006 * s];
+        const b2 = [mx - px, my - py, mz + 0.006 * s];
+        pushTri(b1, b2, tip, i % 2 === 0 ? 0.92 : 0.78);
+        pushTri(b2, b1, tip, i % 2 === 0 ? 0.92 : 0.78);
       }
-      // Forward supersonic flame jet fins
+      // Forward supersonic flame jet fins + white-hot core cone
       for (let i = 0; i < 4; i++) {
         const a = (i / 4) * Math.PI;
-        const dx = Math.cos(a) * 0.038 * scale;
-        const dy = Math.sin(a) * 0.038 * scale;
-        const nose = [mx, my, mz - 0.18 * scale];
+        const dx = Math.cos(a) * 0.040 * s;
+        const dy = Math.sin(a) * 0.040 * s;
+        const nose = [mx, my, mz - 0.185 * s];
         const s1 = [mx + dx, my + dy, mz];
         const s2 = [mx - dx, my - dy, mz];
         pushTri(s1, s2, nose, 1.0);

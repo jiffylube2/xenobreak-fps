@@ -89,6 +89,18 @@
         </div>
       </div>
 
+      <div id="battle-comms-hud" class="hidden" aria-live="polite">
+        <div class="comms-head">
+          <span class="comms-dot"></span>
+          <span id="comms-speaker">SGT. VANCE</span>
+          <span id="comms-tag">LIVE COMMS</span>
+          <span class="comms-eq" aria-hidden="true">
+            <i></i><i></i><i></i><i></i><i></i>
+          </span>
+        </div>
+        <div id="comms-text">Lock and load. Sector nine is crawling with hostiles.</div>
+      </div>
+
       <div class="hud-bottom-right">
         <div class="ammo-panel">
           <div id="hud-weapon-name">M4A1 SOPMOD</div>
@@ -322,6 +334,7 @@
               </label>
               <div style="display:flex;align-items:center;gap:8px;">
                 <span id="val-volume" class="setting-value">100%</span>
+                <button id="btn-pause-voice" type="button" class="btn-mute-chip voice-on" title="Toggle Live Battle Voice Callouts">VOICE ON</button>
                 <button id="btn-pause-mute" type="button" class="btn-mute-chip">MUTE</button>
               </div>
             </div>

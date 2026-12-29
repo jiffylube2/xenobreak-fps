@@ -249,6 +249,141 @@ body.force-landscape .menu-grid { grid-template-columns: 1fr 1fr; }
   margin-top: 4px;
 }
 
+/* LIVE TACTICAL BATTLE COMMS RADIO BAR */
+#battle-comms-hud {
+  position: absolute;
+  bottom: max(16px, var(--safe-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(430px, 56vw);
+  padding: 8px 14px 9px;
+  border-radius: 7px;
+  background: rgba(6, 10, 14, 0.88);
+  border: 1.5px solid rgba(57, 255, 20, 0.58);
+  border-left: 4px solid #39ff14;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72), 0 0 16px rgba(57, 255, 20, 0.18);
+  backdrop-filter: blur(8px);
+  z-index: 26;
+  pointer-events: none;
+  animation: commsIn 0.18s ease-out;
+}
+
+#battle-comms-hud.comms-high {
+  border-color: rgba(245, 158, 11, 0.72);
+  border-left-color: #f59e0b;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72), 0 0 18px rgba(245, 158, 11, 0.24);
+}
+
+#battle-comms-hud.comms-critical {
+  border-color: rgba(239, 68, 68, 0.85);
+  border-left-color: #ef4444;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.78), 0 0 22px rgba(239, 68, 68, 0.34);
+}
+
+@keyframes commsIn {
+  from { transform: translate(-50%, 10px); opacity: 0; }
+  to { transform: translate(-50%, 0); opacity: 1; }
+}
+
+.comms-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 3px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+}
+
+.comms-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #39ff14;
+  box-shadow: 0 0 8px #39ff14;
+  animation: commsPulse 0.9s infinite alternate;
+}
+
+#battle-comms-hud.comms-high .comms-dot { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
+#battle-comms-hud.comms-critical .comms-dot { background: #ef4444; box-shadow: 0 0 9px #ef4444; }
+
+@keyframes commsPulse {
+  from { opacity: 0.45; transform: scale(0.85); }
+  to { opacity: 1; transform: scale(1.15); }
+}
+
+#comms-speaker { color: #f8fafc; }
+
+#comms-tag {
+  padding: 1px 6px;
+  border-radius: 3px;
+  font-size: 9px;
+  background: rgba(57, 255, 20, 0.15);
+  color: #39ff14;
+  border: 1px solid rgba(57, 255, 20, 0.4);
+}
+
+#battle-comms-hud.comms-high #comms-tag {
+  background: rgba(245, 158, 11, 0.18);
+  color: #fbbf24;
+  border-color: rgba(245, 158, 11, 0.45);
+}
+
+#battle-comms-hud.comms-critical #comms-tag {
+  background: rgba(239, 68, 68, 0.22);
+  color: #fca5a5;
+  border-color: rgba(239, 68, 68, 0.55);
+}
+
+.comms-eq {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 12px;
+}
+
+.comms-eq i {
+  display: block;
+  width: 2.5px;
+  height: 5px;
+  border-radius: 2px;
+  background: #39ff14;
+  animation: commsBar 0.55s ease-in-out infinite alternate;
+}
+
+#battle-comms-hud.comms-high .comms-eq i { background: #fbbf24; }
+#battle-comms-hud.comms-critical .comms-eq i { background: #f87171; }
+.comms-eq i:nth-child(2) { animation-delay: 0.12s; }
+.comms-eq i:nth-child(3) { animation-delay: 0.24s; }
+.comms-eq i:nth-child(4) { animation-delay: 0.08s; }
+.comms-eq i:nth-child(5) { animation-delay: 0.18s; }
+
+@keyframes commsBar {
+  from { height: 3px; opacity: 0.55; }
+  to { height: 12px; opacity: 1; }
+}
+
+#comms-text {
+  font-size: 13px;
+  font-weight: 700;
+  color: #f1f5f9;
+  line-height: 1.25;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+}
+
+body.touch-active #battle-comms-hud {
+  bottom: auto;
+  top: max(62px, calc(var(--safe-top) + 54px));
+  width: min(360px, 68vw);
+}
+
+.btn-mute-chip.voice-on {
+  border-color: rgba(57, 255, 20, 0.55);
+  background: rgba(34, 197, 94, 0.18);
+  color: #86efac;
+}
+
 #kill-feed {
   position: absolute;
   top: 164px;

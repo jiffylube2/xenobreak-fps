@@ -54,6 +54,7 @@ export class XenobreakGame {
       brightness: 1.0,
       volume: 1.0,
       muted: false,
+      voiceEnabled: true,
     };
 
     // CoD Mobile dual-thumb touch state
@@ -70,6 +71,7 @@ export class XenobreakGame {
     this._bindDOM();
     this._bindTouchControls();
     this._applySettings(false);
+    this.audio.setVoiceCallback((info) => this._showBattleComms(info));
     this._initPWA();
     this._bindNetworkEvents();
     this._renderArmoryGrid();
@@ -97,6 +99,9 @@ export class XenobreakGame {
         if (typeof parsed.muted === 'boolean') {
           this.settings.muted = parsed.muted;
         }
+        if (typeof parsed.voiceEnabled === 'boolean') {
+          this.settings.voiceEnabled = parsed.voiceEnabled;
+        }
       }
     } catch {}
   }
@@ -112,6 +117,7 @@ export class XenobreakGame {
     this.renderer.setBrightness(this.settings.brightness);
     this.audio.setVolume(this.settings.volume);
     this.audio.setMuted(this.settings.muted);
+    this.audio.setVoiceEnabled(this.settings.voiceEnabled);
     this._syncSettingsUI();
     if (save) this._saveSettings();
   }
@@ -133,6 +139,13 @@ export class XenobreakGame {
     if (volEl) volEl.value = String(pct);
     if (volVal) volVal.textContent = this.settings.muted ? 'MUTED' : `${pct}%`;
 
+    const voiceChip = document.getElementById('btn-pause-voice');
+    if (voiceChip) {
+      voiceChip.textContent = this.settings.voiceEnabled ? 'VOICE ON' : 'VOICE OFF';
+      voiceChip.classList.toggle('voice-on', this.settings.voiceEnabled);
+      voiceChip.classList.toggle('muted', !this.settings.voiceEnabled);
+    }
+
     const muteChip = document.getElementById('btn-pause-mute');
     if (muteChip) {
       muteChip.textContent = this.settings.muted ? 'UNMUTE' : 'MUTE';
@@ -141,6 +154,24 @@ export class XenobreakGame {
     const isSilent = this.settings.muted || this.settings.volume <= 0.001;
     document.getElementById('icon-audio-on')?.classList.toggle('hidden', isSilent);
     document.getElementById('icon-audio-off')?.classList.toggle('hidden', !isSilent);
+  }
+
+  _showBattleComms(info) {
+    const el = document.getElementById('battle-comms-hud');
+    if (!el || !info) return;
+    const sp = document.getElementById('comms-speaker');
+    const tg = document.getElementById('comms-tag');
+    const tx = document.getElementById('comms-text');
+    if (sp) sp.textContent = info.speaker || 'SGT. VANCE';
+    if (tg) tg.textContent = info.tag || 'LIVE COMMS';
+    if (tx) tx.textContent = `"${info.text}"`;
+    el.classList.remove('hidden', 'comms-high', 'comms-critical');
+    if (info.priority >= 3) el.classList.add('comms-critical');
+    else if (info.priority === 2) el.classList.add('comms-high');
+    el.style.animation = 'none';
+    void el.offsetWidth;
+    el.style.animation = '';
+    this._commsTimer = Math.max(2.0, (info.durationMs || 2600) / 1000 + 0.55);
   }
 
   _resetMatchState() {
@@ -238,9 +269,18 @@ export class XenobreakGame {
     this.dryFireTimer = 0;
     this.killsSinceAmmoDrop = 0;
     this.netSyncTimer = 0;
+
+    // Live Battle Voice gameplay detection telemetry
+    this._voiceDetectTimer = 0.5;
+    this._consecutiveHeadshots = 0;
+    this._wasCriticalHp = false;
+    this._bossHalfAnnounced = new Set();
+    this._commsTimer = 0;
+
     document.getElementById('max-ammo-popup')?.classList.add('hidden');
     document.getElementById('wallbuy-prompt')?.classList.add('hidden');
     document.getElementById('kiosk-prompt')?.classList.add('hidden');
+    document.getElementById('battle-comms-hud')?.classList.add('hidden');
 
     if (this.renderer) {
       this.renderer.bloodDecals = [];
@@ -482,6 +522,8 @@ export class XenobreakGame {
       this.net.leaveRoom();
       this.isMultiplayer = false;
       this.audio.stopAmbientHorror();
+      this.audio.stopBattleVoice();
+      document.getElementById('battle-comms-hud')?.classList.add('hidden');
       this.mode = 'menu';
       this._pauseReturnMode = 'playing';
       this._showOverlay('menu');
@@ -492,6 +534,7 @@ export class XenobreakGame {
       this.settings.brightness = 1.0;
       this.settings.volume = 1.0;
       this.settings.muted = false;
+      this.settings.voiceEnabled = true;
       this._applySettings(true);
       this.audio.playUiTick();
     });
@@ -518,6 +561,20 @@ export class XenobreakGame {
         this.audio.playUiTick();
       }
     });
+    document.getElementById('btn-pause-voice')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.settings.voiceEnabled = !this.settings.voiceEnabled;
+      this._applySettings(true);
+      this.audio.playUiTick();
+      if (this.settings.voiceEnabled && !this.settings.muted) {
+        this.audio.playBattleVoice('deploy', {
+          text: 'Battle comms online. Loud and clear.',
+          tag: 'COMMS CHECK',
+          priority: 3,
+          cooldown: 0,
+        });
+      }
+    });
     document.getElementById('btn-pause-mute')?.addEventListener('click', () => {
       this.audio.unlock();
       this.settings.muted = !this.settings.muted;
@@ -540,6 +597,8 @@ export class XenobreakGame {
       this.net.leaveRoom();
       this.isMultiplayer = false;
       this.audio.stopAmbientHorror();
+      this.audio.stopBattleVoice();
+      document.getElementById('battle-comms-hud')?.classList.add('hidden');
       this.mode = 'menu';
       this._showOverlay('menu');
     });
@@ -990,6 +1049,10 @@ export class XenobreakGame {
     this.net.on(MSG.WAVE_EVENT, (ev) => {
       this.wave = ev.wave;
       this.audio.playWaveStart(ev.isBoss);
+      if (ev.isBoss) {
+        const bType = getBossForWave(ev.wave);
+        this.audio.playBattleVoice(bType ? `boss_${bType}` : 'boss_tyrant');
+      }
       this._showMedal(
         ev.isBoss ? `BOSS FIGHT — ROUND ${ev.wave}: ${ev.bossName || 'APEX BOSS'}` : `ROUND ${ev.wave}`,
         ev.isBoss ? (ev.bossTitle || 'CLASS-V NIGHTMARE DETECTED — SURVIVE!') : 'HOSTILE BREACH DETECTED!',
@@ -1063,6 +1126,7 @@ export class XenobreakGame {
     this.audio.startAmbientHorror();
     document.getElementById('hud-room-badge')?.classList.add('hidden');
     this._startSoloWave(1);
+    this.audio.playBattleVoice('deploy');
     this._renderArmoryGrid();
     this._refreshHUD();
     try { screen.orientation?.lock?.('landscape')?.catch?.(() => {}); } catch {}
@@ -1147,6 +1211,9 @@ export class XenobreakGame {
     }
     const bossSpec = bossType ? ALIEN_TYPES[bossType] : null;
     this.audio.playWaveStart(isBoss);
+    if (isBoss && bossType) {
+      this.audio.playBattleVoice(`boss_${bossType}`);
+    }
     this._showMedal(
       isBoss ? `BOSS FIGHT — ROUND ${waveNum}: ${bossSpec.name}` : `ROUND ${waveNum}`,
       isBoss ? bossSpec.bossTitle : 'HOSTILE BREACH DETECTED — BUY WEAPONS ON WALLS OR ARMORY',
@@ -1243,6 +1310,13 @@ export class XenobreakGame {
     this.reloadDuration = wep.reloadTime * speedMult;
     this.reloadTimer = this.reloadDuration;
     this.audio.playReload('start', this.weaponId);
+
+    const underFire = this.aliens.some(
+      (a) => a.hp > 0 && Math.hypot(a.x - this.player.x, a.z - this.player.z) < 9.5
+    );
+    if (underFire) {
+      this.audio.playBattleVoice('reload_under_fire');
+    }
   }
 
   _getWeaponMagSize(wId) {
@@ -1328,6 +1402,7 @@ export class XenobreakGame {
     if (kind === 'max_health') {
       this.player.hp = this.player.maxHp;
       this.audio.playMaxHealthPickup();
+      this.audio.playBattleVoice('pickup_health');
       this.healthFlash = 1.0;
       this._showPowerupBanner('SUPPLY DROP ACQUIRED', 'MAX HEALTH!', '100% HEALTH FULLY RESTORED', '#22c55e');
       this.scorePopups.push({
@@ -1346,6 +1421,7 @@ export class XenobreakGame {
 
     if (kind === 'nuke') {
       this.audio.playNukeExplosion();
+      this.audio.playBattleVoice('pickup_nuke');
       this.nukeFlash = 1.0;
       this.screenShake = 0.95;
       this.renderer.setDynamicLight(this.player.x, 6.0, this.player.z, [1.0, 0.85, 0.3], 22.0);
@@ -1387,6 +1463,7 @@ export class XenobreakGame {
   triggerMaxAmmoPopup(kicker = 'SUPPLY DROP ACQUIRED') {
     this._refillAllAmmo();
     this.audio.playMaxAmmoPickup();
+    this.audio.playBattleVoice('pickup_ammo');
     this.maxAmmoFlash = 1.0;
     this._showPowerupBanner(kicker, 'MAX AMMO!', 'ALL ALIEN WEAPONS & FRAGS RESTOCKED', '#ffd54f');
     this.scorePopups.push({
@@ -1412,6 +1489,7 @@ export class XenobreakGame {
       } else if (this.dryFireTimer <= 0) {
         this.dryFireTimer = 0.36;
         this.audio.playDryFire(this.weaponId);
+        this.audio.playBattleVoice('ammo_dry');
         // Auto-switch to another unlocked gun that still has ammo if available
         const alt = WEAPON_ORDER.find((id) => id !== this.weaponId && this.unlockedWeapons[id] && (this.ammo[id].mag > 0 || this.ammo[id].reserve > 0));
         if (alt) {
@@ -1439,8 +1517,8 @@ export class XenobreakGame {
     });
     this.renderer.ejectShell(oc > 0 ? '#ff6d00' : '#d4a64a');
 
-    const flashCol = oc > 0 ? [1.0, 0.35, 0.15] : [1.0, 0.68, 0.25];
-    this.renderer.setDynamicLight(this.camera.x, this.camera.y, this.camera.z, flashCol, 5.2);
+    const flashCol = oc > 0 ? [1.0, 0.38, 0.16] : [1.0, 0.70, 0.27];
+    this.renderer.setDynamicLight(this.camera.x, this.camera.y, this.camera.z, flashCol, 5.98);
 
     const spreadBase = this.adsBlend > 0.4 ? wep.spreadAds : wep.spreadHip;
     const spread = spreadBase * (this.upgrades.deadshot ? 0.55 : 1.0);
@@ -1564,7 +1642,7 @@ export class XenobreakGame {
     return { dist: t, x: ox + dx * t, y: hy, z: oz + dz * t };
   }
 
-  _applySoloAlienHit(alien, wep, oc, headshot, hx, hy, hz, dx, dy, dz) {
+  _applySoloAlienHit(alien, wep, oc, headshot, hx, hy, hz, dx, dy, dz, isMelee = false) {
     const doubleTap = this.upgrades.double_tap ? 1.2 : 1.0;
     const deadshot = this.upgrades.deadshot ? 1.5 : 1.0;
     const dmg = Math.round(wep.damage * (1 + oc * 0.45) * doubleTap * (headshot ? wep.headshotMult * deadshot : 1.0));
@@ -1641,7 +1719,7 @@ export class XenobreakGame {
       this.player.streak += 1;
       this.player.bestStreak = Math.max(this.player.bestStreak, this.player.streak);
 
-      this._registerKillFeedback(alien.name, pts, headshot, alien.boss, alien.x, alien.z, dist < 4.8);
+      this._registerKillFeedback(alien.name, pts, headshot, alien.boss, alien.x, alien.z, dist < 4.8, isMelee);
 
       // Strictly ONE power-up drop per round (guaranteed on boss kills!)
       this.waveKills += 1;
@@ -1655,6 +1733,7 @@ export class XenobreakGame {
 
       this.aliens = this.aliens.filter((a) => a.id !== alien.id);
     }
+    return killed;
   }
 
   _triggerHitmarker(headshot, kill) {
@@ -1664,7 +1743,7 @@ export class XenobreakGame {
     this.audio.playHitmarker(headshot, kill);
   }
 
-  _registerKillFeedback(victimName, points, headshot, isBoss, kx, kz, pointBlank = false) {
+  _registerKillFeedback(victimName, points, headshot, isBoss, kx, kz, pointBlank = false, isMelee = false) {
     // Heavy visceral blood splatter across visor on kills!
     const dist = Math.hypot(kx - this.player.x, kz - this.player.z);
     if (dist < 12.5 || headshot || isBoss) {
@@ -1674,6 +1753,7 @@ export class XenobreakGame {
     // Multi-kill streak window (3.6 seconds)
     this.player.multiKillCount = this.player.multiKillTimer > 0 ? this.player.multiKillCount + 1 : 1;
     this.player.multiKillTimer = 3.6;
+    this._consecutiveHeadshots = headshot ? (this._consecutiveHeadshots || 0) + 1 : 0;
 
     let label = headshot ? 'HEADSHOT KILL!' : pointBlank ? 'POINT BLANK!' : `${victimName} SLAIN`;
     let color = headshot ? '#ffe600' : '#39ff14';
@@ -1704,6 +1784,33 @@ export class XenobreakGame {
     this.audio.playScorePopup(this.player.multiKillCount);
     this._pushKillFeed(`${this.callsign} ☠ ${victimName}${headshot ? ' [HEADSHOT]' : ''}`, headshot ? '#ffe600' : '#ff4081');
 
+    // Live Battle Voice Kill Recognition
+    if (isBoss) {
+      this.audio.playBattleVoice('boss_slain');
+    } else if (this.player.multiKillCount >= 5) {
+      this.audio.playBattleVoice('ultra_kill');
+    } else if (this.player.multiKillCount === 4) {
+      this.audio.playBattleVoice('mega_kill');
+    } else if (this.player.multiKillCount === 3) {
+      this.audio.playBattleVoice('triple_kill');
+    } else if (this.player.streak === 35 || this.player.streak === 50) {
+      this.audio.playBattleVoice('killstreak_35');
+    } else if (this.player.streak === 20) {
+      this.audio.playBattleVoice('killstreak_20');
+    } else if (this.player.streak === 10) {
+      this.audio.playBattleVoice('killstreak_10');
+    } else if (isMelee) {
+      this.audio.playBattleVoice('melee_kill');
+    } else if (this._consecutiveHeadshots >= 2) {
+      this.audio.playBattleVoice('headshot_streak');
+    } else if (this.player.multiKillCount === 2) {
+      this.audio.playBattleVoice('double_kill');
+    } else if (headshot && Math.random() < 0.45) {
+      this.audio.playBattleVoice('headshot');
+    } else if (pointBlank && Math.random() < 0.40) {
+      this.audio.playBattleVoice('point_blank');
+    }
+
     if (isBoss) {
       this._showMedal(`BOSS SLAIN: ${victimName}`, `+${points} POINTS — NIGHTMARE OBLITERATED!`, '#39ff14');
     } else if (this.player.multiKillCount >= 3) {
@@ -1732,7 +1839,7 @@ export class XenobreakGame {
       if (this.isMultiplayer) {
         this.net.sendShoot('shotgun', [{ targetKind: 'alien', targetId: a.id, headshot: false, hx: a.x, hy: a.y + 1, hz: a.z }]);
       } else {
-        this._applySoloAlienHit(a, { id: 'shotgun', damage: 95, headshotMult: 1.5 }, 0, false, a.x, a.y + 1.0, a.z, fx, 0, fz);
+        this._applySoloAlienHit(a, { id: 'shotgun', damage: 95, headshotMult: 1.5 }, 0, false, a.x, a.y + 1.0, a.z, fx, 0, fz, true);
       }
     }
     this.audio.playMelee(hitAny);
@@ -1758,6 +1865,7 @@ export class XenobreakGame {
       fuse: 1.45,
     });
     this.audio.playMelee(false);
+    this.audio.playBattleVoice('frag_out');
     this._refreshHUD();
   }
 
@@ -1802,6 +1910,7 @@ export class XenobreakGame {
     this._refillWeaponMag(ww.id);
     if (this.weaponId !== ww.id) this.switchWeapon(ww.id);
     this.audio.playUpgradeSfx('upgrade_ammo');
+    this.audio.playBattleVoice('pickup_ammo');
     this._showMedal(`${wep.name} RESTOCKED`, 'FULL WALL AMMO PURCHASED!', '#39ff14');
     this._renderArmoryGrid();
     this._refreshHUD();
@@ -1830,6 +1939,7 @@ export class XenobreakGame {
       this.unlockedWeapons[id] = true;
       this.switchWeapon(id);
       this.audio.playUpgradeSfx('weapon_unlock');
+      this.audio.playBattleVoice('weapon_buy');
       this._showMedal(`${wep.name} UNLOCKED`, 'NEW WEAPON EQUIPPED!', wep.color);
     } else {
       const upg = UPGRADES[id];
@@ -1860,6 +1970,7 @@ export class XenobreakGame {
         this._showMedal(`${upg.name} ACQUIRED`, upg.desc, upg.color);
       }
       this.audio.playUpgradeSfx(upg.sfx);
+      this.audio.playBattleVoice('upgrade_buy');
     }
 
     this._renderArmoryGrid();
@@ -2158,6 +2269,7 @@ export class XenobreakGame {
     } else if (this.waveRemaining === 0 && this.aliens.length === 0) {
       this.betweenWaveTimer = 4.2;
       const nextBoss = getBossForWave(this.wave + 1);
+      this.audio.playBattleVoice(nextBoss ? 'boss_incoming' : 'wave_clear');
       this._showMedal(
         `ROUND ${this.wave} CLEARED!`,
         nextBoss
@@ -2340,6 +2452,7 @@ export class XenobreakGame {
     if (this.player.hp <= 0) {
       this.player.hp = 0;
       this.mode = 'gameover';
+      this.audio.playBattleVoice('kia');
       if (document.pointerLockElement) document.exitPointerLock?.();
       document.getElementById('go-stats').innerHTML = `
         <div>ROUND REACHED: <strong>${this.wave}</strong></div>
@@ -2349,6 +2462,84 @@ export class XenobreakGame {
       this._showOverlay('gameover');
     }
     this._refreshHUD();
+  }
+
+  // Real-time Tactical Battlefield Detection Engine driving live Sgt. Vance battle voice callouts!
+  _updateLiveBattleDetection(dt) {
+    this._voiceDetectTimer -= dt;
+    if (this._voiceDetectTimer > 0) return;
+    this._voiceDetectTimer = 0.28;
+
+    const hpRatio = this.player.hp / Math.max(1, this.player.maxHp);
+    if (hpRatio > 0 && hpRatio < 0.28) {
+      this._wasCriticalHp = true;
+      this.audio.playBattleVoice('low_hp');
+    } else if (this._wasCriticalHp && hpRatio >= 0.85) {
+      this._wasCriticalHp = false;
+      this.audio.playBattleVoice('hp_recovered');
+    }
+
+    if (!this.aliens || this.aliens.length === 0) return;
+
+    // Player horizontal look forward & right unit vectors
+    const fx = -Math.sin(this.camera.yaw);
+    const fz = -Math.cos(this.camera.yaw);
+    const rx = Math.cos(this.camera.yaw);
+    const rz = -Math.sin(this.camera.yaw);
+
+    let behindThreat = false;
+    let leftFlankThreat = false;
+    let rightFlankThreat = false;
+    let closeSwarmCount = 0;
+    let closeFlyers = 0;
+    let closeCrawlers = 0;
+    let bossHalfTriggered = false;
+
+    for (const a of this.aliens) {
+      if (a.hp <= 0) continue;
+      const dx = a.x - this.player.x;
+      const dz = a.z - this.player.z;
+      const dist = Math.hypot(dx, dz);
+
+      if (a.boss && a.maxHp > 0 && a.hp <= a.maxHp * 0.5 && !this._bossHalfAnnounced.has(a.id)) {
+        this._bossHalfAnnounced.add(a.id);
+        bossHalfTriggered = true;
+      }
+
+      if (dist < 9.5) closeSwarmCount++;
+      if (a.flying && dist < 14.5) closeFlyers++;
+      if (a.crawler && dist < 7.8) closeCrawlers++;
+
+      if (dist > 0.2 && dist < 6.8) {
+        const nx = dx / dist;
+        const nz = dz / dist;
+        const fDot = nx * fx + nz * fz;
+        const rDot = nx * rx + nz * rz;
+        if (fDot < -0.35) {
+          behindThreat = true;
+        } else if (dist < 5.8 && Math.abs(rDot) > 0.72 && fDot < 0.45) {
+          if (rDot < 0) leftFlankThreat = true;
+          else rightFlankThreat = true;
+        }
+      }
+    }
+
+    // Dispatch highest-urgency live battlefield callout!
+    if (bossHalfTriggered) {
+      this.audio.playBattleVoice('boss_half_hp');
+    } else if (behindThreat) {
+      this.audio.playBattleVoice('behind_you');
+    } else if (closeSwarmCount >= 4) {
+      this.audio.playBattleVoice('swarm');
+    } else if (leftFlankThreat) {
+      this.audio.playBattleVoice('flank_left');
+    } else if (rightFlankThreat) {
+      this.audio.playBattleVoice('flank_right');
+    } else if (closeFlyers >= 2) {
+      this.audio.playBattleVoice('flyers');
+    } else if (closeCrawlers >= 2) {
+      this.audio.playBattleVoice('crawlers');
+    }
   }
 
   _updateProjectiles(dt) {
@@ -2385,6 +2576,7 @@ export class XenobreakGame {
           this.audio.playExplosion();
           this.renderer.spawnExplosion(pr.x, pr.y, pr.z, [1.0, 0.2, 0.78]);
           this.screenShake = Math.max(this.screenShake, 0.55);
+          let fragKills = 0;
           for (const a of [...this.aliens]) {
             const d = Math.hypot(a.x - pr.x, a.z - pr.z);
             if (d <= 7.2) {
@@ -2392,9 +2584,13 @@ export class XenobreakGame {
               if (this.isMultiplayer) {
                 this.net.sendShoot('railgun', [{ targetKind: 'alien', targetId: a.id, headshot: false, hx: a.x, hy: a.y + 1, hz: a.z }]);
               } else {
-                this._applySoloAlienHit(a, { id: 'railgun', damage: dmg, headshotMult: 1 }, 0, false, a.x, a.y + 1, a.z, (a.x - pr.x) / Math.max(0.1, d), 0.3, (a.z - pr.z) / Math.max(0.1, d));
+                const killed = this._applySoloAlienHit(a, { id: 'railgun', damage: dmg, headshotMult: 1 }, 0, false, a.x, a.y + 1, a.z, (a.x - pr.x) / Math.max(0.1, d), 0.3, (a.z - pr.z) / Math.max(0.1, d));
+                if (killed) fragKills++;
               }
             }
+          }
+          if (fragKills >= 2) {
+            this.audio.playBattleVoice('frag_multikill');
           }
           this.projectiles.splice(i, 1);
         }
@@ -2420,7 +2616,7 @@ export class XenobreakGame {
     if (this.fireTimer > 0) this.fireTimer = Math.max(0, this.fireTimer - dt);
     if (this.meleeCooldown > 0) this.meleeCooldown = Math.max(0, this.meleeCooldown - dt);
     if (this.meleeAnim > 0) this.meleeAnim = Math.max(0, this.meleeAnim - dt * 3.8);
-    if (this.muzzleFlash > 0) this.muzzleFlash = Math.max(0, this.muzzleFlash - dt * 15);
+    if (this.muzzleFlash > 0) this.muzzleFlash = Math.max(0, this.muzzleFlash - dt * 13.0);
     if (this.recoilKick > 0) this.recoilKick = Math.max(0, this.recoilKick - dt * 5.2);
     if (this.hitmarkerTimer > 0) this.hitmarkerTimer = Math.max(0, this.hitmarkerTimer - dt);
     if (this.damageFlash > 0) this.damageFlash = Math.max(0, this.damageFlash - dt * 2.5);
@@ -2447,6 +2643,14 @@ export class XenobreakGame {
       }
     }
 
+    if (this._commsTimer > 0) {
+      this._commsTimer -= dt;
+      if (this._commsTimer <= 0) {
+        this._commsTimer = 0;
+        document.getElementById('battle-comms-hud')?.classList.add('hidden');
+      }
+    }
+
     if (this.dryFireTimer > 0) this.dryFireTimer = Math.max(0, this.dryFireTimer - dt);
     if (this.hurtScreamCooldown > 0) this.hurtScreamCooldown = Math.max(0, this.hurtScreamCooldown - dt);
     if (this.maxAmmoFlash > 0) this.maxAmmoFlash = Math.max(0, this.maxAmmoFlash - dt * 1.4);
@@ -2461,6 +2665,7 @@ export class XenobreakGame {
 
     if (this.mode === 'playing') {
       this._updatePlayer(dt);
+      this._updateLiveBattleDetection(dt);
 
       // Compute proximity stalker terror level from closest living alien & boss presence!
       let minAlienDist = 999;

@@ -22,10 +22,22 @@ export class SoundEngine {
     this._shellBanks = null;
     this._lastShellTime = 0;
     this._lastImpactTime = 0;
+
+    // Live Tactical Battle Voice (Sgt. Vance) state
+    this.voiceEnabled = true;
+    this._preferredVoice = null;
+    this._voiceInitialized = false;
+    this._voiceLastSpokenAt = 0;
+    this._voiceActiveUntil = 0;
+    this._voiceCurrentPriority = 0;
+    this._voiceCatCooldowns = {};
+    this._voiceLastLine = {};
+    this._voiceCallback = null;
   }
 
   unlock() {
     try {
+      this._initBattleVoice();
       if (!this.ctx) {
         const AudioCtx = window.AudioContext || window.webkitAudioContext;
         if (!AudioCtx) return;
@@ -102,6 +114,7 @@ export class SoundEngine {
 
   setMuted(m) {
     this.muted = m;
+    if (m) this.stopBattleVoice();
     if (this.master && this.ctx) {
       this.master.gain.setTargetAtTime(m ? 0 : this.volume, this.ctx.currentTime, 0.03);
     }
@@ -113,9 +126,19 @@ export class SoundEngine {
     if (clamped > 0 && this.muted) {
       this.muted = false;
     }
+    if (clamped <= 0.005) this.stopBattleVoice();
     if (this.master && this.ctx) {
       this.master.gain.setTargetAtTime(this.muted ? 0 : this.volume, this.ctx.currentTime, 0.025);
     }
+  }
+
+  setVoiceEnabled(enabled) {
+    this.voiceEnabled = Boolean(enabled);
+    if (!this.voiceEnabled) this.stopBattleVoice();
+  }
+
+  setVoiceCallback(cb) {
+    this._voiceCallback = typeof cb === 'function' ? cb : null;
   }
 
   playUiTick() {
@@ -1807,5 +1830,413 @@ export class SoundEngine {
     this._noise(1.9, 'lowpass', 3600, 58, 1.0, 0, 0.55, true, 0.82);
     this._noise(0.55, 'highpass', 2400, 820, 0.68, 0.02, 1.4, false, 0.6);
     this._tone('triangle', 880, 1760, 0.65, 0.32, 0.08, 0.01, false, 0.72);
+  }
+
+  // ===== TACTICAL BATTLE VOICE & MILITARY RADIO COMMS ENGINE =====
+
+  _initBattleVoice() {
+    if (this._voiceInitialized) return;
+    this._voiceInitialized = true;
+    try {
+      const synth = window.speechSynthesis;
+      if (!synth) return;
+      const pickVoice = () => {
+        const voices = synth.getVoices ? synth.getVoices() : [];
+        if (!voices || voices.length === 0) return;
+        const preferredNames = [
+          'daniel', 'alex', 'aaron', 'arthur', 'oliver', 'david', 'mark', 'fred',
+          'google uk english male', 'google us english', 'microsoft david', 'microsoft mark',
+          'ralph', 'gordon', 'male',
+        ];
+        const enVoices = voices.filter((v) => /^en/i.test(v.lang || ''));
+        const pool = enVoices.length > 0 ? enVoices : voices;
+        let best = null;
+        let bestScore = -1;
+        for (const v of pool) {
+          const nm = (v.name || '').toLowerCase();
+          let score = 0;
+          if (/en[-_]us/i.test(v.lang || '')) score += 4;
+          else if (/en[-_]gb/i.test(v.lang || '')) score += 3;
+          if (v.localService) score += 2;
+          for (let i = 0; i < preferredNames.length; i++) {
+            if (nm.includes(preferredNames[i])) {
+              score += 20 - i;
+              break;
+            }
+          }
+          if (/samantha|victoria|karen|moira|tessa|fiona|female|zira/i.test(nm)) score -= 6;
+          if (score > bestScore) {
+            bestScore = score;
+            best = v;
+          }
+        }
+        this._preferredVoice = best;
+      };
+      pickVoice();
+      if (typeof synth.addEventListener === 'function') {
+        synth.addEventListener('voiceschanged', pickVoice);
+      } else if ('onvoiceschanged' in synth) {
+        synth.onvoiceschanged = pickVoice;
+      }
+    } catch {}
+  }
+
+  stopBattleVoice() {
+    try {
+      if (window.speechSynthesis && (window.speechSynthesis.speaking || window.speechSynthesis.pending)) {
+        window.speechSynthesis.cancel();
+      }
+    } catch {}
+    this._voiceActiveUntil = 0;
+    this._voiceCurrentPriority = 0;
+  }
+
+  // Authentic military VHF push-to-talk click + bandpass static squelch + tactical pip
+  playRadioChirp(kind = 'open', urgent = false) {
+    if (this.muted || this.volume <= 0.005 || !this.ctx || !this.sfxBus) return;
+    try {
+      if (kind === 'open') {
+        this._noise(0.055, 'bandpass', 2100, 1450, 0.24, 0, 2.8, false, 0.08);
+        this._tone('triangle', urgent ? 1180 : 940, urgent ? 1480 : 1120, 0.042, 0.14, 0.008, 0.002, false, 0.08);
+        if (urgent) {
+          this._tone('triangle', 1480, 1480, 0.04, 0.13, 0.06, 0.002, false, 0.08);
+        }
+      } else {
+        this._noise(0.048, 'bandpass', 1800, 1100, 0.20, 0, 2.5, false, 0.06);
+        this._tone('sine', 780, 560, 0.036, 0.10, 0.004, 0.002, false, 0.06);
+      }
+    } catch {}
+  }
+
+  // Trigger a context-aware spoken military callout driven by live gameplay detection!
+  playBattleVoice(category, opts = {}) {
+    if (!this.voiceEnabled || this.muted || this.volume <= 0.005) return false;
+    const now = performance.now();
+
+    const CATALOG = {
+      deploy: {
+        priority: 3, cooldown: 10000, tag: 'DEPLOY',
+        lines: [
+          'Lock and load. Sector nine is crawling with hostiles.',
+          'Weapons hot. Keep your head on a swivel.',
+          'Breach confirmed. Light them up, soldier!',
+        ],
+      },
+      behind_you: {
+        priority: 3, cooldown: 5800, tag: 'SIX O\'CLOCK',
+        lines: [
+          'Contact six o\'clock! Right behind you!',
+          'Check your six! Hostile on your back!',
+          'Behind you! Turn around now!',
+        ],
+      },
+      flank_left: {
+        priority: 2, cooldown: 6800, tag: 'LEFT FLANK',
+        lines: [
+          'Left flank! Hostile closing on your left!',
+          'Watch your left side — movement!',
+        ],
+      },
+      flank_right: {
+        priority: 2, cooldown: 6800, tag: 'RIGHT FLANK',
+        lines: [
+          'Right flank! Contact on your right!',
+          'Watch your right — hostile coming in hot!',
+        ],
+      },
+      swarm: {
+        priority: 2, cooldown: 9500, tag: 'SWARM ALERT',
+        lines: [
+          'They\'re swarming us! Hold the line!',
+          'Multiple hostiles closing fast — mow them down!',
+          'We\'re getting boxed in! Keep moving and fire!',
+        ],
+      },
+      flyers: {
+        priority: 2, cooldown: 12000, tag: 'AIRBORNE',
+        lines: [
+          'Eyes up! Plasma wasps overhead!',
+          'Airborne hostiles! Shoot them out of the sky!',
+        ],
+      },
+      crawlers: {
+        priority: 1, cooldown: 12000, tag: 'LOW CONTACT',
+        lines: [
+          'Watch the floor! Mites rushing low!',
+          'Crawlers at your boots — stomp them out!',
+        ],
+      },
+      boss_tyrant: {
+        priority: 3, cooldown: 8000, tag: 'BOSS BREACH',
+        lines: [
+          'Massive heat signature! Apex Tyrant breaching the hall!',
+          'Four-armed demon incoming — aim for the skull!',
+        ],
+      },
+      boss_broodmother: {
+        priority: 3, cooldown: 8000, tag: 'BOSS BREACH',
+        lines: [
+          'Broodmother in the sector! Watch for venom and mites!',
+          'Arachnid matriarch spotted — burn her down!',
+        ],
+      },
+      boss_butcher: {
+        priority: 3, cooldown: 8000, tag: 'BOSS BREACH',
+        lines: [
+          'The Flesh Butcher is loose! Keep clear of that cleaver!',
+          'Heavy slaughterhouse titan charging — do not let him close!',
+        ],
+      },
+      boss_leviathan: {
+        priority: 3, cooldown: 8000, tag: 'BOSS BREACH',
+        lines: [
+          'Plague Leviathan detected! Dodge the acid barrages!',
+          'Floating necrotic horror inbound — pour fire into that core!',
+        ],
+      },
+      boss_reaper: {
+        priority: 3, cooldown: 8000, tag: 'BOSS BREACH',
+        lines: [
+          'Nightmare Reaper on the hunt! Fast mover — stay sharp!',
+          'Twin-scythe assassin in the dark! Don\'t let it flank you!',
+        ],
+      },
+      boss_juggernaut: {
+        priority: 3, cooldown: 8000, tag: 'BOSS BREACH',
+        lines: [
+          'Obsidian Juggernaut breaching! Heavy armor — aim for the visor!',
+          'Armored siege titan inbound! Unload everything you\'ve got!',
+        ],
+      },
+      boss_overlord: {
+        priority: 3, cooldown: 8000, tag: 'BOSS BREACH',
+        lines: [
+          'Void Overlord airborne! Bring heavy firepower to the sky!',
+          'Apex deity in the sector — take that winged monster down!',
+        ],
+      },
+      boss_half_hp: {
+        priority: 3, cooldown: 10000, tag: 'BOSS WOUNDED',
+        lines: [
+          'Armor cracked! Halfway down — finish that beast!',
+          'It\'s bleeding out! Keep hammering it!',
+        ],
+      },
+      boss_slain: {
+        priority: 3, cooldown: 5000, tag: 'BOSS KILLED',
+        lines: [
+          'Boss eliminated! That ugly bastard is down!',
+          'Target neutralized! Hell of a fight, soldier!',
+          'Nightmare obliterated! Sector holds!',
+        ],
+      },
+      low_hp: {
+        priority: 3, cooldown: 8500, tag: 'CRITICAL HP',
+        lines: [
+          'I\'m hit bad! Fall back and recover!',
+          'Critical damage! Break contact and breathe!',
+          'Bleeding out — get some distance now!',
+        ],
+      },
+      hp_recovered: {
+        priority: 1, cooldown: 11000, tag: 'VITALS OK',
+        lines: [
+          'Still standing. Back in the fight.',
+          'Patched up — let\'s pay them back.',
+        ],
+      },
+      reload_under_fire: {
+        priority: 2, cooldown: 7500, tag: 'RELOADING',
+        lines: [
+          'Reloading under fire — stay back!',
+          'Swapping mag! Give me a second!',
+          'Fresh mag going in!',
+        ],
+      },
+      ammo_dry: {
+        priority: 2, cooldown: 6500, tag: 'AMMO DRY',
+        lines: [
+          'Dry mag! Grab ammo or hit the wall buy!',
+          'Out of rounds! Switch weapons now!',
+        ],
+      },
+      headshot: {
+        priority: 1, cooldown: 7000, tag: 'HEADSHOT',
+        lines: [
+          'Clean dome shot!',
+          'Right between the eyes!',
+          'Lights out!',
+        ],
+      },
+      headshot_streak: {
+        priority: 2, cooldown: 7000, tag: 'DEADSHOT',
+        lines: [
+          'Surgical! Headshot streak!',
+          'Dead-eye shooting — keep stacking them!',
+          'Nothing but skull shots!',
+        ],
+      },
+      double_kill: {
+        priority: 1, cooldown: 6500, tag: 'DOUBLE KILL',
+        lines: ['Two down!', 'Double kill!'],
+      },
+      triple_kill: {
+        priority: 2, cooldown: 6000, tag: 'TRIPLE KILL',
+        lines: ['Triple kill! Keep mowing them down!', 'Three in the dirt!'],
+      },
+      mega_kill: {
+        priority: 2, cooldown: 5500, tag: 'MEGA KILL',
+        lines: ['Mega kill! Absolute carnage!', 'Tearing right through the swarm!'],
+      },
+      ultra_kill: {
+        priority: 3, cooldown: 5500, tag: 'ULTRA CARNAGE',
+        lines: ['Ultra carnage! They can\'t touch us!', 'Unstoppable! Paint the walls red!'],
+      },
+      killstreak_10: {
+        priority: 2, cooldown: 15000, tag: '10 STREAK',
+        lines: ['Ten confirmed! Stay frosty!'],
+      },
+      killstreak_20: {
+        priority: 2, cooldown: 15000, tag: '20 STREAK',
+        lines: ['Twenty hostiles down! Keep the pressure on!'],
+      },
+      killstreak_35: {
+        priority: 3, cooldown: 15000, tag: 'RAMPAGE',
+        lines: ['Thirty five kills and still rolling! Pure firepower!'],
+      },
+      point_blank: {
+        priority: 1, cooldown: 8500, tag: 'CLOSE RANGE',
+        lines: ['Too close! Eat lead!', 'Get off me!'],
+      },
+      melee_kill: {
+        priority: 2, cooldown: 6500, tag: 'BLADE KILL',
+        lines: ['Up close and personal!', 'Blade work — messy!'],
+      },
+      frag_out: {
+        priority: 1, cooldown: 5500, tag: 'FRAG OUT',
+        lines: ['Frag out! Fire in the hole!', 'Grenade away!'],
+      },
+      frag_multikill: {
+        priority: 2, cooldown: 6000, tag: 'DIRECT HIT',
+        lines: ['Direct hit! Blew them to pieces!', 'Good frag — cleared the pack!'],
+      },
+      pickup_ammo: {
+        priority: 2, cooldown: 5000, tag: 'MAX AMMO',
+        lines: ['Max ammo! Locked and loaded!', 'Fresh magazines — let\'s go!'],
+      },
+      pickup_health: {
+        priority: 2, cooldown: 5000, tag: 'MAX HEALTH',
+        lines: ['Full vitals! Back at one hundred percent!', 'Stimmed up and ready to fight!'],
+      },
+      pickup_nuke: {
+        priority: 3, cooldown: 5000, tag: 'NUKE',
+        lines: ['Tactical nuke detonated! Vaporize them all!', 'Nuke away! Sector wiped clean!'],
+      },
+      weapon_buy: {
+        priority: 2, cooldown: 5000, tag: 'ORDNANCE',
+        lines: ['Heavy iron acquired. Let\'s test it.', 'New hardware online!'],
+      },
+      upgrade_buy: {
+        priority: 1, cooldown: 6000, tag: 'UPGRADE',
+        lines: ['System upgraded. Feeling the boost!', 'Gear dialed in — bring them on!'],
+      },
+      wave_clear: {
+        priority: 2, cooldown: 5000, tag: 'ROUND CLEAR',
+        lines: [
+          'Sector clear. Reload and gear up.',
+          'Wave neutralized. Catch your breath — more inbound.',
+        ],
+      },
+      boss_incoming: {
+        priority: 3, cooldown: 6000, tag: 'BOSS WARNING',
+        lines: [
+          'Brace yourself! Something massive is breaching next round!',
+          'Warning — apex bio-signature approaching. Reload everything!',
+        ],
+      },
+      kia: {
+        priority: 3, cooldown: 4000, tag: 'K.I.A.',
+        lines: [
+          'Man down... Sector nine is lost.',
+          'Overrun... going dark.',
+        ],
+      },
+    };
+
+    const entry = CATALOG[category];
+    if (!entry && !opts.text) return false;
+    const priority = opts.priority ?? (entry ? entry.priority : 1);
+    const catCooldown = opts.cooldown ?? (entry ? entry.cooldown : 6000);
+    const tag = opts.tag || (entry ? entry.tag : 'COMMS');
+
+    // Enforce per-category cooldown
+    const lastCatAt = this._voiceCatCooldowns[category] || 0;
+    if (now - lastCatAt < catCooldown) return false;
+
+    // Enforce global spacing & priority preemption (critical callouts can interrupt lower priority chatter)
+    const minGlobalGap = priority >= 3 ? 1150 : priority === 2 ? 2300 : 3400;
+    if (now - this._voiceLastSpokenAt < minGlobalGap) return false;
+    if (now < this._voiceActiveUntil && priority <= this._voiceCurrentPriority) return false;
+
+    let text = opts.text;
+    if (!text && entry) {
+      const lines = entry.lines;
+      const prev = this._voiceLastLine[category];
+      const candidates = lines.length > 1 ? lines.filter((l) => l !== prev) : lines;
+      text = candidates[Math.floor(Math.random() * candidates.length)];
+    }
+    if (!text) return false;
+
+    this._voiceLastLine[category] = text;
+    this._voiceCatCooldowns[category] = now;
+    this._voiceLastSpokenAt = now;
+    this._voiceCurrentPriority = priority;
+
+    // Estimate duration for comms HUD banner & overlap guard
+    const estMs = Math.max(1500, Math.min(4400, 950 + text.length * 46));
+    this._voiceActiveUntil = now + estMs;
+
+    this.unlock();
+    this.playRadioChirp('open', priority >= 3);
+
+    // Notify HUD to display sleek tactical live comms strip
+    if (this._voiceCallback) {
+      try {
+        this._voiceCallback({
+          speaker: 'SGT. VANCE',
+          tag,
+          text,
+          priority,
+          durationMs: estMs,
+        });
+      } catch {}
+    }
+
+    // Speak through Web Speech Synthesis with deep tactical cadence
+    try {
+      const synth = window.speechSynthesis;
+      if (synth && typeof SpeechSynthesisUtterance !== 'undefined') {
+        if (synth.speaking || synth.pending) {
+          synth.cancel();
+        }
+        const utt = new SpeechSynthesisUtterance(text);
+        if (this._preferredVoice) utt.voice = this._preferredVoice;
+        utt.lang = (this._preferredVoice && this._preferredVoice.lang) || 'en-US';
+        utt.pitch = priority >= 3 ? 0.84 : 0.89;
+        utt.rate = priority >= 3 ? 1.15 : 1.09;
+        utt.volume = Math.max(0.15, Math.min(1.0, this.volume));
+        utt.onend = () => {
+          this._voiceActiveUntil = Math.min(this._voiceActiveUntil, performance.now() + 250);
+          this._voiceCurrentPriority = 0;
+          this.playRadioChirp('close', false);
+        };
+        utt.onerror = () => {
+          this._voiceCurrentPriority = 0;
+        };
+        synth.speak(utt);
+      }
+    } catch {}
+
+    return true;
   }
 }
