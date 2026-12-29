@@ -4550,8 +4550,8 @@ export class GameRenderer {
       addRotatedBox(v, 0.002, -0.072, 0.036, 0.048, 0.066, 0.058, 0.26, 0, 0, gloveCol, 0, 0.12);
       addRotatedBox(v, 0.014, -0.125, 0.145, 0.058, 0.060, 0.220, 0.34, 0.08, 0, sleeveCol, 0, 0.08);
 
-      // Powerful .50 AE 3D muzzle flash cone (Part 6)
-      addMuzzleFlash(v, muzzlePos[0], muzzlePos[1], muzzlePos[2], 1.48);
+      // Powerful .50 AE 3D muzzle flash cone (Part 6) — +50% larger blast flash
+      addMuzzleFlash(v, muzzlePos[0], muzzlePos[1], muzzlePos[2], 2.22);
 
       this.weaponMeshes.deagle_akimbo = upload(v, {
         opticY,
@@ -6619,7 +6619,7 @@ export class GameRenderer {
       gl.uniform1f(this.vmLoc.uBoltBack, bBack);
       gl.uniform1f(this.vmLoc.uPumpBack, pBack);
       gl.uniform1f(this.vmLoc.uMagDrop, mDrop);
-      gl.uniform1f(this.vmLoc.uFlashScale, mFlash);
+      gl.uniform1f(this.vmLoc.uFlashScale, Math.min(1.0, mFlash));
       gl.uniform1f(this.vmLoc.uMuzzleFlash, mFlash);
       gl.uniform1f(this.vmLoc.uFlashSpin, this._flashSpin);
       gl.uniform3f(this.vmLoc.uMuzzlePos, mp[0], mp[1], mp[2]);
@@ -6661,7 +6661,7 @@ export class GameRenderer {
       for (const side of [-1, 1]) {
         const isFiringHand = (side === -1 && activeSide === 0) || (side === 1 && activeSide === 1);
         const handRecoil = isFiringHand ? recoil : recoil * 0.14;
-        const handFlash = isFiringHand ? muzzleFlash : 0;
+        const handFlash = isFiringHand ? muzzleFlash * 1.5 : 0;
         let tx = side * spreadX + bobX + swayX;
         let ty = mesh.hipPos[1] + ads * 0.032 - bobY + swayY + idleBreath + (side === -1 ? Math.sin(walk + 1.4) * 0.004 * bobScale : 0);
         let tz = mesh.hipPos[2] + ads * 0.055;
@@ -7449,9 +7449,9 @@ export class GameRenderer {
       ctx.fillText(headline, w * 0.5, h * 0.22);
       ctx.font = '300 15px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
       ctx.lineWidth = 3;
-      ctx.strokeText('75-KILL MILESTONE REACHED · +1,000 BONUS PTS', w * 0.5, h * 0.22 + 28);
+      ctx.strokeText('+1,000 PTS', w * 0.5, h * 0.22 + 28);
       ctx.fillStyle = '#fde047';
-      ctx.fillText('75-KILL MILESTONE REACHED · +1,000 BONUS PTS', w * 0.5, h * 0.22 + 28);
+      ctx.fillText('+1,000 PTS', w * 0.5, h * 0.22 + 28);
       ctx.restore();
     }
 
@@ -7472,7 +7472,7 @@ export class GameRenderer {
       ctx.fillStyle = `rgba(134, 239, 172, ${0.92 * fade})`;
       ctx.shadowColor = '#15803d';
       ctx.shadowBlur = 12;
-      ctx.fillText(`AEGIS IMMUNITY · ${state.immunityTimer.toFixed(1)}s`, w * 0.5, h * 0.14);
+      ctx.fillText(`${state.immunityTimer.toFixed(1)}s`, w * 0.5, h * 0.14);
       ctx.restore();
     }
 
@@ -7898,10 +7898,18 @@ export class GameRenderer {
 
     ctx.save();
 
-    // Minimalist matte dark translucent backdrop — zero borders, zero grid, zero lines
-    ctx.fillStyle = 'rgba(10, 12, 16, 0.72)';
+    // Minimalist matte dark translucent backdrop with soft fading red outer glow
+    const redGlowPulse = 0.52 + 0.24 * Math.sin(this.time * 2.1);
+    ctx.save();
+    ctx.shadowColor = `rgba(220, 38, 38, ${redGlowPulse.toFixed(2)})`;
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = 'rgba(10, 12, 16, 0.78)';
+    ctx.strokeStyle = `rgba(239, 68, 68, ${(0.34 + 0.16 * Math.sin(this.time * 2.1)).toFixed(2)})`;
+    ctx.lineWidth = 1.25;
     this._roundRect(ctx, x0, y0, size, size, 10);
     ctx.fill();
+    ctx.stroke();
+    ctx.restore();
 
     ctx.save();
     this._roundRect(ctx, x0, y0, size, size, 10);
@@ -8000,37 +8008,35 @@ export class GameRenderer {
     const cleared = enemiesRemaining === 0;
     const bx = x0 + size + 10;
     const by = y0;
-    const bw = Math.max(84, Math.round(size * 0.68));
-    const bh = Math.max(50, Math.round(size * 0.42));
+    const bw = Math.max(58, Math.round(size * 0.46));
+    const bh = Math.max(42, Math.round(size * 0.34));
 
+    ctx.save();
+    ctx.shadowColor = `rgba(220, 38, 38, ${(0.48 + 0.24 * Math.sin(this.time * 2.1)).toFixed(2)})`;
+    ctx.shadowBlur = 20;
     ctx.fillStyle = 'rgba(10, 12, 16, 0.78)';
-    ctx.strokeStyle = cleared ? 'rgba(57, 255, 20, 0.55)' : 'rgba(255, 34, 51, 0.58)';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = cleared ? 'rgba(57, 255, 20, 0.55)' : 'rgba(239, 68, 68, 0.58)';
+    ctx.lineWidth = 1.4;
     this._roundRect(ctx, bx, by, bw, bh, 8);
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
 
-    // Small status dot + ENEMIES label
-    const dotY = by + 13;
+    // Small status dot + remaining count (minimal wording)
+    const dotY = by + bh * 0.5;
     ctx.fillStyle = cleared ? '#39ff14' : '#ff2233';
     ctx.beginPath();
     ctx.arc(bx + 12, dotY, 3.2, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.font = '300 9.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = cleared ? 'rgba(134, 239, 172, 0.92)' : 'rgba(226, 232, 240, 0.85)';
-    ctx.fillText('ENEMIES', bx + 20, dotY + 0.5);
-
     // Thin tabular remaining count
-    ctx.font = `300 ${Math.max(20, Math.round(bh * 0.44))}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif`;
+    ctx.font = `300 ${Math.max(20, Math.round(bh * 0.50))}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.shadowColor = cleared ? 'rgba(57, 255, 20, 0.6)' : 'rgba(255, 34, 51, 0.65)';
     ctx.shadowBlur = 10;
     ctx.fillStyle = cleared ? '#39ff14' : '#ff3b4e';
-    ctx.fillText(String(enemiesRemaining), bx + bw * 0.5, by + bh * 0.67);
+    ctx.fillText(String(enemiesRemaining), bx + bw * 0.60, dotY + 1);
     ctx.shadowBlur = 0;
 
     ctx.restore();

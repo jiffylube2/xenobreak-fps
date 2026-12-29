@@ -34,11 +34,10 @@
             <span class="stat-wave-brand" id="hud-wave-brand">
               <span class="wave-orbit-ring" aria-hidden="true"></span>
               <span class="wave-scan-bar" aria-hidden="true"></span>
-              <span class="wave-brand-tag">SW</span>
-              <span class="stat-chip stat-wave" id="hud-wave">R1</span>
+              <span class="stat-chip stat-wave" id="hud-wave">ROUND 1</span>
             </span>
             <span class="stat-sep">/</span>
-            <span class="stat-chip stat-kills" id="hud-kills">0 K</span>
+            <span class="stat-chip stat-kills" id="hud-kills">0K</span>
           </div>
           <div class="hud-actions">
             <button id="btn-open-armory-hud" class="hud-btn hud-icon-btn" title="Armory [B]" aria-label="Armory">
@@ -46,7 +45,6 @@
                 <path d="M12 2L4 6v6c0 5.5 3.4 9.6 8 10 4.6-.4 8-4.5 8-10V6l-8-4z"/>
                 <path d="M12 8v8M8 12h8"/>
               </svg>
-              <span>ARMORY</span>
             </button>
             <button id="btn-toggle-touch" class="hud-btn hud-icon-btn" title="Toggle Touch Controls" aria-label="Touch Controls">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -84,7 +82,6 @@
           <span class="inter-ring-outer"></span>
           <span class="inter-ring-inner"></span>
         </div>
-        <div class="inter-kicker" id="inter-kicker">STOLEN WORLD · NEXT BREACH</div>
         <div class="inter-main">
           <span class="inter-label" id="inter-next-label">ROUND 2</span>
           <span class="inter-num" id="inter-num">7</span>
@@ -100,25 +97,20 @@
           <i class="rb-c tl"></i><i class="rb-c tr"></i><i class="rb-c bl"></i><i class="rb-c br"></i>
         </div>
         <div class="round-anim-flare"></div>
-        <div class="round-brand-watermark">STOLEN WORLD // SECTOR 09</div>
-        <div class="round-anim-kicker" id="round-anim-kicker">NEXT WAVE ENGAGED</div>
         <div class="round-anim-title" id="round-anim-title">ROUND 2</div>
-        <div class="round-anim-sub" id="round-anim-sub">HOSTILE BREACH ACTIVE</div>
       </div>
       <div id="max-ammo-popup" class="hidden">
-        <div class="max-ammo-kicker">SUPPLY DROP ACQUIRED</div>
-        <div class="max-ammo-title">MAX AMMO!</div>
-        <div class="max-ammo-sub">ALL WEAPONS &amp; GRENADES RESTOCKED</div>
+        <div class="max-ammo-title">MAX AMMO</div>
       </div>
-      <button id="wallbuy-prompt" type="button" class="hidden">[E] BUY WEAPON</button>
-      <button id="shield-prompt" type="button" class="hidden">[E] BUY SHIELD VEST TIER 1 (250 PTS)</button>
-      <button id="kiosk-prompt" type="button" class="hidden">ARMORY TERMINAL READY [E] / [B]</button>
+      <button id="wallbuy-prompt" type="button" class="hidden">[E] BUY</button>
+      <button id="shield-prompt" type="button" class="hidden">[E] SHIELD</button>
+      <button id="kiosk-prompt" type="button" class="hidden">[E] ARMORY</button>
 
       <div class="hud-bottom-left">
         <div id="hud-perks"></div>
         <div class="shield-panel" id="shield-panel">
           <div class="shield-header">
-            <span class="shield-label">🛡 SHIELD <span id="hud-shield-tier" class="shield-tier-tag">T0/5</span></span>
+            <span class="shield-label">🛡 <span id="hud-shield-tier" class="shield-tier-tag">T0/5</span></span>
             <span id="hud-shield-text">0</span>
           </div>
           <div class="shield-segs" id="hud-shield-segs">
@@ -147,7 +139,7 @@
             <i></i><i></i><i></i><i></i><i></i>
           </span>
         </div>
-        <div id="comms-text">Lock and load. Sector nine is crawling with hostiles.</div>
+        <div id="comms-text"></div>
       </div>
 
       <div class="hud-bottom-right">
@@ -164,7 +156,7 @@
             <span id="hud-ammo-mag">30</span>
             <span id="hud-ammo-res">/ 180</span>
           </div>
-          <div class="ammo-sub" id="hud-grenades">FRAGS 3 · GAS 0</div>
+          <div class="ammo-sub" id="hud-grenades">FRAG 3 · GAS 0</div>
         </div>
       </div>
 

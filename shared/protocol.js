@@ -154,7 +154,7 @@ export const WEAPONS = {
     category: 'AKIMBO .50 AE SKULL PISTOLS',
     cost: 950,
     unlockedByDefault: false,
-    damage: 78,
+    damage: 117,
     headshotMult: 2.35,
     fireRate: 0.21,
     magSize: 14,

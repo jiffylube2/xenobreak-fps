@@ -269,7 +269,7 @@ export class SoundEngine {
 
   _getGunBank(weaponId) {
     if (!this.ctx) return null;
-    const key = (weaponId === 'shotgun' || weaponId === 'smg' || weaponId === 'railgun') ? weaponId : 'pulse_rifle';
+    const key = (weaponId === 'shotgun' || weaponId === 'smg' || weaponId === 'railgun' || weaponId === 'deagle_akimbo') ? weaponId : 'pulse_rifle';
     if (!this._gunBanks[key]) {
       const count = (key === 'shotgun' || key === 'railgun') ? 3 : 4;
       const bank = [];
@@ -441,6 +441,42 @@ export class SoundEngine {
         tailStartHz: 740,
         tailEndHz: 62,
         reflScale: 0.65,
+        normPeak: 0.99,
+      },
+      // DUAL DESERT EAGLES (.50 AE): Louder, hyper-realistic modern semi-auto handgun report
+      // (instantaneous supersonic uncorking CRACK, short-barrel overpressure blast, dry propellant bark, crisp steel slide snap)
+      deagle_akimbo: {
+        duration: 0.68,
+        riseTime: 0.00016,
+        tPos: 0.0042 * vJitter,
+        shockDecay: 1.55,
+        shockAmp: 1.42,
+        subFreq: 74 * vJitter,
+        subDecay: 0.042,
+        subAmp: 1.02,
+        crackDecay: 0.0095,
+        crackAmp: 1.48,
+        crackHp: 1350,
+        bodyStartHz: 2450 * vJitter,
+        bodyEndHz: 240,
+        bodyQ: 0.88,
+        bodyDecay: 0.052,
+        bodyAmp: 2.38,
+        crackleProb: 0.046,
+        crackleDecay: 0.030,
+        crackleAmp: 0.64,
+        drivePos: 3.40,
+        driveNeg: 2.45,
+        boltEvents: [
+          { t: 0.0003, baseHz: 1550, amp: 0.30, decay: 0.005 },
+          { t: 0.015, baseHz: 940 * vJitter, amp: 0.44, decay: 0.012 },
+          { t: 0.048, baseHz: 1280 * vJitter, amp: 0.36, decay: 0.011 },
+        ],
+        tailDecay: 0.21,
+        tailAmp: 0.54,
+        tailStartHz: 1120,
+        tailEndHz: 145,
+        reflScale: 0.58,
         normPeak: 0.99,
       },
     };
@@ -1882,28 +1918,41 @@ export class SoundEngine {
       return;
     }
     if (weaponId === 'deagle_akimbo') {
-      // DUAL AKIMBO DESERT EAGLES (.50 AE): Thunderous hand-cannon muzzle blast + chest-rattling sub slam + steel slide clack!
+      // DUAL DESERT EAGLES (.50 AE): Loud, realistic modern semi-auto pistol discharge
+      const bank = this._getGunBank('deagle_akimbo');
       const oc = Math.max(0, Number(overclockLevel) || 0);
-      const jitter = 0.94 + Math.random() * 0.12;
-      const pan = (Math.random() - 0.5) * 0.24;
-      // 1) Massive .50 AE sub-bass muzzle pressure cannon thump
-      this._tone('sine', 142 * jitter, 28, 0.24, 1.05, 0, 0.0015, true, 0.44, pan);
-      this._tone('triangle', 265 * jitter, 52, 0.15, 0.68, 0, 0.0015, true, 0.36, pan);
-      // 2) Explosive supersonic crack & blazing propellant blast tail
-      this._noise(0.085, 'highpass', 1850 * jitter, 620, 0.96, 0, 1.1, true, 0.42, pan);
-      this._noise(0.36, 'bandpass', 1380 * jitter, 210, 0.92, 0.004, 0.85, true, 0.52, pan);
-      this._noise(0.46, 'lowpass', 520, 95, 0.72, 0.014, 0.7, true, 0.48, pan);
-      // 3) Heavy reciprocating steel Desert Eagle slide snap & lockback ring
-      this._metalClick(1120 * jitter, 0.048, 0.46, 0.018, 0.24, pan * 0.8);
-      this._metalClick(1680 * jitter, 0.036, 0.34, 0.056, 0.22, pan * 0.8);
-      if (oc > 0) {
-        this._tone('sawtooth', 220 * (1 + oc * 0.05), 55, 0.14, 0.28, 0.003, 0.002, true, 0.30, pan);
+      const jitter = 0.95 + Math.random() * 0.10;
+      const gainJitter = 0.97 + Math.random() * 0.06;
+      const pan = typeof opts.akimboSide === 'number'
+        ? (opts.akimboSide ? 0.15 : -0.15)
+        : (Math.random() - 0.5) * 0.24;
+
+      if (bank && bank.length) {
+        let idx = Math.floor(Math.random() * bank.length);
+        if (bank.length > 1 && idx === this._lastGunVariant) idx = (idx + 1) % bank.length;
+        this._lastGunVariant = idx;
+        // High-output priority ballistic report with wide upper bandwidth (7200 Hz) for realistic modern pistol crack
+        this._playBuffer(bank[idx], 1.56 * gainJitter, 0, jitter, 0.30, pan, 0, 7200, true);
       }
-      // 4) Heavy .50 AE brass shell casing clinking onto concrete
+      // Instantaneous dry supersonic muzzle uncorking snap + crisp mid-high transient bark
+      this._noise(0.022, 'highpass', 2350 * jitter, 980, 0.68, 0, 0.85, true, 0.28, pan);
+      this._noise(0.065, 'bandpass', 1820 * jitter, 480, 0.56, 0.002, 0.9, true, 0.32, pan);
+      // Heavy machined steel slide blowback & return lockup
+      this._metalClick(1180 * jitter, 0.036, 0.38, 0.016, 0.18, pan * 0.8);
+      this._metalClick(1640 * jitter, 0.030, 0.30, 0.050, 0.16, pan * 0.8);
+      if (oc > 0) {
+        this._noise(0.065, 'bandpass', 1600 * (1 + oc * 0.05), 420, Math.min(0.28, 0.14 + oc * 0.045), 0.003, 1.4, true, 0.26, pan);
+      }
+      // Empty-mag steel slide-lock clack
+      if (typeof opts.magLeft === 'number' && opts.magLeft === 0) {
+        this._metalClick(1120, 0.050, 0.44, 0.020, 0.18, pan * 0.7);
+        this._metalClick(1620, 0.038, 0.30, 0.030, 0.16, pan * 0.7);
+      }
+      // Heavy .50 AE brass shell casing clinking onto concrete
       const shells = this._ensureShellBanks();
       if (shells) {
         const sBuf = shells.brass[Math.floor(Math.random() * shells.brass.length)];
-        this._playBuffer(sBuf, 0.24, 0.30 + Math.random() * 0.12, 0.74 + Math.random() * 0.10, 0.24, pan + 0.32);
+        this._playBuffer(sBuf, 0.26, 0.28 + Math.random() * 0.12, 0.84 + Math.random() * 0.10, 0.22, pan + 0.28);
       }
       return;
     }

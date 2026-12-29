@@ -3088,6 +3088,118 @@ body.touch-active .immunity-mini-btn { display: none !important; }
   }
 }
 
+/* ===== MINIMAL ROUND HUD & FADING RED HUD GLOW ===== */
+@keyframes hudRedGlowFade {
+  0%, 100% {
+    box-shadow:
+      0 0 8px rgba(239, 68, 68, 0.34),
+      0 0 22px rgba(220, 38, 38, 0.22),
+      0 0 42px rgba(185, 28, 28, 0.10),
+      inset 0 0 12px rgba(220, 38, 38, 0.10);
+  }
+  50% {
+    box-shadow:
+      0 0 13px rgba(239, 68, 68, 0.56),
+      0 0 32px rgba(220, 38, 38, 0.36),
+      0 0 60px rgba(185, 28, 28, 0.18),
+      inset 0 0 16px rgba(220, 38, 38, 0.18);
+  }
+}
+
+@keyframes hudScreenRedEdgeFade {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.85; }
+}
+
+#hud-overlay::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 64px rgba(220, 38, 38, 0.22),
+    inset 0 0 140px rgba(153, 27, 27, 0.12);
+  animation: hudScreenRedEdgeFade 3.8s ease-in-out infinite;
+  z-index: 1;
+}
+
+#hud-overlay .hud-stats-bar,
+#hud-overlay .hp-panel,
+#hud-overlay .shield-panel,
+#hud-overlay .ammo-panel,
+#hud-overlay .hud-btn,
+#hud-overlay .intermission-countdown,
+#hud-overlay #wallbuy-prompt,
+#hud-overlay #shield-prompt,
+#hud-overlay #kiosk-prompt,
+#hud-overlay #max-ammo-popup,
+#hud-overlay #medal-banner {
+  border-color: rgba(239, 68, 68, 0.52);
+  animation: hudRedGlowFade 3.4s ease-in-out infinite;
+}
+
+#hud-overlay .intermission-countdown {
+  animation: interFloat 2.4s ease-in-out infinite, hudRedGlowFade 3.0s ease-in-out infinite;
+}
+
+#hud-overlay .stat-wave-brand {
+  background: linear-gradient(120deg, rgba(28, 10, 14, 0.88), rgba(14, 8, 10, 0.84));
+  border-color: rgba(239, 68, 68, 0.58);
+  padding: 2px 11px 2px 9px;
+  animation: hudRedGlowFade 3.0s ease-in-out infinite;
+}
+
+#hud-overlay .stat-wave-brand.wave-bump {
+  animation: swWaveBump 0.55s cubic-bezier(0.22, 1, 0.36, 1), hudRedGlowFade 3.0s ease-in-out infinite;
+}
+
+#hud-overlay .wave-orbit-ring {
+  border-color: rgba(239, 68, 68, 0.78);
+  border-top-color: #fca5a5;
+}
+
+#hud-overlay .wave-scan-bar {
+  background: linear-gradient(90deg, transparent, rgba(239, 68, 68, 0.28), transparent);
+}
+
+#hud-overlay .stat-wave {
+  font-size: 20px;
+  letter-spacing: 0.08em;
+  color: #fef2f2;
+  text-shadow: 0 0 12px rgba(239, 68, 68, 0.72), 0 1px 4px rgba(0, 0, 0, 0.92);
+}
+
+#hud-overlay .round-banner-anim {
+  background: radial-gradient(ellipse at center, rgba(220, 38, 38, 0.28) 0%, rgba(185, 28, 28, 0.12) 48%, rgba(185, 28, 28, 0) 76%);
+}
+
+#hud-overlay .round-anim-title {
+  text-shadow:
+    0 0 16px rgba(239, 68, 68, 0.92),
+    0 0 38px rgba(220, 38, 38, 0.58),
+    0 6px 22px rgba(0, 0, 0, 0.95);
+}
+
+#hud-overlay .rb-ring-1 {
+  border-color: rgba(239, 68, 68, 0.72);
+  border-top-color: #fca5a5;
+}
+
+#hud-overlay .rb-ring-2 {
+  border-color: rgba(248, 113, 113, 0.52);
+  border-bottom-color: transparent;
+}
+
+#hud-overlay .rb-c {
+  border-color: rgba(239, 68, 68, 0.78);
+}
+
+#hud-overlay .round-anim-flare {
+  background: linear-gradient(90deg, rgba(239, 68, 68, 0), rgba(248, 113, 113, 0.95), rgba(239, 68, 68, 0));
+  box-shadow: 0 0 26px rgba(239, 68, 68, 0.88);
+}
+
+
 </style>
 </head>
 <body>
@@ -3106,11 +3218,10 @@ body.touch-active .immunity-mini-btn { display: none !important; }
             <span class="stat-wave-brand" id="hud-wave-brand">
               <span class="wave-orbit-ring" aria-hidden="true"></span>
               <span class="wave-scan-bar" aria-hidden="true"></span>
-              <span class="wave-brand-tag">SW</span>
-              <span class="stat-chip stat-wave" id="hud-wave">R1</span>
+              <span class="stat-chip stat-wave" id="hud-wave">ROUND 1</span>
             </span>
             <span class="stat-sep">/</span>
-            <span class="stat-chip stat-kills" id="hud-kills">0 K</span>
+            <span class="stat-chip stat-kills" id="hud-kills">0K</span>
           </div>
           <div class="hud-actions">
             <button id="btn-open-armory-hud" class="hud-btn hud-icon-btn" title="Armory [B]" aria-label="Armory">
@@ -3118,7 +3229,6 @@ body.touch-active .immunity-mini-btn { display: none !important; }
                 <path d="M12 2L4 6v6c0 5.5 3.4 9.6 8 10 4.6-.4 8-4.5 8-10V6l-8-4z"/>
                 <path d="M12 8v8M8 12h8"/>
               </svg>
-              <span>ARMORY</span>
             </button>
             <button id="btn-toggle-touch" class="hud-btn hud-icon-btn" title="Toggle Touch Controls" aria-label="Touch Controls">
               <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2">
@@ -3156,7 +3266,6 @@ body.touch-active .immunity-mini-btn { display: none !important; }
           <span class="inter-ring-outer"></span>
           <span class="inter-ring-inner"></span>
         </div>
-        <div class="inter-kicker" id="inter-kicker">STOLEN WORLD · NEXT BREACH</div>
         <div class="inter-main">
           <span class="inter-label" id="inter-next-label">ROUND 2</span>
           <span class="inter-num" id="inter-num">7</span>
@@ -3172,25 +3281,20 @@ body.touch-active .immunity-mini-btn { display: none !important; }
           <i class="rb-c tl"></i><i class="rb-c tr"></i><i class="rb-c bl"></i><i class="rb-c br"></i>
         </div>
         <div class="round-anim-flare"></div>
-        <div class="round-brand-watermark">STOLEN WORLD // SECTOR 09</div>
-        <div class="round-anim-kicker" id="round-anim-kicker">NEXT WAVE ENGAGED</div>
         <div class="round-anim-title" id="round-anim-title">ROUND 2</div>
-        <div class="round-anim-sub" id="round-anim-sub">HOSTILE BREACH ACTIVE</div>
       </div>
       <div id="max-ammo-popup" class="hidden">
-        <div class="max-ammo-kicker">SUPPLY DROP ACQUIRED</div>
-        <div class="max-ammo-title">MAX AMMO!</div>
-        <div class="max-ammo-sub">ALL WEAPONS &amp; GRENADES RESTOCKED</div>
+        <div class="max-ammo-title">MAX AMMO</div>
       </div>
-      <button id="wallbuy-prompt" type="button" class="hidden">[E] BUY WEAPON</button>
-      <button id="shield-prompt" type="button" class="hidden">[E] BUY SHIELD VEST TIER 1 (250 PTS)</button>
-      <button id="kiosk-prompt" type="button" class="hidden">ARMORY TERMINAL READY [E] / [B]</button>
+      <button id="wallbuy-prompt" type="button" class="hidden">[E] BUY</button>
+      <button id="shield-prompt" type="button" class="hidden">[E] SHIELD</button>
+      <button id="kiosk-prompt" type="button" class="hidden">[E] ARMORY</button>
 
       <div class="hud-bottom-left">
         <div id="hud-perks"></div>
         <div class="shield-panel" id="shield-panel">
           <div class="shield-header">
-            <span class="shield-label">🛡 SHIELD <span id="hud-shield-tier" class="shield-tier-tag">T0/5</span></span>
+            <span class="shield-label">🛡 <span id="hud-shield-tier" class="shield-tier-tag">T0/5</span></span>
             <span id="hud-shield-text">0</span>
           </div>
           <div class="shield-segs" id="hud-shield-segs">
@@ -3219,7 +3323,7 @@ body.touch-active .immunity-mini-btn { display: none !important; }
             <i></i><i></i><i></i><i></i><i></i>
           </span>
         </div>
-        <div id="comms-text">Lock and load. Sector nine is crawling with hostiles.</div>
+        <div id="comms-text"></div>
       </div>
 
       <div class="hud-bottom-right">
@@ -3236,7 +3340,7 @@ body.touch-active .immunity-mini-btn { display: none !important; }
             <span id="hud-ammo-mag">30</span>
             <span id="hud-ammo-res">/ 180</span>
           </div>
-          <div class="ammo-sub" id="hud-grenades">FRAGS 3 · GAS 0</div>
+          <div class="ammo-sub" id="hud-grenades">FRAG 3 · GAS 0</div>
         </div>
       </div>
 
@@ -3816,7 +3920,7 @@ const WEAPONS = {
     category: 'AKIMBO .50 AE SKULL PISTOLS',
     cost: 950,
     unlockedByDefault: false,
-    damage: 78,
+    damage: 117,
     headshotMult: 2.35,
     fireRate: 0.21,
     magSize: 14,
@@ -5149,7 +5253,7 @@ class SoundEngine {
 
   _getGunBank(weaponId) {
     if (!this.ctx) return null;
-    const key = (weaponId === 'shotgun' || weaponId === 'smg' || weaponId === 'railgun') ? weaponId : 'pulse_rifle';
+    const key = (weaponId === 'shotgun' || weaponId === 'smg' || weaponId === 'railgun' || weaponId === 'deagle_akimbo') ? weaponId : 'pulse_rifle';
     if (!this._gunBanks[key]) {
       const count = (key === 'shotgun' || key === 'railgun') ? 3 : 4;
       const bank = [];
@@ -5321,6 +5425,42 @@ class SoundEngine {
         tailStartHz: 740,
         tailEndHz: 62,
         reflScale: 0.65,
+        normPeak: 0.99,
+      },
+      // DUAL DESERT EAGLES (.50 AE): Louder, hyper-realistic modern semi-auto handgun report
+      // (instantaneous supersonic uncorking CRACK, short-barrel overpressure blast, dry propellant bark, crisp steel slide snap)
+      deagle_akimbo: {
+        duration: 0.68,
+        riseTime: 0.00016,
+        tPos: 0.0042 * vJitter,
+        shockDecay: 1.55,
+        shockAmp: 1.42,
+        subFreq: 74 * vJitter,
+        subDecay: 0.042,
+        subAmp: 1.02,
+        crackDecay: 0.0095,
+        crackAmp: 1.48,
+        crackHp: 1350,
+        bodyStartHz: 2450 * vJitter,
+        bodyEndHz: 240,
+        bodyQ: 0.88,
+        bodyDecay: 0.052,
+        bodyAmp: 2.38,
+        crackleProb: 0.046,
+        crackleDecay: 0.030,
+        crackleAmp: 0.64,
+        drivePos: 3.40,
+        driveNeg: 2.45,
+        boltEvents: [
+          { t: 0.0003, baseHz: 1550, amp: 0.30, decay: 0.005 },
+          { t: 0.015, baseHz: 940 * vJitter, amp: 0.44, decay: 0.012 },
+          { t: 0.048, baseHz: 1280 * vJitter, amp: 0.36, decay: 0.011 },
+        ],
+        tailDecay: 0.21,
+        tailAmp: 0.54,
+        tailStartHz: 1120,
+        tailEndHz: 145,
+        reflScale: 0.58,
         normPeak: 0.99,
       },
     };
@@ -6762,28 +6902,41 @@ class SoundEngine {
       return;
     }
     if (weaponId === 'deagle_akimbo') {
-      // DUAL AKIMBO DESERT EAGLES (.50 AE): Thunderous hand-cannon muzzle blast + chest-rattling sub slam + steel slide clack!
+      // DUAL DESERT EAGLES (.50 AE): Loud, realistic modern semi-auto pistol discharge
+      const bank = this._getGunBank('deagle_akimbo');
       const oc = Math.max(0, Number(overclockLevel) || 0);
-      const jitter = 0.94 + Math.random() * 0.12;
-      const pan = (Math.random() - 0.5) * 0.24;
-      // 1) Massive .50 AE sub-bass muzzle pressure cannon thump
-      this._tone('sine', 142 * jitter, 28, 0.24, 1.05, 0, 0.0015, true, 0.44, pan);
-      this._tone('triangle', 265 * jitter, 52, 0.15, 0.68, 0, 0.0015, true, 0.36, pan);
-      // 2) Explosive supersonic crack & blazing propellant blast tail
-      this._noise(0.085, 'highpass', 1850 * jitter, 620, 0.96, 0, 1.1, true, 0.42, pan);
-      this._noise(0.36, 'bandpass', 1380 * jitter, 210, 0.92, 0.004, 0.85, true, 0.52, pan);
-      this._noise(0.46, 'lowpass', 520, 95, 0.72, 0.014, 0.7, true, 0.48, pan);
-      // 3) Heavy reciprocating steel Desert Eagle slide snap & lockback ring
-      this._metalClick(1120 * jitter, 0.048, 0.46, 0.018, 0.24, pan * 0.8);
-      this._metalClick(1680 * jitter, 0.036, 0.34, 0.056, 0.22, pan * 0.8);
-      if (oc > 0) {
-        this._tone('sawtooth', 220 * (1 + oc * 0.05), 55, 0.14, 0.28, 0.003, 0.002, true, 0.30, pan);
+      const jitter = 0.95 + Math.random() * 0.10;
+      const gainJitter = 0.97 + Math.random() * 0.06;
+      const pan = typeof opts.akimboSide === 'number'
+        ? (opts.akimboSide ? 0.15 : -0.15)
+        : (Math.random() - 0.5) * 0.24;
+
+      if (bank && bank.length) {
+        let idx = Math.floor(Math.random() * bank.length);
+        if (bank.length > 1 && idx === this._lastGunVariant) idx = (idx + 1) % bank.length;
+        this._lastGunVariant = idx;
+        // High-output priority ballistic report with wide upper bandwidth (7200 Hz) for realistic modern pistol crack
+        this._playBuffer(bank[idx], 1.56 * gainJitter, 0, jitter, 0.30, pan, 0, 7200, true);
       }
-      // 4) Heavy .50 AE brass shell casing clinking onto concrete
+      // Instantaneous dry supersonic muzzle uncorking snap + crisp mid-high transient bark
+      this._noise(0.022, 'highpass', 2350 * jitter, 980, 0.68, 0, 0.85, true, 0.28, pan);
+      this._noise(0.065, 'bandpass', 1820 * jitter, 480, 0.56, 0.002, 0.9, true, 0.32, pan);
+      // Heavy machined steel slide blowback & return lockup
+      this._metalClick(1180 * jitter, 0.036, 0.38, 0.016, 0.18, pan * 0.8);
+      this._metalClick(1640 * jitter, 0.030, 0.30, 0.050, 0.16, pan * 0.8);
+      if (oc > 0) {
+        this._noise(0.065, 'bandpass', 1600 * (1 + oc * 0.05), 420, Math.min(0.28, 0.14 + oc * 0.045), 0.003, 1.4, true, 0.26, pan);
+      }
+      // Empty-mag steel slide-lock clack
+      if (typeof opts.magLeft === 'number' && opts.magLeft === 0) {
+        this._metalClick(1120, 0.050, 0.44, 0.020, 0.18, pan * 0.7);
+        this._metalClick(1620, 0.038, 0.30, 0.030, 0.16, pan * 0.7);
+      }
+      // Heavy .50 AE brass shell casing clinking onto concrete
       const shells = this._ensureShellBanks();
       if (shells) {
         const sBuf = shells.brass[Math.floor(Math.random() * shells.brass.length)];
-        this._playBuffer(sBuf, 0.24, 0.30 + Math.random() * 0.12, 0.74 + Math.random() * 0.10, 0.24, pan + 0.32);
+        this._playBuffer(sBuf, 0.26, 0.28 + Math.random() * 0.12, 0.84 + Math.random() * 0.10, 0.22, pan + 0.28);
       }
       return;
     }
@@ -14496,8 +14649,8 @@ class GameRenderer {
       addRotatedBox(v, 0.002, -0.072, 0.036, 0.048, 0.066, 0.058, 0.26, 0, 0, gloveCol, 0, 0.12);
       addRotatedBox(v, 0.014, -0.125, 0.145, 0.058, 0.060, 0.220, 0.34, 0.08, 0, sleeveCol, 0, 0.08);
 
-      // Powerful .50 AE 3D muzzle flash cone (Part 6)
-      addMuzzleFlash(v, muzzlePos[0], muzzlePos[1], muzzlePos[2], 1.48);
+      // Powerful .50 AE 3D muzzle flash cone (Part 6) — +50% larger blast flash
+      addMuzzleFlash(v, muzzlePos[0], muzzlePos[1], muzzlePos[2], 2.22);
 
       this.weaponMeshes.deagle_akimbo = upload(v, {
         opticY,
@@ -16565,7 +16718,7 @@ class GameRenderer {
       gl.uniform1f(this.vmLoc.uBoltBack, bBack);
       gl.uniform1f(this.vmLoc.uPumpBack, pBack);
       gl.uniform1f(this.vmLoc.uMagDrop, mDrop);
-      gl.uniform1f(this.vmLoc.uFlashScale, mFlash);
+      gl.uniform1f(this.vmLoc.uFlashScale, Math.min(1.0, mFlash));
       gl.uniform1f(this.vmLoc.uMuzzleFlash, mFlash);
       gl.uniform1f(this.vmLoc.uFlashSpin, this._flashSpin);
       gl.uniform3f(this.vmLoc.uMuzzlePos, mp[0], mp[1], mp[2]);
@@ -16607,7 +16760,7 @@ class GameRenderer {
       for (const side of [-1, 1]) {
         const isFiringHand = (side === -1 && activeSide === 0) || (side === 1 && activeSide === 1);
         const handRecoil = isFiringHand ? recoil : recoil * 0.14;
-        const handFlash = isFiringHand ? muzzleFlash : 0;
+        const handFlash = isFiringHand ? muzzleFlash * 1.5 : 0;
         let tx = side * spreadX + bobX + swayX;
         let ty = mesh.hipPos[1] + ads * 0.032 - bobY + swayY + idleBreath + (side === -1 ? Math.sin(walk + 1.4) * 0.004 * bobScale : 0);
         let tz = mesh.hipPos[2] + ads * 0.055;
@@ -17395,9 +17548,9 @@ class GameRenderer {
       ctx.fillText(headline, w * 0.5, h * 0.22);
       ctx.font = '300 15px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
       ctx.lineWidth = 3;
-      ctx.strokeText('75-KILL MILESTONE REACHED · +1,000 BONUS PTS', w * 0.5, h * 0.22 + 28);
+      ctx.strokeText('+1,000 PTS', w * 0.5, h * 0.22 + 28);
       ctx.fillStyle = '#fde047';
-      ctx.fillText('75-KILL MILESTONE REACHED · +1,000 BONUS PTS', w * 0.5, h * 0.22 + 28);
+      ctx.fillText('+1,000 PTS', w * 0.5, h * 0.22 + 28);
       ctx.restore();
     }
 
@@ -17418,7 +17571,7 @@ class GameRenderer {
       ctx.fillStyle = `rgba(134, 239, 172, ${0.92 * fade})`;
       ctx.shadowColor = '#15803d';
       ctx.shadowBlur = 12;
-      ctx.fillText(`AEGIS IMMUNITY · ${state.immunityTimer.toFixed(1)}s`, w * 0.5, h * 0.14);
+      ctx.fillText(`${state.immunityTimer.toFixed(1)}s`, w * 0.5, h * 0.14);
       ctx.restore();
     }
 
@@ -17844,10 +17997,18 @@ class GameRenderer {
 
     ctx.save();
 
-    // Minimalist matte dark translucent backdrop — zero borders, zero grid, zero lines
-    ctx.fillStyle = 'rgba(10, 12, 16, 0.72)';
+    // Minimalist matte dark translucent backdrop with soft fading red outer glow
+    const redGlowPulse = 0.52 + 0.24 * Math.sin(this.time * 2.1);
+    ctx.save();
+    ctx.shadowColor = `rgba(220, 38, 38, ${redGlowPulse.toFixed(2)})`;
+    ctx.shadowBlur = 22;
+    ctx.fillStyle = 'rgba(10, 12, 16, 0.78)';
+    ctx.strokeStyle = `rgba(239, 68, 68, ${(0.34 + 0.16 * Math.sin(this.time * 2.1)).toFixed(2)})`;
+    ctx.lineWidth = 1.25;
     this._roundRect(ctx, x0, y0, size, size, 10);
     ctx.fill();
+    ctx.stroke();
+    ctx.restore();
 
     ctx.save();
     this._roundRect(ctx, x0, y0, size, size, 10);
@@ -17946,37 +18107,35 @@ class GameRenderer {
     const cleared = enemiesRemaining === 0;
     const bx = x0 + size + 10;
     const by = y0;
-    const bw = Math.max(84, Math.round(size * 0.68));
-    const bh = Math.max(50, Math.round(size * 0.42));
+    const bw = Math.max(58, Math.round(size * 0.46));
+    const bh = Math.max(42, Math.round(size * 0.34));
 
+    ctx.save();
+    ctx.shadowColor = `rgba(220, 38, 38, ${(0.48 + 0.24 * Math.sin(this.time * 2.1)).toFixed(2)})`;
+    ctx.shadowBlur = 20;
     ctx.fillStyle = 'rgba(10, 12, 16, 0.78)';
-    ctx.strokeStyle = cleared ? 'rgba(57, 255, 20, 0.55)' : 'rgba(255, 34, 51, 0.58)';
-    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = cleared ? 'rgba(57, 255, 20, 0.55)' : 'rgba(239, 68, 68, 0.58)';
+    ctx.lineWidth = 1.4;
     this._roundRect(ctx, bx, by, bw, bh, 8);
     ctx.fill();
     ctx.stroke();
+    ctx.restore();
 
-    // Small status dot + ENEMIES label
-    const dotY = by + 13;
+    // Small status dot + remaining count (minimal wording)
+    const dotY = by + bh * 0.5;
     ctx.fillStyle = cleared ? '#39ff14' : '#ff2233';
     ctx.beginPath();
     ctx.arc(bx + 12, dotY, 3.2, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.font = '300 9.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillStyle = cleared ? 'rgba(134, 239, 172, 0.92)' : 'rgba(226, 232, 240, 0.85)';
-    ctx.fillText('ENEMIES', bx + 20, dotY + 0.5);
-
     // Thin tabular remaining count
-    ctx.font = `300 ${Math.max(20, Math.round(bh * 0.44))}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif`;
+    ctx.font = `300 ${Math.max(20, Math.round(bh * 0.50))}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.shadowColor = cleared ? 'rgba(57, 255, 20, 0.6)' : 'rgba(255, 34, 51, 0.65)';
     ctx.shadowBlur = 10;
     ctx.fillStyle = cleared ? '#39ff14' : '#ff3b4e';
-    ctx.fillText(String(enemiesRemaining), bx + bw * 0.5, by + bh * 0.67);
+    ctx.fillText(String(enemiesRemaining), bx + bw * 0.60, dotY + 1);
     ctx.shadowBlur = 0;
 
     ctx.restore();
@@ -18802,21 +18961,10 @@ class XenobreakGame {
   }
 
   _showBattleComms(info) {
+    // Keep gameplay screen minimal (voice audio still plays without a text dialogue box)
     const el = document.getElementById('battle-comms-hud');
-    if (!el || !info) return;
-    const sp = document.getElementById('comms-speaker');
-    const tg = document.getElementById('comms-tag');
-    const tx = document.getElementById('comms-text');
-    if (sp) sp.textContent = info.speaker || 'SGT. VANCE';
-    if (tg) tg.textContent = info.tag || 'LIVE COMMS';
-    if (tx) tx.textContent = `"${info.text}"`;
-    el.classList.remove('hidden', 'comms-high', 'comms-critical');
-    if (info.priority >= 3) el.classList.add('comms-critical');
-    else if (info.priority === 2) el.classList.add('comms-high');
-    el.style.animation = 'none';
-    void el.offsetWidth;
-    el.style.animation = '';
-    this._commsTimer = Math.max(2.0, (info.durationMs || 2600) / 1000 + 0.55);
+    if (el) el.classList.add('hidden');
+    this._commsTimer = 0;
   }
 
   _resetMatchState() {
@@ -20471,33 +20619,9 @@ class XenobreakGame {
     if (!el) return;
     const isSandy = Boolean(isBoss && bossSpec?.sandySharpHud);
     const isVoidMother = Boolean(isBoss && bossSpec?.id === 'mother_of_nothing');
-    const kickerEl = document.getElementById('round-anim-kicker');
     const titleEl = document.getElementById('round-anim-title');
-    const subEl = document.getElementById('round-anim-sub');
-    if (kickerEl) {
-      kickerEl.textContent = isVoidMother
-        ? 'ALL OTHER HOSTILES VANISHED · SOLO BOSS'
-        : isSandy
-        ? 'SOLO BOSS DUEL · SANDS AWAKEN'
-        : isBoss
-        ? 'WARNING · APEX BOSS INCOMING'
-        : (waveNum > 1 ? 'NEXT ROUND ENGAGED' : 'MISSION START');
-    }
     if (titleEl) {
-      titleEl.textContent = (isSandy || isVoidMother)
-        ? (bossSpec?.name || 'MOTHER OF NOTHING')
-        : isBoss
-        ? `BOSS ROUND ${waveNum}`
-        : `ROUND ${waveNum}`;
-    }
-    if (subEl) {
-      subEl.textContent = isVoidMother
-        ? `ROUND ${waveNum} · SHE RISES ALONE FROM THE VOID`
-        : isSandy
-        ? `ROUND ${waveNum} · ${bossSpec?.bossTitle || 'DESERT SCORPION SOVEREIGN'} · STANDS ALONE`
-        : isBoss
-        ? `${bossSpec?.name || 'APEX XENO'} — ${bossSpec?.bossTitle || 'SURVIVE THE ONSLAUGHT'}`
-        : `HOSTILE BREACH ACTIVE · ${getWaveEnemyCount(waveNum)} HOSTILES`;
+      titleEl.textContent = `ROUND ${waveNum}`;
     }
     el.classList.toggle('boss-round', Boolean(isBoss));
     el.classList.toggle('sandy-boss', isSandy);
@@ -21102,11 +21226,13 @@ class XenobreakGame {
     this.audio.playWeaponFire(this.weaponId, oc, {
       magLeft: slot.mag,
       magSize: this._getWeaponMagSize(this.weaponId),
+      akimboSide: this.akimboSide,
     });
     this.renderer.ejectShell(oc > 0 ? '#ff6d00' : '#d4a64a');
 
     const flashCol = oc > 0 ? [1.0, 0.38, 0.16] : [1.0, 0.70, 0.27];
-    this.renderer.setDynamicLight(this.camera.x, this.camera.y, this.camera.z, flashCol, 5.98);
+    const flashIntensity = this.weaponId === 'deagle_akimbo' ? 5.98 * 1.5 : 5.98;
+    this.renderer.setDynamicLight(this.camera.x, this.camera.y, this.camera.z, flashCol, flashIntensity);
 
     const spreadBase = this.adsBlend > 0.4 ? wep.spreadAds : wep.spreadHip;
     const spread = spreadBase * (this.upgrades.deadshot ? 0.55 : 1.0);
@@ -22087,8 +22213,8 @@ class XenobreakGame {
         brand.classList.add('wave-bump');
       }
     }
-    set('hud-wave', `R${this.wave}`);
-    set('hud-kills', `${this.player.kills} K`);
+    set('hud-wave', `ROUND ${this.wave}`);
+    set('hud-kills', `${this.player.kills}K`);
     set('hud-hp-text', `${Math.ceil(this.player.hp)}`);
     set('hud-ammo-mag', String(slot.mag));
     set('hud-ammo-res', `/ ${slot.reserve}`);
@@ -22097,9 +22223,9 @@ class XenobreakGame {
     const grenEl = document.getElementById('hud-grenades');
     if (grenEl) {
       if (this.upgrades.cryo_grenade) {
-        grenEl.innerHTML = `FRAGS ${this.player.grenades} · GAS ${this.player.gasCans} · <span style="color:#38bdf8">❄ ICE ${this.player.iceGrenades || 0} [Q]</span>`;
+        grenEl.innerHTML = `FRAG ${this.player.grenades} · GAS ${this.player.gasCans} · <span style="color:#38bdf8">❄ ${this.player.iceGrenades || 0}</span>`;
       } else {
-        grenEl.textContent = `FRAGS ${this.player.grenades} · GAS ${this.player.gasCans}`;
+        grenEl.textContent = `FRAG ${this.player.grenades} · GAS ${this.player.gasCans}`;
       }
     }
     document.getElementById('tb-cryo')?.classList.toggle('hidden', !this.upgrades.cryo_grenade);
@@ -22124,7 +22250,7 @@ class XenobreakGame {
       hudImm.classList.toggle('immunity-active', immActive);
       hudImm.classList.toggle('immunity-cooldown', immCd);
       const lEl = document.getElementById('hud-immunity-label');
-      if (lEl) lEl.textContent = immActive ? `${this.immunityTimer.toFixed(1)}s` : (immCd ? `${Math.ceil(this.immunityCooldown)}s` : '5s [T]');
+      if (lEl) lEl.textContent = immActive ? `${this.immunityTimer.toFixed(1)}s` : (immCd ? `${Math.ceil(this.immunityCooldown)}s` : '5s');
     }
 
     // 5-Tier Ballistic Shield Vest HUD
@@ -22330,8 +22456,8 @@ class XenobreakGame {
         const cost = owned ? nearestWall.ammoCost : wep.cost;
         const action = this.touchMode ? 'TAP' : '[E]';
         wallPrompt.textContent = owned
-          ? `${action} BUY ${wep.name} AMMO (${cost} PTS)`
-          : `${action} BUY ${wep.name} (${cost} PTS)`;
+          ? `${action} AMMO · ${cost}`
+          : `${action} ${wep.name} · ${cost}`;
         wallPrompt.classList.remove('hidden');
       } else {
         wallPrompt.classList.add('hidden');
@@ -22356,8 +22482,8 @@ class XenobreakGame {
       if (nearShield && (curTier < SHIELD_VEST_MAX_TIER || needsRefill)) {
         const action = this.touchMode ? 'TAP' : '[E]';
         shieldPrompt.textContent = needsRefill
-          ? `${action} REFILL SHIELD VEST TIER 5/5 (${SHIELD_VEST_COST} PTS)`
-          : `${action} BUY SHIELD VEST TIER ${curTier + 1}/${SHIELD_VEST_MAX_TIER} (${SHIELD_VEST_COST} PTS)`;
+          ? `${action} REFILL · ${SHIELD_VEST_COST}`
+          : `${action} SHIELD T${curTier + 1} · ${SHIELD_VEST_COST}`;
         shieldPrompt.classList.remove('hidden');
       } else {
         shieldPrompt.classList.add('hidden');
@@ -22399,7 +22525,6 @@ class XenobreakGame {
     const numEl = document.getElementById('inter-num');
     const fillEl = document.getElementById('inter-fill');
     const nextLblEl = document.getElementById('inter-next-label');
-    const kickerEl = document.getElementById('inter-kicker');
     if (this.betweenWaveTimer > 0) {
       this.betweenWaveTimer -= dt;
       const secs = Math.max(1, Math.ceil(this.betweenWaveTimer));
@@ -22447,8 +22572,7 @@ class XenobreakGame {
       this._advanceChallenge('rounds_cleared', 1);
       const nextWave = this.wave + 1;
       const nextBoss = getBossForWave(nextWave);
-      if (kickerEl) kickerEl.textContent = nextBoss ? 'WARNING · BOSS INTERMISSION' : 'INTERMISSION · NEXT ROUND';
-      if (nextLblEl) nextLblEl.textContent = nextBoss ? `BOSS R${nextWave}` : `ROUND ${nextWave}`;
+      if (nextLblEl) nextLblEl.textContent = `ROUND ${nextWave}`;
       if (numEl) {
         numEl.textContent = String(Math.ceil(intermissionSec));
         numEl.classList.remove('tick-pop');
@@ -22460,13 +22584,6 @@ class XenobreakGame {
         pillEl.classList.remove('hidden', 'urgent');
       }
       this.audio.playBattleVoice(nextBoss ? 'boss_incoming' : 'wave_clear');
-      this._showMedal(
-        `ROUND ${this.wave} CLEARED!`,
-        nextBoss
-          ? `WARNING: BOSS FIGHT INCOMING IN ${intermissionSec}s (${ALIEN_TYPES[nextBoss].name})!`
-          : `BUY WALL WEAPONS [E], SHIELD VEST OR ARMORY [B] — NEXT ROUND IN ${intermissionSec}s`,
-        nextBoss ? (ALIEN_TYPES[nextBoss]?.sandySharpHud ? '#e8b954' : '#ff1744') : '#39ff14'
-      );
     }
 
     // Alien AI steering, predatory lunges, boss abilities & ranged barrages

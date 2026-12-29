@@ -236,21 +236,10 @@ export class XenobreakGame {
   }
 
   _showBattleComms(info) {
+    // Keep gameplay screen minimal (voice audio still plays without a text dialogue box)
     const el = document.getElementById('battle-comms-hud');
-    if (!el || !info) return;
-    const sp = document.getElementById('comms-speaker');
-    const tg = document.getElementById('comms-tag');
-    const tx = document.getElementById('comms-text');
-    if (sp) sp.textContent = info.speaker || 'SGT. VANCE';
-    if (tg) tg.textContent = info.tag || 'LIVE COMMS';
-    if (tx) tx.textContent = `"${info.text}"`;
-    el.classList.remove('hidden', 'comms-high', 'comms-critical');
-    if (info.priority >= 3) el.classList.add('comms-critical');
-    else if (info.priority === 2) el.classList.add('comms-high');
-    el.style.animation = 'none';
-    void el.offsetWidth;
-    el.style.animation = '';
-    this._commsTimer = Math.max(2.0, (info.durationMs || 2600) / 1000 + 0.55);
+    if (el) el.classList.add('hidden');
+    this._commsTimer = 0;
   }
 
   _resetMatchState() {
@@ -1905,33 +1894,9 @@ export class XenobreakGame {
     if (!el) return;
     const isSandy = Boolean(isBoss && bossSpec?.sandySharpHud);
     const isVoidMother = Boolean(isBoss && bossSpec?.id === 'mother_of_nothing');
-    const kickerEl = document.getElementById('round-anim-kicker');
     const titleEl = document.getElementById('round-anim-title');
-    const subEl = document.getElementById('round-anim-sub');
-    if (kickerEl) {
-      kickerEl.textContent = isVoidMother
-        ? 'ALL OTHER HOSTILES VANISHED · SOLO BOSS'
-        : isSandy
-        ? 'SOLO BOSS DUEL · SANDS AWAKEN'
-        : isBoss
-        ? 'WARNING · APEX BOSS INCOMING'
-        : (waveNum > 1 ? 'NEXT ROUND ENGAGED' : 'MISSION START');
-    }
     if (titleEl) {
-      titleEl.textContent = (isSandy || isVoidMother)
-        ? (bossSpec?.name || 'MOTHER OF NOTHING')
-        : isBoss
-        ? `BOSS ROUND ${waveNum}`
-        : `ROUND ${waveNum}`;
-    }
-    if (subEl) {
-      subEl.textContent = isVoidMother
-        ? `ROUND ${waveNum} · SHE RISES ALONE FROM THE VOID`
-        : isSandy
-        ? `ROUND ${waveNum} · ${bossSpec?.bossTitle || 'DESERT SCORPION SOVEREIGN'} · STANDS ALONE`
-        : isBoss
-        ? `${bossSpec?.name || 'APEX XENO'} — ${bossSpec?.bossTitle || 'SURVIVE THE ONSLAUGHT'}`
-        : `HOSTILE BREACH ACTIVE · ${getWaveEnemyCount(waveNum)} HOSTILES`;
+      titleEl.textContent = `ROUND ${waveNum}`;
     }
     el.classList.toggle('boss-round', Boolean(isBoss));
     el.classList.toggle('sandy-boss', isSandy);
@@ -2536,11 +2501,13 @@ export class XenobreakGame {
     this.audio.playWeaponFire(this.weaponId, oc, {
       magLeft: slot.mag,
       magSize: this._getWeaponMagSize(this.weaponId),
+      akimboSide: this.akimboSide,
     });
     this.renderer.ejectShell(oc > 0 ? '#ff6d00' : '#d4a64a');
 
     const flashCol = oc > 0 ? [1.0, 0.38, 0.16] : [1.0, 0.70, 0.27];
-    this.renderer.setDynamicLight(this.camera.x, this.camera.y, this.camera.z, flashCol, 5.98);
+    const flashIntensity = this.weaponId === 'deagle_akimbo' ? 5.98 * 1.5 : 5.98;
+    this.renderer.setDynamicLight(this.camera.x, this.camera.y, this.camera.z, flashCol, flashIntensity);
 
     const spreadBase = this.adsBlend > 0.4 ? wep.spreadAds : wep.spreadHip;
     const spread = spreadBase * (this.upgrades.deadshot ? 0.55 : 1.0);
@@ -3521,8 +3488,8 @@ export class XenobreakGame {
         brand.classList.add('wave-bump');
       }
     }
-    set('hud-wave', `R${this.wave}`);
-    set('hud-kills', `${this.player.kills} K`);
+    set('hud-wave', `ROUND ${this.wave}`);
+    set('hud-kills', `${this.player.kills}K`);
     set('hud-hp-text', `${Math.ceil(this.player.hp)}`);
     set('hud-ammo-mag', String(slot.mag));
     set('hud-ammo-res', `/ ${slot.reserve}`);
@@ -3531,9 +3498,9 @@ export class XenobreakGame {
     const grenEl = document.getElementById('hud-grenades');
     if (grenEl) {
       if (this.upgrades.cryo_grenade) {
-        grenEl.innerHTML = `FRAGS ${this.player.grenades} · GAS ${this.player.gasCans} · <span style="color:#38bdf8">❄ ICE ${this.player.iceGrenades || 0} [Q]</span>`;
+        grenEl.innerHTML = `FRAG ${this.player.grenades} · GAS ${this.player.gasCans} · <span style="color:#38bdf8">❄ ${this.player.iceGrenades || 0}</span>`;
       } else {
-        grenEl.textContent = `FRAGS ${this.player.grenades} · GAS ${this.player.gasCans}`;
+        grenEl.textContent = `FRAG ${this.player.grenades} · GAS ${this.player.gasCans}`;
       }
     }
     document.getElementById('tb-cryo')?.classList.toggle('hidden', !this.upgrades.cryo_grenade);
@@ -3558,7 +3525,7 @@ export class XenobreakGame {
       hudImm.classList.toggle('immunity-active', immActive);
       hudImm.classList.toggle('immunity-cooldown', immCd);
       const lEl = document.getElementById('hud-immunity-label');
-      if (lEl) lEl.textContent = immActive ? `${this.immunityTimer.toFixed(1)}s` : (immCd ? `${Math.ceil(this.immunityCooldown)}s` : '5s [T]');
+      if (lEl) lEl.textContent = immActive ? `${this.immunityTimer.toFixed(1)}s` : (immCd ? `${Math.ceil(this.immunityCooldown)}s` : '5s');
     }
 
     // 5-Tier Ballistic Shield Vest HUD
@@ -3764,8 +3731,8 @@ export class XenobreakGame {
         const cost = owned ? nearestWall.ammoCost : wep.cost;
         const action = this.touchMode ? 'TAP' : '[E]';
         wallPrompt.textContent = owned
-          ? `${action} BUY ${wep.name} AMMO (${cost} PTS)`
-          : `${action} BUY ${wep.name} (${cost} PTS)`;
+          ? `${action} AMMO · ${cost}`
+          : `${action} ${wep.name} · ${cost}`;
         wallPrompt.classList.remove('hidden');
       } else {
         wallPrompt.classList.add('hidden');
@@ -3790,8 +3757,8 @@ export class XenobreakGame {
       if (nearShield && (curTier < SHIELD_VEST_MAX_TIER || needsRefill)) {
         const action = this.touchMode ? 'TAP' : '[E]';
         shieldPrompt.textContent = needsRefill
-          ? `${action} REFILL SHIELD VEST TIER 5/5 (${SHIELD_VEST_COST} PTS)`
-          : `${action} BUY SHIELD VEST TIER ${curTier + 1}/${SHIELD_VEST_MAX_TIER} (${SHIELD_VEST_COST} PTS)`;
+          ? `${action} REFILL · ${SHIELD_VEST_COST}`
+          : `${action} SHIELD T${curTier + 1} · ${SHIELD_VEST_COST}`;
         shieldPrompt.classList.remove('hidden');
       } else {
         shieldPrompt.classList.add('hidden');
@@ -3833,7 +3800,6 @@ export class XenobreakGame {
     const numEl = document.getElementById('inter-num');
     const fillEl = document.getElementById('inter-fill');
     const nextLblEl = document.getElementById('inter-next-label');
-    const kickerEl = document.getElementById('inter-kicker');
     if (this.betweenWaveTimer > 0) {
       this.betweenWaveTimer -= dt;
       const secs = Math.max(1, Math.ceil(this.betweenWaveTimer));
@@ -3881,8 +3847,7 @@ export class XenobreakGame {
       this._advanceChallenge('rounds_cleared', 1);
       const nextWave = this.wave + 1;
       const nextBoss = getBossForWave(nextWave);
-      if (kickerEl) kickerEl.textContent = nextBoss ? 'WARNING · BOSS INTERMISSION' : 'INTERMISSION · NEXT ROUND';
-      if (nextLblEl) nextLblEl.textContent = nextBoss ? `BOSS R${nextWave}` : `ROUND ${nextWave}`;
+      if (nextLblEl) nextLblEl.textContent = `ROUND ${nextWave}`;
       if (numEl) {
         numEl.textContent = String(Math.ceil(intermissionSec));
         numEl.classList.remove('tick-pop');
@@ -3894,13 +3859,6 @@ export class XenobreakGame {
         pillEl.classList.remove('hidden', 'urgent');
       }
       this.audio.playBattleVoice(nextBoss ? 'boss_incoming' : 'wave_clear');
-      this._showMedal(
-        `ROUND ${this.wave} CLEARED!`,
-        nextBoss
-          ? `WARNING: BOSS FIGHT INCOMING IN ${intermissionSec}s (${ALIEN_TYPES[nextBoss].name})!`
-          : `BUY WALL WEAPONS [E], SHIELD VEST OR ARMORY [B] — NEXT ROUND IN ${intermissionSec}s`,
-        nextBoss ? (ALIEN_TYPES[nextBoss]?.sandySharpHud ? '#e8b954' : '#ff1744') : '#39ff14'
-      );
     }
 
     // Alien AI steering, predatory lunges, boss abilities & ranged barrages
