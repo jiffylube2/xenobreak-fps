@@ -195,11 +195,22 @@ function testWaveAndBossRules() {
   assert.equal(SHIELD_VEST_COST, 250);
   assert.equal(SHIELD_VEST_MAX_TIER, 5);
   assert.equal(SHIELD_VEST_PER_TIER, 40);
-  assert.ok(MAP_CONFIG.shieldStation, 'Shield Vest station must exist beside South Armory Box');
+  assert.ok(MAP_CONFIG.shieldStation, 'Shield Vest station must exist beside South Armory Table');
   assert.equal(POWERUP_DROP_CONFIG.maxPerRound, 2);
   assert.equal(POWERUP_DROP_CONFIG.baseDropChance, 0.51);
+  assert.equal(POWERUP_DROP_CONFIG.nukeFrequencyMultiplier, 0.9, 'Nuke popup/drop frequency must be decreased by 10%');
   const healthAmmoCount = POWERUP_DROP_CONFIG.pool.filter((k) => k === 'max_ammo' || k === 'max_health').length;
   assert.equal(healthAmmoCount, 6);
+
+  // Verify Armory Box removed and replaced by Longish Armory Weapons Table (clear of Shield Station)
+  assert.equal(MAP_CONFIG.boxes.some((b) => b.tex === 'armory'), false, 'Legacy tall Armory Box must be removed');
+  const armoryTableBox = MAP_CONFIG.boxes.find((b) => b.collisionOnly && b.w >= 6.0 && b.y1 <= 1.2);
+  assert.ok(armoryTableBox, 'Longish Armory Weapons Table collision footprint must exist');
+  assert.ok(MAP_CONFIG.armoryKiosk.tableW >= 6.0, 'Armory table must be longish (>= 6.0m)');
+  assert.ok(
+    armoryTableBox.x + armoryTableBox.w * 0.5 < MAP_CONFIG.shieldStation.displayX - 1.25,
+    'Armory Weapons Table must leave clear space beside Shield Vest Station'
+  );
 
   // Verify GameRoom 5-tier Shield Vest upgrades (250 PTS each), damage absorption before HP, and Tier 5 refill
   const shieldRoom = new GameRoom('SHLD', 'host_s', { mode: MODES.COOP });

@@ -487,8 +487,7 @@ export class XenobreakGame {
           this.buyItem('upgrade', 'shield_vest');
           return;
         }
-        const ak = MAP_CONFIG.armoryKiosk;
-        if (Math.hypot(this.player.x - ak.x, this.player.z - ak.z) <= ak.radius + 1.4) {
+        if (this._isNearArmoryTable(this.player, 3.0)) {
           this.toggleArmory(true);
         } else {
           this.performMelee();
@@ -2288,6 +2287,11 @@ export class XenobreakGame {
       else {
         const pool = POWERUP_DROP_CONFIG.pool;
         kind = pool[Math.floor(Math.random() * pool.length)];
+        // Decreased nuke drop/popup frequency by 10%
+        const nukeMult = POWERUP_DROP_CONFIG.nukeFrequencyMultiplier ?? 0.9;
+        if (kind === 'nuke' && Math.random() >= nukeMult) {
+          kind = Math.random() < 0.5 ? 'max_ammo' : 'max_health';
+        }
       }
     }
     if (this.pickups.length >= POWERUP_DROP_CONFIG.maxActivePickups) {
@@ -2422,7 +2426,8 @@ export class XenobreakGame {
       life: 2.2,
       maxLife: 2.2,
       offsetX: 0,
-      offsetY: -18,
+      offsetY: 0,
+      rightSide: true,
     });
     this._refreshHUD();
   }
@@ -2483,7 +2488,8 @@ export class XenobreakGame {
         life: 1.8,
         maxLife: 1.8,
         offsetX: 0,
-        offsetY: -14,
+        offsetY: 0,
+        rightSide: true,
       });
       this._pushKillFeed('+ MAX HEALTH! FULL HP RESTORED', '#22c55e');
       this._refreshHUD();
@@ -2506,7 +2512,8 @@ export class XenobreakGame {
         life: 2.5,
         maxLife: 2.5,
         offsetX: 0,
-        offsetY: -20,
+        offsetY: 0,
+        rightSide: true,
       });
 
       // Obliterate every active enemy on the map AND splatter massive 3D blood bursts everywhere!
@@ -2566,7 +2573,8 @@ export class XenobreakGame {
         life: 2.2,
         maxLife: 2.2,
         offsetX: 0,
-        offsetY: -18,
+        offsetY: 0,
+        rightSide: true,
       });
 
       // Obliterate every active enemy on the map with explosions, blood & screams
@@ -2613,7 +2621,8 @@ export class XenobreakGame {
       life: 1.8,
       maxLife: 1.8,
       offsetX: 0,
-      offsetY: -14,
+      offsetY: 0,
+      rightSide: true,
     });
     this._pushKillFeed('✦ MAX AMMO! ALL WEAPONS & GRENADES REFILLED', '#ffd54f');
     this._refreshHUD();
@@ -3927,9 +3936,8 @@ export class XenobreakGame {
       }
     }
 
-    // Proximity Armory Kiosk Prompt
-    const ak = MAP_CONFIG.armoryKiosk;
-    const nearKiosk = !nearestWall && !nearShield && Math.hypot(p.x - ak.x, p.z - ak.z) <= ak.radius + 1.2;
+    // Proximity Long Armory Weapons Table Prompt
+    const nearKiosk = !nearestWall && !nearShield && this._isNearArmoryTable(p, 2.9);
     const kioskPrompt = document.getElementById('kiosk-prompt');
     if (kioskPrompt) kioskPrompt.classList.toggle('hidden', !nearKiosk);
 
@@ -3953,6 +3961,16 @@ export class XenobreakGame {
     this.camera.z = p.z;
     this.camera.yaw = p.yaw;
     this.camera.pitch = p.pitch;
+  }
+
+  _isNearArmoryTable(p, maxDist = 2.9) {
+    const ak = MAP_CONFIG.armoryKiosk;
+    if (!ak || !p) return false;
+    const tx = ak.tableX ?? ak.x;
+    const tz = ak.tableZ ?? ak.z;
+    const halfW = (ak.tableW || 6.6) * 0.5;
+    const closestX = Math.max(tx - halfW, Math.min(p.x, tx + halfW));
+    return Math.hypot(p.x - closestX, p.z - tz) <= maxDist && Math.abs((p.y || 0) - (ak.y || 0)) < 1.8;
   }
 
   _updateSoloAI(dt) {

@@ -460,13 +460,14 @@ export const GAME_UPDATES = [
   },
 ];
 
-// +50% more Max Health & Max Ammo supply drop frequency and weighting
+// +50% more Max Health & Max Ammo supply drop frequency and weighting (-10% nuke popup frequency)
 export const POWERUP_DROP_CONFIG = {
   maxPerRound: 2,
   baseDropChance: 0.51, // +50% over original 0.34
   secondDropChance: 0.50,
   maxActivePickups: 5,
   lowStatBias: 0.75,
+  nukeFrequencyMultiplier: 0.9, // 10% fewer nuke drops/popups
   pool: ['max_ammo', 'max_ammo', 'max_ammo', 'max_health', 'max_health', 'max_health', 'nuke', 'nuke'],
 };
 
@@ -1035,7 +1036,17 @@ export const MAP_CONFIG = {
   halfSize: 47.5,
   wallHeight: 8.4,
   playerSpawn: { x: 0, y: 0, z: 36.25, yaw: 0 },
-  armoryKiosk: { x: 0, y: 0, z: 43.5, radius: 3.6 },
+  armoryKiosk: {
+    x: -1.4,
+    y: 0,
+    z: 43.7,
+    tableX: -1.4,
+    tableZ: 45.5,
+    tableW: 6.6,
+    tableD: 1.5,
+    tableH: 1.04,
+    radius: 3.6,
+  },
   shieldStation: { x: 3.85, y: 0, z: 43.4, displayX: 3.85, displayY: 1.44, displayZ: 45.45, radius: 3.5, scale: 1.25 },
   wallWeapons: [
     {
@@ -1146,8 +1157,8 @@ export const MAP_CONFIG = {
     { x: 32.5, z: 1.25, w: 3.0, d: 3.0, y0: 0, y1: 1.15, tex: 'crate', tint: [0.74, 0.70, 0.64] },
     { x: 38.1, z: 34.4, w: 3.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.74, 0.70, 0.64] },
 
-    // South Armory Terminal + Adjacent 25% Larger 5-Tier Shield Vest Display Station
-    { x: 0, z: 45.5, w: 4.2, d: 1.6, y0: 0, y1: 3.0, tex: 'armory', tint: [0.88, 0.88, 0.88] },
+    // South Longish Armory Weapons Table (custom 3D table + displayed weapons) + Adjacent 25% Larger 5-Tier Shield Vest Display Station
+    { x: -1.4, z: 45.5, w: 6.6, d: 1.5, y0: 0, y1: 1.04, tex: 'platform', collisionOnly: true, tint: [0.55, 0.58, 0.64] },
     { x: 3.85, z: 45.5, w: 2.5, d: 1.88, y0: 0, y1: 1.44, tex: 'platform', tint: [0.50, 0.72, 0.94] },
 
     // Overhead Subterranean Steel Catwalk Girders & Horror Ceiling Rafters

@@ -986,6 +986,8 @@ export class GameRenderer {
     this.entityMeshes = {};
     this.weaponMeshes = {};
     this.wallWeaponMeshes = {};
+    this.armoryWeaponMeshes = {};
+    this.armoryTableMesh = null;
     this.trophyMeshes = {};
     this.coinMesh = null;
     this.heroRifleMesh = null;
@@ -1042,6 +1044,8 @@ export class GameRenderer {
       this.entityMeshes = {};
       this.weaponMeshes = {};
       this.wallWeaponMeshes = {};
+      this.armoryWeaponMeshes = {};
+      this.armoryTableMesh = null;
       this.trophyMeshes = {};
       this.coinMesh = null;
       this.heroRifleMesh = null;
@@ -1434,6 +1438,7 @@ export class GameRenderer {
 
     // Arena Solid Boxes
     for (const b of MAP_CONFIG.boxes) {
+      if (b.collisionOnly) continue;
       const x0 = b.x - b.w * 0.5, x1 = b.x + b.w * 0.5;
       const z0 = b.z - b.d * 0.5, z1 = b.z + b.d * 0.5;
       const y0 = b.y0, y1 = b.y1;
@@ -4137,8 +4142,9 @@ export class GameRenderer {
       addBox(v, 0, opticY + 0.009, -0.024, 0.0014, 0.004, 0.002, redDot, 4, 0.0);
       addBox(v, 0, opticY - 0.009, -0.024, 0.0014, 0.004, 0.002, redDot, 4, 0.0);
 
-      // Build 3D wall-buy display model (pure gun on steel rack, no hands/flash) & standalone 3D rifle for home-menu soldier
+      // Build 3D wall-buy display model (pure gun on steel rack, no hands/flash) & standalone 3D rifle for menu/armory table
       this.heroRifleMesh = upload(v, {});
+      this.armoryWeaponMeshes.pulse_rifle = this.heroRifleMesh;
       this.wallWeaponMeshes.pulse_rifle = buildWallDisplay(v, 0.98, -0.14, [0.22, 1.0, 0.35]);
 
       // Gloved operator hands
@@ -4218,7 +4224,8 @@ export class GameRenderer {
       addBox(v, 0, -0.036, 0.052, 0.018, 0.007, 0.072, darkSteel, 0, 0.76);
       addRotatedBox(v, 0, -0.004, 0.225, 0.042, 0.076, 0.175, -0.08, 0, 0, polymer, 0, 0.10);
 
-      // Build 3D wall-buy display model (pure shotgun on steel rack, no hands/flash)
+      // Build 3D wall-buy & armory table display models (pure shotgun, no hands/flash)
+      this.armoryWeaponMeshes.shotgun = upload(v, {});
       this.wallWeaponMeshes.shotgun = buildWallDisplay(v, 1.04, -0.15, [1.0, 0.45, 0.14]);
 
       // Gloved operator hands (Left hand is Part 2 so it physically pumps the forend!)
@@ -4286,7 +4293,8 @@ export class GameRenderer {
       addBox(v, 0, opticY + 0.020, -0.025, 0.042, 0.006, 0.048, gunmetal, 0, 0.78);
       addBox(v, 0, opticY, -0.026, 0.0036, 0.0036, 0.002, redDot, 4, 0.0);
 
-      // Build 3D wall-buy display model (pure SMG on steel rack, no hands/flash)
+      // Build 3D wall-buy & armory table display models (pure SMG, no hands/flash)
+      this.armoryWeaponMeshes.smg = upload(v, {});
       this.wallWeaponMeshes.smg = buildWallDisplay(v, 0.84, -0.11, [0.20, 0.92, 1.0]);
 
       // Gloved operator hands
@@ -4432,7 +4440,8 @@ export class GameRenderer {
       addBox(v, 0, 0.064, 0.02, 0.024, 0.038, 0.006, darkSteel, 0, 0.82);
       addBox(v, 0, opticY, -0.278, 0.005, 0.012, 0.005, redDot, 4, 0.0);
 
-      // Build 3D wall-buy display model for RPG-7 on North Overwatch Wall
+      // Build 3D wall-buy & armory table display models for RPG-7
+      this.armoryWeaponMeshes.rpg = upload(v, {});
       this.wallWeaponMeshes.rpg = buildWallDisplay(v, 1.24, -0.10, [1.0, 0.34, 0.08]);
 
       // Gloved operator hands
@@ -4548,6 +4557,9 @@ export class GameRenderer {
       addRotatedBox(v, 0, -0.095, 0.045, 0.028, 0.095, 0.044, 0.26, 0, 0, matteBlack, 3, 0.82);
       addBox(v, 0, -0.132, 0.055, 0.034, 0.014, 0.052, obsidianBlack, 3, 0.78);
 
+      // Save standalone Desert Eagle display mesh (no hand/flash) for the Armory Weapons Table
+      this.armoryWeaponMeshes.deagle_akimbo = upload(v, {});
+
       // Single tactical gloved hand + forearm holding the Desert Eagle
       const gloveCol = [0.095, 0.105, 0.115];
       const sleeveCol = [0.22, 0.25, 0.19];
@@ -4588,6 +4600,8 @@ export class GameRenderer {
       addBox(v, 0, 0.008, -0.048, 0.018, 0.066, 0.014, gunmetal, 0, 0.84);
       addBox(v, 0, 0.006, 0.022, 0.024, 0.034, 0.128, olive, 0, 0.10);
       addBox(v, 0, 0.006, 0.092, 0.026, 0.038, 0.018, railSteel, 0, 0.84);
+      // Save standalone Combat Knife display mesh (no hand) for the Armory Weapons Table
+      this.armoryWeaponMeshes.melee = upload(v, {});
       // Gloved operator hand & BDU forearm gripping knife
       addRotatedBox(v, 0.006, 0.002, 0.024, 0.056, 0.058, 0.076, 0, 0, 0, [0.095, 0.105, 0.115], 0, 0.06);
       addRotatedBox(v, 0.035, -0.042, 0.185, 0.072, 0.068, 0.24, -0.22, -0.18, 0, olive, 0, 0.08);
@@ -4802,6 +4816,127 @@ export class GameRenderer {
       addBox(v, 0, 0.34, 0, 0.14, 0.025, 0.14, redCross, 4, 0.0);
 
       this.revivalBandageMesh = upload(v, {});
+    }
+
+    // 8D. LONGISH 3D TACTICAL ARMORY WEAPONS TABLE (6.6m STEEL WORKBENCH + CRADLES + AMMO RACK — REPLACES ARMORY BOX)
+    {
+      const v = [];
+      const tableSteel = [0.16, 0.18, 0.21];      // Heavy brushed gunmetal tabletop & structural frame
+      const tableDark = [0.09, 0.105, 0.125];     // Deep matte steel under-frame & leg columns
+      const tableTrim = [0.30, 0.34, 0.39];       // Machined bright steel edge trim & bolted brackets
+      const rubberMat = [0.075, 0.082, 0.092];    // Non-slip dark gunsmithing workbench mat
+      const foamTray = [0.11, 0.12, 0.14];        // Beveled tactical foam tray for Dual Desert Eagles & Knife
+      const ammoOlive = [0.22, 0.28, 0.18];       // Military olive steel ammo cans
+      const gasRed = [0.74, 0.10, 0.09];          // Red fuel canister on lower rack
+      const brassClip = [0.82, 0.66, 0.24];       // Brass latches & cartridge tips
+      const amberGlow = [1.0, 0.68, 0.14];        // Warm amber tactical armory LED strip
+      const screenAmber = [1.0, 0.78, 0.24];      // Illuminated armory requisition pad
+
+      const W = 6.60;
+      const D = 1.50;
+      const topY = 0.985;
+
+      // 1) Heavy beveled armored steel tabletop slab (top surface at y = 1.03)
+      addBox(v, 0, topY, 0, W, 0.088, D, tableSteel, 0, 0.76);
+      // Machined perimeter steel bumper rails framing the tabletop
+      addBox(v, 0, topY + 0.012, -D * 0.5 - 0.012, W + 0.04, 0.056, 0.036, tableTrim, 0, 0.86);
+      addBox(v, 0, topY + 0.012,  D * 0.5 + 0.012, W + 0.04, 0.056, 0.036, tableTrim, 0, 0.86);
+      addBox(v, -W * 0.5 - 0.012, topY + 0.012, 0, 0.036, 0.056, D + 0.04, tableTrim, 0, 0.86);
+      addBox(v,  W * 0.5 + 0.012, topY + 0.012, 0, 0.036, 0.056, D + 0.04, tableTrim, 0, 0.86);
+      // Matte dark tactical rubber gunsmithing workbench mat inlaid on top (y = 1.036)
+      addBox(v, 0, 1.034, 0, W - 0.24, 0.014, D - 0.22, rubberMat, 0, 0.12);
+      // Subtle machined station divider lines across the tabletop mat
+      for (const sx of [-1.76, -0.48, 0.62, 1.62]) {
+        addBox(v, sx, 1.042, 0, 0.022, 0.004, D - 0.30, tableTrim, 0, 0.72);
+      }
+      // Warm amber glowing front tactical work-edge LED strip (unmistakable armory workbench glow)
+      addBox(v, 0, topY + 0.010, -D * 0.5 - 0.032, W - 0.20, 0.020, 0.014, amberGlow, 4, 0.0);
+      for (const sx of [-W * 0.48, 0, W * 0.48]) {
+        addBox(v, sx, topY + 0.010, -D * 0.5 - 0.036, 0.12, 0.032, 0.020, screenAmber, 4, 0.0);
+      }
+
+      // 2) Open-frame heavy steel table legs (6 sturdy I-column legs — open air visible beneath table!)
+      const legXs = [-3.08, 0.0, 3.08];
+      const legZs = [-0.62, 0.62];
+      for (const lx of legXs) {
+        for (const lz of legZs) {
+          addBox(v, lx, 0.47, lz, 0.115, 0.94, 0.115, tableDark, 0, 0.72);
+          // Bolted steel floor footplate
+          addBox(v, lx, 0.022, lz, 0.23, 0.044, 0.23, tableTrim, 0, 0.84);
+          // Upper gusset collar under tabletop
+          addBox(v, lx, 0.89, lz, 0.17, 0.09, 0.17, tableTrim, 0, 0.80);
+        }
+        // Front-to-back lower steel cross-brace between leg pair
+        addBox(v, lx, 0.26, 0, 0.075, 0.065, 1.24, tableDark, 0, 0.74);
+      }
+      // Longitudinal steel under-table apron rails & lower shelf rails
+      for (const lz of legZs) {
+        addBox(v, 0, 0.90, lz, W - 0.36, 0.075, 0.065, tableDark, 0, 0.76);
+        addBox(v, 0, 0.26, lz, W - 0.36, 0.055, 0.055, tableDark, 0, 0.76);
+      }
+      // Slatted industrial steel lower storage shelf (y = 0.28)
+      for (let s = -2; s <= 2; s++) {
+        addBox(v, 0, 0.285, s * 0.21, W - 0.48, 0.024, 0.15, tableSteel, 0, 0.70);
+      }
+
+      // 3) Military ordnance gear stowed cleanly on the lower shelf
+      // Two olive steel ammo cans on left lower shelf
+      for (const ax of [-2.35, -1.82]) {
+        addBox(v, ax, 0.43, 0.05, 0.42, 0.26, 0.24, ammoOlive, 0, 0.46);
+        addBox(v, ax, 0.568, 0.05, 0.44, 0.032, 0.26, tableDark, 0, 0.68);
+        addBox(v, ax, 0.51, -0.078, 0.08, 0.07, 0.024, brassClip, 0, 0.88);
+      }
+      // Reinforced black rifle transit case on center lower shelf
+      addBox(v, -0.45, 0.37, 0.06, 1.18, 0.15, 0.42, tableDark, 0, 0.32);
+      addBox(v, -0.45, 0.45, 0.06, 1.16, 0.024, 0.40, tableSteel, 0, 0.52);
+      for (const lx of [-0.82, -0.45, -0.08]) {
+        addBox(v, lx, 0.39, -0.155, 0.07, 0.06, 0.022, tableTrim, 0, 0.86);
+      }
+      // Red tactical gas canister + spare olive ammo crate on right lower shelf
+      addBox(v, 1.25, 0.48, 0.04, 0.28, 0.37, 0.18, gasRed, 0, 0.44);
+      addBox(v, 1.25, 0.68, 0.04, 0.18, 0.05, 0.06, gasRed, 0, 0.44);
+      addBox(v, 1.34, 0.69, 0.04, 0.05, 0.07, 0.05, brassClip, 0, 0.86);
+      addBox(v, 2.25, 0.44, 0.04, 0.56, 0.28, 0.32, ammoOlive, 0, 0.46);
+      addBox(v, 2.25, 0.59, 0.04, 0.58, 0.035, 0.34, tableDark, 0, 0.68);
+
+      // 4) Tabletop steel gun-display cradles so each weapon sits angled proudly toward the player
+      const addGunCradle = (cx, cz, span, height) => {
+        // Low beveled steel base rail with amber accent
+        addBox(v, cx, 1.052, cz, span + 0.16, 0.022, 0.24, tableDark, 0, 0.78);
+        addBox(v, cx, 1.064, cz - 0.105, span + 0.08, 0.010, 0.016, amberGlow, 4, 0.0);
+        // Twin steel V-rest support posts
+        for (const side of [-1, 1]) {
+          const px = cx + side * span * 0.42;
+          addBox(v, px, 1.06 + height * 0.5, cz, 0.042, height, 0.052, tableTrim, 0, 0.84);
+          addBox(v, px, 1.06 + height, cz - 0.028, 0.046, 0.038, 0.022, tableTrim, 0, 0.86);
+          addBox(v, px, 1.06 + height, cz + 0.028, 0.046, 0.052, 0.022, tableTrim, 0, 0.86);
+        }
+      };
+      // Cradles matching M4A1 (-2.42), Shotgun (-1.10), SMG (+0.08), and RPG-7 (+2.38)
+      addGunCradle(-2.42, 0.08, 0.56, 0.12);
+      addGunCradle(-1.10, 0.08, 0.56, 0.12);
+      addGunCradle( 0.08, 0.04, 0.42, 0.13);
+      addGunCradle( 2.38, 0.06, 0.70, 0.16);
+
+      // Raised tactical foam display tray for Dual .50 AE Desert Eagles & Combat Knife (+1.05)
+      addBox(v, 1.05, 1.058, -0.04, 0.84, 0.036, 0.92, foamTray, 0, 0.22);
+      addBox(v, 1.05, 1.078, -0.49, 0.84, 0.012, 0.020, amberGlow, 4, 0.0);
+
+      // Tabletop tactical detail props: compact glowing requisition tablet + spare magazines + frag grenades
+      addRotatedBox(v, -3.02, 1.11, -0.44, 0.34, 0.20, 0.03, -0.42, 0.28, 0, tableDark, 0, 0.72);
+      addRotatedBox(v, -3.01, 1.115, -0.452, 0.28, 0.145, 0.012, -0.42, 0.28, 0, screenAmber, 4, 0.0);
+      // Spare rifle mags & brass ammo box on back-left tabletop
+      addBox(v, -2.92, 1.07, 0.38, 0.24, 0.075, 0.15, ammoOlive, 0, 0.52);
+      addBox(v, -2.55, 1.055, -0.46, 0.18, 0.032, 0.07, tableDark, 0, 0.50);
+      addBox(v, -2.55, 1.055, -0.35, 0.18, 0.032, 0.07, tableDark, 0, 0.50);
+      addBox(v, -2.47, 1.058, -0.46, 0.03, 0.028, 0.06, brassClip, 0, 0.90);
+      // Pair of olive M67 frag grenades near front-center
+      for (const gx of [-0.52, -0.34]) {
+        addCylinderY(v, gx, 1.045, 1.135, -0.44, 0.044, 0.044, ammoOlive, 0, 0.38, 10);
+        addBox(v, gx, 1.152, -0.44, 0.032, 0.028, 0.032, tableTrim, 0, 0.86);
+      }
+
+      this.armoryTableMesh = upload(v, {});
     }
 
     // =========================================================================
@@ -6002,12 +6137,61 @@ export class GameRenderer {
         bindAndDraw(this.shieldVestHoverMesh, mat4Model(ss.displayX, vestY, vestZ, hoverYaw, ssScale * 1.04, ssScale * 1.04, 0));
       }
 
-      // Draw Clear 3D Revival Bandage (square white pad with red '+' cross) hovering above the Armory Kiosk
-      if (this.revivalBandageMesh && MAP_CONFIG.armoryKiosk) {
+      // Draw Longish 3D Tactical Armory Weapons Table (replaces Armory Box) with 3D displayed weapons!
+      if (MAP_CONFIG.armoryKiosk) {
         const ak = MAP_CONFIG.armoryKiosk;
-        const revBob = Math.sin(this.time * 2.8 + 0.9) * 0.09;
-        const revYaw = this.time * 1.15;
-        bindAndDraw(this.revivalBandageMesh, mat4Model(ak.x, 3.68 + revBob, 45.35, revYaw, 1.12, 1.12, 0));
+        const tx = ak.tableX ?? ak.x;
+        const tz = ak.tableZ ?? 45.5;
+        if (this.armoryTableMesh) {
+          bindAndDraw(this.armoryTableMesh, mat4Model(tx, 0, tz, 0, 1.0, 1.0, 0));
+        }
+        if (this.armoryWeaponMeshes) {
+          const awm = this.armoryWeaponMeshes;
+          // 1. M4A1 SOPMOD rifle on left cradle
+          if (awm.pulse_rifle) {
+            bindAndDraw(awm.pulse_rifle, mat4Transform3D(tx - 2.42, 1.24, tz + 0.08, 0, Math.PI * 0.5 - 0.10, 0.30, 1.48));
+          }
+          // 2. M880 Breacher 12-gauge shotgun on mid-left cradle
+          if (awm.shotgun) {
+            bindAndDraw(awm.shotgun, mat4Transform3D(tx - 1.10, 1.24, tz + 0.08, 0, Math.PI * 0.5 + 0.06, 0.32, 1.44));
+          }
+          // 3. KR-9 Vector tactical SMG on center cradle
+          if (awm.smg) {
+            bindAndDraw(awm.smg, mat4Transform3D(tx + 0.08, 1.25, tz + 0.04, 0, Math.PI * 0.5 - 0.08, 0.32, 1.48));
+          }
+          // 4. Matched pair of .50 AE Black-Skull Desert Eagles + Combat Knife on foam tray
+          if (awm.deagle_akimbo) {
+            bindAndDraw(awm.deagle_akimbo, mat4Transform3D(tx + 0.90, 1.11, tz - 0.14, 0, Math.PI * 0.5 - 0.34, Math.PI * 0.45, 1.65));
+            bindAndDraw(awm.deagle_akimbo, mat4Transform3D(tx + 1.16, 1.11, tz + 0.14, 0, Math.PI * 0.5 + 0.36, Math.PI * 0.45, 1.65));
+          }
+          if (awm.melee) {
+            bindAndDraw(awm.melee, mat4Transform3D(tx + 0.98, 1.09, tz - 0.42, 0, Math.PI * 0.5 - 0.14, Math.PI * 0.48, 1.45));
+          }
+          // 5. RPG-7 Rocket Launcher with PG-7V warhead on right cradle
+          if (awm.rpg) {
+            bindAndDraw(awm.rpg, mat4Transform3D(tx + 2.38, 1.28, tz + 0.06, 0, Math.PI * 0.5 + 0.08, 0.28, 1.32));
+          }
+        }
+
+        // Draw Clear 3D Revival Bandage (square white pad with red '+' cross) hovering cleanly above the Armory Table
+        if (this.revivalBandageMesh) {
+          const revBob = Math.sin(this.time * 2.8 + 0.9) * 0.08;
+          const revYaw = this.time * 1.15;
+          bindAndDraw(this.revivalBandageMesh, mat4Model(tx, 2.08 + revBob, tz, revYaw, 0.96, 0.96, 0));
+        }
+
+        if (!state.isMenu) {
+          const asp = this._projectToScreen(tx, 2.75, tz - 0.25, mvp);
+          if (asp && asp.dist < 42.0) {
+            screenTags.push({
+              ...asp,
+              isWallBuy: true,
+              label: 'ARMORY WEAPONS TABLE',
+              subLabel: 'WEAPONS & UPGRADES · PRESS [E] OR [B]',
+              color: '#f59e0b',
+            });
+          }
+        }
       }
 
       if (!state.isMenu) {
@@ -6443,6 +6627,16 @@ export class GameRenderer {
         const spulse = 0.88 + 0.18 * Math.sin(this.time * 4.6);
         this._pushBillboard(wallGlowVerts, ss.displayX, ss.displayY - 0.35 * ssScale, ss.displayZ - 0.35, 3.8 * ssScale * spulse, 3.5 * ssScale * spulse, viewData.right, viewData.up, [0.12, 0.72, 1.0, 0.56 * spulse]);
         this._pushBillboard(wallGlowVerts, ss.displayX, 0.05, ss.displayZ - 0.35, 1.35 * ssScale * spulse, 3.5 * ssScale, flatRight, worldUp, [0.18, 0.85, 1.0, 0.32 * spulse]);
+      }
+      // Subtle warm amber work-light pools illuminating the Longish Armory Weapons Table
+      if (MAP_CONFIG.armoryKiosk) {
+        const ak = MAP_CONFIG.armoryKiosk;
+        const tx = ak.tableX ?? ak.x;
+        const tz = ak.tableZ ?? 45.5;
+        const apulse = 0.90 + 0.12 * Math.sin(this.time * 3.4);
+        for (const ox of [-2.1, 0.0, 2.1]) {
+          this._pushBillboard(wallGlowVerts, tx + ox, 0.85, tz - 0.55, 2.6 * apulse, 1.8 * apulse, viewData.right, viewData.up, [1.0, 0.68, 0.18, 0.24 * apulse]);
+        }
       }
       if (wallGlowVerts.length) {
         this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, wallGlowVerts, { fog: 0.04 });
@@ -8191,19 +8385,20 @@ export class GameRenderer {
     // E. Tactical Crosshair + Hitmarker
     this._drawCrosshairAndHitmarker(ctx, w, h, state);
 
-    // F. Floating Score Popups
+    // F. Floating Score Popups (powerup popups float cleanly on the right edge of screen)
     for (const pop of state.scorePopups) {
       const t = 1 - pop.life / pop.maxLife;
       const scale = t < 0.14 ? 0.6 + (t / 0.14) * 0.6 : 1.0;
       const alpha = pop.life < 0.35 ? pop.life / 0.35 : 1.0;
-      const px = w * 0.5 + 78 + pop.offsetX;
-      const py = h * 0.5 - 12 - t * 56 + pop.offsetY;
+      const isRight = Boolean(pop.rightSide);
+      const px = isRight ? (w - 22 + pop.offsetX) : (w * 0.5 + 78 + pop.offsetX);
+      const py = isRight ? (Math.min(h * 0.36, 168) - t * 34 + pop.offsetY) : (h * 0.5 - 12 - t * 56 + pop.offsetY);
       ctx.save();
       ctx.translate(px, py);
       ctx.scale(scale, scale);
       ctx.globalAlpha = alpha;
       ctx.font = '300 22px Georgia, serif';
-      ctx.textAlign = 'left';
+      ctx.textAlign = isRight ? 'right' : 'left';
       ctx.strokeStyle = '#0c0518';
       ctx.lineWidth = 5;
       ctx.strokeText(pop.pointsText, 0, 0);
@@ -8212,9 +8407,9 @@ export class GameRenderer {
 
       ctx.font = '300 12.5px Georgia, serif';
       ctx.lineWidth = 3.5;
-      ctx.strokeText(pop.label, 2, 18);
+      ctx.strokeText(pop.label, isRight ? -2 : 2, 18);
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(pop.label, 2, 18);
+      ctx.fillText(pop.label, isRight ? -2 : 2, 18);
       ctx.restore();
     }
 

@@ -1,5 +1,5 @@
 // Offline-capable Auto-Updating Service Worker for STOLEN WORLD iPhone PWA
-const CACHE_NAME = 'stolen-world-pwa-f809c71cc1';
+const CACHE_NAME = 'stolen-world-pwa-c0c928ca1e';
 const ASSETS = [
   './',
   './index.html',
