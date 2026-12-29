@@ -254,6 +254,13 @@ export function getBossForWave(waveNum) {
   return BOSS_ROSTER[(Math.floor(waveNum / 10) - 1) % BOSS_ROSTER.length];
 }
 
+// Rounds 1-7 have 25 enemies, then increase by 15 every other round (R8-9: 40, R10-11: 55, ...), capping at 500.
+export function getWaveEnemyCount(waveNum) {
+  const round = Math.max(1, Math.floor(waveNum || 1));
+  if (round <= 7) return 25;
+  return Math.min(500, 25 + Math.floor((round - 6) / 2) * 15);
+}
+
 export const ALIEN_TYPES = {
   skitter: {
     id: 'skitter',
@@ -322,6 +329,24 @@ export const ALIEN_TYPES = {
     crawler: true,
     scale: 0.85,
   },
+  flesheater_spider: {
+    id: 'flesheater_spider',
+    name: 'FLESHEATER SPIDER',
+    hp: 28,
+    speed: 4.35,
+    damage: 8,
+    attackRange: 1.9,
+    attackCooldown: 0.72,
+    radius: 0.50,
+    height: 0.86,
+    widthRatio: 1.52,
+    score: 75,
+    bloodColor: '#d90018',
+    ichorColor: '#ff1744',
+    headRatio: 0.54,
+    crawler: true,
+    scale: 0.8,
+  },
   wasp: {
     id: 'wasp',
     name: 'PLASMA WASP',
@@ -362,18 +387,19 @@ export const ALIEN_TYPES = {
     boss: true,
     scale: 1.9,
   },
-  // Boss 2 (Wave 20): Colossal arachnid queen that spits triple venom & spawns mites
+  // Boss 2 (Wave 20): Colossal 5x arachnid queen (20% faster) that spits triple venom & spawns 50 flesheater spiders with her
   broodmother: {
     id: 'broodmother',
     name: 'ABYSSAL BROODMOTHER',
     bossTitle: 'BOSS II // VENOMOUS ARACHNID MATRIARCH',
     hp: 960,
-    speed: 2.75,
+    speed: 3.3, // 20% faster than 2.75
     damage: 24,
     attackRange: 21.0,
     attackCooldown: 1.95,
-    radius: 1.25,
-    height: 2.45,
+    radius: 6.25, // 5x bigger than 1.25
+    collisionRadius: 2.5, // Keeps colossal boss able to navigate around pillars without getting wedged
+    height: 12.25, // 5x bigger than 2.45
     widthRatio: 1.55,
     score: 950,
     bloodColor: '#d90020',
@@ -383,7 +409,8 @@ export const ALIEN_TYPES = {
     ranged: true,
     burstCount: 3,
     summonsMites: true,
-    scale: 1.85,
+    spawnWithMinions: { type: 'flesheater_spider', count: 50 },
+    scale: 9.25, // 5x bigger than 1.85
   },
   // Boss 3 (Wave 30): Stitched corpse-hulk with colossal cleaver arm & bone hooks
   butcher: {

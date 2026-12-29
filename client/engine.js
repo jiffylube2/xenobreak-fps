@@ -2122,6 +2122,44 @@ export class GameRenderer {
       this.entityMeshes.crawler = upload(v);
     }
 
+    // 5B. FLESHEATER SPIDER (crawler swarm spawned with Boss 2 Broodmother): Raw-flesh blood-drenched 8-legged predatory spider with glowing eyes & bone fangs!
+    {
+      const v = [];
+      const flesh = [0.56, 0.12, 0.14];
+      const darkFlesh = [0.28, 0.05, 0.07];
+      const gore = [0.85, 0.04, 0.08];
+      const bone = [0.90, 0.82, 0.68];
+      const legCol = [0.16, 0.04, 0.06];
+
+      // Fleshy segmented cephalothorax + bloated arterial-red flesh abdomen
+      addEllipsoid(v, 0, 0.40, 0.10, 0.32, 0.19, 0.38, flesh, 0, 9, 7);
+      addEllipsoid(v, 0, 0.62, -0.32, 0.31, 0.25, 0.37, gore, 4, 9, 7);
+      addRotBox(v, 0, 0.54, 0.08, 0.40, 0.05, 0.28, 0.14, 0, 0, darkFlesh, 0);
+      // 6 glowing blood-amber spider eyes + serrated bloody bone fangs
+      for (const [ex, ey, ez, er] of [
+        [-0.12, 0.46, 0.44, 0.050], [0.12, 0.46, 0.44, 0.050],
+        [-0.045, 0.49, 0.46, 0.036], [0.045, 0.49, 0.46, 0.036],
+        [-0.19, 0.42, 0.38, 0.030], [0.19, 0.42, 0.38, 0.030],
+      ]) {
+        addEllipsoid(v, ex, ey, ez, er, er * 0.9, er * 0.9, [1.0, 0.26, 0.06], 4, 6, 4);
+      }
+      for (const s of [-1, 1]) {
+        addLimb(v, s * 0.18, 0.33, 0.38, s * 0.27, 0.28, 0.60, 0.046, 0.026, bone, 3, 5);
+        addLimb(v, s * 0.27, 0.28, 0.60, s * 0.07, 0.19, 0.78, 0.026, 0.006, gore, 3, 5);
+      }
+      // 8 arched razor-tipped spider legs
+      for (const zOff of [-0.24, -0.07, 0.10, 0.27]) {
+        const reach = 0.74 + (zOff > 0 ? 0.10 : 0);
+        for (const s of [-1, 1]) {
+          const p = s < 0 ? 1 : 2;
+          addLimb(v, s * 0.27, 0.39, zOff, s * reach, 0.62, zOff + 0.04, 0.042, 0.026, legCol, p, 5);
+          addLimb(v, s * reach, 0.62, zOff + 0.04, s * (reach + 0.10), 0.25, zOff + 0.08, 0.026, 0.014, darkFlesh, p, 5);
+          addLimb(v, s * (reach + 0.10), 0.25, zOff + 0.08, s * (reach + 0.16), 0.0, zOff + 0.12, 0.015, 0.005, bone, p, 5);
+        }
+      }
+      this.entityMeshes.flesheater_spider = upload(v);
+    }
+
     // 6. PLASMA WASP (flying): Hyper-detailed swooping bio-hornet with banded segmented abdomen, plasma core vents, faceted eyes, antennae, serrated mandibles & veined aerodynamic wings!
     {
       const v = [];

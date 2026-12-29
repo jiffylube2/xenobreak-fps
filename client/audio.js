@@ -1562,8 +1562,8 @@ export class SoundEngine {
       return;
     }
 
-    // 2. Crawling Xeno-Mite — frantic wet chittering squeals & carapace crunches
-    if (alienType === 'crawler') {
+    // 2. Crawling Xeno-Mite & Flesheater Spider — frantic wet chittering squeals & carapace crunches
+    if (alienType === 'crawler' || alienType === 'flesheater_spider') {
       if (kind === 'ambient') {
         this._bugChitter(6, 1850 * v, 0.38 * vol, 0.036);
       } else if (kind === 'lunge') {
@@ -2010,8 +2010,8 @@ export class SoundEngine {
       boss_broodmother: {
         priority: 3, cooldown: 8000, tag: 'BOSS BREACH',
         lines: [
-          'Broodmother in the sector! Watch for venom and mites!',
-          'Arachnid matriarch spotted — burn her down!',
+          'Colossal Broodmother in the sector! Watch out for her flesheater spider swarm!',
+          'Giant arachnid matriarch spotted with flesheater spiders — burn them down!',
         ],
       },
       boss_butcher: {

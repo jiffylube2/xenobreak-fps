@@ -5,7 +5,46 @@
 import assert from 'node:assert/strict';
 import WebSocket from 'ws';
 import { createMultiplayerServer } from '../server/index.js';
-import { MSG, MODES, TEAMS } from '../shared/protocol.js';
+import { GameRoom } from '../server/room.js';
+import { ALIEN_TYPES, MSG, MODES, TEAMS, getBossForWave, getWaveEnemyCount } from '../shared/protocol.js';
+
+function testWaveAndBossRules() {
+  // Rounds 1-7: 25 enemies
+  for (let r = 1; r <= 7; r++) {
+    assert.equal(getWaveEnemyCount(r), 25, `Round ${r} should have 25 enemies`);
+  }
+  // Goes up by 15 every other round starting at Round 8
+  assert.equal(getWaveEnemyCount(8), 40);
+  assert.equal(getWaveEnemyCount(9), 40);
+  assert.equal(getWaveEnemyCount(10), 55);
+  assert.equal(getWaveEnemyCount(11), 55);
+  assert.equal(getWaveEnemyCount(20), 130);
+  // Caps at 500 enemies (Round 70+)
+  assert.equal(getWaveEnemyCount(68), 490);
+  assert.equal(getWaveEnemyCount(69), 490);
+  assert.equal(getWaveEnemyCount(70), 500);
+  assert.equal(getWaveEnemyCount(100), 500);
+
+  // Boss 2 (Wave 20: Broodmother): 5x bigger, 20% faster, spawns 50 flesheater spiders with her
+  assert.equal(getBossForWave(20), 'broodmother');
+  const boss2 = ALIEN_TYPES.broodmother;
+  assert.equal(boss2.height, 12.25);
+  assert.equal(boss2.radius, 6.25);
+  assert.equal(boss2.scale, 9.25);
+  assert.equal(boss2.speed, 3.3);
+  assert.deepEqual(boss2.spawnWithMinions, { type: 'flesheater_spider', count: 50 });
+
+  // Verify GameRoom spawns Broodmother + 50 flesheater spiders on Round 20
+  const room = new GameRoom('TEST', 'host_1', { mode: MODES.COOP });
+  room._startWave(20);
+  const aliens = [...room.aliens.values()];
+  const broodmothers = aliens.filter((a) => a.type === 'broodmother');
+  const spiders = aliens.filter((a) => a.type === 'flesheater_spider');
+  assert.equal(broodmothers.length, 1, 'Expected 1 Broodmother on Round 20');
+  assert.equal(spiders.length, 50, 'Expected 50 flesheater spiders spawned with Broodmother');
+  assert.equal(room.waveRemainingToSpawn, 129, 'Expected 129 remaining enemies after Boss 2 spawns on Round 20');
+  console.log('✓ Wave scaling (R1-7=25, +15 every 2 rounds, cap 500) & Boss 2 (5x size, +20% speed, 50 flesheater spiders) verified');
+}
 
 function waitForMsg(ws, predicate, timeoutMs = 4000) {
   return new Promise((resolve, reject) => {
@@ -26,6 +65,7 @@ function waitForMsg(ws, predicate, timeoutMs = 4000) {
 }
 
 async function runTests() {
+  testWaveAndBossRules();
   const server = createMultiplayerServer(0); // random ephemeral port
   const addr = await server.listen();
   const port = addr.port;

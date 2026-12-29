@@ -14,6 +14,7 @@ import {
   getBossForWave,
   getFloorHeightAt,
   getUpgradeCost,
+  getWaveEnemyCount,
   raycastMap,
   resolveHorizontalCollision,
 } from '../shared/protocol.js';
@@ -1240,14 +1241,21 @@ export class XenobreakGame {
     this.wave = waveNum;
     const bossType = getBossForWave(waveNum);
     const isBoss = Boolean(bossType);
-    this.waveRemaining = isBoss ? 4 + Math.min(10, Math.floor(waveNum / 2)) : 5 + waveNum * 3;
+    const totalEnemies = getWaveEnemyCount(waveNum);
+    this.waveRemaining = isBoss ? Math.max(0, totalEnemies - 1) : totalEnemies;
     this.waveSpawnTimer = 0.9;
     this.waveDropSpawned = false;
     this.waveKills = 0;
-    if (isBoss) {
-      this._spawnSoloAlien(bossType);
-    }
     const bossSpec = bossType ? ALIEN_TYPES[bossType] : null;
+    if (isBoss) {
+      const boss = this._spawnSoloAlien(bossType);
+      if (bossSpec && bossSpec.spawnWithMinions) {
+        const { type: minionType, count: minionCount } = bossSpec.spawnWithMinions;
+        for (let i = 0; i < minionCount; i++) {
+          this._spawnSoloAlien(minionType, boss);
+        }
+      }
+    }
     this.audio.playWaveStart(isBoss, bossType === 'maul_unending');
     if (isBoss && bossType) {
       this.audio.playBattleVoice(`boss_${bossType}`);
@@ -1259,7 +1267,7 @@ export class XenobreakGame {
     );
   }
 
-  _spawnSoloAlien(forcedType = null) {
+  _spawnSoloAlien(forcedType = null, origin = null) {
     const portals = MAP_CONFIG.spawnPortals;
     const portal = portals[Math.floor(Math.random() * portals.length)];
     let type = forcedType;
@@ -1274,7 +1282,22 @@ export class XenobreakGame {
     const spec = ALIEN_TYPES[type];
     const scale = spec.boss ? (1 + Math.max(0, Math.floor(this.wave / 10) - 1) * 0.18) : (1 + (this.wave - 1) * 0.14);
     const hoverHeight = spec.hoverHeight || 0;
-    this.aliens.push({
+    const colRadius = spec.collisionRadius || spec.radius;
+    let spawnX = portal.x + (Math.random() - 0.5) * 1.8;
+    let spawnZ = portal.z + (Math.random() - 0.5) * 1.8;
+    let spawnBaseY = portal.y;
+    if (origin) {
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 2.0 + Math.random() * 8.5;
+      spawnX = origin.x + Math.cos(ang) * dist;
+      spawnZ = origin.z + Math.sin(ang) * dist;
+      spawnBaseY = origin.y || 0;
+    }
+    const resolved = resolveHorizontalCollision(spawnX, spawnBaseY, spawnZ, colRadius, 0.75);
+    const spawnY = spec.flying
+      ? spawnBaseY + hoverHeight
+      : getFloorHeightAt(resolved.x, spawnBaseY, resolved.z, colRadius);
+    const alien = {
       id: 'solo_' + this.nextAlienId++,
       type,
       name: spec.name,
@@ -1285,9 +1308,9 @@ export class XenobreakGame {
       hoverHeight,
       hopVel: 0,
       hopCooldown: 1 + Math.random() * 1.5,
-      x: portal.x + (Math.random() - 0.5) * 1.8,
-      y: portal.y + (spec.flying ? hoverHeight : 0),
-      z: portal.z + (Math.random() - 0.5) * 1.8,
+      x: resolved.x,
+      y: spawnY,
+      z: resolved.z,
       hp: Math.round(spec.hp * scale),
       maxHp: Math.round(spec.hp * scale),
       speed: spec.speed * (1 + Math.min(0.4, (this.wave - 1) * 0.025)),
@@ -1303,6 +1326,7 @@ export class XenobreakGame {
       summonsMites: Boolean(spec.summonsMites),
       hitFlash: 0,
       radius: spec.radius,
+      collisionRadius: colRadius,
       height: spec.height,
       headRatio: spec.headRatio,
       score: spec.score,
@@ -1310,7 +1334,9 @@ export class XenobreakGame {
       boss: Boolean(spec.boss),
       ranged: Boolean(spec.ranged),
       animOffset: Math.random() * 10,
-    });
+    };
+    this.aliens.push(alien);
+    return alien;
   }
 
   _triggerCrouchOrSlide() {
@@ -1691,7 +1717,7 @@ export class XenobreakGame {
 
     // Knockback slightly on shotgun/railgun
     const kb = wep.id === 'shotgun' ? 0.42 : wep.id === 'railgun' ? 0.55 : 0.12;
-    const col = resolveHorizontalCollision(alien.x + dx * kb, alien.y, alien.z + dz * kb, alien.radius);
+    const col = resolveHorizontalCollision(alien.x + dx * kb, alien.y, alien.z + dz * kb, alien.collisionRadius || alien.radius);
     alien.x = col.x;
     alien.z = col.z;
 
@@ -2326,17 +2352,18 @@ export class XenobreakGame {
 
   _updateSoloAI(dt) {
     // Wave progression
+    const activeCap = Math.min(32, 16 + Math.floor(this.wave / 4));
     if (this.betweenWaveTimer > 0) {
       this.betweenWaveTimer -= dt;
       if (this.betweenWaveTimer <= 0) {
         this._startSoloWave(this.wave + 1);
       }
-    } else if (this.waveRemaining > 0 && this.aliens.length < 15) {
+    } else if (this.waveRemaining > 0 && this.aliens.length < activeCap) {
       this.waveSpawnTimer -= dt;
       if (this.waveSpawnTimer <= 0) {
         this._spawnSoloAlien();
         this.waveRemaining -= 1;
-        this.waveSpawnTimer = Math.max(0.42, 1.4 - this.wave * 0.07);
+        this.waveSpawnTimer = Math.max(0.22, 1.15 - this.wave * 0.04);
       }
     } else if (this.waveRemaining === 0 && this.aliens.length === 0) {
       this.betweenWaveTimer = 4.2;
@@ -2359,12 +2386,12 @@ export class XenobreakGame {
       if (a.lungeTimer > 0) a.lungeTimer = Math.max(0, a.lungeTimer - dt);
       if (a.lungeCooldown > 0) a.lungeCooldown -= dt;
 
-      // Boss 2 (Broodmother) periodically spawns crawling Xeno-Mites!
+      // Boss 2 (Broodmother) periodically spawns additional Flesheater Spiders!
       if (a.summonsMites) {
         a.summonCooldown = (a.summonCooldown || 5.0) - dt;
-        if (a.summonCooldown <= 0 && this.aliens.length < 14) {
+        if (a.summonCooldown <= 0 && this.aliens.length < Math.max(24, activeCap)) {
           a.summonCooldown = 6.5;
-          this._spawnSoloAlien('crawler');
+          this._spawnSoloAlien('flesheater_spider', a);
         }
       }
 
@@ -2372,6 +2399,7 @@ export class XenobreakGame {
       const dz = this.player.z - a.z;
       const dist = Math.max(0.01, Math.hypot(dx, dz));
       const stopDist = a.ranged ? 11.5 : a.attackRange * 0.8;
+      const moveRadius = a.collisionRadius || a.radius;
       const t = this.renderer.time;
 
       // Predatory ambush lunge! Melee monsters suddenly screech & burst-charge straight at your face!
@@ -2397,12 +2425,12 @@ export class XenobreakGame {
           const nz = (dz / dist) + (dx / dist) * weave;
           const len = Math.max(0.01, Math.hypot(nx, nz));
           const col = resolveHorizontalCollision(
-            a.x + (nx / len) * a.speed * speedMult * dt, a.y, a.z + (nz / len) * a.speed * speedMult * dt, a.radius, 0.75
+            a.x + (nx / len) * a.speed * speedMult * dt, a.y, a.z + (nz / len) * a.speed * speedMult * dt, moveRadius, 0.75
           );
           a.x = col.x;
           a.z = col.z;
         }
-        const floorY = getFloorHeightAt(a.x, a.y, a.z, a.radius);
+        const floorY = getFloorHeightAt(a.x, a.y, a.z, moveRadius);
         const swoopY = dist < 7.5 && !a.ranged
           ? this.player.y + 1.25 + Math.sin(t * 7.5 + a.animOffset) * 0.35
           : Math.max(floorY + 1.7, a.hoverHeight + Math.sin(t * 3.8 + a.animOffset) * 0.75);
@@ -2422,15 +2450,15 @@ export class XenobreakGame {
             a.x + (nx / len) * a.speed * speedMult * dt,
             a.y,
             a.z + (nz / len) * a.speed * speedMult * dt,
-            a.radius,
+            moveRadius,
             0.75
           );
           a.x = col.x;
           a.z = col.z;
         }
-        const floorY = getFloorHeightAt(a.x, a.y, a.z, a.radius);
+        const floorY = getFloorHeightAt(a.x, a.y, a.z, moveRadius);
         if (a.crawler) {
-          // Mites pounce directly toward the player's visor when close (15% slower cadence)
+          // Mites & Flesheater Spiders pounce directly toward the player's visor when close
           a.hopCooldown -= dt;
           if (a.y <= floorY + 0.02 && dist < 8.0 && a.hopCooldown <= 0) {
             a.hopVel = 4.9;
@@ -2462,7 +2490,10 @@ export class XenobreakGame {
           this.audio.playAlienSound(a.type, 'spit', spatial);
           const burst = a.burstCount || 1;
           const baseYaw = Math.atan2(dx, dz);
-          const spawnY = a.y + a.height * 0.62;
+          const spawnY = Math.min(
+            a.y + a.height * (a.type === 'broodmother' ? 0.46 : 0.62),
+            (MAP_CONFIG.wallHeight || 8.4) - 0.8
+          );
           const dy = (this.player.y + 1.15) - spawnY;
           const horiz = Math.max(0.1, dist);
           const pitch = Math.atan2(dy, horiz);

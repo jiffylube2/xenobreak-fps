@@ -14,6 +14,7 @@ import {
   getBossForWave,
   getFloorHeightAt,
   getUpgradeCost,
+  getWaveEnemyCount,
   resolveHorizontalCollision,
 } from '../shared/protocol.js';
 
@@ -358,12 +359,19 @@ export class GameRoom {
     this.wave = waveNum;
     const bossType = getBossForWave(waveNum);
     const isBoss = Boolean(bossType);
-    this.waveRemainingToSpawn = isBoss ? 4 + Math.min(10, Math.floor(waveNum / 2)) : 5 + waveNum * 3;
+    const totalEnemies = getWaveEnemyCount(waveNum);
+    this.waveRemainingToSpawn = isBoss ? Math.max(0, totalEnemies - 1) : totalEnemies;
     this.waveSpawnTimer = 1.0;
-    if (isBoss) {
-      this._spawnAlien(bossType);
-    }
     const bossSpec = bossType ? ALIEN_TYPES[bossType] : null;
+    if (isBoss) {
+      const boss = this._spawnAlien(bossType);
+      if (bossSpec && bossSpec.spawnWithMinions) {
+        const { type: minionType, count: minionCount } = bossSpec.spawnWithMinions;
+        for (let i = 0; i < minionCount; i++) {
+          this._spawnAlien(minionType, boss);
+        }
+      }
+    }
     this.broadcast(MSG.WAVE_EVENT, {
       wave: waveNum,
       isBoss,
@@ -373,7 +381,7 @@ export class GameRoom {
     });
   }
 
-  _spawnAlien(forcedType = null) {
+  _spawnAlien(forcedType = null, origin = null) {
     const portals = MAP_CONFIG.spawnPortals;
     const portal = portals[Math.floor(Math.random() * portals.length)];
     let type = forcedType;
@@ -388,14 +396,28 @@ export class GameRoom {
     const spec = ALIEN_TYPES[type];
     const waveScale = 1 + (this.wave - 1) * 0.14;
     const id = 'a_' + nextAlienId++;
-    const startY = spec.flying ? portal.y + (spec.hoverHeight || 2.35) : portal.y;
-    this.aliens.set(id, {
+    const colRadius = spec.collisionRadius || spec.radius;
+    let spawnX = portal.x + (Math.random() - 0.5) * 1.5;
+    let spawnZ = portal.z + (Math.random() - 0.5) * 1.5;
+    let spawnBaseY = portal.y;
+    if (origin) {
+      const ang = Math.random() * Math.PI * 2;
+      const dist = 2.0 + Math.random() * 8.5;
+      spawnX = origin.x + Math.cos(ang) * dist;
+      spawnZ = origin.z + Math.sin(ang) * dist;
+      spawnBaseY = origin.y || 0;
+    }
+    const resolved = resolveHorizontalCollision(spawnX, spawnBaseY, spawnZ, colRadius, 0.75);
+    const startY = spec.flying
+      ? spawnBaseY + (spec.hoverHeight || 2.35)
+      : getFloorHeightAt(resolved.x, spawnBaseY, resolved.z, colRadius);
+    const alien = {
       id,
       type,
       name: spec.name,
-      x: portal.x + (Math.random() - 0.5) * 1.5,
+      x: resolved.x,
       y: startY,
-      z: portal.z + (Math.random() - 0.5) * 1.5,
+      z: resolved.z,
       hp: Math.round(spec.hp * waveScale),
       maxHp: Math.round(spec.hp * waveScale),
       speed: spec.speed * (1 + Math.min(0.35, (this.wave - 1) * 0.03)),
@@ -405,6 +427,7 @@ export class GameRoom {
       attackTimer: 0.4,
       attackAnim: 0,
       radius: spec.radius,
+      collisionRadius: colRadius,
       height: spec.height,
       widthRatio: spec.widthRatio || 0.86,
       score: spec.score,
@@ -417,7 +440,9 @@ export class GameRoom {
       hopVel: 0,
       hopCooldown: 1.0 + Math.random() * 1.5,
       animOffset: Math.random() * 10,
-    });
+    };
+    this.aliens.set(id, alien);
+    return alien;
   }
 
   tick() {
@@ -449,12 +474,13 @@ export class GameRoom {
           this._startWave(this.wave + 1);
         }
       } else {
-        if (this.waveRemainingToSpawn > 0 && this.aliens.size < 18) {
+        const activeCap = Math.min(36, 18 + Math.floor(this.wave / 4));
+        if (this.waveRemainingToSpawn > 0 && this.aliens.size < activeCap) {
           this.waveSpawnTimer -= dt;
           if (this.waveSpawnTimer <= 0) {
             this._spawnAlien();
             this.waveRemainingToSpawn -= 1;
-            this.waveSpawnTimer = Math.max(0.42, 1.4 - this.wave * 0.07);
+            this.waveSpawnTimer = Math.max(0.22, 1.15 - this.wave * 0.04);
           }
         } else if (this.waveRemainingToSpawn === 0 && this.aliens.size === 0) {
           this.betweenWaveTimer = 4.5;
@@ -484,6 +510,7 @@ export class GameRoom {
         const dz = target.z - a.z;
         const dist = Math.max(0.01, Math.hypot(dx, dz));
         const stopDist = a.ranged ? 11.0 : a.attackRange * 0.85;
+        const moveRadius = a.collisionRadius || a.radius;
 
         if (a.flying) {
           // Flying Plasma Wasps swoop & weave through 3D airspace over low cover
@@ -494,11 +521,11 @@ export class GameRoom {
           if (dist > stopDist) {
             const nx = a.x + (dirX / dirLen) * a.speed * dt;
             const nz = a.z + (dirZ / dirLen) * a.speed * dt;
-            const col = resolveHorizontalCollision(nx, a.y, nz, a.radius, 0.75);
+            const col = resolveHorizontalCollision(nx, a.y, nz, moveRadius, 0.75);
             a.x = col.x;
             a.z = col.z;
           }
-          const floorY = getFloorHeightAt(a.x, a.y, a.z, a.radius);
+          const floorY = getFloorHeightAt(a.x, a.y, a.z, moveRadius);
           const swoopY = dist < 7.5
             ? target.y + 1.2 + Math.sin(tSec * 7.5 + a.animOffset) * 0.38
             : Math.max(floorY + 1.7, a.hoverHeight + Math.sin(tSec * 4.2 + a.animOffset) * 0.75);
@@ -511,11 +538,11 @@ export class GameRoom {
             const dirLen = Math.max(0.01, Math.hypot(dirX, dirZ));
             const nx = a.x + (dirX / dirLen) * a.speed * dt;
             const nz = a.z + (dirZ / dirLen) * a.speed * dt;
-            const col = resolveHorizontalCollision(nx, a.y, nz, a.radius, 0.75);
+            const col = resolveHorizontalCollision(nx, a.y, nz, moveRadius, 0.75);
             a.x = col.x;
             a.z = col.z;
           }
-          const floorY = getFloorHeightAt(a.x, a.y, a.z, a.radius);
+          const floorY = getFloorHeightAt(a.x, a.y, a.z, moveRadius);
           if (a.crawler) {
             a.hopCooldown -= dt;
             if (a.y <= floorY + 0.02 && dist < 8.5 && a.hopCooldown <= 0) {
