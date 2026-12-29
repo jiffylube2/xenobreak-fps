@@ -4,10 +4,17 @@
 
 import {
   ALIEN_TYPES,
+  CRYO_BLAST_RADIUS,
+  CRYO_FREEZE_DURATION,
+  GAS_CAN_PACK_COUNT,
+  GRENADE_PACK_COUNT,
   MAP_CONFIG,
   MODES,
   MSG,
   SERVER_TICK_RATE,
+  SHIELD_VEST_COST,
+  SHIELD_VEST_MAX_TIER,
+  SHIELD_VEST_PER_TIER,
   TEAMS,
   UPGRADES,
   WEAPONS,
@@ -15,6 +22,7 @@ import {
   getFloorHeightAt,
   getUpgradeCost,
   getWaveEnemyCount,
+  getWaveIntermissionDuration,
   resolveHorizontalCollision,
 } from '../shared/protocol.js';
 
@@ -82,6 +90,9 @@ export class GameRoom {
       pitch: 0,
       hp: 100,
       maxHp: 100,
+      shield: 0,
+      maxShield: 0,
+      shieldTier: 0,
       alive: true,
       score: 500,
       totalScore: 500,
@@ -174,6 +185,23 @@ export class GameRoom {
       case MSG.PLAYER_SHOOT: {
         if (!player.alive) return;
         this._handlePlayerShot(player, msg);
+        break;
+      }
+
+      case MSG.PLAYER_GRENADE: {
+        if (!player.alive) return;
+        if (msg.kind === 'ice_grenade' && player.upgrades.cryo_grenade) {
+          const gx = Number(msg.x) || player.x;
+          const gz = Number(msg.z) || player.z;
+          for (const a of [...this.aliens.values()]) {
+            if (a.hp <= 0) continue;
+            const d = Math.hypot(a.x - gx, a.z - gz);
+            if (d <= CRYO_BLAST_RADIUS) {
+              a.frozenTimer = CRYO_FREEZE_DURATION;
+              this._damageAlien(a, player, 45, false, a.x, a.y + 1, a.z);
+            }
+          }
+        }
         break;
       }
 
@@ -326,6 +354,41 @@ export class GameRoom {
       this.sendTo(player, MSG.UPGRADE_CONFIRMED, {
         ok: true, kind: 'upgrade', id: 'overclock', weaponId: wId, level: currentLevel + 1,
         score: player.score, sfx: upg.sfx,
+      });
+      return;
+    }
+
+    if (upg.requiresUpgrade && !player.upgrades[upg.requiresUpgrade]) {
+      this.sendTo(player, MSG.UPGRADE_CONFIRMED, { ok: false, reason: 'Unlock prerequisite first', score: player.score });
+      return;
+    }
+
+    if (msg.id === 'shield_vest') {
+      const curTier = player.shieldTier || 0;
+      const canUpgrade = curTier < SHIELD_VEST_MAX_TIER;
+      const canRefill = curTier >= SHIELD_VEST_MAX_TIER && (player.shield || 0) < (player.maxShield || 0);
+      if (!canUpgrade && !canRefill) return;
+      if (player.score < SHIELD_VEST_COST) {
+        this.sendTo(player, MSG.UPGRADE_CONFIRMED, { ok: false, reason: 'Insufficient points', score: player.score });
+        return;
+      }
+      player.score -= SHIELD_VEST_COST;
+      if (canUpgrade) {
+        player.shieldTier = curTier + 1;
+        player.upgrades.shield_vest = player.shieldTier;
+      }
+      player.maxShield = player.shieldTier * SHIELD_VEST_PER_TIER;
+      player.shield = player.maxShield;
+      this.sendTo(player, MSG.UPGRADE_CONFIRMED, {
+        ok: true,
+        kind: 'upgrade',
+        id: 'shield_vest',
+        level: player.shieldTier,
+        shield: player.shield,
+        maxShield: player.maxShield,
+        shieldTier: player.shieldTier,
+        score: player.score,
+        sfx: upg.sfx,
       });
       return;
     }
@@ -483,9 +546,10 @@ export class GameRoom {
             this.waveSpawnTimer = Math.max(0.22, 1.15 - this.wave * 0.04);
           }
         } else if (this.waveRemainingToSpawn === 0 && this.aliens.size === 0) {
-          this.betweenWaveTimer = 4.5;
+          const intermissionSec = getWaveIntermissionDuration(this.wave);
+          this.betweenWaveTimer = intermissionSec;
           this.broadcast(MSG.CHAT_EVENT, {
-            text: `WAVE ${this.wave} CLEARED! Next breach in 4.5s — visit Armory [B]!`,
+            text: `WAVE ${this.wave} CLEARED! Next breach in ${intermissionSec}s — visit Armory [B]!`,
             color: '#ffe600',
           });
         }
@@ -495,6 +559,10 @@ export class GameRoom {
       const humans = [...this.players.values()].filter((p) => p.alive && p.team === TEAMS.HUMAN);
       const tSec = now * 0.001;
       for (const a of this.aliens.values()) {
+        if (a.frozenTimer > 0) {
+          a.frozenTimer = Math.max(0, a.frozenTimer - dt);
+          continue;
+        }
         if (a.attackAnim > 0) a.attackAnim = Math.max(0, a.attackAnim - dt * 2.5);
         if (a.attackTimer > 0) a.attackTimer -= dt;
         if (humans.length === 0) continue;
@@ -564,7 +632,15 @@ export class GameRoom {
         if (attackDist <= a.attackRange && a.attackTimer <= 0) {
           a.attackTimer = a.attackCooldown;
           a.attackAnim = 1.0;
-          target.hp -= a.damage;
+          let remDmg = a.damage;
+          if ((target.shield || 0) > 0) {
+            const absorbed = Math.min(target.shield, remDmg);
+            target.shield -= absorbed;
+            remDmg -= absorbed;
+          }
+          if (remDmg > 0) {
+            target.hp -= remDmg;
+          }
           if (target.hp <= 0) {
             target.hp = 0;
             target.alive = false;
@@ -592,6 +668,9 @@ export class GameRoom {
         yaw: Number(p.yaw.toFixed(3)),
         hp: Math.round(p.hp),
         maxHp: p.maxHp,
+        shield: Math.round(p.shield || 0),
+        maxShield: p.maxShield || 0,
+        shieldTier: p.shieldTier || 0,
         alive: p.alive,
         score: p.score,
         kills: p.kills,
@@ -617,6 +696,7 @@ export class GameRoom {
         boss: a.boss,
         flying: a.flying,
         crawler: a.crawler,
+        frozen: (a.frozenTimer || 0) > 0,
         attackAnim: Number(a.attackAnim.toFixed(2)),
         animOffset: a.animOffset,
       });

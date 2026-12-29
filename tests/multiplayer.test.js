@@ -6,7 +6,27 @@ import assert from 'node:assert/strict';
 import WebSocket from 'ws';
 import { createMultiplayerServer } from '../server/index.js';
 import { GameRoom } from '../server/room.js';
-import { ALIEN_TYPES, MSG, MODES, TEAMS, getBossForWave, getWaveEnemyCount } from '../shared/protocol.js';
+import {
+  ALIEN_TYPES,
+  CHALLENGES,
+  CRYO_FREEZE_DURATION,
+  GAS_CAN_PACK_COUNT,
+  GOLD_KILL_MILESTONE,
+  GRENADE_PACK_COUNT,
+  MAP_CONFIG,
+  MSG,
+  MODES,
+  POWERUP_DROP_CONFIG,
+  SHIELD_VEST_COST,
+  SHIELD_VEST_MAX_TIER,
+  SHIELD_VEST_PER_TIER,
+  TEAMS,
+  UPGRADES,
+  getBossForWave,
+  getUpgradeCost,
+  getWaveEnemyCount,
+  getWaveIntermissionDuration,
+} from '../shared/protocol.js';
 import { FLOOR_BLOOD_FADE_DURATION, GameRenderer, computeFloorBloodFade } from '../client/engine.js';
 
 function testFloorBloodStainFade() {
@@ -25,6 +45,7 @@ function testFloorBloodStainFade() {
   renderer.bloodMounds3D = [];
   renderer.bloodGibs = [];
   renderer.particles = [];
+  renderer.explosionEffects = [];
   renderer.tracers = [];
   renderer.visorBlood = [];
   renderer.shellCasings = [];
@@ -68,6 +89,102 @@ function testWaveAndBossRules() {
   assert.equal(getWaveEnemyCount(70), 500);
   assert.equal(getWaveEnemyCount(100), 500);
 
+  // Intermission duration: 7s through Round 15, shortening to 4s after Round 15
+  assert.equal(getWaveIntermissionDuration(1), 7.0);
+  assert.equal(getWaveIntermissionDuration(14), 7.0);
+  assert.equal(getWaveIntermissionDuration(15), 4.0);
+  assert.equal(getWaveIntermissionDuration(16), 4.0);
+  assert.equal(getWaveIntermissionDuration(50), 4.0);
+
+  // Plasma Wasps 2x bigger
+  assert.equal(ALIEN_TYPES.wasp.height, 1.68);
+  assert.equal(ALIEN_TYPES.wasp.radius, 0.96);
+  assert.equal(ALIEN_TYPES.wasp.scale, 1.44);
+
+  // Challenge System, 75-kill Gold Milestone & 7500-point Cryo Ice Grenade (3s freeze)
+  assert.equal(GOLD_KILL_MILESTONE, 75);
+  assert.ok(CHALLENGES.length >= 8);
+  assert.equal(UPGRADES.cryo_grenade.baseCost, 7500);
+  assert.equal(getUpgradeCost('cryo_grenade', 0), 7500);
+  assert.equal(CRYO_FREEZE_DURATION, 3.0);
+
+  // Verify GameRoom Cryo Ice Grenade purchase (7500 pts) & 3-second alien freeze
+  const cryoRoom = new GameRoom('CRYO', 'host_c', { mode: MODES.COOP });
+  const fakeWs = { readyState: 1, send() {} };
+  const added = cryoRoom.addPlayer(fakeWs, 'p_cryo', 'VANCE', TEAMS.HUMAN);
+  added.player.score = 7500;
+  cryoRoom.handleMessage('p_cryo', { type: MSG.BUY_UPGRADE, kind: 'upgrade', id: 'cryo_grenade' });
+  assert.equal(added.player.upgrades.cryo_grenade, 1);
+  assert.equal(added.player.score, 0);
+  const frozenAlien = cryoRoom._spawnAlien('mauler');
+  const startX = frozenAlien.x;
+  const startZ = frozenAlien.z;
+  cryoRoom.handleMessage('p_cryo', { type: MSG.PLAYER_GRENADE, kind: 'ice_grenade', x: startX, y: 0, z: startZ });
+  assert.equal(frozenAlien.frozenTimer, 3.0);
+  cryoRoom.lastTickAt = Date.now() - 50;
+  cryoRoom.tick();
+  assert.equal(frozenAlien.x, startX, 'Frozen alien must not move');
+  assert.equal(frozenAlien.z, startZ, 'Frozen alien must not move');
+  assert.ok(frozenAlien.frozenTimer > 2.5 && frozenAlien.frozenTimer < 3.0);
+
+  // Batch 2: 250-pt grenade packs, 400-pt 4-can gas pack, +50% health/ammo drops & 5-tier Shield Vest beside Armory Box
+  assert.equal(UPGRADES.frag_pack.baseCost, 250);
+  assert.equal(UPGRADES.cryo_pack.baseCost, 250);
+  assert.equal(GRENADE_PACK_COUNT, 3);
+  assert.equal(UPGRADES.gas_can_pack.baseCost, 400);
+  assert.equal(GAS_CAN_PACK_COUNT, 4);
+  assert.equal(UPGRADES.shield_vest.baseCost, 250);
+  assert.equal(UPGRADES.shield_vest.maxLevel, 5);
+  assert.equal(SHIELD_VEST_COST, 250);
+  assert.equal(SHIELD_VEST_MAX_TIER, 5);
+  assert.equal(SHIELD_VEST_PER_TIER, 40);
+  assert.ok(MAP_CONFIG.shieldStation, 'Shield Vest station must exist beside South Armory Box');
+  assert.equal(POWERUP_DROP_CONFIG.maxPerRound, 2);
+  assert.equal(POWERUP_DROP_CONFIG.baseDropChance, 0.51);
+  const healthAmmoCount = POWERUP_DROP_CONFIG.pool.filter((k) => k === 'max_ammo' || k === 'max_health').length;
+  assert.equal(healthAmmoCount, 6);
+
+  // Verify GameRoom 5-tier Shield Vest upgrades (250 PTS each), damage absorption before HP, and Tier 5 refill
+  const shieldRoom = new GameRoom('SHLD', 'host_s', { mode: MODES.COOP });
+  const shAdded = shieldRoom.addPlayer(fakeWs, 'p_sh', 'VANCE', TEAMS.HUMAN);
+  shAdded.player.score = 2000;
+  for (let t = 1; t <= 5; t++) {
+    shieldRoom.handleMessage('p_sh', { type: MSG.BUY_UPGRADE, kind: 'upgrade', id: 'shield_vest' });
+    assert.equal(shAdded.player.shieldTier, t);
+    assert.equal(shAdded.player.maxShield, t * 40);
+    assert.equal(shAdded.player.shield, t * 40);
+  }
+  assert.equal(shAdded.player.score, 750); // 2000 - 5*250
+  // Simulate melee alien hit absorbed by shield before HP
+  shAdded.player.x = 0;
+  shAdded.player.z = 0;
+  const attacker = shieldRoom._spawnAlien('skitter');
+  attacker.x = 0.5;
+  attacker.z = 0.5;
+  attacker.attackTimer = 0;
+  shieldRoom.lastTickAt = Date.now() - 50;
+  shieldRoom.tick();
+  assert.equal(shAdded.player.hp, 100, 'Shield must absorb damage before HP');
+  assert.ok(shAdded.player.shield < 200 && shAdded.player.shield > 0, 'Shield should absorb the hit');
+  // Refill damaged Tier 5 shield for 250 PTS
+  shieldRoom.handleMessage('p_sh', { type: MSG.BUY_UPGRADE, kind: 'upgrade', id: 'shield_vest' });
+  assert.equal(shAdded.player.shield, 200);
+  assert.equal(shAdded.player.score, 500);
+
+  // Verify Cryo Pack requires Cryo Grenade unlock, then succeeds for 250 PTS
+  shAdded.player.score = 8000;
+  const sentMsgs = [];
+  const capWs = { readyState: 1, send(d) { sentMsgs.push(JSON.parse(d)); } };
+  const shAdded2 = shieldRoom.addPlayer(capWs, 'p_sh2', 'BRAVO', TEAMS.HUMAN);
+  shAdded2.player.score = 8000;
+  shieldRoom.handleMessage('p_sh2', { type: MSG.BUY_UPGRADE, kind: 'upgrade', id: 'cryo_pack' });
+  assert.equal(sentMsgs.at(-1).ok, false, 'cryo_pack must be locked before unlocking cryo_grenade');
+  shieldRoom.handleMessage('p_sh2', { type: MSG.BUY_UPGRADE, kind: 'upgrade', id: 'cryo_grenade' });
+  assert.equal(shAdded2.player.upgrades.cryo_grenade, 1);
+  shieldRoom.handleMessage('p_sh2', { type: MSG.BUY_UPGRADE, kind: 'upgrade', id: 'cryo_pack' });
+  assert.equal(sentMsgs.at(-1).ok, true);
+  assert.equal(shAdded2.player.score, 250);
+
   // Boss 2 (Wave 20: Broodmother): 5x bigger, 20% faster, spawns 50 flesheater spiders with her
   assert.equal(getBossForWave(20), 'broodmother');
   const boss2 = ALIEN_TYPES.broodmother;
@@ -86,7 +203,7 @@ function testWaveAndBossRules() {
   assert.equal(broodmothers.length, 1, 'Expected 1 Broodmother on Round 20');
   assert.equal(spiders.length, 50, 'Expected 50 flesheater spiders spawned with Broodmother');
   assert.equal(room.waveRemainingToSpawn, 129, 'Expected 129 remaining enemies after Boss 2 spawns on Round 20');
-  console.log('✓ Wave scaling (R1-7=25, +15 every 2 rounds, cap 500) & Boss 2 (5x size, +20% speed, 50 flesheater spiders) verified');
+  console.log('✓ Wave scaling, 7s/4s intermissions, 2x wasps, challenges, 75-kill gold milestone, Cryo Grenade, 250pt grenades, 400pt gas pack & 5-tier Shield Vest verified');
 }
 
 function waitForMsg(ws, predicate, timeoutMs = 4000) {

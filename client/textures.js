@@ -294,6 +294,8 @@ export function createArenaTextures() {
     particle: createSoftParticleTexture(),
     acidOrb: createAcidOrbTexture(),
     grenade: createGrenadeTexture(),
+    iceGrenade: createIceGrenadeTexture(),
+    iceRing: createIceRingTexture(),
     gasCan: createGasCanTexture(),
     gasPool: createGasPoolTexture(),
     fireFlame: createFireFlameTexture(),
@@ -958,13 +960,99 @@ function createAcidOrbTexture() {
 
 function createGrenadeTexture() {
   const { canvas, ctx } = makeCanvas(128, 128);
-  const g = ctx.createRadialGradient(64, 64, 6, 64, 64, 54);
-  g.addColorStop(0, '#ffffff');
-  g.addColorStop(0.32, '#ffd700');
-  g.addColorStop(0.68, '#ff2a9d');
-  g.addColorStop(1, 'rgba(255, 20, 120, 0)');
+  ctx.clearRect(0, 0, 128, 128);
+  // Warm fire-orange & yellow tactical fuse glow around modern M67 frag
+  const g = ctx.createRadialGradient(64, 66, 8, 64, 66, 56);
+  g.addColorStop(0, 'rgba(255, 240, 140, 0.96)');
+  g.addColorStop(0.32, 'rgba(255, 148, 24, 0.85)');
+  g.addColorStop(0.68, 'rgba(235, 72, 10, 0.36)');
+  g.addColorStop(1, 'rgba(220, 48, 0, 0)');
   ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(64, 64, 54, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(64, 66, 56, 0, Math.PI * 2); ctx.fill();
+
+  // Olive-gunmetal spherical M67 body + yellow fragmentation band + fuse lever
+  const bodyGrad = ctx.createRadialGradient(54, 58, 6, 64, 68, 30);
+  bodyGrad.addColorStop(0, '#5a6849');
+  bodyGrad.addColorStop(0.6, '#2f3827');
+  bodyGrad.addColorStop(1, '#161b12');
+  ctx.fillStyle = bodyGrad;
+  ctx.beginPath(); ctx.arc(64, 68, 27, 0, Math.PI * 2); ctx.fill();
+
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.arc(64, 68, 22, 0.25, Math.PI - 0.25); ctx.stroke();
+
+  ctx.fillStyle = '#94a3b8';
+  ctx.fillRect(57, 32, 14, 12);
+  ctx.strokeStyle = '#fde047';
+  ctx.lineWidth = 3.5;
+  ctx.beginPath(); ctx.arc(52, 36, 7, 0, Math.PI * 2); ctx.stroke();
+  return canvas;
+}
+
+function createIceGrenadeTexture() {
+  const { canvas, ctx } = makeCanvas(128, 128);
+  ctx.clearRect(0, 0, 128, 128);
+  // Vivid glowing ice-blue cryo aura
+  const glow = ctx.createRadialGradient(64, 66, 6, 64, 66, 58);
+  glow.addColorStop(0, 'rgba(240, 252, 255, 1.0)');
+  glow.addColorStop(0.32, 'rgba(125, 211, 252, 0.94)');
+  glow.addColorStop(0.66, 'rgba(14, 165, 233, 0.56)');
+  glow.addColorStop(1, 'rgba(2, 132, 199, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(64, 66, 58, 0, Math.PI * 2); ctx.fill();
+
+  // Frosted metallic cryo canister core
+  const coreGrad = ctx.createRadialGradient(54, 56, 5, 64, 68, 28);
+  coreGrad.addColorStop(0, '#f0f9ff');
+  coreGrad.addColorStop(0.45, '#38bdf8');
+  coreGrad.addColorStop(0.85, '#0284c7');
+  coreGrad.addColorStop(1, '#0c4a6e');
+  ctx.fillStyle = coreGrad;
+  ctx.strokeStyle = '#e0f2fe';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(64, 68, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  // Crisp snowflake emblem in center
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 3;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI) / 3;
+    ctx.beginPath();
+    ctx.moveTo(64, 68);
+    ctx.lineTo(64 + Math.cos(a) * 16, 68 + Math.sin(a) * 16);
+    ctx.stroke();
+  }
+  // Top cryo cap & pull ring
+  ctx.fillStyle = '#bae6fd';
+  ctx.fillRect(57, 31, 14, 12);
+  return canvas;
+}
+
+function createIceRingTexture() {
+  const { canvas, ctx } = makeCanvas(256, 256);
+  ctx.clearRect(0, 0, 256, 256);
+  const g = ctx.createRadialGradient(128, 128, 12, 128, 128, 124);
+  g.addColorStop(0, 'rgba(224, 247, 255, 0.72)');
+  g.addColorStop(0.52, 'rgba(56, 189, 248, 0.56)');
+  g.addColorStop(0.82, 'rgba(14, 165, 233, 0.72)');
+  g.addColorStop(0.94, 'rgba(186, 230, 253, 0.85)');
+  g.addColorStop(1, 'rgba(56, 189, 248, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(128, 128, 124, 0, Math.PI * 2); ctx.fill();
+
+  // Crystalline frost fracture lines radiating across the frozen blast circle
+  ctx.strokeStyle = 'rgba(240, 249, 255, 0.75)';
+  ctx.lineWidth = 3;
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(128 + Math.cos(a) * 18, 128 + Math.sin(a) * 18);
+    ctx.lineTo(128 + Math.cos(a + 0.08) * 72, 128 + Math.sin(a + 0.08) * 72);
+    ctx.lineTo(128 + Math.cos(a) * 116, 128 + Math.sin(a) * 116);
+    ctx.stroke();
+  }
   return canvas;
 }
 

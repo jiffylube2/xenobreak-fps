@@ -991,6 +991,7 @@ export class GameRenderer {
     this.bloodGibs = [];
     this.bloodMounds3D = [];
     this.particles = [];
+    this.explosionEffects = [];
     this.tracers = [];
     this.visorBlood = [];
     this.shellCasings = [];
@@ -1117,10 +1118,10 @@ export class GameRenderer {
       { type: 'spitter', x: -1.4, z: 3.2, speed: 0.90, height: 1.86, laneX: -1.4, zMin: -16, zMax: 17.2 },
       { type: 'skitter', x: 6.4, z: 2.4, speed: 1.12, height: 1.94, laneX: 6.4, zMin: -16, zMax: 17.4 },
       { type: 'mauler', x: 3.2, z: -0.8, speed: 0.84, height: 2.46, laneX: 3.2, zMin: -17, zMax: 17.0 },
-      // Overhead swooping Plasma Wasps under the ceiling steel girders
-      { type: 'wasp', x: -3.4, z: 12.6, y: 3.05, speed: 1.30, height: 0.88, flying: true, hoverHeight: 3.05, laneX: -3.4, zMin: -13, zMax: 17.5 },
-      { type: 'wasp', x: 3.1, z: 9.2, y: 3.45, speed: 1.40, height: 0.86, flying: true, hoverHeight: 3.45, laneX: 3.1, zMin: -14, zMax: 17.5 },
-      { type: 'wasp', x: -0.5, z: 5.8, y: 3.85, speed: 1.25, height: 0.90, flying: true, hoverHeight: 3.85, laneX: -0.5, zMin: -15, zMax: 17.5 },
+      // Overhead swooping Plasma Wasps (2x larger) under the ceiling steel girders
+      { type: 'wasp', x: -3.4, z: 12.6, y: 3.15, speed: 1.30, height: 1.76, flying: true, hoverHeight: 3.15, laneX: -3.4, zMin: -13, zMax: 17.5 },
+      { type: 'wasp', x: 3.1, z: 9.2, y: 3.55, speed: 1.40, height: 1.72, flying: true, hoverHeight: 3.55, laneX: 3.1, zMin: -14, zMax: 17.5 },
+      { type: 'wasp', x: -0.5, z: 5.8, y: 3.95, speed: 1.25, height: 1.80, flying: true, hoverHeight: 3.95, laneX: -0.5, zMin: -15, zMax: 17.5 },
       // Looming Horror Bosses towering in the crimson mist at the back of the corridor!
       { type: 'tyrant', x: -2.2, z: 1.6, speed: 0.62, height: 3.65, boss: true, laneX: -2.2, zMin: -16, zMax: 14.5 },
       { type: 'reaper', x: 2.4, z: -3.4, speed: 0.72, height: 3.55, boss: true, laneX: 2.4, zMin: -18, zMax: 14.2 },
@@ -3502,28 +3503,43 @@ export class GameRenderer {
       addRotatedBox(arr, sx - 0.125, sy - 0.095, sz + 0.145, 0.074, 0.070, 0.26, -0.34, 0.56, -0.22, sleeve, supPart, 0.08);
     };
 
-    // Clone pure 3D gun geometry (without operator hands or muzzle flash) onto a 3D tactical steel wall-buy plaque!
+    // Clone pure 3D gun geometry (without operator hands or muzzle flash) onto a bright glowing 3D wall-buy plaque!
     const buildWallDisplay = (gunVerts, boardLen, zCenter, accentCol) => {
       const wv = gunVerts.slice();
-      const plateCol = [0.08, 0.09, 0.11];
-      const frameCol = [0.18, 0.21, 0.25];
-      const pegCol = [0.42, 0.46, 0.52];
-      // Dark armored steel mounting plaque sitting flush behind the 3D weapon (-X faces wall, +X faces room)
-      addBox(wv, -0.068, -0.015, zCenter, 0.026, 0.34, boardLen, plateCol, 0, 0.55);
+      const plateCol = [0.09, 0.11, 0.14];
+      const frameCol = [0.22, 0.26, 0.32];
+      const pegCol = [0.55, 0.60, 0.68];
+      const hotCore = [
+        Math.min(1.0, accentCol[0] * 0.55 + 0.55),
+        Math.min(1.0, accentCol[1] * 0.55 + 0.55),
+        Math.min(1.0, accentCol[2] * 0.55 + 0.55),
+      ];
+      // Armored steel mounting plaque sitting flush behind the 3D weapon (-X faces wall, +X faces room)
+      addBox(wv, -0.072, -0.015, zCenter, 0.026, 0.42, boardLen + 0.08, plateCol, 0, 0.55);
       // Raised steel bevel perimeter rails
-      addBox(wv, -0.052, 0.155, zCenter, 0.018, 0.020, boardLen + 0.02, frameCol, 0, 0.82);
-      addBox(wv, -0.052, -0.185, zCenter, 0.018, 0.020, boardLen + 0.02, frameCol, 0, 0.82);
-      addBox(wv, -0.052, -0.015, zCenter - boardLen * 0.5, 0.018, 0.34, 0.020, frameCol, 0, 0.82);
-      addBox(wv, -0.052, -0.015, zCenter + boardLen * 0.5, 0.018, 0.34, 0.020, frameCol, 0, 0.82);
-      // Glowing neon-green / tactical horror LED outline strips so wall weapons stand out in the dark!
-      addBox(wv, -0.041, 0.142, zCenter, 0.008, 0.010, boardLen - 0.04, accentCol, 4, 0.0);
-      addBox(wv, -0.041, -0.172, zCenter, 0.008, 0.010, boardLen - 0.04, accentCol, 4, 0.0);
-      addBox(wv, -0.041, -0.015, zCenter - boardLen * 0.48, 0.008, 0.30, 0.010, accentCol, 4, 0.0);
-      addBox(wv, -0.041, -0.015, zCenter + boardLen * 0.48, 0.008, 0.30, 0.010, accentCol, 4, 0.0);
+      addBox(wv, -0.056, 0.195, zCenter, 0.018, 0.024, boardLen + 0.10, frameCol, 0, 0.82);
+      addBox(wv, -0.056, -0.225, zCenter, 0.018, 0.024, boardLen + 0.10, frameCol, 0, 0.82);
+      addBox(wv, -0.056, -0.015, zCenter - (boardLen + 0.08) * 0.5, 0.018, 0.42, 0.024, frameCol, 0, 0.82);
+      addBox(wv, -0.056, -0.015, zCenter + (boardLen + 0.08) * 0.5, 0.018, 0.42, 0.024, frameCol, 0, 0.82);
+
+      // High-intensity wide HDR emissive neon frame rails + inner glowing light-panel strips (blooms brightly!)
+      addBox(wv, -0.042, 0.175, zCenter, 0.016, 0.026, boardLen + 0.04, accentCol, 4, 0.0);
+      addBox(wv, -0.042, -0.205, zCenter, 0.016, 0.026, boardLen + 0.04, accentCol, 4, 0.0);
+      addBox(wv, -0.042, -0.015, zCenter - (boardLen + 0.02) * 0.5, 0.016, 0.39, 0.026, accentCol, 4, 0.0);
+      addBox(wv, -0.042, -0.015, zCenter + (boardLen + 0.02) * 0.5, 0.016, 0.39, 0.026, accentCol, 4, 0.0);
+      // Bright luminous center backlight bars behind the 3D weapon silhouette
+      addBox(wv, -0.053, 0.045, zCenter, 0.010, 0.042, boardLen - 0.08, hotCore, 4, 0.0);
+      addBox(wv, -0.053, -0.075, zCenter, 0.010, 0.042, boardLen - 0.08, hotCore, 4, 0.0);
+      // Glowing corner beacon pods so wallbuys catch the eye immediately in dark corridors
+      for (const sy of [0.185, -0.215]) {
+        for (const sz of [zCenter - (boardLen + 0.04) * 0.5, zCenter + (boardLen + 0.04) * 0.5]) {
+          addBox(wv, -0.036, sy, sz, 0.026, 0.036, 0.036, hotCore, 4, 0.0);
+        }
+      }
       // Steel wall-mount gun cradle pegs holding barrel & receiver
       addCylinderX(wv, -0.060, 0.016, -0.012, zCenter - boardLen * 0.22, 0.009, pegCol, 0, 0.88, 8);
       addCylinderX(wv, -0.060, 0.016, -0.012, zCenter + boardLen * 0.18, 0.009, pegCol, 0, 0.88, 8);
-      return upload(wv, { boardLen, zCenter });
+      return upload(wv, { boardLen, zCenter, accentCol });
     };
 
     // Authentic modern military material palette
@@ -3970,6 +3986,61 @@ export class GameRenderer {
         recoilPitch: 0,
       });
     }
+
+    // =========================================================================
+    // 8. 3D 5-TIER BALLISTIC SHIELD VEST DISPLAY STATION (BESIDE ARMORY BOX)
+    // =========================================================================
+    {
+      const v = [];
+      const rackSteel = [0.14, 0.17, 0.22];
+      const rackTrim = [0.26, 0.31, 0.38];
+      const vestNavy = [0.10, 0.18, 0.28];
+      const vestPlate = [0.16, 0.26, 0.40];
+      const vestStrap = [0.12, 0.14, 0.17];
+      const shieldCyan = [0.18, 0.86, 1.0];
+      const shieldBright = [0.68, 0.96, 1.0];
+
+      // Armored backboard display frame sitting on the pedestal beside the Armory Box
+      addBox(v, 0, 0.86, 0.36, 1.56, 1.72, 0.12, rackSteel, 0, 0.65);
+      addBox(v, 0, 1.72, 0.30, 1.62, 0.09, 0.22, rackTrim, 0, 0.82);
+      addBox(v, -0.78, 0.86, 0.30, 0.09, 1.72, 0.22, rackTrim, 0, 0.82);
+      addBox(v, 0.78, 0.86, 0.30, 0.09, 1.72, 0.22, rackTrim, 0, 0.82);
+      // Glowing electric-cyan perimeter strips around the Shield Vest Station
+      addBox(v, 0, 1.64, 0.22, 1.48, 0.045, 0.045, shieldCyan, 4, 0.0);
+      addBox(v, 0, 0.06, 0.22, 1.48, 0.045, 0.045, shieldCyan, 4, 0.0);
+      addBox(v, -0.72, 0.86, 0.22, 0.045, 1.60, 0.045, shieldCyan, 4, 0.0);
+      addBox(v, 0.72, 0.86, 0.22, 0.045, 1.60, 0.045, shieldCyan, 4, 0.0);
+
+      // Center steel display mannequin post
+      addBox(v, 0, 0.42, 0.04, 0.14, 0.84, 0.14, rackTrim, 0, 0.82);
+
+      // 3D Tactical Ballistic Shield Vest (armored torso carrier + layered chest plate + shoulder straps + cummerbunds)
+      addBox(v, 0, 0.88, 0.02, 0.72, 0.76, 0.30, vestNavy, 0, 0.25);
+      addBox(v, 0, 0.90, -0.15, 0.54, 0.62, 0.09, vestPlate, 0, 0.58);
+      addBox(v, 0, 0.90, 0.18, 0.54, 0.62, 0.08, vestPlate, 0, 0.58);
+      // Shoulder armor straps & collar guard
+      addBox(v, -0.25, 1.29, 0.02, 0.18, 0.14, 0.34, vestStrap, 0, 0.20);
+      addBox(v, 0.25, 1.29, 0.02, 0.18, 0.14, 0.34, vestStrap, 0, 0.20);
+      addBox(v, 0, 1.26, 0.10, 0.42, 0.12, 0.10, vestPlate, 0, 0.45);
+      // Side armored ballistic ribs & front tactical armor pouches
+      addBox(v, -0.40, 0.76, 0.02, 0.10, 0.36, 0.26, vestPlate, 0, 0.45);
+      addBox(v, 0.40, 0.76, 0.02, 0.10, 0.36, 0.26, vestPlate, 0, 0.45);
+      addBox(v, -0.17, 0.68, -0.21, 0.14, 0.20, 0.07, vestStrap, 0, 0.18);
+      addBox(v, 0.0, 0.68, -0.21, 0.14, 0.20, 0.07, vestStrap, 0, 0.18);
+      addBox(v, 0.17, 0.68, -0.21, 0.14, 0.20, 0.07, vestStrap, 0, 0.18);
+
+      // Glowing neon-cyan ballistic energy shield emblem across chest plate
+      addBox(v, 0, 0.96, -0.21, 0.28, 0.26, 0.03, shieldCyan, 4, 0.0);
+      addBox(v, 0, 0.96, -0.225, 0.16, 0.15, 0.02, shieldBright, 4, 0.0);
+
+      // 5 glowing horizontal Shield Tier Indicator Bars displayed across the top header!
+      for (let t = 0; t < 5; t++) {
+        const bx = -0.48 + t * 0.24;
+        addBox(v, bx, 1.50, 0.14, 0.18, 0.09, 0.06, shieldBright, 4, 0.0);
+      }
+
+      this.shieldVestMesh = upload(v, {});
+    }
   }
 
   _draw3DEntity(mesh, mvp, modelMat, camPos, camDir, opts = {}) {
@@ -4227,27 +4298,129 @@ export class GameRenderer {
     }
   }
 
-  spawnExplosion(x, y, z, color = [1.0, 0.42, 0.12]) {
-    this.setDynamicLight(x, y + 1.2, z, color, 9.5);
-    for (let i = 0; i < 48; i++) {
+  spawnExplosion(x, y, z, color = [1.0, 0.48, 0.08]) {
+    this.setDynamicLight(x, y + 1.4, z, [1.0, 0.56, 0.12], 14.0);
+    if (!this.explosionEffects) this.explosionEffects = [];
+
+    // Multi-layered modern fireball & blast shockwave billboards (fire orange, blazing yellow & white-gold core)
+    this.explosionEffects.push({
+      kind: 'fire_flash',
+      x, y: y + 0.55, z,
+      life: 0.24,
+      maxLife: 0.24,
+      sizeStart: 1.6,
+      sizeEnd: 6.2,
+      r: 1.0, g: 0.96, b: 0.62,
+    });
+    this.explosionEffects.push({
+      kind: 'fire_ring',
+      x, y: y + 0.16, z,
+      life: 0.46,
+      maxLife: 0.46,
+      sizeStart: 1.4,
+      sizeEnd: 11.5,
+      r: 1.0, g: 0.58, b: 0.10,
+    });
+    for (let i = 0; i < 12; i++) {
+      const ang = (i / 12) * Math.PI * 2 + (Math.random() - 0.5) * 0.4;
+      const rad = 0.25 + Math.random() * 1.45;
+      const isYellow = i % 2 === 0;
+      this.explosionEffects.push({
+        kind: 'fire_plume',
+        x: x + Math.cos(ang) * rad,
+        y: y + 0.15 + Math.random() * 0.65,
+        z: z + Math.sin(ang) * rad,
+        vx: Math.cos(ang) * (1.2 + Math.random() * 2.4),
+        vy: 1.4 + Math.random() * 2.8,
+        vz: Math.sin(ang) * (1.2 + Math.random() * 2.4),
+        life: 0.48 + Math.random() * 0.34,
+        maxLife: 0.82,
+        sizeStart: 1.35 + Math.random() * 0.85,
+        sizeEnd: 3.4 + Math.random() * 1.4,
+        r: 1.0,
+        g: isYellow ? 0.86 : 0.48,
+        b: isYellow ? 0.16 : 0.04,
+      });
+    }
+
+    // Modern layered fire-orange & bright-yellow embers + rising dark-warm smoke puffs
+    for (let i = 0; i < 68; i++) {
       const ang = Math.random() * Math.PI * 2;
-      const elev = (Math.random() - 0.2) * Math.PI;
-      const spd = 3 + Math.random() * 11;
-      const bright = Math.random() < 0.4;
+      const elev = (Math.random() - 0.15) * Math.PI;
+      const isSmoke = i >= 50;
+      const isCoreYellow = !isSmoke && i < 24;
+      const isFireOrange = !isSmoke && i >= 24 && i < 44;
+      const spd = isSmoke ? (1.4 + Math.random() * 3.4) : (3.5 + Math.random() * 12.5);
       this.particles.push({
-        x, y: y + 0.3, z,
+        x: x + (Math.random() - 0.5) * 0.7,
+        y: y + 0.35 + Math.random() * 0.4,
+        z: z + (Math.random() - 0.5) * 0.7,
         vx: Math.cos(ang) * Math.cos(elev) * spd,
-        vy: Math.abs(Math.sin(elev)) * spd + 2.5,
+        vy: isSmoke ? (2.2 + Math.random() * 2.8) : (Math.abs(Math.sin(elev)) * spd + 2.8),
         vz: Math.sin(ang) * Math.cos(elev) * spd,
-        size: 0.35 + Math.random() * 0.6,
-        life: 0.38 + Math.random() * 0.48,
-        maxLife: 0.86,
-        gravity: 7.0,
-        r: bright ? 1.0 : color[0],
-        g: bright ? 0.82 : color[1],
-        b: bright ? 0.28 : color[2],
+        size: isSmoke ? (0.9 + Math.random() * 1.1) : isCoreYellow ? (0.45 + Math.random() * 0.65) : isFireOrange ? (0.38 + Math.random() * 0.55) : (0.14 + Math.random() * 0.16),
+        life: isSmoke ? (0.72 + Math.random() * 0.55) : (0.36 + Math.random() * 0.48),
+        maxLife: isSmoke ? 1.25 : 0.84,
+        gravity: isSmoke ? -1.4 : 7.5,
+        r: isSmoke ? 0.20 : isCoreYellow ? 1.0 : isFireOrange ? 1.0 : 1.0,
+        g: isSmoke ? 0.14 : isCoreYellow ? (0.86 + Math.random() * 0.12) : isFireOrange ? (0.42 + Math.random() * 0.22) : 0.74,
+        b: isSmoke ? 0.10 : isCoreYellow ? 0.18 : isFireOrange ? 0.04 : 0.14,
         isBlood: false,
       });
+    }
+    if (this.particles.length > 440) {
+      this.particles.splice(0, this.particles.length - 440);
+    }
+  }
+
+  spawnFreezeExplosion(x, y, z) {
+    this.setDynamicLight(x, y + 1.4, z, [0.22, 0.86, 1.0], 13.5);
+    if (!this.explosionEffects) this.explosionEffects = [];
+
+    // Crystalline ice-blue cryo shockwave & frost mist dome
+    this.explosionEffects.push({
+      kind: 'ice_flash',
+      x, y: y + 0.5, z,
+      life: 0.34,
+      maxLife: 0.34,
+      sizeStart: 1.8,
+      sizeEnd: 8.6,
+      r: 0.75, g: 0.96, b: 1.0,
+    });
+    this.explosionEffects.push({
+      kind: 'ice_ring',
+      x, y: y + 0.14, z,
+      life: 0.65,
+      maxLife: 0.65,
+      sizeStart: 2.0,
+      sizeEnd: 16.5,
+      r: 0.25, g: 0.85, b: 1.0,
+    });
+    for (let i = 0; i < 64; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const elev = (Math.random() - 0.18) * Math.PI;
+      const isMist = i >= 44;
+      const spd = isMist ? (1.6 + Math.random() * 4.2) : (4.0 + Math.random() * 11.5);
+      const bright = Math.random() < 0.48;
+      this.particles.push({
+        x: x + (Math.random() - 0.5) * 0.8,
+        y: y + 0.3 + Math.random() * 0.5,
+        z: z + (Math.random() - 0.5) * 0.8,
+        vx: Math.cos(ang) * Math.cos(elev) * spd,
+        vy: isMist ? (1.2 + Math.random() * 2.2) : (Math.abs(Math.sin(elev)) * spd + 2.2),
+        vz: Math.sin(ang) * Math.cos(elev) * spd,
+        size: isMist ? (0.85 + Math.random() * 0.95) : (0.18 + Math.random() * 0.32),
+        life: isMist ? (0.85 + Math.random() * 0.65) : (0.42 + Math.random() * 0.46),
+        maxLife: isMist ? 1.45 : 0.88,
+        gravity: isMist ? -0.6 : 6.2,
+        r: bright ? 0.82 : 0.18,
+        g: bright ? 0.96 : 0.78,
+        b: 1.0,
+        isBlood: false,
+      });
+    }
+    if (this.particles.length > 440) {
+      this.particles.splice(0, this.particles.length - 440);
     }
   }
 
@@ -4369,6 +4542,20 @@ export class GameRenderer {
       }
     }
 
+    if (this.explosionEffects) {
+      for (let i = this.explosionEffects.length - 1; i >= 0; i--) {
+        const ef = this.explosionEffects[i];
+        ef.life -= dt;
+        if (ef.life <= 0) {
+          this.explosionEffects.splice(i, 1);
+          continue;
+        }
+        if (ef.vx) ef.x += ef.vx * dt;
+        if (ef.vy) ef.y += ef.vy * dt;
+        if (ef.vz) ef.z += ef.vz * dt;
+      }
+    }
+
     for (let i = this.tracers.length - 1; i >= 0; i--) {
       this.tracers[i].life -= dt;
       if (this.tracers[i].life <= 0) this.tracers.splice(i, 1);
@@ -4406,7 +4593,7 @@ export class GameRenderer {
     gl.uniform1f(this.vmLoc.uFlashSpin, 0);
     gl.uniform3f(this.vmLoc.uMuzzlePos, 0, 0, -0.5);
     gl.uniform3f(this.vmLoc.uMuzzleViewPos, 0, 0, -0.5);
-    gl.uniform1f(this.vmLoc.uOverclock, 0.35);
+    gl.uniform1f(this.vmLoc.uOverclock, 0.75);
     gl.uniform1f(this.vmLoc.uTime, this.time);
     gl.uniform1f(this.vmLoc.uBrightness, this.brightness);
     gl.uniform1f(this.vmLoc.uDirectToneMap, this._directToneMap);
@@ -4420,7 +4607,7 @@ export class GameRenderer {
       const [nx, , nz] = ww.normal;
       // Rotate so local +X (right side of gun) points outward along wall normal
       const yaw = Math.atan2(-nz, nx);
-      const scale = ww.id === 'railgun' ? 1.85 : 2.1;
+      const scale = ww.id === 'railgun' ? 2.15 : 2.38;
       const worldMat = mat4Model(ww.x, ww.y, ww.z, yaw, scale, scale, 0);
       const mvMat = mat4Multiply(viewMat, worldMat);
 
@@ -4433,10 +4620,10 @@ export class GameRenderer {
       if (this.vmLoc.aMetal >= 0) gl.vertexAttribPointer(this.vmLoc.aMetal, 1, gl.FLOAT, false, stride, 10 * 4);
       gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
 
-      // Project crisp wall-buy label when within 18 units (skip on home menu diorama)
+      // Project bright, far-visible wall-buy label when within 38 units (skip on home menu diorama)
       if (!state.isMenu) {
-        const sp = this._projectToScreen(ww.x + nx * 0.25, ww.y + 0.58, ww.z + nz * 0.25, mvp);
-        if (sp && sp.dist < 18.5) {
+        const sp = this._projectToScreen(ww.x + nx * 0.35, ww.y + 0.72, ww.z + nz * 0.35, mvp);
+        if (sp && sp.dist < 38.0) {
           const wep = WEAPONS[ww.id];
           const owned = state.unlockedWeapons && state.unlockedWeapons[ww.id];
           const label = owned
@@ -4448,6 +4635,49 @@ export class GameRenderer {
             label,
             subLabel: owned ? 'WALL RESUPPLY [E]' : 'WALL BUY [E]',
             color: owned ? '#39ff14' : (wep.color || '#ffd54f'),
+          });
+        }
+      }
+    }
+
+    // Draw the 3D 5-Tier Shield Vest Station right beside the South Armory Box!
+    const ss = MAP_CONFIG.shieldStation;
+    if (ss && this.shieldVestMesh) {
+      const worldMat = mat4Model(ss.displayX, ss.displayY, ss.displayZ, 0, 1.0, 1.0, 0);
+      const mvMat = mat4Multiply(viewMat, worldMat);
+      gl.uniformMatrix4fv(this.vmLoc.uModel, false, mvMat);
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.shieldVestMesh.vbo);
+      if (this.vmLoc.aPos >= 0) gl.vertexAttribPointer(this.vmLoc.aPos, 3, gl.FLOAT, false, stride, 0);
+      if (this.vmLoc.aNorm >= 0) gl.vertexAttribPointer(this.vmLoc.aNorm, 3, gl.FLOAT, false, stride, 3 * 4);
+      if (this.vmLoc.aColor >= 0) gl.vertexAttribPointer(this.vmLoc.aColor, 3, gl.FLOAT, false, stride, 6 * 4);
+      if (this.vmLoc.aPart >= 0) gl.vertexAttribPointer(this.vmLoc.aPart, 1, gl.FLOAT, false, stride, 9 * 4);
+      if (this.vmLoc.aMetal >= 0) gl.vertexAttribPointer(this.vmLoc.aMetal, 1, gl.FLOAT, false, stride, 10 * 4);
+      gl.drawArrays(gl.TRIANGLES, 0, this.shieldVestMesh.count);
+
+      if (!state.isMenu) {
+        const sp = this._projectToScreen(ss.displayX, ss.displayY + 2.15, ss.displayZ - 0.3, mvp);
+        if (sp && sp.dist < 40.0) {
+          const curTier = (state.player && state.player.shieldTier) || 0;
+          const curShield = (state.player && state.player.shield) || 0;
+          const maxShield = (state.player && state.player.maxShield) || 0;
+          let label;
+          let subLabel;
+          if (curTier < 5) {
+            label = `🛡 SHIELD VEST T${curTier + 1}/5 · 250 PTS`;
+            subLabel = `ARMOR +40 (${(curTier + 1) * 40} MAX) · PRESS [E]`;
+          } else if (curShield < maxShield) {
+            label = `🛡 REFILL SHIELD T5/5 · 250 PTS`;
+            subLabel = `RESTORE 200 ARMOR · PRESS [E]`;
+          } else {
+            label = `🛡 SHIELD VEST TIER 5/5 MAX`;
+            subLabel = `${Math.ceil(curShield)} / ${maxShield} BALLISTIC ARMOR`;
+          }
+          screenTags.push({
+            ...sp,
+            isWallBuy: true,
+            label,
+            subLabel,
+            color: '#38bdf8',
           });
         }
       }
@@ -4948,9 +5178,35 @@ export class GameRenderer {
     const coreVerts = [];
     const coreWave = 0.5 + 0.5 * Math.sin(this.time * 3.4);
     this._pushBillboard(coreVerts, 0, 1.1, 2.5, 1.2 + coreWave * 0.22, 6.2, flatRight, worldUp, [0.95, 0.12, 0.12, 0.20]);
+    // Bright glowing volumetric halos around every Wall-Buy weapon station so they shine vividly across the map!
+    if (!state.isMenu && MAP_CONFIG.wallWeapons) {
+      const wallGlowVerts = [];
+      for (let i = 0; i < MAP_CONFIG.wallWeapons.length; i++) {
+        const ww = MAP_CONFIG.wallWeapons[i];
+        const [nx, , nz] = ww.normal;
+        const mesh = this.wallWeaponMeshes[ww.id];
+        const ac = (mesh && mesh.accentCol) || [0.25, 1.0, 0.35];
+        const pulse = 0.84 + 0.22 * Math.sin(this.time * 4.5 + i * 1.4);
+        const gx = ww.x + nx * 0.28;
+        const gy = ww.y - 0.1;
+        const gz = ww.z + nz * 0.28;
+        // Wide outer radiant aura + bright inner hotspot + vertical beacon beam
+        this._pushBillboard(wallGlowVerts, gx, gy - 1.65, gz, 4.4 * pulse, 3.6 * pulse, viewData.right, viewData.up, [ac[0], ac[1], ac[2], 0.52 * pulse]);
+        this._pushBillboard(wallGlowVerts, gx, gy - 0.85, gz, 2.2 * pulse, 1.85 * pulse, viewData.right, viewData.up, [Math.min(1, ac[0] + 0.45), Math.min(1, ac[1] + 0.45), Math.min(1, ac[2] + 0.45), 0.72 * pulse]);
+        this._pushBillboard(wallGlowVerts, gx, (ww.floorY || 0) + 0.05, gz, 1.25 * pulse, 3.2, flatRight, worldUp, [ac[0], ac[1], ac[2], 0.28 * pulse]);
+      }
+      // Radiant electric-blue glow halo on the 5-Tier Shield Vest Station beside the Armory Box!
+      if (MAP_CONFIG.shieldStation) {
+        const ss = MAP_CONFIG.shieldStation;
+        const spulse = 0.85 + 0.20 * Math.sin(this.time * 4.8);
+        this._pushBillboard(wallGlowVerts, ss.displayX, ss.displayY - 0.5, ss.displayZ - 0.35, 3.8 * spulse, 3.4 * spulse, viewData.right, viewData.up, [0.16, 0.82, 1.0, 0.48 * spulse]);
+        this._pushBillboard(wallGlowVerts, ss.displayX, 0.05, ss.displayZ - 0.35, 1.3 * spulse, 3.4, flatRight, worldUp, [0.22, 0.88, 1.0, 0.28 * spulse]);
+      }
+      this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, wallGlowVerts, { fog: 0.04 });
+    }
     for (const a of state.aliens) {
       if (a.hp > 0 && a.flying) {
-        const s = a.boss ? 1.15 : 0.52;
+        const s = a.boss ? 1.15 : a.type === 'wasp' ? 1.04 : 0.52;
         const fy = 0.04;
         const push = (p, u, v) => coreVerts.push(p[0], p[1], p[2], u, v, 0.02, 0.02, 0.03, 0.55);
         push([a.x - s, fy, a.z - s], 0, 1); push([a.x + s, fy, a.z - s], 1, 1); push([a.x + s, fy, a.z + s], 1, 0);
@@ -5009,15 +5265,16 @@ export class GameRenderer {
       if (ent.kind === 'alien') {
         const a = ent.data;
         const mesh = this.entityMeshes[a.type] || this.entityMeshes.skitter;
+        const isFrozen = (a.frozenTimer || 0) > 0 || Boolean(a.frozen);
         const yawToCam = Math.atan2(cam.x - a.x, cam.z - a.z);
         const dist = Math.sqrt(ent.distSq);
         const animSpeed = a.type === 'maul_unending' ? 4.4 : a.flying ? (a.boss ? 14 : 28) : a.crawler ? 15.3 : a.type === 'skitter' ? 11.5 : 8.2;
-        const animPhase = this.time * animSpeed + (a.animOffset || 0) * 6.28;
-        const lungeBoost = a.lungeTimer > 0 ? 0.55 : 0;
-        const attackAmt = Math.min(1.25, (a.attackAnim > 0 ? Math.min(1, a.attackAnim * 3.2) : 0) + lungeBoost);
+        const animPhase = isFrozen ? (a.frozenPhase !== undefined ? a.frozenPhase : (a.animOffset || 0) * 6.28) : (this.time * animSpeed + (a.animOffset || 0) * 6.28);
+        const lungeBoost = (!isFrozen && a.lungeTimer > 0) ? 0.55 : 0;
+        const attackAmt = isFrozen ? 0 : Math.min(1.25, (a.attackAnim > 0 ? Math.min(1, a.attackAnim * 3.2) : 0) + lungeBoost);
         const baseTwitch = a.type === 'maul_unending' ? 0.32 : a.type === 'skitter' || a.type === 'reaper' ? 1.15 : a.crawler ? 1.05 : a.type === 'spitter' || a.type === 'leviathan' ? 0.85 : a.boss ? 0.65 : 0.75;
         const proxBoost = dist < 8.5 ? (1.0 - dist / 8.5) * 0.9 : 0;
-        const twitch = baseTwitch + proxBoost + attackAmt * 0.8;
+        const twitch = isFrozen ? 0 : (baseTwitch + proxBoost + attackAmt * 0.8);
         const scaleY = a.height;
         const scaleXZ = a.type === 'maul_unending' ? a.height * 1.48 : (a.crawler || a.flying || a.type === 'broodmother') ? a.height * 1.18 : a.height;
         const modelMat = mat4Model(a.x, a.y, a.z, yawToCam, scaleY, scaleXZ, attackAmt * 0.38);
@@ -5025,14 +5282,22 @@ export class GameRenderer {
         this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, {
           animPhase,
           attack: attackAmt,
-          isFlying: !!a.flying,
+          isFlying: !!a.flying && !isFrozen,
           twitch,
           flashWhite: Math.min(1, a.hitFlash || 0),
+          overrideColor: isFrozen ? [0.30, 0.88, 1.0] : undefined,
+          overrideMix: isFrozen ? 0.72 : 0.0,
         });
 
-        if (a.boss || a.hp < a.maxHp) {
+        if (a.boss || a.hp < a.maxHp || isFrozen) {
           const sp = this._projectToScreen(a.x, a.y + a.height + 0.25, a.z, mvp);
-          if (sp) screenTags.push({ ...sp, hp: a.hp, maxHp: a.maxHp, label: a.boss ? a.name : '', isBoss: a.boss });
+          if (sp) {
+            const frozenSuffix = isFrozen ? '❄ FROZEN' : '';
+            const label = a.boss
+              ? (isFrozen ? `${a.name} · ❄ FROZEN` : a.name)
+              : frozenSuffix;
+            screenTags.push({ ...sp, hp: a.hp, maxHp: a.maxHp, label, isBoss: a.boss, isFrozen });
+          }
         }
       } else {
         const rp = ent.data;
@@ -5055,7 +5320,7 @@ export class GameRenderer {
       }
     }
 
-    // 5. Projectiles (Acid Orbs, Frag Grenades, Thrown Gas Cans & Lit Cigarettes) + Poured Gas Circles & 5-Second Fire Blasts!
+    // 5. Projectiles (Acid Orbs, Frag Grenades, Ice Cryo Grenades, Thrown Gas Cans & Lit Cigarettes) + Poured Gas Circles, Freeze Zones & Fire Blasts!
     gl.depthMask(false);
 
     // 5A. Poured Gasoline Circles on the floor (glistening dark oil slick ring)
@@ -5070,6 +5335,20 @@ export class GameRenderer {
         push([gz.x - r, fy, gz.z - r], 0, 1); push([gz.x + r, fy, gz.z + r], 1, 0); push([gz.x - r, fy, gz.z + r], 0, 0);
       }
       this._drawSpriteQuads(this.textures.gasPool, mvp, camPos, camDir, poolVerts, { fog: 0.25 });
+    }
+
+    // 5A2. Cryo Ice Grenade Frozen Ground Rings (shimmering ice-blue frost zone)
+    if (state.freezeZones && state.freezeZones.length > 0) {
+      const iceRingVerts = [];
+      for (const cz of state.freezeZones) {
+        const fade = Math.min(1, cz.life / 0.8);
+        const r = cz.radius;
+        const fy = (cz.y || 0) + 0.065;
+        const push = (p, u, v) => iceRingVerts.push(p[0], p[1], p[2], u, v, 0.72, 0.94, 1.0, 0.78 * fade);
+        push([cz.x - r, fy, cz.z - r], 0, 1); push([cz.x + r, fy, cz.z - r], 1, 1); push([cz.x + r, fy, cz.z + r], 1, 0);
+        push([cz.x - r, fy, cz.z - r], 0, 1); push([cz.x + r, fy, cz.z + r], 1, 0); push([cz.x - r, fy, cz.z + r], 0, 0);
+      }
+      this._drawSpriteQuads(this.textures.iceRing, mvp, camPos, camDir, iceRingVerts, { fog: 0.12 });
     }
 
     // 5B. Active 5-Second Circular Fire Blasts engulfing enemies inside!
@@ -5117,22 +5396,26 @@ export class GameRenderer {
 
     const acidVerts = [];
     const grenVerts = [];
+    const iceGrenVerts = [];
     const gasCanVerts = [];
     const cigVerts = [];
     for (const pr of state.projectiles) {
       if (pr.kind === 'acid') {
         const col = pr.color || [1, 1, 1, 1];
         this._pushBillboard(acidVerts, pr.x, pr.y - 0.3, pr.z, pr.size || 0.65, pr.size || 0.65, viewData.right, viewData.up, col);
+      } else if (pr.kind === 'ice_grenade') {
+        this._pushBillboard(iceGrenVerts, pr.x, pr.y - 0.26, pr.z, 0.62, 0.62, viewData.right, viewData.up, [1, 1, 1, 1]);
       } else if (pr.kind === 'gas_can') {
         this._pushBillboard(gasCanVerts, pr.x, pr.y - 0.35, pr.z, 0.82, 0.82, viewData.right, viewData.up, [1, 1, 1, 1]);
       } else if (pr.kind === 'cigarette') {
         this._pushBillboard(cigVerts, pr.x, pr.y - 0.18, pr.z, 0.42, 0.42, viewData.right, viewData.up, [1, 1, 1, 1]);
       } else {
-        this._pushBillboard(grenVerts, pr.x, pr.y - 0.2, pr.z, 0.48, 0.48, viewData.right, viewData.up, [1, 1, 1, 1]);
+        this._pushBillboard(grenVerts, pr.x, pr.y - 0.24, pr.z, 0.56, 0.56, viewData.right, viewData.up, [1, 1, 1, 1]);
       }
     }
     this._drawSpriteQuads(this.textures.acidOrb, mvp, camPos, camDir, acidVerts, { fog: 0.25 });
-    this._drawSpriteQuads(this.textures.grenade, mvp, camPos, camDir, grenVerts, { fog: 0.25 });
+    this._drawSpriteQuads(this.textures.grenade, mvp, camPos, camDir, grenVerts, { fog: 0.15 });
+    this._drawSpriteQuads(this.textures.iceGrenade, mvp, camPos, camDir, iceGrenVerts, { fog: 0.10 });
     this._drawSpriteQuads(this.textures.gasCan, mvp, camPos, camDir, gasCanVerts, { fog: 0.18 });
     this._drawSpriteQuads(this.textures.cigarette, mvp, camPos, camDir, cigVerts, { fog: 0.10 });
 
@@ -5174,6 +5457,33 @@ export class GameRenderer {
         push(p0, 0.5, 0.5); push(p2, 0.5, 0.5); push(p3, 0.5, 0.5);
       }
       this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, tVerts, { fog: 0.1 });
+    }
+
+    // 6B. Modern Fire-Orange & Yellow Grenade Fireballs + Ice-Blue Cryo Blast Shockwaves!
+    if (this.explosionEffects && this.explosionEffects.length > 0) {
+      const expFireVerts = [];
+      const expGlowVerts = [];
+      const expIceRingVerts = [];
+      for (const ef of this.explosionEffects) {
+        const t = 1 - Math.max(0, ef.life / ef.maxLife);
+        const sz = ef.sizeStart + (ef.sizeEnd - ef.sizeStart) * Math.pow(t, 0.65);
+        const alpha = Math.pow(Math.max(0, ef.life / ef.maxLife), 0.7);
+        if (ef.kind === 'fire_plume') {
+          this._pushBillboard(expFireVerts, ef.x, ef.y - sz * 0.25, ef.z, sz, sz * 1.18, flatRight, worldUp, [ef.r, ef.g, ef.b, alpha * 0.95]);
+        } else if (ef.kind === 'fire_ring' || ef.kind === 'ice_ring') {
+          const r = sz * 0.5;
+          const fy = Math.max(0.08, ef.y);
+          const target = ef.kind === 'ice_ring' ? expIceRingVerts : expGlowVerts;
+          const push = (p, u, v) => target.push(p[0], p[1], p[2], u, v, ef.r, ef.g, ef.b, alpha * 0.82);
+          push([ef.x - r, fy, ef.z - r], 0, 1); push([ef.x + r, fy, ef.z - r], 1, 1); push([ef.x + r, fy, ef.z + r], 1, 0);
+          push([ef.x - r, fy, ef.z - r], 0, 1); push([ef.x + r, fy, ef.z + r], 1, 0); push([ef.x - r, fy, ef.z + r], 0, 0);
+        } else {
+          this._pushBillboard(expGlowVerts, ef.x, ef.y - sz * 0.5, ef.z, sz, sz, viewData.right, viewData.up, [ef.r, ef.g, ef.b, alpha * 0.95]);
+        }
+      }
+      this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, expGlowVerts, { fog: 0.06 });
+      this._drawSpriteQuads(this.textures.fireFlame, mvp, camPos, camDir, expFireVerts, { fog: 0.06 });
+      this._drawSpriteQuads(this.textures.iceRing, mvp, camPos, camDir, expIceRingVerts, { fog: 0.08 });
     }
 
     // 7. Fine Blood Mist & Spark Particles
@@ -5461,22 +5771,28 @@ export class GameRenderer {
     for (const tag of screenTags) {
       if (tag.isWallBuy) {
         ctx.save();
-        ctx.font = '900 13px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+        const col = tag.color || '#39ff14';
+        const pulse = 0.8 + 0.2 * Math.sin(this.time * 6.5);
+        ctx.font = '900 13.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
         ctx.textAlign = 'center';
-        const tw = Math.max(128, ctx.measureText(tag.label).width + 18);
+        const tw = Math.max(146, ctx.measureText(tag.label).width + 24);
         const bx = tag.sx - tw * 0.5;
-        const by = tag.sy - 28;
-        ctx.fillStyle = 'rgba(6, 9, 13, 0.84)';
-        ctx.strokeStyle = tag.color || '#39ff14';
-        ctx.lineWidth = 1.6;
-        this._roundRect(ctx, bx, by, tw, 32, 5);
+        const by = tag.sy - 32;
+        ctx.shadowColor = col;
+        ctx.shadowBlur = 16 * pulse;
+        ctx.fillStyle = 'rgba(4, 8, 12, 0.88)';
+        ctx.strokeStyle = col;
+        ctx.lineWidth = 2.4;
+        this._roundRect(ctx, bx, by, tw, 36, 6);
         ctx.fill();
         ctx.stroke();
-        ctx.fillStyle = tag.color || '#39ff14';
-        ctx.fillText(tag.label, tag.sx, by + 14);
-        ctx.font = '800 10px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
-        ctx.fillStyle = '#e2e8f0';
-        ctx.fillText(tag.subLabel || 'WALL BUY [E]', tag.sx, by + 26);
+        ctx.shadowBlur = 10;
+        ctx.fillStyle = col;
+        ctx.fillText(tag.label, tag.sx, by + 16);
+        ctx.shadowBlur = 0;
+        ctx.font = '900 10.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(tag.subLabel || 'WALL BUY [E]', tag.sx, by + 29);
         ctx.restore();
         continue;
       }
@@ -5494,11 +5810,11 @@ export class GameRenderer {
       const bh = tag.isBoss ? 8 : 5;
       const pct = Math.max(0, Math.min(1, tag.hp / tag.maxHp));
       ctx.fillStyle = 'rgba(10, 4, 8, 0.88)';
-      ctx.strokeStyle = tag.isBoss ? '#ef4444' : '#ffd54f';
+      ctx.strokeStyle = tag.isFrozen ? '#38bdf8' : tag.isBoss ? '#ef4444' : '#ffd54f';
       ctx.lineWidth = 1.5;
       ctx.fillRect(tag.sx - bw * 0.5 - 1, tag.sy - bh - 1, bw + 2, bh + 2);
       ctx.strokeRect(tag.sx - bw * 0.5 - 1, tag.sy - bh - 1, bw + 2, bh + 2);
-      ctx.fillStyle = tag.isTeammate ? '#00f5ff' : tag.isBoss ? '#ff1744' : '#ff1744';
+      ctx.fillStyle = tag.isFrozen ? '#38bdf8' : tag.isTeammate ? '#00f5ff' : tag.isBoss ? '#ff1744' : '#ff1744';
       ctx.fillRect(tag.sx - bw * 0.5, tag.sy - bh, bw * pct, bh);
       if (tag.label) {
         ctx.font = '900 12px Georgia, serif';
@@ -5506,7 +5822,7 @@ export class GameRenderer {
         ctx.strokeStyle = '#0c0518';
         ctx.lineWidth = 3.5;
         ctx.strokeText(tag.label, tag.sx, tag.sy - bh - 6);
-        ctx.fillStyle = tag.isTeammate ? '#80f5ff' : '#ffd700';
+        ctx.fillStyle = tag.isFrozen ? '#7dd3fc' : tag.isTeammate ? '#80f5ff' : '#ffd700';
         ctx.fillText(tag.label, tag.sx, tag.sy - bh - 6);
       }
     }
@@ -5570,11 +5886,61 @@ export class GameRenderer {
       ctx.fillRect(0, 0, w, h);
     }
 
+    // Electric-cyan shield armor absorb flash when Shield Vest deflects damage
+    if (state.shieldFlash > 0) {
+      const a = Math.min(0.46, state.shieldFlash * 0.52);
+      const sg = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.26, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+      sg.addColorStop(0, 'rgba(56, 189, 248, 0)');
+      sg.addColorStop(1, `rgba(56, 189, 248, ${a})`);
+      ctx.fillStyle = sg;
+      ctx.fillRect(0, 0, w, h);
+    }
+
     // Blinding white-gold nuclear shockwave flash on NUKE BOMB! pickup
     if (state.nukeFlash > 0) {
       const a = Math.min(0.92, state.nukeFlash);
       ctx.fillStyle = `rgba(255, 248, 210, ${a * 0.85})`;
       ctx.fillRect(0, 0, w, h);
+    }
+
+    // Flashing radiant GOLD screen effect every 75 kills (Challenge Milestone)!
+    if (state.goldMilestoneFlash > 0) {
+      const fade = Math.min(1, state.goldMilestoneFlash / 0.85);
+      const strobe = 0.35 + 0.65 * Math.abs(Math.sin(this.time * 16.0));
+      const goldAlpha = fade * strobe;
+
+      // Full-screen flashing golden pulse wash
+      ctx.fillStyle = `rgba(255, 215, 40, ${goldAlpha * 0.28})`;
+      ctx.fillRect(0, 0, w, h);
+
+      // Radiant flashing gold radial border vignette
+      const gg = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.16, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+      gg.addColorStop(0, 'rgba(255, 230, 80, 0)');
+      gg.addColorStop(0.62, `rgba(255, 200, 20, ${goldAlpha * 0.32})`);
+      gg.addColorStop(1, `rgba(255, 215, 0, ${goldAlpha * 0.82})`);
+      ctx.fillStyle = gg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Bold flashing golden milestone title across upper-center screen
+      ctx.save();
+      ctx.globalAlpha = Math.min(1, fade * (0.68 + 0.32 * strobe));
+      ctx.textAlign = 'center';
+      ctx.shadowColor = '#ffd700';
+      ctx.shadowBlur = 24;
+      ctx.font = `900 ${Math.round(Math.min(48, Math.max(26, w * 0.036)))}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif`;
+      const mKills = state.goldMilestoneKills || 75;
+      ctx.strokeStyle = 'rgba(40, 24, 0, 0.92)';
+      ctx.lineWidth = 6;
+      const headline = `★ ${mKills} KILLS — GOLD RUSH! ★`;
+      ctx.strokeText(headline, w * 0.5, h * 0.22);
+      ctx.fillStyle = strobe > 0.65 ? '#fff7b0' : '#ffd700';
+      ctx.fillText(headline, w * 0.5, h * 0.22);
+      ctx.font = '900 15px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+      ctx.lineWidth = 4;
+      ctx.strokeText('75-KILL MILESTONE REACHED · +1,000 BONUS PTS', w * 0.5, h * 0.22 + 28);
+      ctx.fillStyle = '#fde047';
+      ctx.fillText('75-KILL MILESTONE REACHED · +1,000 BONUS PTS', w * 0.5, h * 0.22 + 28);
+      ctx.restore();
     }
 
     // B. Ejected Brass Shell Casings Overlay
@@ -5821,259 +6187,75 @@ export class GameRenderer {
   }
 
   _drawMinimap(ctx, w, h, state) {
-    const size = Math.min(144, Math.max(110, w * 0.135));
+    const size = Math.min(138, Math.max(106, w * 0.13));
     const pad = 12;
     const x0 = pad;
     const y0 = pad;
-    const cxMap = x0 + size * 0.5;
-    const cyMap = y0 + size * 0.5;
     const scale = size / (MAP_CONFIG.halfSize * 2);
 
     ctx.save();
 
-    // 1. Vivid Deep Obsidian-Navy Radial Backdrop with Neon Cyan Outer Glow
-    ctx.shadowColor = 'rgba(0, 229, 255, 0.45)';
-    ctx.shadowBlur = 14;
-    const bgGrad = ctx.createRadialGradient(cxMap, cyMap, 6, cxMap, cyMap, size * 0.78);
-    bgGrad.addColorStop(0, 'rgba(12, 26, 44, 0.94)');
-    bgGrad.addColorStop(0.65, 'rgba(6, 14, 26, 0.95)');
-    bgGrad.addColorStop(1, 'rgba(3, 7, 14, 0.97)');
-    ctx.fillStyle = bgGrad;
-    this._roundRect(ctx, x0, y0, size, size, 9);
+    // Minimalist matte dark translucent backdrop — zero borders, zero grid, zero lines
+    ctx.fillStyle = 'rgba(10, 12, 16, 0.72)';
+    this._roundRect(ctx, x0, y0, size, size, 10);
     ctx.fill();
-    ctx.shadowBlur = 0;
 
-    // Clip interior tactical radar contents cleanly inside rounded frame
     ctx.save();
-    this._roundRect(ctx, x0, y0, size, size, 9);
+    this._roundRect(ctx, x0, y0, size, size, 10);
     ctx.clip();
-
-    // Subtle glowing tactical radar grid + concentric range rings + radar sweep
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.14)';
-    ctx.lineWidth = 0.85;
-    const gridSteps = 6;
-    for (let i = 1; i < gridSteps; i++) {
-      const g = (size / gridSteps) * i;
-      ctx.beginPath(); ctx.moveTo(x0 + g, y0); ctx.lineTo(x0 + g, y0 + size); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(x0, y0 + g); ctx.lineTo(x0 + size, y0 + g); ctx.stroke();
-    }
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.18)';
-    ctx.beginPath(); ctx.arc(cxMap, cyMap, size * 0.24, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(cxMap, cyMap, size * 0.42, 0, Math.PI * 2); ctx.stroke();
-
-    // Live sweeping radar pulse beam
-    const sweepAng = (this.time * 1.45) % (Math.PI * 2);
-    ctx.save();
-    ctx.translate(cxMap, cyMap);
-    ctx.rotate(sweepAng);
-    const sweepGrad = ctx.createLinearGradient(0, 0, size * 0.55, 0);
-    sweepGrad.addColorStop(0, 'rgba(0, 229, 255, 0.22)');
-    sweepGrad.addColorStop(1, 'rgba(0, 229, 255, 0.0)');
-    ctx.fillStyle = sweepGrad;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.arc(0, 0, size * 0.62, -0.35, 0);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
 
     const toMapX = (wx) => x0 + (wx + MAP_CONFIG.halfSize) * scale;
     const toMapY = (wz) => y0 + (wz + MAP_CONFIG.halfSize) * scale;
 
-    // 2. Color-Coded Vivid Arena Architecture (Platforms, Walls, Crates, and Highlighted Doubled Columns!)
+    // Subtle flat minimal silhouettes for map cover (fill only, zero strokes/lines)
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
     for (const b of MAP_CONFIG.boxes) {
       if (b.y0 > 2.8) continue;
       const bx = toMapX(b.x - b.w * 0.5);
       const by = toMapY(b.z - b.d * 0.5);
-      const bw = Math.max(2.6, b.w * scale);
-      const bd = Math.max(2.6, b.d * scale);
-      if (b.tex === 'pillar') {
-        // High-contrast glowing column blocks so all 16 columns pop clearly
-        ctx.fillStyle = 'rgba(148, 215, 255, 0.72)';
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 1.1;
-        ctx.fillRect(bx, by, bw, bd);
-        ctx.strokeRect(bx, by, bw, bd);
-      } else if (b.tex === 'platform') {
-        ctx.fillStyle = 'rgba(99, 102, 241, 0.34)';
-        ctx.strokeStyle = 'rgba(165, 180, 252, 0.55)';
-        ctx.lineWidth = 0.9;
-        ctx.fillRect(bx, by, bw, bd);
-        ctx.strokeRect(bx, by, bw, bd);
-      } else if (b.tex === 'crate') {
-        ctx.fillStyle = 'rgba(251, 191, 36, 0.42)';
-        ctx.fillRect(bx, by, bw, bd);
-      } else {
-        ctx.fillStyle = 'rgba(100, 140, 185, 0.48)';
-        ctx.strokeStyle = 'rgba(148, 197, 255, 0.40)';
-        ctx.lineWidth = 0.7;
-        ctx.fillRect(bx, by, bw, bd);
-        ctx.strokeRect(bx, by, bw, bd);
-      }
+      const bw = Math.max(2, b.w * scale);
+      const bd = Math.max(2, b.d * scale);
+      ctx.fillRect(bx, by, bw, bd);
     }
 
-    // Vibrant Electric Teal Ramps
-    ctx.fillStyle = 'rgba(0, 229, 255, 0.52)';
-    ctx.strokeStyle = '#67e8f9';
-    ctx.lineWidth = 0.9;
-    for (const r of MAP_CONFIG.ramps) {
-      const rx = toMapX(r.x0), ry = toMapY(r.z0);
-      const rw = (r.x1 - r.x0) * scale, rh = (r.z1 - r.z0) * scale;
-      ctx.fillRect(rx, ry, rw, rh);
-      ctx.strokeRect(rx, ry, rw, rh);
-    }
-
-    // 3. Poured Gas Pools & Active 5-Second Circular Fire Blasts on Minimap!
-    if (state.gasZones) {
-      for (const gz of state.gasZones) {
-        if (gz.ignited) continue;
-        const mx = toMapX(gz.x), my = toMapY(gz.z);
-        const mr = Math.max(3, gz.radius * (gz.spread || 1) * scale);
-        ctx.fillStyle = 'rgba(168, 85, 247, 0.35)';
-        ctx.strokeStyle = '#c084fc';
-        ctx.lineWidth = 1.2;
-        ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      }
-    }
-    if (state.fireZones) {
-      for (const fz of state.fireZones) {
-        const mx = toMapX(fz.x), my = toMapY(fz.z);
-        const mr = Math.max(4, fz.radius * scale);
-        const pulse = 0.85 + 0.15 * Math.sin(this.time * 16);
-        ctx.fillStyle = `rgba(255, 87, 34, ${0.42 * pulse})`;
-        ctx.strokeStyle = '#ffeb3b';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath(); ctx.arc(mx, my, mr, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-      }
-    }
-
-    // 4. Wall-Buy 3D Weapon Stations (Glowing Neon Lime)
-    for (const ww of MAP_CONFIG.wallWeapons || []) {
-      const mx = toMapX(ww.x);
-      const my = toMapY(ww.z);
-      ctx.shadowColor = '#39ff14';
-      ctx.shadowBlur = 7;
-      ctx.fillStyle = '#39ff14';
-      ctx.fillRect(mx - 3.0, my - 3.0, 6.0, 6.0);
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = '#ffffff';
-      ctx.fillRect(mx - 1.0, my - 1.0, 2.0, 2.0);
-    }
-
-    // Armory Kiosk Beacon (Pulsing Vivid Gold)
-    const ak = MAP_CONFIG.armoryKiosk;
-    const akx = toMapX(ak.x), aky = toMapY(ak.z);
-    ctx.strokeStyle = 'rgba(255, 213, 79, 0.65)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.arc(akx, aky, 6.0 + Math.sin(this.time * 6) * 1.4, 0, Math.PI * 2); ctx.stroke();
-    ctx.shadowColor = '#ffd54f';
-    ctx.shadowBlur = 8;
-    ctx.fillStyle = '#ffea00';
-    ctx.beginPath(); ctx.arc(akx, aky, 3.8, 0, Math.PI * 2); ctx.fill();
-    ctx.shadowBlur = 0;
-
-    // Power-Up Pickups (Vivid Pulsing Diamonds)
-    if (state.pickups) {
-      for (const pk of state.pickups) {
-        const mx = toMapX(pk.x);
-        const my = toMapY(pk.z);
-        const pr = 5.0 + Math.sin(this.time * 8) * 1.3;
-        const col = pk.kind === 'max_health' ? '#00ff99' : pk.kind === 'nuke' ? '#ff3d00' : '#ffea00';
-        ctx.shadowColor = col;
-        ctx.shadowBlur = 8;
-        ctx.fillStyle = col;
-        ctx.beginPath();
-        ctx.moveTo(mx, my - pr); ctx.lineTo(mx + pr, my); ctx.lineTo(mx, my + pr); ctx.lineTo(mx - pr, my);
-        ctx.closePath();
-        ctx.fill();
-        ctx.shadowBlur = 0;
-      }
-    }
-
-    // 5. Enemies & Bosses (Vivid Glowing Blips with Dark Contrast Halos!)
+    // Minimalist Enemies — solid bright RED dots (zero strokes, zero rings)
+    ctx.fillStyle = '#ff2233';
     for (const a of state.aliens) {
       if (a.hp <= 0) continue;
-      const dist = Math.hypot(a.x - state.player.x, a.z - state.player.z);
-      if (dist > 46 && !a.boss) continue;
       const mx = toMapX(a.x);
       const my = toMapY(a.z);
-      const isMaul = a.type === 'maul_unending';
-      const col = isMaul ? '#e040fb' : a.boss ? '#ffab00' : a.flying ? '#00e5ff' : a.crawler ? '#aeea00' : '#ff1744';
-      const r = isMaul ? 6.6 : a.boss ? 5.2 : 3.2;
-
-      if (a.boss) {
-        // Pulsing boss threat ring
-        ctx.strokeStyle = isMaul ? '#ffea00' : '#ff1744';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(mx, my, r + 2.4 + Math.sin(this.time * 8) * 1.5, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-      ctx.shadowColor = col;
-      ctx.shadowBlur = a.boss ? 10 : 6;
-      ctx.fillStyle = col;
+      const r = a.type === 'maul_unending' ? 5.6 : a.boss ? 4.8 : 3.2;
       ctx.beginPath();
       ctx.arc(mx, my, r, 0, Math.PI * 2);
       ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.strokeStyle = 'rgba(0, 0, 0, 0.78)';
-      ctx.lineWidth = 1.0;
-      ctx.stroke();
     }
 
-    // Remote Multiplayer Teammates / Rivals
+    // Remote Multiplayer Players (red for alien rivals, soft white for teammates)
     for (const rp of state.remotePlayers) {
       if (!rp.alive) continue;
-      const col = rp.team === 'alien' ? '#ff1744' : '#00e5ff';
-      ctx.shadowColor = col;
-      ctx.shadowBlur = 7;
-      ctx.fillStyle = col;
-      ctx.beginPath(); ctx.arc(toMapX(rp.x), toMapY(rp.z), 3.8, 0, Math.PI * 2); ctx.fill();
-      ctx.shadowBlur = 0;
+      ctx.fillStyle = rp.team === 'alien' ? '#ff2233' : 'rgba(255, 255, 255, 0.85)';
+      ctx.beginPath();
+      ctx.arc(toMapX(rp.x), toMapY(rp.z), 3.4, 0, Math.PI * 2);
+      ctx.fill();
     }
 
-    // 6. Player Chevron + Vivid Cyan Vision Cone
+    // Soldier Vance — solid bright YELLOW directional marker (zero lines/strokes)
     const px = toMapX(state.player.x);
     const py = toMapY(state.player.z);
     ctx.save();
     ctx.translate(px, py);
     ctx.rotate(-state.camera.yaw);
-    const coneGrad = ctx.createLinearGradient(0, 0, 0, -28);
-    coneGrad.addColorStop(0, 'rgba(0, 229, 255, 0.42)');
-    coneGrad.addColorStop(1, 'rgba(0, 229, 255, 0.0)');
-    ctx.fillStyle = coneGrad;
-    ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(-16, -28); ctx.lineTo(16, -28); ctx.closePath(); ctx.fill();
-
-    ctx.shadowColor = '#00e5ff';
-    ctx.shadowBlur = 8;
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeStyle = '#00e5ff';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.moveTo(0, -7); ctx.lineTo(5.2, 5.2); ctx.lineTo(0, 2.5); ctx.lineTo(-5.2, 5.2); ctx.closePath();
+    ctx.fillStyle = '#ffe600';
+    ctx.beginPath();
+    ctx.moveTo(0, -6.5);
+    ctx.lineTo(4.8, 4.8);
+    ctx.lineTo(0, 2.2);
+    ctx.lineTo(-4.8, 4.8);
+    ctx.closePath();
     ctx.fill();
-    ctx.stroke();
     ctx.restore();
 
     ctx.restore(); // end interior clip
-
-    // 7. Crisp Vivid Dual-Tone Tactical Border + Bright Corner Brackets
-    ctx.strokeStyle = 'rgba(0, 229, 255, 0.85)';
-    ctx.lineWidth = 1.9;
-    this._roundRect(ctx, x0, y0, size, size, 9);
-    ctx.stroke();
-
-    const br = 11;
-    ctx.strokeStyle = '#ff3d5a';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    // Top-left & Top-right
-    ctx.moveTo(x0, y0 + br); ctx.lineTo(x0, y0 + 2); ctx.lineTo(x0 + br, y0 + 2);
-    ctx.moveTo(x0 + size - br, y0 + 2); ctx.lineTo(x0 + size, y0 + 2); ctx.lineTo(x0 + size, y0 + br);
-    // Bottom-left & Bottom-right
-    ctx.moveTo(x0, y0 + size - br); ctx.lineTo(x0, y0 + size - 2); ctx.lineTo(x0 + br, y0 + size - 2);
-    ctx.moveTo(x0 + size - br, y0 + size - 2); ctx.lineTo(x0 + size, y0 + size - 2); ctx.lineTo(x0 + size, y0 + size - br);
-    ctx.stroke();
-
     ctx.restore();
   }
 }

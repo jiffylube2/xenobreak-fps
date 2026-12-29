@@ -224,9 +224,9 @@ export const UPGRADES = {
   },
   ammo_pack: {
     id: 'ammo_pack',
-    name: 'MAX AMMO + FRAGS + GAS',
+    name: 'MAX AMMO + GRENADES',
     short: 'AMMO',
-    desc: 'Refills all weapon reserves, 3 Plasma Frags & 2 Gas Cans',
+    desc: 'Refills all weapon reserves, 3 Frags & Ice Grenades (if unlocked)',
     baseCost: 350,
     costScale: 1.0,
     maxLevel: 99,
@@ -235,7 +235,103 @@ export const UPGRADES = {
     icon: '✦',
     sfx: 'upgrade_ammo',
   },
+  frag_pack: {
+    id: 'frag_pack',
+    name: 'FRAG GRENADES (+3)',
+    short: 'FRAGS',
+    desc: 'Buy 3 modern fire-blast Frag Grenades ([G] to throw)',
+    baseCost: 250,
+    costScale: 1.0,
+    maxLevel: 99,
+    repeatable: true,
+    color: '#fbbf24',
+    icon: '●',
+    sfx: 'upgrade_ammo',
+  },
+  cryo_pack: {
+    id: 'cryo_pack',
+    name: 'CRYO ICE GRENADES (+3)',
+    short: 'ICE +3',
+    desc: 'Buy 3 Ice-Blue Freeze Grenades ([Q] to throw · freezes enemies 3s)',
+    baseCost: 250,
+    costScale: 1.0,
+    maxLevel: 99,
+    repeatable: true,
+    requiresUpgrade: 'cryo_grenade',
+    color: '#38bdf8',
+    icon: '❄',
+    sfx: 'upgrade_cryo',
+  },
+  gas_can_pack: {
+    id: 'gas_can_pack',
+    name: 'GAS CAN PACK (+4)',
+    short: 'GAS +4',
+    desc: 'Gain 4 Throwable Gas Cans for circular fire blasts ([F] to throw)',
+    baseCost: 400,
+    costScale: 1.0,
+    maxLevel: 99,
+    repeatable: true,
+    color: '#ff6d00',
+    icon: '🔥',
+    sfx: 'upgrade_ammo',
+  },
+  shield_vest: {
+    id: 'shield_vest',
+    name: 'SHIELD VEST TIER',
+    short: 'SHIELD',
+    desc: '5-Tier Ballistic Shield Vest (+40 Max Shield & full armor refill per tier up to Tier 5 · 250 PTS/tier)',
+    baseCost: 250,
+    costScale: 1.0,
+    maxLevel: 5,
+    color: '#38bdf8',
+    icon: '🛡',
+    sfx: 'upgrade_shield',
+  },
+  cryo_grenade: {
+    id: 'cryo_grenade',
+    name: 'CRYO ICE GRENADE',
+    short: 'ICE GREN',
+    desc: 'Unlock special ice-blue grenade that freezes enemies solid for 3 seconds ([Q] to throw · starts with 3, refill for 250 PTS)',
+    baseCost: 7500,
+    costScale: 1.0,
+    maxLevel: 1,
+    color: '#38bdf8',
+    icon: '❄',
+    sfx: 'upgrade_cryo',
+  },
 };
+
+export const CRYO_FREEZE_DURATION = 3.0;
+export const CRYO_BLAST_RADIUS = 9.0;
+export const GOLD_KILL_MILESTONE = 75;
+export const SHIELD_VEST_MAX_TIER = 5;
+export const SHIELD_VEST_COST = 250;
+export const SHIELD_VEST_PER_TIER = 40;
+export const GAS_CAN_PACK_COUNT = 4;
+export const GRENADE_PACK_COUNT = 3;
+
+// +50% more Max Health & Max Ammo supply drop frequency and weighting
+export const POWERUP_DROP_CONFIG = {
+  maxPerRound: 2,
+  baseDropChance: 0.51, // +50% over original 0.34
+  secondDropChance: 0.50,
+  maxActivePickups: 5,
+  lowStatBias: 0.75,
+  pool: ['max_ammo', 'max_ammo', 'max_ammo', 'max_health', 'max_health', 'max_health', 'nuke', 'nuke'],
+};
+
+export const CHALLENGES = [
+  { id: 'kills_25', title: 'XENO HUNTER', desc: 'Eliminate 25 enemies', type: 'kills', target: 25, reward: 450 },
+  { id: 'headshots_10', title: 'HEADHUNTER', desc: 'Land 10 headshot kills', type: 'headshots', target: 10, reward: 500 },
+  { id: 'melee_5', title: 'BLADE RUNNER', desc: 'Get 5 blade melee kills', type: 'melee_kills', target: 5, reward: 550 },
+  { id: 'wasps_6', title: 'WASP SWATTER', desc: 'Shoot down 6 Plasma Wasps', type: 'wasp_kills', target: 6, reward: 500 },
+  { id: 'explosive_6', title: 'DEMOLITIONIST', desc: 'Eliminate 6 enemies with Frags or Fire', type: 'explosive_kills', target: 6, reward: 600 },
+  { id: 'multikill_4', title: 'RAPID CARNAGE', desc: 'Score 4 Double Kills or higher', type: 'multi_kills', target: 4, reward: 600 },
+  { id: 'rounds_2', title: 'HOLD THE LINE', desc: 'Clear 2 rounds', type: 'rounds_cleared', target: 2, reward: 650 },
+  { id: 'kills_40', title: 'SWARM BREAKER', desc: 'Eliminate 40 enemies', type: 'kills', target: 40, reward: 750 },
+  { id: 'headshots_18', title: 'DEADEYE EXECUTIONER', desc: 'Land 18 headshot kills', type: 'headshots', target: 18, reward: 800 },
+  { id: 'cryo_freeze_6', title: 'ABSOLUTE ZERO', desc: 'Freeze 6 enemies with Ice Grenades', type: 'cryo_freezes', target: 6, reward: 900, requiresCryo: true },
+];
 
 // Killstreaks & UAV removed — replaced by Nightmare Boss Gauntlet every 10 rounds + Level 100 Final Boss: Maul the Unending
 export const BOSS_ROSTER = [
@@ -259,6 +355,12 @@ export function getWaveEnemyCount(waveNum) {
   const round = Math.max(1, Math.floor(waveNum || 1));
   if (round <= 7) return 25;
   return Math.min(500, 25 + Math.floor((round - 6) / 2) * 15);
+}
+
+// 7-second intermission between rounds through Round 15, shortening to 4 seconds after Round 15 (Round 16+).
+export function getWaveIntermissionDuration(completedRound) {
+  const round = Math.max(1, Math.floor(completedRound || 1));
+  return round < 15 ? 7.0 : 4.0;
 }
 
 export const ALIEN_TYPES = {
@@ -353,10 +455,10 @@ export const ALIEN_TYPES = {
     hp: 38,
     speed: 4.89,
     damage: 11,
-    attackRange: 2.35,
+    attackRange: 2.85,
     attackCooldown: 0.88,
-    radius: 0.48,
-    height: 0.84,
+    radius: 0.96,        // 2x bigger than 0.48
+    height: 1.68,        // 2x bigger than 0.84
     widthRatio: 1.42,
     score: 100,
     bloodColor: '#ff0066',
@@ -364,7 +466,7 @@ export const ALIEN_TYPES = {
     headRatio: 0.56,
     flying: true,
     hoverHeight: 2.35,
-    scale: 0.72,
+    scale: 1.44,         // 2x bigger than 0.72
   },
 
   // ===== 7 UNIQUE HORROR BOSSES (EVERY 10 ROUNDS) =====
@@ -546,6 +648,7 @@ export const MAP_CONFIG = {
   wallHeight: 8.4,
   playerSpawn: { x: 0, y: 0, z: 36.25, yaw: 0 },
   armoryKiosk: { x: 0, y: 0, z: 43.5, radius: 3.6 },
+  shieldStation: { x: 3.6, y: 0, z: 43.5, displayX: 3.6, displayY: 1.15, displayZ: 45.45, radius: 3.1 },
   wallWeapons: [
     {
       id: 'pulse_rifle',
@@ -655,8 +758,9 @@ export const MAP_CONFIG = {
     { x: 32.5, z: 1.25, w: 3.0, d: 3.0, y0: 0, y1: 1.15, tex: 'crate', tint: [0.74, 0.70, 0.64] },
     { x: 38.1, z: 34.4, w: 3.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.74, 0.70, 0.64] },
 
-    // South Armory Terminal
+    // South Armory Terminal + Adjacent 5-Tier Shield Vest Display Station
     { x: 0, z: 45.5, w: 4.2, d: 1.6, y0: 0, y1: 3.0, tex: 'armory', tint: [0.88, 0.88, 0.88] },
+    { x: 3.6, z: 45.5, w: 2.0, d: 1.5, y0: 0, y1: 1.15, tex: 'platform', tint: [0.58, 0.74, 0.90] },
 
     // Overhead Subterranean Steel Catwalk Girders & Horror Ceiling Rafters
     { x: 0, z: -22.5, w: 52.5, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },

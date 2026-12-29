@@ -1500,6 +1500,61 @@ export class SoundEngine {
     this._noise(0.22, 'highpass', 2600, 900, 0.45, 0.01, 0.8, false, 0.42);
   }
 
+  playCryoExplosion() {
+    this.unlock();
+    if (!this.ctx) return;
+    // Sub-zero pressurized cryo burst + cascading crystalline ice shatter + deep frost shimmer
+    this._tone('sine', 180, 42, 0.55, 0.82, 0, 0.002, false, 0.45);
+    this._noise(0.75, 'highpass', 4200, 1400, 0.78, 0, 1.2, false, 0.58);
+    this._noise(0.45, 'bandpass', 2800, 6200, 0.64, 0.03, 2.4, false, 0.52);
+    const notes = [1760, 2349.3, 2793.8, 3520, 4186];
+    for (let i = 0; i < notes.length; i++) {
+      this._tone('triangle', notes[i], notes[i] * 0.96, 0.28, 0.28, i * 0.028, 0.002, false, 0.58);
+    }
+  }
+
+  playChallengeComplete() {
+    this.unlock();
+    if (!this.ctx) return;
+    this._tone('triangle', 587.33, 587.33, 0.16, 0.36, 0, 0.003, false, 0.42);
+    this._tone('triangle', 880, 880, 0.2, 0.4, 0.09, 0.003, false, 0.46);
+    this._tone('sine', 1174.66, 1174.66, 0.42, 0.44, 0.18, 0.004, false, 0.52);
+  }
+
+  playGoldMilestone() {
+    this.unlock();
+    if (!this.ctx) return;
+    // Radiant golden 75-kill fanfare chord + shimmering bells
+    this._tone('sine', 130.81, 44, 0.55, 0.78, 0, 0.003, false, 0.4);
+    this._tone('triangle', 523.25, 523.25, 0.28, 0.42, 0.0, 0.004, false, 0.52);
+    this._tone('triangle', 659.25, 659.25, 0.34, 0.42, 0.08, 0.004, false, 0.54);
+    this._tone('triangle', 783.99, 783.99, 0.42, 0.46, 0.16, 0.004, false, 0.56);
+    this._tone('sine', 1046.5, 1046.5, 0.72, 0.5, 0.24, 0.005, false, 0.62);
+    this._tone('sine', 1567.98, 1567.98, 0.65, 0.34, 0.30, 0.005, false, 0.64);
+  }
+
+  playShieldHit(broken = false) {
+    this.unlock();
+    if (!this.ctx) return;
+    if (broken) {
+      // Dramatic ballistic shield shatter + electric discharge drop
+      this._noise(0.36, 'highpass', 3200, 900, 0.72, 0, 1.4, false, 0.5);
+      this._tone('sawtooth', 780, 140, 0.34, 0.48, 0, 0.002, true, 0.45);
+      this._tone('triangle', 1480, 420, 0.22, 0.36, 0.03, 0.002, false, 0.5);
+    } else {
+      // Crisp metallic kevlar/energy plate deflect chime
+      this._noise(0.08, 'bandpass', 2400, 1200, 0.45, 0, 2.2, false, 0.3);
+      this._tone('triangle', 620, 380, 0.14, 0.34, 0, 0.002, false, 0.35);
+    }
+  }
+
+  playCountdownTick(sec = 3) {
+    this.unlock();
+    if (!this.ctx) return;
+    const freq = sec <= 1 ? 1046.5 : sec === 2 ? 880 : 698.46;
+    this._tone('triangle', freq, freq, 0.11, 0.28, 0, 0.002, false, 0.36);
+  }
+
   playSlide() {
     this.unlock();
     if (!this.ctx) return;
@@ -1755,6 +1810,22 @@ export class SoundEngine {
         this._noise(0.1, 'bandpass', 2000, 780, 0.5, 0.02, 2.1, false, 0.22);
         this._noise(0.07, 'bandpass', 3200, 1650, 0.44, 0.13, 2.8, false, 0.24);
         this._tone('triangle', 392, 587.33, 0.32, 0.38, 0.2, 0.004, false, 0.38);
+        break;
+
+      case 'upgrade_cryo':
+        // Crystalline sub-zero cryo armory unlock chime
+        this._noise(0.32, 'highpass', 3400, 1600, 0.45, 0, 1.5, false, 0.42);
+        this._tone('sine', 1046.5, 1318.5, 0.22, 0.36, 0.02, 0.003, false, 0.52);
+        this._tone('triangle', 1567.98, 2093.0, 0.36, 0.40, 0.10, 0.003, false, 0.56);
+        this._tone('sine', 2637.0, 2637.0, 0.50, 0.34, 0.18, 0.004, false, 0.60);
+        break;
+
+      case 'upgrade_shield':
+        // Ballistic armor plate slide-in clack + rising tactical shield charge hum
+        this._noise(0.08, 'bandpass', 1800, 900, 0.52, 0, 2.4, false, 0.25);
+        this._tone('sine', 165, 58, 0.22, 0.72, 0.02, 0.002, false, 0.3);
+        this._tone('triangle', 329.63, 493.88, 0.26, 0.42, 0.10, 0.004, false, 0.46);
+        this._tone('sine', 659.25, 987.77, 0.38, 0.38, 0.18, 0.004, false, 0.54);
         break;
 
       case 'weapon_unlock':

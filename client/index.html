@@ -67,19 +67,62 @@
             </button>
           </div>
         </div>
+        <div id="challenge-hud" class="challenge-hud">
+          <div class="challenge-head">
+            <span class="challenge-kicker">CHALLENGE</span>
+            <span id="challenge-reward" class="challenge-reward">+450 PTS</span>
+          </div>
+          <div class="challenge-title-row">
+            <span id="challenge-title" class="challenge-title">XENO HUNTER</span>
+            <span id="challenge-count" class="challenge-count">0/25</span>
+          </div>
+          <div class="challenge-track"><div id="challenge-fill" class="challenge-fill"></div></div>
+          <div class="gold-milestone-row">
+            <span class="gold-kicker">★ GOLD FLASH</span>
+            <span id="gold-milestone-count" class="gold-count">0 / 75</span>
+          </div>
+        </div>
       </div>
 
       <div id="medal-banner" class="hidden"></div>
+      <div id="intermission-pill" class="intermission-countdown hidden">
+        <div class="inter-kicker" id="inter-kicker">INTERMISSION · NEXT ROUND</div>
+        <div class="inter-main">
+          <span class="inter-label" id="inter-next-label">ROUND 2</span>
+          <span class="inter-num" id="inter-num">7</span>
+        </div>
+        <div class="inter-track"><div class="inter-fill" id="inter-fill"></div></div>
+      </div>
+      <div id="round-banner-anim" class="round-banner-anim hidden" aria-live="polite">
+        <div class="round-anim-flare"></div>
+        <div class="round-anim-kicker" id="round-anim-kicker">NEXT WAVE ENGAGED</div>
+        <div class="round-anim-title" id="round-anim-title">ROUND 2</div>
+        <div class="round-anim-sub" id="round-anim-sub">HOSTILE BREACH ACTIVE</div>
+      </div>
       <div id="max-ammo-popup" class="hidden">
         <div class="max-ammo-kicker">SUPPLY DROP ACQUIRED</div>
         <div class="max-ammo-title">MAX AMMO!</div>
-        <div class="max-ammo-sub">ALL WEAPONS, FRAGS &amp; GAS CANS RESTOCKED</div>
+        <div class="max-ammo-sub">ALL WEAPONS &amp; GRENADES RESTOCKED</div>
       </div>
       <button id="wallbuy-prompt" type="button" class="hidden">[E] BUY WEAPON</button>
+      <button id="shield-prompt" type="button" class="hidden">[E] BUY SHIELD VEST TIER 1 (250 PTS)</button>
       <button id="kiosk-prompt" type="button" class="hidden">ARMORY TERMINAL READY [E] / [B]</button>
 
       <div class="hud-bottom-left">
         <div id="hud-perks"></div>
+        <div class="shield-panel" id="shield-panel">
+          <div class="shield-header">
+            <span class="shield-label">🛡 SHIELD <span id="hud-shield-tier" class="shield-tier-tag">T0/5</span></span>
+            <span id="hud-shield-text">0</span>
+          </div>
+          <div class="shield-segs" id="hud-shield-segs">
+            <div class="shield-seg"><div class="shield-seg-fill"></div></div>
+            <div class="shield-seg"><div class="shield-seg-fill"></div></div>
+            <div class="shield-seg"><div class="shield-seg-fill"></div></div>
+            <div class="shield-seg"><div class="shield-seg-fill"></div></div>
+            <div class="shield-seg"><div class="shield-seg-fill"></div></div>
+          </div>
+        </div>
         <div class="hp-panel">
           <div class="hp-header">
             <span class="hp-label">HP</span>
@@ -108,7 +151,7 @@
             <span id="hud-ammo-mag">30</span>
             <span id="hud-ammo-res">/ 180</span>
           </div>
-          <div class="ammo-sub" id="hud-grenades">FRAGS 3 · GAS 2</div>
+          <div class="ammo-sub" id="hud-grenades">FRAGS 3 · GAS 0</div>
         </div>
       </div>
 
@@ -144,9 +187,8 @@
             </svg>
           </button>
           <button id="tb-jump" class="tb-btn tb-jump" type="button" aria-label="Jump">
-            <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round">
-              <polyline points="6 15 12 9 18 15"/>
-              <line x1="6" y1="19" x2="18" y2="19"/>
+            <svg viewBox="0 0 24 24" width="34" height="34" fill="#000000" aria-hidden="true">
+              <path d="M12 4L4.5 12H9.5V20H14.5V12H19.5L12 4Z"/>
             </svg>
           </button>
           <button id="tb-slide" class="tb-btn tb-slide" type="button" aria-label="Slide">
@@ -182,6 +224,15 @@
               <path d="M9 7V4h5l2 3"/>
               <path d="M16 4l2.5-1.5"/>
               <path d="M12 11.5c1.5 1.8 2 3 2 4a2 2 0 1 1-4 0c0-1 .5-2.2 2-4z" fill="currentColor" stroke="none"/>
+            </svg>
+          </button>
+          <button id="tb-cryo" class="tb-btn tb-cryo hidden" type="button" aria-label="Cryo Ice Grenade">
+            <svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round">
+              <line x1="12" y1="2" x2="12" y2="22"/>
+              <line x1="3.34" y1="7" x2="20.66" y2="17"/>
+              <line x1="20.66" y1="7" x2="3.34" y2="17"/>
+              <polyline points="9 5 12 8 15 5"/>
+              <polyline points="9 19 12 16 15 19"/>
             </svg>
           </button>
           <button id="tb-swap" class="tb-btn tb-swap" type="button" aria-label="Swap Weapon">
@@ -274,6 +325,7 @@
           <div><kbd>SPACE</kbd> Jump · <kbd>R</kbd> Reload</div>
           <div><kbd>1-4</kbd> Swap · <kbd>V</kbd> Knife</div>
           <div><kbd>G</kbd> Frag · <kbd>F</kbd> Gas Can</div>
+          <div><kbd>Q</kbd> Ice Grenade (Armory)</div>
           <div><kbd>E</kbd> Wall Gun · <kbd>B</kbd> Armory</div>
           <div><kbd>ESC</kbd> / <kbd>P</kbd> Pause</div>
         </div>

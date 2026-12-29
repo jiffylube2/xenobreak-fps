@@ -160,4 +160,8 @@ export class NetworkClient {
   sendActivateStreak(streakId) {
     this.send(MSG.ACTIVATE_STREAK, { streakId });
   }
+
+  sendGrenade(kind, x, y, z) {
+    this.send(MSG.PLAYER_GRENADE, { kind, x, y, z });
+  }
 }
