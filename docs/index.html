@@ -2295,11 +2295,12 @@ function getBossForWave(waveNum) {
   return BOSS_ROSTER[(Math.floor(waveNum / 10) - 1) % BOSS_ROSTER.length];
 }
 
-// Rounds 1-7 have 25 enemies, then increase by 15 every other round (R8-9: 40, R10-11: 55, ...), capping at 500.
+// Rounds 1-5 have 25 enemies, Rounds 6-13 have 35 enemies (25 + 10 extra), then +10 per round from Round 14 onward, capping at 500.
 function getWaveEnemyCount(waveNum) {
   const round = Math.max(1, Math.floor(waveNum || 1));
-  if (round <= 7) return 25;
-  return Math.min(500, 25 + Math.floor((round - 6) / 2) * 15);
+  if (round <= 5) return 25;
+  if (round <= 13) return 35;
+  return Math.min(500, 35 + (round - 13) * 10);
 }
 
 // 7-second intermission between rounds through Round 15, shortening to 4 seconds after Round 15 (Round 16+).

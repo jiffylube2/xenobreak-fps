@@ -73,20 +73,22 @@ function testFloorBloodStainFade() {
 }
 
 function testWaveAndBossRules() {
-  // Rounds 1-7: 25 enemies
-  for (let r = 1; r <= 7; r++) {
+  // Rounds 1-5: 25 enemies
+  for (let r = 1; r <= 5; r++) {
     assert.equal(getWaveEnemyCount(r), 25, `Round ${r} should have 25 enemies`);
   }
-  // Goes up by 15 every other round starting at Round 8
-  assert.equal(getWaveEnemyCount(8), 40);
-  assert.equal(getWaveEnemyCount(9), 40);
-  assert.equal(getWaveEnemyCount(10), 55);
-  assert.equal(getWaveEnemyCount(11), 55);
-  assert.equal(getWaveEnemyCount(20), 130);
-  // Caps at 500 enemies (Round 70+)
-  assert.equal(getWaveEnemyCount(68), 490);
-  assert.equal(getWaveEnemyCount(69), 490);
-  assert.equal(getWaveEnemyCount(70), 500);
+  // Rounds 6-13: flat 35 enemies (25 normal + 10 extra)
+  for (let r = 6; r <= 13; r++) {
+    assert.equal(getWaveEnemyCount(r), 35, `Round ${r} should have 35 enemies`);
+  }
+  // Increases by +10 per round starting at Round 14
+  assert.equal(getWaveEnemyCount(14), 45);
+  assert.equal(getWaveEnemyCount(15), 55);
+  assert.equal(getWaveEnemyCount(16), 65);
+  assert.equal(getWaveEnemyCount(20), 105);
+  // Caps at 500 enemies (Round 60+)
+  assert.equal(getWaveEnemyCount(59), 495);
+  assert.equal(getWaveEnemyCount(60), 500);
   assert.equal(getWaveEnemyCount(100), 500);
 
   // Intermission duration: 7s through Round 15, shortening to 4s after Round 15
@@ -202,7 +204,7 @@ function testWaveAndBossRules() {
   const spiders = aliens.filter((a) => a.type === 'flesheater_spider');
   assert.equal(broodmothers.length, 1, 'Expected 1 Broodmother on Round 20');
   assert.equal(spiders.length, 50, 'Expected 50 flesheater spiders spawned with Broodmother');
-  assert.equal(room.waveRemainingToSpawn, 129, 'Expected 129 remaining enemies after Boss 2 spawns on Round 20');
+  assert.equal(room.waveRemainingToSpawn, 104, 'Expected 104 remaining enemies after Boss 2 spawns on Round 20');
   console.log('✓ Wave scaling, 7s/4s intermissions, 2x wasps, challenges, 75-kill gold milestone, Cryo Grenade, 250pt grenades, 400pt gas pack & 5-tier Shield Vest verified');
 }
 
