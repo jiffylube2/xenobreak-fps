@@ -5529,14 +5529,14 @@ export class GameRenderer {
             : pk.kind === 'nuke'
             ? '☢ NUKE BOMB!'
             : isMega
-            ? '⚡ MEGA WIPEOUT!'
+            ? '⚡ DISMEMBER!'
             : '✦ MAX AMMO';
           const color = pk.kind === 'max_health'
             ? '#39ff88'
             : pk.kind === 'nuke'
             ? '#ff6d00'
             : isMega
-            ? '#e879f9'
+            ? '#ff1744'
             : '#ffd54f';
           screenTags.push({ ...sp, hp: 1, maxHp: 1, label, pickupColor: color, isPickup: true });
         }
@@ -6005,8 +6005,166 @@ export class GameRenderer {
     // Blinding white-gold nuclear shockwave flash on NUKE BOMB! pickup
     if (state.nukeFlash > 0) {
       const a = Math.min(0.92, state.nukeFlash);
-      ctx.fillStyle = `rgba(255, 248, 210, ${a * 0.85})`;
+      ctx.fillStyle = state.dismemberTimer > 0
+        ? `rgba(255, 45, 60, ${a * 0.62})`
+        : `rgba(255, 248, 210, ${a * 0.85})`;
       ctx.fillRect(0, 0, w, h);
+    }
+
+    // DISMEMBER Detonation Animation: violent moving blood splatter across the screen that drips & dissolves away after 6 seconds!
+    if (state.dismemberTimer > 0) {
+      const totalDur = 6.0;
+      const rem = Math.max(0, Math.min(totalDur, state.dismemberTimer));
+      const elapsed = totalDur - rem;
+      // Dissolve curve: holds full splatter for ~4.0s while dripping, then dissolves organically over the last 2.0s to 0 at 6.0s
+      const dissolveProgress = elapsed > 4.0 ? Math.min(1, (elapsed - 4.0) / 2.0) : 0;
+      const globalAlpha = 1 - dissolveProgress * dissolveProgress;
+
+      // Deterministic pseudo-random helper keyed by dismemberSeed so splatters stay anchored while animating
+      const seedBase = (state.dismemberSeed || 1337) >>> 0;
+      const rand = (idx) => {
+        let x = (seedBase + idx * 374761393) >>> 0;
+        x = Math.imul(x ^ (x >>> 13), 1274126177) >>> 0;
+        return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+      };
+
+      ctx.save();
+
+      // 1. Expanding crimson detonation shockwave + arterial spray rays flying outward (0.0s -> 0.75s)
+      if (elapsed < 0.75) {
+        const blastT = elapsed / 0.75;
+        const maxR = Math.hypot(w, h) * 0.72;
+        const ringR = maxR * (0.08 + 0.92 * Math.pow(blastT, 0.55));
+        const ringAlpha = (1 - blastT) * 0.85;
+
+        ctx.strokeStyle = `rgba(220, 10, 32, ${ringAlpha})`;
+        ctx.lineWidth = Math.max(4, (1 - blastT) * 34);
+        ctx.beginPath();
+        ctx.arc(w * 0.5, h * 0.5, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Moving arterial blood spray streaks shooting outward from detonation center
+        for (let i = 0; i < 28; i++) {
+          const ang = (i / 28) * Math.PI * 2 + (rand(i + 10) - 0.5) * 0.22;
+          const speed = 0.7 + rand(i + 50) * 0.65;
+          const rStart = maxR * Math.max(0, blastT * speed - 0.28);
+          const rEnd = maxR * Math.min(1.15, blastT * speed);
+          if (rEnd <= rStart) continue;
+          ctx.strokeStyle = i % 3 === 0
+            ? `rgba(140, 0, 18, ${ringAlpha * 0.9})`
+            : `rgba(225, 16, 38, ${ringAlpha * 0.85})`;
+          ctx.lineWidth = (2.5 + rand(i + 90) * 6.5) * (1 - blastT * 0.45);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(w * 0.5 + Math.cos(ang) * rStart, h * 0.5 + Math.sin(ang) * rStart);
+          ctx.lineTo(w * 0.5 + Math.cos(ang) * rEnd, h * 0.5 + Math.sin(ang) * rEnd);
+          ctx.stroke();
+        }
+      }
+
+      // 2. Crimson blood-soaked radial vignette that pulses then dissolves away
+      const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.14, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
+      vig.addColorStop(0, 'rgba(130, 0, 14, 0)');
+      vig.addColorStop(0.55, `rgba(145, 0, 18, ${0.26 * globalAlpha})`);
+      vig.addColorStop(1, `rgba(110, 0, 12, ${0.68 * globalAlpha})`);
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+
+      // 3. Blood splatters everywhere on screen: rapid staggered splat impacts, slow wet gravity drips, then organic dissolve!
+      const splatCount = 34;
+      const minDim = Math.min(w, h);
+      for (let i = 0; i < splatCount; i++) {
+        const appearAt = 0.03 + rand(i * 11 + 1) * 0.42;
+        if (elapsed < appearAt) continue;
+
+        const localAge = elapsed - appearAt;
+        // Splat impact overshoot animation (0 -> 1.18 -> 1.0 in first 0.18s)
+        const impactT = Math.min(1, localAge / 0.18);
+        const impactScale = impactT < 0.7
+          ? (impactT / 0.7) * 1.18
+          : 1.18 - ((impactT - 0.7) / 0.3) * 0.18;
+
+        // Per-splat staggered dissolve threshold so blood breaks apart & fades unevenly like dissolving liquid
+        const splatDissolveStart = 3.75 + rand(i * 11 + 2) * 0.85;
+        const splatDissolveT = elapsed > splatDissolveStart
+          ? Math.min(1, (elapsed - splatDissolveStart) / Math.max(0.45, totalDur - splatDissolveStart))
+          : 0;
+        const splatAlpha = (1 - splatDissolveT * splatDissolveT) * (0.78 + rand(i * 11 + 3) * 0.22);
+        if (splatAlpha <= 0.01) continue;
+
+        // Spread splatters across the entire viewport (edges + mid-screen)
+        const baseX = (0.04 + rand(i * 11 + 4) * 0.92) * w;
+        const baseY = (0.04 + rand(i * 11 + 5) * 0.86) * h;
+        const baseR = minDim * (0.022 + rand(i * 11 + 6) * 0.056) * impactScale * (1 - splatDissolveT * 0.42);
+        // Continuous downward ooze / drip motion
+        const dripSpeed = (14 + rand(i * 11 + 7) * 34) * (h / 720);
+        const dripLen = Math.min(h * 0.34, Math.max(0, localAge - 0.12) * dripSpeed) * (1 - splatDissolveT * 0.55);
+        const isDark = i % 3 === 0;
+        const fillMain = isDark
+          ? `rgba(118, 0, 16, ${splatAlpha})`
+          : `rgba(190, 8, 28, ${splatAlpha})`;
+        const fillCore = isDark
+          ? `rgba(74, 0, 10, ${splatAlpha * 0.95})`
+          : `rgba(135, 0, 18, ${splatAlpha * 0.92})`;
+
+        // Organic jagged multi-lobe blood blotch
+        ctx.fillStyle = fillMain;
+        ctx.beginPath();
+        const lobes = 9;
+        for (let k = 0; k <= lobes; k++) {
+          const a = (k / lobes) * Math.PI * 2;
+          const wobble = 0.66 + rand(i * 23 + (k % lobes) + 100) * 0.62;
+          const px = baseX + Math.cos(a) * baseR * wobble;
+          const py = baseY + Math.sin(a) * baseR * wobble;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // Deeper wet crimson core
+        ctx.fillStyle = fillCore;
+        ctx.beginPath();
+        ctx.arc(baseX, baseY, baseR * 0.56, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Moving wet gravity drip streak running down from the blotch
+        if (dripLen > 3) {
+          const dripW = Math.max(2.2, baseR * 0.24);
+          ctx.fillStyle = fillMain;
+          ctx.beginPath();
+          ctx.moveTo(baseX - dripW * 0.55, baseY + baseR * 0.2);
+          ctx.lineTo(baseX + dripW * 0.55, baseY + baseR * 0.2);
+          ctx.lineTo(baseX + dripW * 0.34, baseY + baseR * 0.3 + dripLen);
+          ctx.arc(baseX, baseY + baseR * 0.3 + dripLen, dripW * 0.42, 0, Math.PI, false);
+          ctx.lineTo(baseX - dripW * 0.34, baseY + baseR * 0.3 + dripLen);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Satellite blood droplets sprayed outward around each main blotch
+        for (let d = 0; d < 4; d++) {
+          const da = rand(i * 17 + d * 3 + 200) * Math.PI * 2;
+          const dDist = baseR * (1.25 + rand(i * 17 + d * 3 + 201) * 1.45) * Math.min(1, localAge / 0.16);
+          const dRad = Math.max(1.5, baseR * (0.12 + rand(i * 17 + d * 3 + 202) * 0.18));
+          const dx = baseX + Math.cos(da) * dDist;
+          const dy = baseY + Math.sin(da) * dDist + Math.max(0, localAge - 0.2) * dripSpeed * 0.22;
+          ctx.fillStyle = fillMain;
+          ctx.beginPath();
+          ctx.arc(dx, dy, dRad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Subtle wet specular gleam before dissolve
+        if (splatDissolveT < 0.6) {
+          ctx.fillStyle = `rgba(255, 175, 185, ${(1 - splatDissolveT / 0.6) * 0.24 * splatAlpha})`;
+          ctx.beginPath();
+          ctx.arc(baseX - baseR * 0.22, baseY - baseR * 0.22, Math.max(1.5, baseR * 0.18), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
     }
 
     // Flashing radiant GOLD screen effect every 75 kills (Challenge Milestone)!

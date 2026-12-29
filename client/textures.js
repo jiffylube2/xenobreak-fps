@@ -1379,13 +1379,13 @@ function createMegaPowerupDropHD() {
   ctx.clearRect(0, 0, 512, 512);
   const cx = 256, cy = 248;
 
-  // Radiant purple-gold mega nova aura
+  // Radiant crimson-magenta blood-nova aura
   const glow = ctx.createRadialGradient(cx, cy, 24, cx, cy, 248);
   glow.addColorStop(0, 'rgba(255, 255, 255, 1.0)');
-  glow.addColorStop(0.28, 'rgba(232, 121, 249, 0.92)');
-  glow.addColorStop(0.58, 'rgba(147, 51, 234, 0.65)');
+  glow.addColorStop(0.28, 'rgba(255, 40, 80, 0.94)');
+  glow.addColorStop(0.58, 'rgba(180, 0, 32, 0.72)');
   glow.addColorStop(0.82, 'rgba(250, 204, 21, 0.35)');
-  glow.addColorStop(1, 'rgba(147, 51, 234, 0)');
+  glow.addColorStop(1, 'rgba(140, 0, 24, 0)');
   ctx.fillStyle = glow;
   ctx.beginPath(); ctx.arc(cx, cy, 248, 0, Math.PI * 2); ctx.fill();
 
@@ -1403,17 +1403,17 @@ function createMegaPowerupDropHD() {
   }
   ctx.closePath();
   const coreGrad = ctx.createRadialGradient(0, 0, 12, 0, 0, 140);
-  coreGrad.addColorStop(0, '#ffffff');
-  coreGrad.addColorStop(0.35, '#f0abfc');
-  coreGrad.addColorStop(0.7, '#9333ea');
-  coreGrad.addColorStop(1, '#4c1d95');
+  coreGrad.addColorStop(0, '#fff5f5');
+  coreGrad.addColorStop(0.35, '#ff4d6d');
+  coreGrad.addColorStop(0.7, '#b91c1c');
+  coreGrad.addColorStop(1, '#450a0a');
   ctx.fillStyle = coreGrad;
   ctx.fill();
   ctx.stroke();
 
-  // Bold golden lightning bolt emblem in center
+  // Bold golden-crimson lightning/cleave emblem in center
   ctx.fillStyle = '#fef08a';
-  ctx.strokeStyle = '#1e0a3c';
+  ctx.strokeStyle = '#3b020d';
   ctx.lineWidth = 8;
   ctx.beginPath();
   ctx.moveTo(16, -92);
@@ -1428,12 +1428,12 @@ function createMegaPowerupDropHD() {
   ctx.restore();
 
   ctx.fillStyle = '#fef08a';
-  ctx.strokeStyle = '#2e1065';
+  ctx.strokeStyle = '#3b020d';
   ctx.lineWidth = 10;
-  ctx.font = '900 42px Georgia, serif';
+  ctx.font = '900 44px Georgia, serif';
   ctx.textAlign = 'center';
-  ctx.strokeText('MEGA WIPE!', cx, 444);
-  ctx.fillText('MEGA WIPE!', cx, 444);
+  ctx.strokeText('DISMEMBER', cx, 444);
+  ctx.fillText('DISMEMBER', cx, 444);
   return canvas;
 }
 

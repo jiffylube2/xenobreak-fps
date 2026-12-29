@@ -118,6 +118,7 @@ body.force-landscape .menu-grid { grid-template-columns: 1fr 1fr; }
   padding: 6px 14px;
   box-shadow: 0 0 16px rgba(57, 255, 20, 0.22);
   backdrop-filter: blur(8px);
+  overflow: visible;
 }
 
 .stat-sep {
@@ -135,8 +136,145 @@ body.force-landscape .menu-grid { grid-template-columns: 1fr 1fr; }
   line-height: 1.05;
 }
 .stat-score { color: var(--neon-green); font-size: 25px; }
-.stat-wave { color: var(--neon-green); font-size: 23px; }
 .stat-kills { color: var(--neon-green); font-size: 23px; }
+
+.wave-flame-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 10px;
+  border-radius: 8px;
+  isolation: isolate;
+}
+.wave-flame-wrap::before,
+.wave-flame-wrap::after {
+  content: '';
+  position: absolute;
+  inset: -4px -6px;
+  border-radius: 12px;
+  pointer-events: none;
+  z-index: 0;
+}
+/* Bright electric blue moving flame aura */
+.wave-flame-wrap::before {
+  background:
+    radial-gradient(65% 85% at 24% 80%, rgba(0, 212, 255, 0.95), rgba(0, 119, 255, 0.55) 48%, transparent 78%),
+    radial-gradient(60% 75% at 78% 22%, rgba(56, 189, 248, 0.88), rgba(0, 140, 255, 0.42) 50%, transparent 80%);
+  filter: blur(5px);
+  animation: waveFlameBlue 1.15s ease-in-out infinite alternate;
+}
+/* Bright blazing orange moving flame aura */
+.wave-flame-wrap::after {
+  background:
+    radial-gradient(65% 85% at 76% 80%, rgba(255, 115, 0, 0.96), rgba(255, 68, 0, 0.55) 48%, transparent 78%),
+    radial-gradient(60% 75% at 22% 22%, rgba(255, 170, 0, 0.88), rgba(255, 90, 0, 0.42) 50%, transparent 80%);
+  filter: blur(5px);
+  animation: waveFlameOrange 0.95s ease-in-out infinite alternate-reverse;
+}
+.wave-flames {
+  position: absolute;
+  inset: -10px -8px -6px -8px;
+  pointer-events: none;
+  z-index: 1;
+}
+.wave-flames .wf {
+  position: absolute;
+  bottom: 2px;
+  display: block;
+  border-radius: 50% 50% 42% 42% / 72% 72% 28% 28%;
+  transform-origin: bottom center;
+  mix-blend-mode: screen;
+}
+.wave-flames .wf-b1 {
+  left: 4%; width: 11px; height: 22px;
+  background: linear-gradient(to top, #0077ff 0%, #00d4ff 55%, #b8f6ff 100%);
+  box-shadow: 0 0 10px #00d4ff, 0 0 18px #0088ff;
+  animation: flameTongueRiseA 0.72s ease-in-out infinite;
+}
+.wave-flames .wf-o1 {
+  left: 16%; width: 12px; height: 25px;
+  background: linear-gradient(to top, #ff3d00 0%, #ff7b00 55%, #ffe066 100%);
+  box-shadow: 0 0 10px #ff6a00, 0 0 18px #ff4500;
+  animation: flameTongueRiseB 0.64s ease-in-out 0.12s infinite;
+}
+.wave-flames .wf-b2 {
+  left: 30%; width: 13px; height: 26px;
+  background: linear-gradient(to top, #0066ff 0%, #00e5ff 58%, #d8fbff 100%);
+  box-shadow: 0 0 11px #00e5ff, 0 0 18px #0077ff;
+  animation: flameTongueRiseA 0.58s ease-in-out 0.24s infinite;
+}
+.wave-flames .wf-o2 {
+  left: 44%; width: 13px; height: 27px;
+  background: linear-gradient(to top, #ff4500 0%, #ff8c00 58%, #fff08a 100%);
+  box-shadow: 0 0 11px #ff8000, 0 0 18px #ff4500;
+  animation: flameTongueRiseB 0.68s ease-in-out 0.06s infinite;
+}
+.wave-flames .wf-b3 {
+  left: 58%; width: 12px; height: 25px;
+  background: linear-gradient(to top, #0080ff 0%, #00dcff 55%, #c4f7ff 100%);
+  box-shadow: 0 0 10px #00dcff, 0 0 18px #0077ff;
+  animation: flameTongueRiseA 0.62s ease-in-out 0.3s infinite;
+}
+.wave-flames .wf-o3 {
+  left: 72%; width: 12px; height: 24px;
+  background: linear-gradient(to top, #ff3d00 0%, #ff7700 55%, #ffe169 100%);
+  box-shadow: 0 0 10px #ff7700, 0 0 18px #ff3d00;
+  animation: flameTongueRiseB 0.56s ease-in-out 0.18s infinite;
+}
+.wave-flames .wf-b4 {
+  right: 10%; width: 10px; height: 21px;
+  background: linear-gradient(to top, #006eff 0%, #24e2ff 58%, #d4fbff 100%);
+  box-shadow: 0 0 9px #00d4ff, 0 0 16px #006eff;
+  animation: flameTongueRiseA 0.76s ease-in-out 0.36s infinite;
+}
+.wave-flames .wf-o4 {
+  right: 1%; width: 11px; height: 22px;
+  background: linear-gradient(to top, #ff4800 0%, #ff9500 58%, #ffea80 100%);
+  box-shadow: 0 0 9px #ff7b00, 0 0 16px #ff4500;
+  animation: flameTongueRiseB 0.66s ease-in-out 0.22s infinite;
+}
+.stat-wave {
+  position: relative;
+  z-index: 2;
+  color: #ffffff;
+  font-size: 23px;
+  text-shadow:
+    0 0 6px #ffffff,
+    0 -2px 10px #00d4ff,
+    0 2px 12px #ff6a00,
+    -2px 0 12px #00aaff,
+    2px 0 12px #ff8800,
+    0 1px 3px rgba(0, 0, 0, 0.95);
+  animation: waveTextFlicker 0.85s ease-in-out infinite alternate;
+}
+
+@keyframes waveFlameBlue {
+  0%   { transform: translate(-2px, 1px) scale(0.96, 0.94) rotate(-2deg); opacity: 0.84; }
+  50%  { transform: translate(2px, -3px) scale(1.08, 1.14) rotate(2deg); opacity: 1; }
+  100% { transform: translate(-1px, -2px) scale(1.03, 1.08) rotate(-1deg); opacity: 0.9; }
+}
+@keyframes waveFlameOrange {
+  0%   { transform: translate(2px, 1px) scale(1.05, 1.06) rotate(2deg); opacity: 0.92; }
+  50%  { transform: translate(-2px, -3px) scale(0.96, 1.16) rotate(-2deg); opacity: 1; }
+  100% { transform: translate(1px, -1px) scale(1.08, 1.02) rotate(1.5deg); opacity: 0.86; }
+}
+@keyframes flameTongueRiseA {
+  0%   { transform: translateY(2px) scale(0.84, 0.72) skewX(-7deg); opacity: 0.72; }
+  35%  { transform: translateY(-4px) scale(1.06, 1.18) skewX(6deg); opacity: 1; }
+  70%  { transform: translateY(-7px) scale(0.92, 1.04) skewX(-5deg); opacity: 0.88; }
+  100% { transform: translateY(2px) scale(0.84, 0.72) skewX(-7deg); opacity: 0.72; }
+}
+@keyframes flameTongueRiseB {
+  0%   { transform: translateY(1px) scale(0.9, 0.78) skewX(7deg); opacity: 0.78; }
+  40%  { transform: translateY(-6px) scale(1.08, 1.22) skewX(-6deg); opacity: 1; }
+  75%  { transform: translateY(-3px) scale(0.94, 0.96) skewX(5deg); opacity: 0.85; }
+  100% { transform: translateY(1px) scale(0.9, 0.78) skewX(7deg); opacity: 0.78; }
+}
+@keyframes waveTextFlicker {
+  0%   { text-shadow: 0 0 6px #fff, 0 -2px 10px #00d4ff, 0 2px 12px #ff6a00, -2px 0 12px #00aaff, 2px 0 12px #ff8800, 0 1px 3px rgba(0,0,0,0.95); }
+  100% { text-shadow: 0 0 8px #fff, 0 -3px 14px #38e8ff, 0 3px 14px #ff8800, -3px 0 14px #00b8ff, 3px 0 14px #ff5500, 0 1px 3px rgba(0,0,0,0.95); }
+}
 
 .hud-actions { display: flex; gap: 6px; pointer-events: auto; }
 
@@ -1547,7 +1685,19 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
           <div class="hud-stats-bar">
             <span class="stat-chip stat-score" id="hud-score">500</span>
             <span class="stat-sep">/</span>
-            <span class="stat-chip stat-wave" id="hud-wave">R1</span>
+            <span class="wave-flame-wrap">
+              <span class="wave-flames" aria-hidden="true">
+                <i class="wf wf-b1"></i>
+                <i class="wf wf-o1"></i>
+                <i class="wf wf-b2"></i>
+                <i class="wf wf-o2"></i>
+                <i class="wf wf-b3"></i>
+                <i class="wf wf-o3"></i>
+                <i class="wf wf-b4"></i>
+                <i class="wf wf-o4"></i>
+              </span>
+              <span class="stat-chip stat-wave" id="hud-wave">R1</span>
+            </span>
             <span class="stat-sep">/</span>
             <span class="stat-chip stat-kills" id="hud-kills">0 K</span>
           </div>
@@ -2475,7 +2625,7 @@ const ALIEN_TYPES = {
   },
   deformed_bug: {
     id: 'deformed_bug',
-    name: 'DEFORMED BUG',
+    name: 'PINCHERS',
     hp: 100,
     healthMult: DEFORMED_BUG_HEALTH_MULT, // +15% more health (1.15x)
     speed: 3.85,
@@ -2533,19 +2683,19 @@ const ALIEN_TYPES = {
     boss: true,
     scale: 1.9,
   },
-  // Boss 2 (Wave 20): Colossal 5x arachnid queen (20% faster) that spits triple venom & spawns 50 flesheater spiders with her
+  // Boss 2 (Wave 20): The Endless Hunger — Colossal arachnid horror (scaled down 13%, 20% faster) that spits triple venom & spawns 50 flesheater spiders
   broodmother: {
     id: 'broodmother',
-    name: 'ABYSSAL BROODMOTHER',
-    bossTitle: 'BOSS II // VENOMOUS ARACHNID MATRIARCH',
+    name: 'THE ENDLESS HUNGER',
+    bossTitle: 'BOSS II // THE ENDLESS HUNGER',
     hp: 960,
     speed: 3.3, // 20% faster than 2.75
     damage: 24,
     attackRange: 21.0,
     attackCooldown: 1.95,
-    radius: 6.25, // 5x bigger than 1.25
-    collisionRadius: 2.5, // Keeps colossal boss able to navigate around pillars without getting wedged
-    height: 12.25, // 5x bigger than 2.45
+    radius: 5.44, // ~13% smaller than 6.25
+    collisionRadius: 2.18, // ~13% smaller than 2.5, keeps boss able to navigate around pillars
+    height: 10.66, // ~13% smaller than 12.25
     widthRatio: 1.55,
     score: 950,
     bloodColor: '#d90020',
@@ -2556,7 +2706,7 @@ const ALIEN_TYPES = {
     burstCount: 3,
     summonsMites: true,
     spawnWithMinions: { type: 'flesheater_spider', count: 50 },
-    scale: 9.25, // 5x bigger than 1.85
+    scale: 8.05, // ~13% smaller than 9.25
   },
   // Boss 3 (Wave 30): Stitched corpse-hulk with colossal cleaver arm & bone hooks
   butcher: {
@@ -5125,8 +5275,8 @@ class SoundEngine {
       boss_broodmother: {
         priority: 3, cooldown: 8000, tag: 'BOSS BREACH',
         lines: [
-          'Colossal Broodmother in the sector! Watch out for her flesheater spider swarm!',
-          'Giant arachnid matriarch spotted with flesheater spiders — burn them down!',
+          'The Endless Hunger is in the sector! Watch out for its flesheater spider swarm!',
+          'The Endless Hunger just breached with flesheater spiders — burn them down!',
         ],
       },
       boss_butcher: {
@@ -5172,10 +5322,10 @@ class SoundEngine {
         ],
       },
       pickup_mega: {
-        priority: 4, cooldown: 5000, tag: 'MEGA WIPEOUT',
+        priority: 4, cooldown: 5000, tag: 'DISMEMBER',
         lines: [
-          'Mega Powerup triggered! Every hostile in the round is vaporized!',
-          'Total round annihilation! Sector nine wiped clean!',
+          'Dismember triggered! Every hostile in the round torn to shreds!',
+          'Total dismemberment! Sector nine painted red!',
         ],
       },
       gas_ignite: {
@@ -6794,13 +6944,13 @@ function createMegaPowerupDropHD() {
   ctx.clearRect(0, 0, 512, 512);
   const cx = 256, cy = 248;
 
-  // Radiant purple-gold mega nova aura
+  // Radiant crimson-magenta blood-nova aura
   const glow = ctx.createRadialGradient(cx, cy, 24, cx, cy, 248);
   glow.addColorStop(0, 'rgba(255, 255, 255, 1.0)');
-  glow.addColorStop(0.28, 'rgba(232, 121, 249, 0.92)');
-  glow.addColorStop(0.58, 'rgba(147, 51, 234, 0.65)');
+  glow.addColorStop(0.28, 'rgba(255, 40, 80, 0.94)');
+  glow.addColorStop(0.58, 'rgba(180, 0, 32, 0.72)');
   glow.addColorStop(0.82, 'rgba(250, 204, 21, 0.35)');
-  glow.addColorStop(1, 'rgba(147, 51, 234, 0)');
+  glow.addColorStop(1, 'rgba(140, 0, 24, 0)');
   ctx.fillStyle = glow;
   ctx.beginPath(); ctx.arc(cx, cy, 248, 0, Math.PI * 2); ctx.fill();
 
@@ -6818,17 +6968,17 @@ function createMegaPowerupDropHD() {
   }
   ctx.closePath();
   const coreGrad = ctx.createRadialGradient(0, 0, 12, 0, 0, 140);
-  coreGrad.addColorStop(0, '#ffffff');
-  coreGrad.addColorStop(0.35, '#f0abfc');
-  coreGrad.addColorStop(0.7, '#9333ea');
-  coreGrad.addColorStop(1, '#4c1d95');
+  coreGrad.addColorStop(0, '#fff5f5');
+  coreGrad.addColorStop(0.35, '#ff4d6d');
+  coreGrad.addColorStop(0.7, '#b91c1c');
+  coreGrad.addColorStop(1, '#450a0a');
   ctx.fillStyle = coreGrad;
   ctx.fill();
   ctx.stroke();
 
-  // Bold golden lightning bolt emblem in center
+  // Bold golden-crimson lightning/cleave emblem in center
   ctx.fillStyle = '#fef08a';
-  ctx.strokeStyle = '#1e0a3c';
+  ctx.strokeStyle = '#3b020d';
   ctx.lineWidth = 8;
   ctx.beginPath();
   ctx.moveTo(16, -92);
@@ -6843,12 +6993,12 @@ function createMegaPowerupDropHD() {
   ctx.restore();
 
   ctx.fillStyle = '#fef08a';
-  ctx.strokeStyle = '#2e1065';
+  ctx.strokeStyle = '#3b020d';
   ctx.lineWidth = 10;
-  ctx.font = '900 42px Georgia, serif';
+  ctx.font = '900 44px Georgia, serif';
   ctx.textAlign = 'center';
-  ctx.strokeText('MEGA WIPE!', cx, 444);
-  ctx.fillText('MEGA WIPE!', cx, 444);
+  ctx.strokeText('DISMEMBER', cx, 444);
+  ctx.fillText('DISMEMBER', cx, 444);
   return canvas;
 }
 
@@ -12402,14 +12552,14 @@ class GameRenderer {
             : pk.kind === 'nuke'
             ? '☢ NUKE BOMB!'
             : isMega
-            ? '⚡ MEGA WIPEOUT!'
+            ? '⚡ DISMEMBER!'
             : '✦ MAX AMMO';
           const color = pk.kind === 'max_health'
             ? '#39ff88'
             : pk.kind === 'nuke'
             ? '#ff6d00'
             : isMega
-            ? '#e879f9'
+            ? '#ff1744'
             : '#ffd54f';
           screenTags.push({ ...sp, hp: 1, maxHp: 1, label, pickupColor: color, isPickup: true });
         }
@@ -12878,8 +13028,166 @@ class GameRenderer {
     // Blinding white-gold nuclear shockwave flash on NUKE BOMB! pickup
     if (state.nukeFlash > 0) {
       const a = Math.min(0.92, state.nukeFlash);
-      ctx.fillStyle = `rgba(255, 248, 210, ${a * 0.85})`;
+      ctx.fillStyle = state.dismemberTimer > 0
+        ? `rgba(255, 45, 60, ${a * 0.62})`
+        : `rgba(255, 248, 210, ${a * 0.85})`;
       ctx.fillRect(0, 0, w, h);
+    }
+
+    // DISMEMBER Detonation Animation: violent moving blood splatter across the screen that drips & dissolves away after 6 seconds!
+    if (state.dismemberTimer > 0) {
+      const totalDur = 6.0;
+      const rem = Math.max(0, Math.min(totalDur, state.dismemberTimer));
+      const elapsed = totalDur - rem;
+      // Dissolve curve: holds full splatter for ~4.0s while dripping, then dissolves organically over the last 2.0s to 0 at 6.0s
+      const dissolveProgress = elapsed > 4.0 ? Math.min(1, (elapsed - 4.0) / 2.0) : 0;
+      const globalAlpha = 1 - dissolveProgress * dissolveProgress;
+
+      // Deterministic pseudo-random helper keyed by dismemberSeed so splatters stay anchored while animating
+      const seedBase = (state.dismemberSeed || 1337) >>> 0;
+      const rand = (idx) => {
+        let x = (seedBase + idx * 374761393) >>> 0;
+        x = Math.imul(x ^ (x >>> 13), 1274126177) >>> 0;
+        return ((x ^ (x >>> 16)) >>> 0) / 4294967296;
+      };
+
+      ctx.save();
+
+      // 1. Expanding crimson detonation shockwave + arterial spray rays flying outward (0.0s -> 0.75s)
+      if (elapsed < 0.75) {
+        const blastT = elapsed / 0.75;
+        const maxR = Math.hypot(w, h) * 0.72;
+        const ringR = maxR * (0.08 + 0.92 * Math.pow(blastT, 0.55));
+        const ringAlpha = (1 - blastT) * 0.85;
+
+        ctx.strokeStyle = `rgba(220, 10, 32, ${ringAlpha})`;
+        ctx.lineWidth = Math.max(4, (1 - blastT) * 34);
+        ctx.beginPath();
+        ctx.arc(w * 0.5, h * 0.5, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Moving arterial blood spray streaks shooting outward from detonation center
+        for (let i = 0; i < 28; i++) {
+          const ang = (i / 28) * Math.PI * 2 + (rand(i + 10) - 0.5) * 0.22;
+          const speed = 0.7 + rand(i + 50) * 0.65;
+          const rStart = maxR * Math.max(0, blastT * speed - 0.28);
+          const rEnd = maxR * Math.min(1.15, blastT * speed);
+          if (rEnd <= rStart) continue;
+          ctx.strokeStyle = i % 3 === 0
+            ? `rgba(140, 0, 18, ${ringAlpha * 0.9})`
+            : `rgba(225, 16, 38, ${ringAlpha * 0.85})`;
+          ctx.lineWidth = (2.5 + rand(i + 90) * 6.5) * (1 - blastT * 0.45);
+          ctx.lineCap = 'round';
+          ctx.beginPath();
+          ctx.moveTo(w * 0.5 + Math.cos(ang) * rStart, h * 0.5 + Math.sin(ang) * rStart);
+          ctx.lineTo(w * 0.5 + Math.cos(ang) * rEnd, h * 0.5 + Math.sin(ang) * rEnd);
+          ctx.stroke();
+        }
+      }
+
+      // 2. Crimson blood-soaked radial vignette that pulses then dissolves away
+      const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.14, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
+      vig.addColorStop(0, 'rgba(130, 0, 14, 0)');
+      vig.addColorStop(0.55, `rgba(145, 0, 18, ${0.26 * globalAlpha})`);
+      vig.addColorStop(1, `rgba(110, 0, 12, ${0.68 * globalAlpha})`);
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+
+      // 3. Blood splatters everywhere on screen: rapid staggered splat impacts, slow wet gravity drips, then organic dissolve!
+      const splatCount = 34;
+      const minDim = Math.min(w, h);
+      for (let i = 0; i < splatCount; i++) {
+        const appearAt = 0.03 + rand(i * 11 + 1) * 0.42;
+        if (elapsed < appearAt) continue;
+
+        const localAge = elapsed - appearAt;
+        // Splat impact overshoot animation (0 -> 1.18 -> 1.0 in first 0.18s)
+        const impactT = Math.min(1, localAge / 0.18);
+        const impactScale = impactT < 0.7
+          ? (impactT / 0.7) * 1.18
+          : 1.18 - ((impactT - 0.7) / 0.3) * 0.18;
+
+        // Per-splat staggered dissolve threshold so blood breaks apart & fades unevenly like dissolving liquid
+        const splatDissolveStart = 3.75 + rand(i * 11 + 2) * 0.85;
+        const splatDissolveT = elapsed > splatDissolveStart
+          ? Math.min(1, (elapsed - splatDissolveStart) / Math.max(0.45, totalDur - splatDissolveStart))
+          : 0;
+        const splatAlpha = (1 - splatDissolveT * splatDissolveT) * (0.78 + rand(i * 11 + 3) * 0.22);
+        if (splatAlpha <= 0.01) continue;
+
+        // Spread splatters across the entire viewport (edges + mid-screen)
+        const baseX = (0.04 + rand(i * 11 + 4) * 0.92) * w;
+        const baseY = (0.04 + rand(i * 11 + 5) * 0.86) * h;
+        const baseR = minDim * (0.022 + rand(i * 11 + 6) * 0.056) * impactScale * (1 - splatDissolveT * 0.42);
+        // Continuous downward ooze / drip motion
+        const dripSpeed = (14 + rand(i * 11 + 7) * 34) * (h / 720);
+        const dripLen = Math.min(h * 0.34, Math.max(0, localAge - 0.12) * dripSpeed) * (1 - splatDissolveT * 0.55);
+        const isDark = i % 3 === 0;
+        const fillMain = isDark
+          ? `rgba(118, 0, 16, ${splatAlpha})`
+          : `rgba(190, 8, 28, ${splatAlpha})`;
+        const fillCore = isDark
+          ? `rgba(74, 0, 10, ${splatAlpha * 0.95})`
+          : `rgba(135, 0, 18, ${splatAlpha * 0.92})`;
+
+        // Organic jagged multi-lobe blood blotch
+        ctx.fillStyle = fillMain;
+        ctx.beginPath();
+        const lobes = 9;
+        for (let k = 0; k <= lobes; k++) {
+          const a = (k / lobes) * Math.PI * 2;
+          const wobble = 0.66 + rand(i * 23 + (k % lobes) + 100) * 0.62;
+          const px = baseX + Math.cos(a) * baseR * wobble;
+          const py = baseY + Math.sin(a) * baseR * wobble;
+          if (k === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        // Deeper wet crimson core
+        ctx.fillStyle = fillCore;
+        ctx.beginPath();
+        ctx.arc(baseX, baseY, baseR * 0.56, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Moving wet gravity drip streak running down from the blotch
+        if (dripLen > 3) {
+          const dripW = Math.max(2.2, baseR * 0.24);
+          ctx.fillStyle = fillMain;
+          ctx.beginPath();
+          ctx.moveTo(baseX - dripW * 0.55, baseY + baseR * 0.2);
+          ctx.lineTo(baseX + dripW * 0.55, baseY + baseR * 0.2);
+          ctx.lineTo(baseX + dripW * 0.34, baseY + baseR * 0.3 + dripLen);
+          ctx.arc(baseX, baseY + baseR * 0.3 + dripLen, dripW * 0.42, 0, Math.PI, false);
+          ctx.lineTo(baseX - dripW * 0.34, baseY + baseR * 0.3 + dripLen);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        // Satellite blood droplets sprayed outward around each main blotch
+        for (let d = 0; d < 4; d++) {
+          const da = rand(i * 17 + d * 3 + 200) * Math.PI * 2;
+          const dDist = baseR * (1.25 + rand(i * 17 + d * 3 + 201) * 1.45) * Math.min(1, localAge / 0.16);
+          const dRad = Math.max(1.5, baseR * (0.12 + rand(i * 17 + d * 3 + 202) * 0.18));
+          const dx = baseX + Math.cos(da) * dDist;
+          const dy = baseY + Math.sin(da) * dDist + Math.max(0, localAge - 0.2) * dripSpeed * 0.22;
+          ctx.fillStyle = fillMain;
+          ctx.beginPath();
+          ctx.arc(dx, dy, dRad, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Subtle wet specular gleam before dissolve
+        if (splatDissolveT < 0.6) {
+          ctx.fillStyle = `rgba(255, 175, 185, ${(1 - splatDissolveT / 0.6) * 0.24 * splatAlpha})`;
+          ctx.beginPath();
+          ctx.arc(baseX - baseR * 0.22, baseY - baseR * 0.22, Math.max(1.5, baseR * 0.18), 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      ctx.restore();
     }
 
     // Flashing radiant GOLD screen effect every 75 kills (Challenge Milestone)!
@@ -13795,6 +14103,8 @@ class XenobreakGame {
     this.healthFlash = 0;
     this.shieldFlash = 0;
     this.nukeFlash = 0;
+    this.dismemberTimer = 0;
+    this.dismemberSeed = 0;
     this.goldMilestoneFlash = 0;
     this.goldMilestoneKills = 0;
     this._lastGoldMilestone = 0;
@@ -14887,7 +15197,7 @@ class XenobreakGame {
       isBoss
         ? bossSpec.bossTitle
         : spawnDeformedBugs > 0
-        ? 'WARNING: 2 DEFORMED BUGS (+15% HP) BREACHED THE ARENA!'
+        ? 'WARNING: 2 PINCHERS (+15% HP) BREACHED THE ARENA!'
         : 'HOSTILE BREACH DETECTED — BUY WEAPONS ON WALLS OR ARMORY',
       isBoss ? '#ff1744' : '#39ff14'
     );
@@ -15159,11 +15469,11 @@ class XenobreakGame {
     });
     this.audio.playMaxAmmoDrop();
     this._showMedal(
-      '⚡ MEGA POWERUP SPAWNED!',
-      `${MEGA_POWERUP_POINTS.toLocaleString()} PTS OBTAINED · GRAB TO WIPE ALL ENEMIES IN ROUND!`,
-      '#e879f9'
+      '⚡ DISMEMBER SPAWNED!',
+      `${MEGA_POWERUP_POINTS.toLocaleString()} PTS OBTAINED · GRAB TO DISMEMBER ALL ENEMIES IN ROUND!`,
+      '#ff1744'
     );
-    this._pushKillFeed('⚡ MEGA POWERUP SPAWNED — WALK OVER TO WIPE THE ENTIRE ROUND!', '#e879f9');
+    this._pushKillFeed('⚡ DISMEMBER SPAWNED — WALK OVER TO DISMEMBER THE ENTIRE ROUND!', '#ff1744');
   }
 
   spawnPowerupDrop(x, y, z, forcedKind = null) {
@@ -15200,9 +15510,9 @@ class XenobreakGame {
       : kind === 'nuke'
       ? '☢ NUKE BOMB DROPPED — WALK OVER TO DETONATE!'
       : kind === 'mega_wipe'
-      ? '⚡ MEGA POWERUP SPAWNED — WALK OVER TO WIPE THE ENTIRE ROUND!'
+      ? '⚡ DISMEMBER SPAWNED — WALK OVER TO DISMEMBER THE ENTIRE ROUND!'
       : 'MAX AMMO CRATE DROPPED — WALK OVER TO COLLECT!';
-    const col = kind === 'max_health' ? '#22c55e' : kind === 'nuke' ? '#f97316' : kind === 'mega_wipe' ? '#e879f9' : '#eab308';
+    const col = kind === 'max_health' ? '#22c55e' : kind === 'nuke' ? '#f97316' : kind === 'mega_wipe' ? '#ff1744' : '#eab308';
     this._pushKillFeed(msg, col);
   }
 
@@ -15252,28 +15562,30 @@ class XenobreakGame {
     if (kind === 'mega_wipe') {
       this.audio.playNukeExplosion();
       this.audio.playBattleVoice('pickup_mega');
-      this.nukeFlash = 1.25;
-      this.screenShake = 1.1;
-      this.renderer.setDynamicLight(this.player.x, 6.5, this.player.z, [0.92, 0.35, 1.0], 26.0);
-      this._showPowerupBanner('MEGA POWERUP ACTIVATED', 'MEGA WIPEOUT!', 'ALL ENEMIES IN ROUND ELIMINATED!', '#e879f9');
+      this.nukeFlash = 0.85;
+      this.dismemberTimer = 6.0;
+      this.dismemberSeed = Math.floor(Math.random() * 100000) + 1;
+      this.screenShake = 1.25;
+      this.renderer.setDynamicLight(this.player.x, 6.5, this.player.z, [1.0, 0.08, 0.14], 28.0);
+      this._showPowerupBanner('DISMEMBER ACTIVATED', 'DISMEMBER!', 'ALL ENEMIES TORN APART IN BLOOD!', '#ff1744');
       this.scorePopups.push({
-        pointsText: '⚡ MEGA WIPEOUT!',
-        label: 'ENTIRE ROUND ELIMINATED',
-        color: '#e879f9',
+        pointsText: '⚡ DISMEMBER!',
+        label: 'ENTIRE ROUND DISMEMBERED',
+        color: '#ff1744',
         life: 2.5,
         maxLife: 2.5,
         offsetX: 0,
         offsetY: -20,
       });
 
-      // Obliterate every active enemy on the map AND clear all remaining spawns for this round!
+      // Obliterate every active enemy on the map AND splatter massive 3D blood bursts everywhere!
       const doomed = [...this.aliens];
       const unspawnedLeft = Math.max(0, this.waveRemaining || 0);
       let screamCount = 0;
       for (const a of doomed) {
-        this.renderer.spawnExplosion(a.x, a.y + a.height * 0.5, a.z, [0.92, 0.38, 1.0]);
-        this.renderer.spawnBloodBurst(a.x, a.y + a.height * 0.5, a.z, 36, true, a.ichorColor);
-        this.renderer.addBloodDecal(a.x, a.y + 0.012, a.z, [0, 1, 0], 2.9, false);
+        this.renderer.spawnExplosion(a.x, a.y + a.height * 0.5, a.z, [0.95, 0.08, 0.15]);
+        this.renderer.spawnBloodBurst(a.x, a.y + a.height * 0.5, a.z, 54, true, '#ff0022');
+        this.renderer.addBloodDecal(a.x, a.y + 0.012, a.z, [0, 1, 0], 3.8, false);
         if (screamCount < 4) {
           this.audio.playAlienSound(a.type, 'death');
           screamCount++;
@@ -15282,6 +15594,14 @@ class XenobreakGame {
         this._advanceChallenge('kills', 1);
         if (a.type === 'wasp') this._advanceChallenge('wasp_kills', 1);
       }
+      // Also splatter blood bursts in a ring around the player so the arena erupts in gore even if few enemies were close
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2;
+        const bx = this.player.x + Math.cos(ang) * 4.5;
+        const bz = this.player.z + Math.sin(ang) * 4.5;
+        this.renderer.spawnBloodBurst(bx, this.player.y + 1.4, bz, 32, true, '#dc0020');
+        this.renderer.addBloodDecal(bx, this.player.y + 0.015, bz, [0, 1, 0], 3.1, false);
+      }
       if (unspawnedLeft > 0) {
         this.player.kills += unspawnedLeft;
         this._advanceChallenge('kills', unspawnedLeft);
@@ -15289,7 +15609,7 @@ class XenobreakGame {
       this._checkGoldMilestone();
       this.aliens = [];
       this.waveRemaining = 0;
-      this._pushKillFeed('⚡ MEGA POWERUP! ALL ENEMIES IN THE ROUND VAPORIZED!', '#e879f9');
+      this._pushKillFeed('⚡ DISMEMBER! ALL ENEMIES IN THE ROUND TORN TO SHREDS!', '#ff1744');
       this._refreshHUD();
       return;
     }
@@ -17374,6 +17694,7 @@ class XenobreakGame {
     if (this.maxAmmoFlash > 0) this.maxAmmoFlash = Math.max(0, this.maxAmmoFlash - dt * 1.4);
     if (this.healthFlash > 0) this.healthFlash = Math.max(0, this.healthFlash - dt * 1.4);
     if (this.nukeFlash > 0) this.nukeFlash = Math.max(0, this.nukeFlash - dt * 0.95);
+    if (this.dismemberTimer > 0) this.dismemberTimer = Math.max(0, this.dismemberTimer - dt);
     if (this.shieldFlash > 0) this.shieldFlash = Math.max(0, this.shieldFlash - dt * 2.2);
     if (this.goldMilestoneFlash > 0) this.goldMilestoneFlash = Math.max(0, this.goldMilestoneFlash - dt);
     if (this._roundAnimTimer > 0) {
@@ -17531,6 +17852,8 @@ class XenobreakGame {
       maxAmmoFlash: this.maxAmmoFlash,
       healthFlash: this.healthFlash,
       nukeFlash: this.nukeFlash,
+      dismemberTimer: this.dismemberTimer,
+      dismemberSeed: this.dismemberSeed,
       shieldFlash: this.shieldFlash,
       goldMilestoneFlash: this.goldMilestoneFlash,
       goldMilestoneKills: this.goldMilestoneKills,

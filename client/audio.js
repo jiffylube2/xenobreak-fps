@@ -2121,8 +2121,8 @@ export class SoundEngine {
       boss_broodmother: {
         priority: 3, cooldown: 8000, tag: 'BOSS BREACH',
         lines: [
-          'Colossal Broodmother in the sector! Watch out for her flesheater spider swarm!',
-          'Giant arachnid matriarch spotted with flesheater spiders — burn them down!',
+          'The Endless Hunger is in the sector! Watch out for its flesheater spider swarm!',
+          'The Endless Hunger just breached with flesheater spiders — burn them down!',
         ],
       },
       boss_butcher: {
@@ -2168,10 +2168,10 @@ export class SoundEngine {
         ],
       },
       pickup_mega: {
-        priority: 4, cooldown: 5000, tag: 'MEGA WIPEOUT',
+        priority: 4, cooldown: 5000, tag: 'DISMEMBER',
         lines: [
-          'Mega Powerup triggered! Every hostile in the round is vaporized!',
-          'Total round annihilation! Sector nine wiped clean!',
+          'Dismember triggered! Every hostile in the round torn to shreds!',
+          'Total dismemberment! Sector nine painted red!',
         ],
       },
       gas_ignite: {

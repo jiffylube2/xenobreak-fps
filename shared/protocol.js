@@ -504,7 +504,7 @@ export const ALIEN_TYPES = {
   },
   deformed_bug: {
     id: 'deformed_bug',
-    name: 'DEFORMED BUG',
+    name: 'PINCHERS',
     hp: 100,
     healthMult: DEFORMED_BUG_HEALTH_MULT, // +15% more health (1.15x)
     speed: 3.85,
@@ -562,19 +562,19 @@ export const ALIEN_TYPES = {
     boss: true,
     scale: 1.9,
   },
-  // Boss 2 (Wave 20): Colossal 5x arachnid queen (20% faster) that spits triple venom & spawns 50 flesheater spiders with her
+  // Boss 2 (Wave 20): The Endless Hunger — Colossal arachnid horror (scaled down 13%, 20% faster) that spits triple venom & spawns 50 flesheater spiders
   broodmother: {
     id: 'broodmother',
-    name: 'ABYSSAL BROODMOTHER',
-    bossTitle: 'BOSS II // VENOMOUS ARACHNID MATRIARCH',
+    name: 'THE ENDLESS HUNGER',
+    bossTitle: 'BOSS II // THE ENDLESS HUNGER',
     hp: 960,
     speed: 3.3, // 20% faster than 2.75
     damage: 24,
     attackRange: 21.0,
     attackCooldown: 1.95,
-    radius: 6.25, // 5x bigger than 1.25
-    collisionRadius: 2.5, // Keeps colossal boss able to navigate around pillars without getting wedged
-    height: 12.25, // 5x bigger than 2.45
+    radius: 5.44, // ~13% smaller than 6.25
+    collisionRadius: 2.18, // ~13% smaller than 2.5, keeps boss able to navigate around pillars
+    height: 10.66, // ~13% smaller than 12.25
     widthRatio: 1.55,
     score: 950,
     bloodColor: '#d90020',
@@ -585,7 +585,7 @@ export const ALIEN_TYPES = {
     burstCount: 3,
     summonsMites: true,
     spawnWithMinions: { type: 'flesheater_spider', count: 50 },
-    scale: 9.25, // 5x bigger than 1.85
+    scale: 8.05, // ~13% smaller than 9.25
   },
   // Boss 3 (Wave 30): Stitched corpse-hulk with colossal cleaver arm & bone hooks
   butcher: {

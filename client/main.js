@@ -326,6 +326,8 @@ export class XenobreakGame {
     this.healthFlash = 0;
     this.shieldFlash = 0;
     this.nukeFlash = 0;
+    this.dismemberTimer = 0;
+    this.dismemberSeed = 0;
     this.goldMilestoneFlash = 0;
     this.goldMilestoneKills = 0;
     this._lastGoldMilestone = 0;
@@ -1418,7 +1420,7 @@ export class XenobreakGame {
       isBoss
         ? bossSpec.bossTitle
         : spawnDeformedBugs > 0
-        ? 'WARNING: 2 DEFORMED BUGS (+15% HP) BREACHED THE ARENA!'
+        ? 'WARNING: 2 PINCHERS (+15% HP) BREACHED THE ARENA!'
         : 'HOSTILE BREACH DETECTED — BUY WEAPONS ON WALLS OR ARMORY',
       isBoss ? '#ff1744' : '#39ff14'
     );
@@ -1690,11 +1692,11 @@ export class XenobreakGame {
     });
     this.audio.playMaxAmmoDrop();
     this._showMedal(
-      '⚡ MEGA POWERUP SPAWNED!',
-      `${MEGA_POWERUP_POINTS.toLocaleString()} PTS OBTAINED · GRAB TO WIPE ALL ENEMIES IN ROUND!`,
-      '#e879f9'
+      '⚡ DISMEMBER SPAWNED!',
+      `${MEGA_POWERUP_POINTS.toLocaleString()} PTS OBTAINED · GRAB TO DISMEMBER ALL ENEMIES IN ROUND!`,
+      '#ff1744'
     );
-    this._pushKillFeed('⚡ MEGA POWERUP SPAWNED — WALK OVER TO WIPE THE ENTIRE ROUND!', '#e879f9');
+    this._pushKillFeed('⚡ DISMEMBER SPAWNED — WALK OVER TO DISMEMBER THE ENTIRE ROUND!', '#ff1744');
   }
 
   spawnPowerupDrop(x, y, z, forcedKind = null) {
@@ -1731,9 +1733,9 @@ export class XenobreakGame {
       : kind === 'nuke'
       ? '☢ NUKE BOMB DROPPED — WALK OVER TO DETONATE!'
       : kind === 'mega_wipe'
-      ? '⚡ MEGA POWERUP SPAWNED — WALK OVER TO WIPE THE ENTIRE ROUND!'
+      ? '⚡ DISMEMBER SPAWNED — WALK OVER TO DISMEMBER THE ENTIRE ROUND!'
       : 'MAX AMMO CRATE DROPPED — WALK OVER TO COLLECT!';
-    const col = kind === 'max_health' ? '#22c55e' : kind === 'nuke' ? '#f97316' : kind === 'mega_wipe' ? '#e879f9' : '#eab308';
+    const col = kind === 'max_health' ? '#22c55e' : kind === 'nuke' ? '#f97316' : kind === 'mega_wipe' ? '#ff1744' : '#eab308';
     this._pushKillFeed(msg, col);
   }
 
@@ -1783,28 +1785,30 @@ export class XenobreakGame {
     if (kind === 'mega_wipe') {
       this.audio.playNukeExplosion();
       this.audio.playBattleVoice('pickup_mega');
-      this.nukeFlash = 1.25;
-      this.screenShake = 1.1;
-      this.renderer.setDynamicLight(this.player.x, 6.5, this.player.z, [0.92, 0.35, 1.0], 26.0);
-      this._showPowerupBanner('MEGA POWERUP ACTIVATED', 'MEGA WIPEOUT!', 'ALL ENEMIES IN ROUND ELIMINATED!', '#e879f9');
+      this.nukeFlash = 0.85;
+      this.dismemberTimer = 6.0;
+      this.dismemberSeed = Math.floor(Math.random() * 100000) + 1;
+      this.screenShake = 1.25;
+      this.renderer.setDynamicLight(this.player.x, 6.5, this.player.z, [1.0, 0.08, 0.14], 28.0);
+      this._showPowerupBanner('DISMEMBER ACTIVATED', 'DISMEMBER!', 'ALL ENEMIES TORN APART IN BLOOD!', '#ff1744');
       this.scorePopups.push({
-        pointsText: '⚡ MEGA WIPEOUT!',
-        label: 'ENTIRE ROUND ELIMINATED',
-        color: '#e879f9',
+        pointsText: '⚡ DISMEMBER!',
+        label: 'ENTIRE ROUND DISMEMBERED',
+        color: '#ff1744',
         life: 2.5,
         maxLife: 2.5,
         offsetX: 0,
         offsetY: -20,
       });
 
-      // Obliterate every active enemy on the map AND clear all remaining spawns for this round!
+      // Obliterate every active enemy on the map AND splatter massive 3D blood bursts everywhere!
       const doomed = [...this.aliens];
       const unspawnedLeft = Math.max(0, this.waveRemaining || 0);
       let screamCount = 0;
       for (const a of doomed) {
-        this.renderer.spawnExplosion(a.x, a.y + a.height * 0.5, a.z, [0.92, 0.38, 1.0]);
-        this.renderer.spawnBloodBurst(a.x, a.y + a.height * 0.5, a.z, 36, true, a.ichorColor);
-        this.renderer.addBloodDecal(a.x, a.y + 0.012, a.z, [0, 1, 0], 2.9, false);
+        this.renderer.spawnExplosion(a.x, a.y + a.height * 0.5, a.z, [0.95, 0.08, 0.15]);
+        this.renderer.spawnBloodBurst(a.x, a.y + a.height * 0.5, a.z, 54, true, '#ff0022');
+        this.renderer.addBloodDecal(a.x, a.y + 0.012, a.z, [0, 1, 0], 3.8, false);
         if (screamCount < 4) {
           this.audio.playAlienSound(a.type, 'death');
           screamCount++;
@@ -1813,6 +1817,14 @@ export class XenobreakGame {
         this._advanceChallenge('kills', 1);
         if (a.type === 'wasp') this._advanceChallenge('wasp_kills', 1);
       }
+      // Also splatter blood bursts in a ring around the player so the arena erupts in gore even if few enemies were close
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2;
+        const bx = this.player.x + Math.cos(ang) * 4.5;
+        const bz = this.player.z + Math.sin(ang) * 4.5;
+        this.renderer.spawnBloodBurst(bx, this.player.y + 1.4, bz, 32, true, '#dc0020');
+        this.renderer.addBloodDecal(bx, this.player.y + 0.015, bz, [0, 1, 0], 3.1, false);
+      }
       if (unspawnedLeft > 0) {
         this.player.kills += unspawnedLeft;
         this._advanceChallenge('kills', unspawnedLeft);
@@ -1820,7 +1832,7 @@ export class XenobreakGame {
       this._checkGoldMilestone();
       this.aliens = [];
       this.waveRemaining = 0;
-      this._pushKillFeed('⚡ MEGA POWERUP! ALL ENEMIES IN THE ROUND VAPORIZED!', '#e879f9');
+      this._pushKillFeed('⚡ DISMEMBER! ALL ENEMIES IN THE ROUND TORN TO SHREDS!', '#ff1744');
       this._refreshHUD();
       return;
     }
@@ -3905,6 +3917,7 @@ export class XenobreakGame {
     if (this.maxAmmoFlash > 0) this.maxAmmoFlash = Math.max(0, this.maxAmmoFlash - dt * 1.4);
     if (this.healthFlash > 0) this.healthFlash = Math.max(0, this.healthFlash - dt * 1.4);
     if (this.nukeFlash > 0) this.nukeFlash = Math.max(0, this.nukeFlash - dt * 0.95);
+    if (this.dismemberTimer > 0) this.dismemberTimer = Math.max(0, this.dismemberTimer - dt);
     if (this.shieldFlash > 0) this.shieldFlash = Math.max(0, this.shieldFlash - dt * 2.2);
     if (this.goldMilestoneFlash > 0) this.goldMilestoneFlash = Math.max(0, this.goldMilestoneFlash - dt);
     if (this._roundAnimTimer > 0) {
@@ -4062,6 +4075,8 @@ export class XenobreakGame {
       maxAmmoFlash: this.maxAmmoFlash,
       healthFlash: this.healthFlash,
       nukeFlash: this.nukeFlash,
+      dismemberTimer: this.dismemberTimer,
+      dismemberSeed: this.dismemberSeed,
       shieldFlash: this.shieldFlash,
       goldMilestoneFlash: this.goldMilestoneFlash,
       goldMilestoneKills: this.goldMilestoneKills,
