@@ -723,6 +723,7 @@ export class GameRoom {
     this.broadcast(MSG.WORLD_SNAPSHOT, {
       t: now,
       wave: this.wave,
+      waveRemaining: this.waveRemainingToSpawn,
       mode: this.mode,
       players: playersPayload,
       aliens: aliensPayload,

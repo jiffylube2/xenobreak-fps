@@ -1071,6 +1071,7 @@ export class XenobreakGame {
     this.net.on(MSG.WORLD_SNAPSHOT, (snap) => {
       if (!this.isMultiplayer) return;
       this.wave = snap.wave;
+      if (snap.waveRemaining !== undefined) this.waveRemaining = snap.waveRemaining;
       this.remotePlayers = [];
       for (const p of snap.players || []) {
         if (p.id === this.net.playerId) {
@@ -3929,6 +3930,7 @@ export class XenobreakGame {
       camera: this.camera,
       player: this.player,
       aliens: this.aliens,
+      waveRemaining: this.waveRemaining,
       remotePlayers: this.remotePlayers,
       projectiles: this.projectiles,
       gasZones: this.gasZones,
