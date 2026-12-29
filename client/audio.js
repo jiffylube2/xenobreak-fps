@@ -1575,6 +1575,23 @@ export class SoundEngine {
     this._tone('sine', 145, 48, 0.3, 0.38, 0, 0.005, false, 0.18);
   }
 
+  playDashWhoosh(isSecondDash = false) {
+    this.unlock();
+    if (!this.ctx) return;
+    const pitchBoost = isSecondDash ? 1.24 : 1.0;
+    // Layered rushing air WHOOSH (bandpass noise sweep + airy highpass tail)
+    this._noise(0.32, 'bandpass', 420 * pitchBoost, 2650 * pitchBoost, 0.72, 0, 1.6, false, 0.26);
+    this._noise(0.28, 'bandpass', 2400 * pitchBoost, 340 * pitchBoost, 0.62, 0.06, 1.4, false, 0.24);
+    this._noise(0.22, 'highpass', 2200 * pitchBoost, 4800 * pitchBoost, 0.34, 0.02, 1.2, false, 0.20);
+    // Kinetic sub-bass propulsion kick
+    this._tone('sine', 165 * pitchBoost, 42, 0.24, 0.68, 0, 0.004, false, 0.22);
+    // Sleek neon-pink phase shimmer harmonic (extra punch on 2nd dash!)
+    this._tone('triangle', 320 * pitchBoost, 780 * pitchBoost, 0.18, 0.26, 0.01, 0.006, false, 0.28);
+    if (isSecondDash) {
+      this._tone('sine', 640, 1280, 0.20, 0.24, 0.03, 0.005, false, 0.32);
+    }
+  }
+
   playJump() {
     this.unlock();
     if (!this.ctx) return;
@@ -1630,25 +1647,26 @@ export class SoundEngine {
       return;
     }
 
-    // 2. Crawling Xeno-Mite & Flesheater Spider — frantic wet chittering squeals & carapace crunches
-    if (alienType === 'crawler' || alienType === 'flesheater_spider') {
+    // 2. Crawling Xeno-Mite, Flesheater Spider & Deformed Bug — frantic wet chittering squeals & carapace crunches
+    if (alienType === 'crawler' || alienType === 'flesheater_spider' || alienType === 'deformed_bug') {
+      const pitchMul = alienType === 'deformed_bug' ? 0.72 : 1.0;
       if (kind === 'ambient') {
-        this._bugChitter(6, 1850 * v, 0.38 * vol, 0.036);
+        this._bugChitter(6, 1850 * v * pitchMul, 0.38 * vol, 0.036);
       } else if (kind === 'lunge') {
-        this._bugChitter(5, 2400 * v, 0.54 * vol, 0.02);
-        this._monsterVocal(1320 * v, 520 * v, 125, 260, 0.24, 0.48 * vol, 0.01, 0.32, pan);
+        this._bugChitter(5, 2400 * v * pitchMul, 0.54 * vol, 0.02);
+        this._monsterVocal(1320 * v * pitchMul, 520 * v * pitchMul, 125, 260, 0.24, 0.48 * vol, 0.01, 0.32, pan);
       } else if (kind === 'hurt') {
         this.playBloodGore(false);
-        this._tone('sawtooth', 980 * v, 1480 * v, 0.13, 0.42 * vol, 0, 0.002, true, 0.28, pan || 0);
-        this._bugChitter(3, 1650 * v, 0.42 * vol, 0.022);
+        this._tone('sawtooth', 980 * v * pitchMul, 1480 * v * pitchMul, 0.13, 0.42 * vol, 0, 0.002, true, 0.28, pan || 0);
+        this._bugChitter(3, 1650 * v * pitchMul, 0.42 * vol, 0.022);
       } else if (kind === 'death') {
         this.playBloodGore(true);
-        this._bugChitter(4, 1300 * v, 0.52 * vol, 0.024);
-        this._monsterVocal(1120 * v, 190 * v, 95, 240, 0.34, 0.54 * vol, 0.01, 0.38, pan);
-        this._noise(0.18, 'bandpass', 2800, 680, 0.62 * vol, 0, 2.2, true, 0.25, pan || 0);
+        this._bugChitter(4, 1300 * v * pitchMul, 0.52 * vol, 0.024);
+        this._monsterVocal(1120 * v * pitchMul, 190 * v * pitchMul, 95, 240, 0.34, 0.54 * vol, 0.01, 0.38, pan);
+        this._noise(0.18, 'bandpass', 2800 * pitchMul, 680 * pitchMul, 0.62 * vol, 0, 2.2, true, 0.25, pan || 0);
       } else {
-        this._bugChitter(4, 2150 * v, 0.48 * vol, 0.028);
-        this._noise(0.18, 'bandpass', 3100, 1200, 0.46 * vol, 0.02, 2.4, true, 0.24, pan || 0);
+        this._bugChitter(4, 2150 * v * pitchMul, 0.48 * vol, 0.028);
+        this._noise(0.18, 'bandpass', 3100 * pitchMul, 1200 * pitchMul, 0.46 * vol, 0.02, 2.4, true, 0.24, pan || 0);
       }
       return;
     }
@@ -1816,6 +1834,15 @@ export class SoundEngine {
         this._tone('sine', 85, 240, 0.36, 0.54, 0.03, 0.008, false, 0.32);
         this._tone('triangle', 440, 659.25, 0.34, 0.38, 0.24, 0.005, false, 0.42);
         this._tone('sine', 880, 1318.5, 0.36, 0.3, 0.3, 0.005, false, 0.46);
+        break;
+
+      case 'upgrade_dash':
+        // Pink Double Dash unlock: twin crisp whoosh surges + shimmering high neon chord!
+        this._noise(0.24, 'bandpass', 520, 3200, 0.56, 0, 1.7, false, 0.28);
+        this._noise(0.24, 'bandpass', 780, 4200, 0.58, 0.14, 1.7, false, 0.30);
+        this._tone('triangle', 523.25, 783.99, 0.22, 0.40, 0.08, 0.004, false, 0.44);
+        this._tone('sine', 783.99, 1046.5, 0.28, 0.38, 0.20, 0.004, false, 0.48);
+        this._tone('sine', 1046.5, 1567.98, 0.34, 0.32, 0.28, 0.005, false, 0.52);
         break;
 
       case 'upgrade_ammo':

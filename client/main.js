@@ -7,6 +7,13 @@ import {
   CHALLENGES,
   CRYO_BLAST_RADIUS,
   CRYO_FREEZE_DURATION,
+  DEFORMED_BUG_COUNT_PER_WAVE,
+  DEFORMED_BUG_START_WAVE,
+  DOUBLE_DASH_CHARGES,
+  DOUBLE_DASH_COOLDOWN,
+  DOUBLE_DASH_DURATION,
+  DOUBLE_DASH_SPEED,
+  DOUBLE_TAP_WINDOW_MS,
   GAS_CAN_PACK_COUNT,
   GOLD_KILL_MILESTONE,
   GRENADE_PACK_COUNT,
@@ -223,6 +230,16 @@ export class XenobreakGame {
       sliding: 0,
       slideDirX: 0,
       slideDirZ: 0,
+      dashing: 0,
+      dashAnim: 0,
+      dashDirX: 0,
+      dashDirZ: 0,
+      dashCharges: DOUBLE_DASH_CHARGES,
+      dashMaxCharges: DOUBLE_DASH_CHARGES,
+      dashRechargeTimer: 0,
+      dashCombo: 0,
+      dashTiltDir: 1,
+      lastDownTapAt: 0,
       regenDelay: 0,
       score: 500,
       totalScore: 500,
@@ -414,8 +431,13 @@ export class XenobreakGame {
           this.performMelee();
         }
       }
-      if (code === 'KeyC' || code === 'ControlLeft') {
-        this._triggerCrouchOrSlide();
+      if (code === 'ArrowDown' && !e.repeat) {
+        this._checkDownArrowDoubleTap();
+      }
+      if ((code === 'KeyC' || code === 'ControlLeft') && !e.repeat) {
+        if (!this._checkDownArrowDoubleTap()) {
+          this._triggerCrouchOrSlide();
+        }
       }
       if (code === 'Space') {
         e.preventDefault();
@@ -1029,6 +1051,7 @@ export class XenobreakGame {
       }
     });
     bindTap('tb-slide', () => {
+      if (this._checkDownArrowDoubleTap()) return;
       const spd = Math.hypot(this.player.vx, this.player.vz);
       if (this.player.grounded && spd > 3.6 && this.player.sliding <= 0) {
         const dur = this.upgrades.stamin_up ? 0.68 : 0.48;
@@ -1363,8 +1386,10 @@ export class XenobreakGame {
     }
     const bossType = getBossForWave(waveNum);
     const isBoss = Boolean(bossType);
+    const spawnDeformedBugs = waveNum >= DEFORMED_BUG_START_WAVE ? DEFORMED_BUG_COUNT_PER_WAVE : 0;
     const totalEnemies = getWaveEnemyCount(waveNum);
-    this.waveRemaining = isBoss ? Math.max(0, totalEnemies - 1) : totalEnemies;
+    const preSpawnedCount = (isBoss ? 1 : 0) + spawnDeformedBugs;
+    this.waveRemaining = Math.max(0, totalEnemies - preSpawnedCount);
     this.waveSpawnTimer = 0.9;
     this.waveDropsSpawned = 0;
     this.waveKills = 0;
@@ -1378,6 +1403,11 @@ export class XenobreakGame {
         }
       }
     }
+    if (spawnDeformedBugs > 0) {
+      for (let i = 0; i < spawnDeformedBugs; i++) {
+        this._spawnSoloAlien('deformed_bug');
+      }
+    }
     this.audio.playWaveStart(isBoss, bossType === 'maul_unending');
     if (isBoss && bossType) {
       this.audio.playBattleVoice(`boss_${bossType}`);
@@ -1385,7 +1415,11 @@ export class XenobreakGame {
     this._playNextRoundAnimation(waveNum, isBoss, bossSpec);
     this._showMedal(
       isBoss ? `BOSS FIGHT — ROUND ${waveNum}: ${bossSpec.name}` : `ROUND ${waveNum}`,
-      isBoss ? bossSpec.bossTitle : 'HOSTILE BREACH DETECTED — BUY WEAPONS ON WALLS OR ARMORY',
+      isBoss
+        ? bossSpec.bossTitle
+        : spawnDeformedBugs > 0
+        ? 'WARNING: 2 DEFORMED BUGS (+15% HP) BREACHED THE ARENA!'
+        : 'HOSTILE BREACH DETECTED — BUY WEAPONS ON WALLS OR ARMORY',
       isBoss ? '#ff1744' : '#39ff14'
     );
   }
@@ -1404,6 +1438,7 @@ export class XenobreakGame {
     }
     const spec = ALIEN_TYPES[type];
     const scale = spec.boss ? (1 + Math.max(0, Math.floor(this.wave / 10) - 1) * 0.18) : (1 + (this.wave - 1) * 0.14);
+    const healthMult = spec.healthMult || 1.0;
     const hoverHeight = spec.hoverHeight || 0;
     const colRadius = spec.collisionRadius || spec.radius;
     let spawnX = portal.x + (Math.random() - 0.5) * 1.8;
@@ -1434,8 +1469,8 @@ export class XenobreakGame {
       x: resolved.x,
       y: spawnY,
       z: resolved.z,
-      hp: Math.round(spec.hp * scale),
-      maxHp: Math.round(spec.hp * scale),
+      hp: Math.round(spec.hp * scale * healthMult),
+      maxHp: Math.round(spec.hp * scale * healthMult),
       speed: spec.speed * (1 + Math.min(0.4, (this.wave - 1) * 0.025)),
       damage: spec.damage,
       attackRange: spec.attackRange,
@@ -1461,6 +1496,67 @@ export class XenobreakGame {
     };
     this.aliens.push(alien);
     return alien;
+  }
+
+  _checkDownArrowDoubleTap() {
+    if (!this.upgrades.double_dash) return false;
+    const now = performance.now();
+    const p = this.player;
+    const elapsed = now - (p.lastDownTapAt || 0);
+    if (elapsed > 0 && elapsed <= DOUBLE_TAP_WINDOW_MS) {
+      p.lastDownTapAt = 0;
+      return this._performDoubleDash();
+    }
+    p.lastDownTapAt = now;
+    return false;
+  }
+
+  _performDoubleDash() {
+    const p = this.player;
+    if (!this.upgrades.double_dash) return false;
+    if ((p.dashCharges || 0) <= 0 || p.dashing > 0.06) return false;
+
+    // Determine dash direction from movement input, or forward along camera yaw
+    let fwd = this.touchMoveY;
+    let strafe = this.touchMoveX;
+    if (this.keys['KeyW']) fwd += 1;
+    if (this.keys['KeyS']) fwd -= 1;
+    if (this.keys['KeyD']) strafe += 1;
+    if (this.keys['KeyA']) strafe -= 1;
+
+    const sinY = Math.sin(p.yaw);
+    const cosY = Math.cos(p.yaw);
+    let dirX = -sinY * fwd + cosY * strafe;
+    let dirZ = -cosY * fwd - sinY * strafe;
+    const len = Math.hypot(dirX, dirZ);
+    if (len > 0.1) {
+      dirX /= len;
+      dirZ /= len;
+    } else {
+      dirX = -sinY;
+      dirZ = -cosY;
+    }
+
+    p.dashCharges = Math.max(0, (p.dashCharges || 0) - 1);
+    if (p.dashRechargeTimer <= 0) {
+      p.dashRechargeTimer = DOUBLE_DASH_COOLDOWN;
+    }
+    p.dashDirX = dirX;
+    p.dashDirZ = dirZ;
+    p.dashing = DOUBLE_DASH_DURATION;
+    p.dashAnim = 0.44;
+    p.dashCombo = (p.dashMaxCharges || DOUBLE_DASH_CHARGES) - p.dashCharges;
+    p.dashTiltDir = strafe < -0.1 ? -1 : strafe > 0.1 ? 1 : (p.dashCombo % 2 === 1 ? 1 : -1);
+    p.crouching = false;
+    p.sliding = 0;
+
+    // Instant kinetic impulse + micro screen shake + whoosh SFX
+    const staminMult = this.upgrades.stamin_up ? 1.15 : 1.0;
+    p.vx = dirX * DOUBLE_DASH_SPEED * staminMult;
+    p.vz = dirZ * DOUBLE_DASH_SPEED * staminMult;
+    this.screenShake = Math.max(this.screenShake, 0.28);
+    this.audio.playDashWhoosh(p.dashCombo >= 2);
+    return true;
   }
 
   _triggerCrouchOrSlide() {
@@ -2556,6 +2652,10 @@ export class XenobreakGame {
           this.player.hp = this.player.maxHp;
         } else if (id === 'cryo_grenade') {
           this.player.iceGrenades = Math.max(3, (this.player.iceGrenades || 0) + 3);
+        } else if (id === 'double_dash') {
+          this.player.dashCharges = DOUBLE_DASH_CHARGES;
+          this.player.dashMaxCharges = DOUBLE_DASH_CHARGES;
+          this.player.dashRechargeTimer = 0;
         }
         this._showMedal(`${upg.name} ACQUIRED`, upg.desc, upg.color);
       }
@@ -2581,6 +2681,7 @@ export class XenobreakGame {
       gas_can_pack: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="7" width="14" height="14" rx="2"/><path d="M9 7V4h6v3"/><path d="M9 12l6 5M15 12l-6 5"/></svg>',
       shield_vest: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L4 5v6c0 5.5 3.4 9.5 8 11 4.6-1.5 8-5.5 8-11V5l-8-3z"/><path d="M8 10h8M9 14h6"/></svg>',
       cryo_grenade: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="3.34" y1="7" x2="20.66" y2="17"/><line x1="20.66" y1="7" x2="3.34" y2="17"/></svg>',
+      double_dash: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 12 4 7"/><polyline points="12 17 18 12 12 7"/><line x1="19" y1="12" x2="22" y2="12"/></svg>',
     };
     return icons[id] || '';
   }
@@ -2652,7 +2753,7 @@ export class XenobreakGame {
           ? `REFILL ${cost} PTS`
           : `${cost.toLocaleString()} PTS`;
         return `
-          <button class="shop-card ${maxed ? 'maxed' : ''} ${(missingReq || (!maxed && !canAfford)) ? 'locked' : ''}" data-kind="upgrade" data-id="${u.id}">
+          <button class="shop-card ${u.pinkTheme ? 'shop-card-pink' : ''} ${maxed ? 'maxed' : ''} ${(missingReq || (!maxed && !canAfford)) ? 'locked' : ''}" data-kind="upgrade" data-id="${u.id}">
             <div class="shop-top">
               <span class="shop-tag perk-tag-inline" style="color:${u.color}">${this._getPerkSvg(u.id)} ${tagText}</span>
               <span class="shop-price">${priceText}</span>
@@ -2705,6 +2806,7 @@ export class XenobreakGame {
       }
     }
     document.getElementById('tb-cryo')?.classList.toggle('hidden', !this.upgrades.cryo_grenade);
+    document.getElementById('tb-slide')?.classList.toggle('dash-unlocked', Boolean(this.upgrades.double_dash));
 
     // 5-Tier Ballistic Shield Vest HUD
     const shieldTier = this.player.shieldTier || 0;
@@ -2806,7 +2908,23 @@ export class XenobreakGame {
 
     const staminMult = this.upgrades.stamin_up ? 1.25 : 1.0;
 
-    if (p.sliding > 0) {
+    // Double Dash charge regeneration & visual animation decay
+    if (p.dashAnim > 0) p.dashAnim = Math.max(0, p.dashAnim - dt);
+    if (this.upgrades.double_dash && (p.dashCharges || 0) < (p.dashMaxCharges || DOUBLE_DASH_CHARGES)) {
+      p.dashRechargeTimer -= dt;
+      if (p.dashRechargeTimer <= 0) {
+        p.dashCharges = Math.min(p.dashMaxCharges || DOUBLE_DASH_CHARGES, (p.dashCharges || 0) + 1);
+        p.dashRechargeTimer = p.dashCharges < (p.dashMaxCharges || DOUBLE_DASH_CHARGES) ? DOUBLE_DASH_COOLDOWN : 0;
+      }
+    }
+
+    if (p.dashing > 0) {
+      p.dashing = Math.max(0, p.dashing - dt);
+      const dashRatio = p.dashing / DOUBLE_DASH_DURATION;
+      const dashSpd = DOUBLE_DASH_SPEED * (0.72 + 0.42 * dashRatio) * (this.upgrades.stamin_up ? 1.15 : 1.0);
+      p.vx = p.dashDirX * dashSpd;
+      p.vz = p.dashDirZ * dashSpd;
+    } else if (p.sliding > 0) {
       p.sliding = Math.max(0, p.sliding - dt);
       const slideSpd = (12.8 + p.sliding * 4.5) * staminMult;
       p.vx = p.slideDirX * slideSpd;
@@ -2840,14 +2958,15 @@ export class XenobreakGame {
       p.grounded = false;
     }
 
-    // Smooth crouch / slide camera height
-    const targetEye = p.sliding > 0 ? 0.92 : p.crouching ? 1.08 : 1.62;
+    // Smooth crouch / slide / dash camera height
+    const targetEye = p.dashing > 0 ? 1.44 : p.sliding > 0 ? 0.92 : p.crouching ? 1.08 : 1.62;
     p.eyeHeight += (targetEye - p.eyeHeight) * Math.min(1, dt * 15);
+    document.getElementById('tb-slide')?.classList.toggle('dashing', p.dashing > 0);
 
     // Weapon bob & footsteps
     const horizSpd = Math.hypot(p.vx, p.vz);
     this.moveAmt = Math.min(1, horizSpd / 9);
-    if (p.grounded && horizSpd > 1.2 && p.sliding <= 0) {
+    if (p.grounded && horizSpd > 1.2 && p.sliding <= 0 && p.dashing <= 0) {
       this.walkCycle += dt * (this.sprinting ? 13.5 : 9.2);
       p.footstepTimer -= dt;
       if (p.footstepTimer <= 0) {
@@ -2919,12 +3038,15 @@ export class XenobreakGame {
 
     // Update Camera with FOV kick, ADS zoom, strafe roll & screen shake
     const wep = WEAPONS[this.weaponId];
-    const baseFov = this.sprinting ? 82 : p.sliding > 0 ? 85 : 74;
+    const dashFovBoost = p.dashAnim > 0 ? Math.min(1, p.dashAnim / 0.30) * (p.dashCombo >= 2 ? 22 : 16) : 0;
+    const baseFov = (this.sprinting ? 82 : p.sliding > 0 ? 85 : 74) + dashFovBoost;
     const targetFov = baseFov + (wep.adsZoom - baseFov) * this.adsBlend;
-    this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 12);
+    this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * (p.dashing > 0 ? 22 : 12));
 
-    const targetRoll = (p.sliding > 0 ? 0.08 : -strafe * 0.025);
-    this.camera.roll += (targetRoll - this.camera.roll) * Math.min(1, dt * 10);
+    const targetRoll = p.dashing > 0
+      ? (p.dashTiltDir || 1) * 0.11
+      : (p.sliding > 0 ? 0.08 : -strafe * 0.025);
+    this.camera.roll += (targetRoll - this.camera.roll) * Math.min(1, dt * (p.dashing > 0 ? 18 : 10));
 
     const shakeX = this.screenShake > 0 ? (Math.random() - 0.5) * this.screenShake * 0.12 : 0;
     const shakeY = this.screenShake > 0 ? (Math.random() - 0.5) * this.screenShake * 0.12 : 0;
@@ -3956,6 +4078,11 @@ export class XenobreakGame {
       reloadProgress: this.reloading ? 1 - this.reloadTimer / Math.max(0.01, this.reloadDuration) : 0,
       meleeAnim: this.meleeAnim,
       gasAnim: this.gasAnim,
+      dashAnim: this.player.dashAnim || 0,
+      dashCombo: this.player.dashCombo || 0,
+      dashing: this.player.dashing || 0,
+      dashCharges: this.player.dashCharges || 0,
+      hasDoubleDash: Boolean(this.upgrades.double_dash),
       swayX: this.swayX,
       swayY: this.swayY,
       currentSpread: this.currentSpread,

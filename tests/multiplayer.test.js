@@ -10,6 +10,10 @@ import {
   ALIEN_TYPES,
   CHALLENGES,
   CRYO_FREEZE_DURATION,
+  DEFORMED_BUG_COUNT_PER_WAVE,
+  DEFORMED_BUG_HEALTH_MULT,
+  DEFORMED_BUG_START_WAVE,
+  DOUBLE_DASH_CHARGES,
   GAS_CAN_PACK_COUNT,
   GOLD_KILL_MILESTONE,
   GRENADE_PACK_COUNT,
@@ -218,7 +222,36 @@ function testWaveAndBossRules() {
   assert.equal(sentMsgs.at(-1).ok, true);
   assert.equal(shAdded2.player.score, 250);
 
-  // Boss 2 (Wave 20: Broodmother): 5x bigger, 20% faster, spawns 50 flesheater spiders with her
+  // Pink Double Dash upgrade in Armory
+  assert.ok(UPGRADES.double_dash, 'double_dash upgrade must exist in UPGRADES');
+  assert.equal(UPGRADES.double_dash.color, '#ff4fd8');
+  assert.equal(UPGRADES.double_dash.pinkTheme, true);
+  assert.equal(UPGRADES.double_dash.sfx, 'upgrade_dash');
+  assert.equal(DOUBLE_DASH_CHARGES, 2);
+  shAdded2.player.score = 1000;
+  shieldRoom.handleMessage('p_sh2', { type: MSG.BUY_UPGRADE, kind: 'upgrade', id: 'double_dash' });
+  assert.equal(shAdded2.player.upgrades.double_dash, 1, 'Player should unlock Pink Double Dash in Armory');
+  assert.equal(sentMsgs.at(-1).ok, true);
+  assert.equal(sentMsgs.at(-1).sfx, 'upgrade_dash');
+
+  // Deformed Bug enemies: 2 spawn after Round 7 (Round 8 and beyond) with +15% more health
+  assert.equal(DEFORMED_BUG_START_WAVE, 8);
+  assert.equal(DEFORMED_BUG_COUNT_PER_WAVE, 2);
+  assert.equal(DEFORMED_BUG_HEALTH_MULT, 1.15);
+  assert.equal(ALIEN_TYPES.deformed_bug.healthMult, 1.15);
+
+  const bugRoom = new GameRoom('BUGS', 'host_b', { mode: MODES.COOP });
+  bugRoom._startWave(7);
+  assert.equal([...bugRoom.aliens.values()].filter((a) => a.type === 'deformed_bug').length, 0, 'No deformed bugs on Round 7');
+  bugRoom.aliens.clear();
+  bugRoom._startWave(8);
+  const r8Bugs = [...bugRoom.aliens.values()].filter((a) => a.type === 'deformed_bug');
+  assert.equal(r8Bugs.length, 2, 'Expected 2 deformed bugs on Round 8');
+  const expectedR8Hp = Math.round(ALIEN_TYPES.deformed_bug.hp * (1 + 7 * 0.14) * 1.15);
+  assert.equal(r8Bugs[0].hp, expectedR8Hp, 'Deformed bug HP must include +15% health bonus');
+  assert.equal(r8Bugs[1].hp, expectedR8Hp);
+
+  // Boss 2 (Wave 20: Broodmother): 5x bigger, 20% faster, spawns 50 flesheater spiders with her (+ 2 Deformed Bugs on R8+)
   assert.equal(getBossForWave(20), 'broodmother');
   const boss2 = ALIEN_TYPES.broodmother;
   assert.equal(boss2.height, 12.25);
@@ -227,16 +260,18 @@ function testWaveAndBossRules() {
   assert.equal(boss2.speed, 3.3);
   assert.deepEqual(boss2.spawnWithMinions, { type: 'flesheater_spider', count: 50 });
 
-  // Verify GameRoom spawns Broodmother + 50 flesheater spiders on Round 20
+  // Verify GameRoom spawns Broodmother + 50 flesheater spiders + 2 deformed bugs on Round 20
   const room = new GameRoom('TEST', 'host_1', { mode: MODES.COOP });
   room._startWave(20);
   const aliens = [...room.aliens.values()];
   const broodmothers = aliens.filter((a) => a.type === 'broodmother');
   const spiders = aliens.filter((a) => a.type === 'flesheater_spider');
+  const r20Bugs = aliens.filter((a) => a.type === 'deformed_bug');
   assert.equal(broodmothers.length, 1, 'Expected 1 Broodmother on Round 20');
   assert.equal(spiders.length, 50, 'Expected 50 flesheater spiders spawned with Broodmother');
-  assert.equal(room.waveRemainingToSpawn, 104, 'Expected 104 remaining enemies after Boss 2 spawns on Round 20');
-  console.log('✓ Wave scaling, 7s/4s intermissions, 2x wasps, challenges, 75-kill gold milestone, Cryo Grenade, 250pt grenades, 400pt gas pack & 5-tier Shield Vest verified');
+  assert.equal(r20Bugs.length, 2, 'Expected 2 deformed bugs spawned on Round 20');
+  assert.equal(room.waveRemainingToSpawn, 102, 'Expected 102 remaining enemies after Boss 2 + 2 Deformed Bugs spawn on Round 20');
+  console.log('✓ Wave scaling, Pink Double Dash, Round 8+ Deformed Bugs (+15% HP), Cryo Grenade & 5-tier Shield Vest verified');
 }
 
 function waitForMsg(ws, predicate, timeoutMs = 4000) {

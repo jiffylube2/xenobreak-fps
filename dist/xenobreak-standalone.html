@@ -987,6 +987,16 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   border-color: #d8b4fe;
   color: #000000;
 }
+.tb-slide.dash-unlocked {
+  border-color: #ff4fd8;
+  box-shadow: 0 0 18px rgba(255, 79, 216, 0.72), inset 0 0 10px rgba(255, 79, 216, 0.35);
+}
+.tb-slide.dash-unlocked.dashing {
+  background: #ff4fd8;
+  border-color: #ffffff;
+  box-shadow: 0 0 28px rgba(255, 79, 216, 0.95);
+  transform: scale(0.92);
+}
 .tb-reload { right: 16px; bottom: 134px; width: 64px; height: 64px; color: var(--amber); border-color: rgba(234, 179, 8, 0.65); }
 .tb-swap { right: 92px; bottom: 168px; width: 60px; height: 60px; color: var(--ice); }
 .tb-melee { right: 192px; bottom: 88px; width: 64px; height: 64px; color: #f87171; border-color: rgba(248, 113, 113, 0.65); }
@@ -1497,6 +1507,22 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
 }
 .shop-card:hover, .shop-card:active { border-color: rgba(234, 179, 8, 0.7); background: rgba(234, 179, 8, 0.08); transform: translateY(-1px); }
 .shop-card.equipped, .shop-card.maxed { border-color: var(--emerald); background: rgba(34, 197, 94, 0.12); }
+.shop-card.shop-card-pink {
+  border-color: rgba(255, 79, 216, 0.78);
+  background: linear-gradient(135deg, rgba(255, 79, 216, 0.22), rgba(219, 39, 119, 0.10));
+  box-shadow: 0 0 16px rgba(255, 79, 216, 0.26);
+}
+.shop-card.shop-card-pink:hover, .shop-card.shop-card-pink:active {
+  border-color: #ff85e6;
+  background: linear-gradient(135deg, rgba(255, 79, 216, 0.34), rgba(219, 39, 119, 0.18));
+  box-shadow: 0 0 22px rgba(255, 79, 216, 0.42);
+}
+.shop-card.shop-card-pink.maxed {
+  border-color: #ff4fd8;
+  background: linear-gradient(135deg, rgba(255, 79, 216, 0.30), rgba(190, 24, 93, 0.18));
+}
+.shop-card.shop-card-pink .shop-price { color: #ff85e6; }
+.shop-card.shop-card-pink .shop-name { color: #ffe4f8; }
 .shop-card.locked { opacity: 0.55; }
 .shop-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; margin-bottom: 4px; }
 .shop-price { color: var(--amber); }
@@ -2277,6 +2303,19 @@ const UPGRADES = {
     icon: '❄',
     sfx: 'upgrade_cryo',
   },
+  double_dash: {
+    id: 'double_dash',
+    name: 'PINK DOUBLE DASH',
+    short: '2X DASH',
+    desc: 'Double-tap Down Arrow (↓) for a high-speed pink Double Dash burst (2 charges) with dash trail & whoosh SFX',
+    baseCost: 850,
+    costScale: 1.0,
+    maxLevel: 1,
+    color: '#ff4fd8',
+    icon: '»',
+    sfx: 'upgrade_dash',
+    pinkTheme: true,
+  },
 };
 const CRYO_FREEZE_DURATION = 3.0;
 const CRYO_BLAST_RADIUS = 9.0;
@@ -2288,6 +2327,14 @@ const GAS_CAN_PACK_COUNT = 4;
 const GRENADE_PACK_COUNT = 3;
 const RPG_SPEND_UNLOCK = 5000;
 const MEGA_POWERUP_POINTS = 3000;
+const DOUBLE_DASH_CHARGES = 2;
+const DOUBLE_DASH_COOLDOWN = 2.4;
+const DOUBLE_DASH_DURATION = 0.24;
+const DOUBLE_DASH_SPEED = 22.5;
+const DOUBLE_TAP_WINDOW_MS = 320;
+const DEFORMED_BUG_START_WAVE = 8; // Spawns after Round 7 (Round 8 and beyond)
+const DEFORMED_BUG_COUNT_PER_WAVE = 2;
+const DEFORMED_BUG_HEALTH_MULT = 1.15; // +15% more health
 
 // +50% more Max Health & Max Ammo supply drop frequency and weighting
 const POWERUP_DROP_CONFIG = {
@@ -2425,6 +2472,26 @@ const ALIEN_TYPES = {
     headRatio: 0.54,
     crawler: true,
     scale: 0.8,
+  },
+  deformed_bug: {
+    id: 'deformed_bug',
+    name: 'DEFORMED BUG',
+    hp: 100,
+    healthMult: DEFORMED_BUG_HEALTH_MULT, // +15% more health (1.15x)
+    speed: 3.85,
+    damage: 18,
+    attackRange: 2.4,
+    attackCooldown: 0.85,
+    radius: 1.05,
+    height: 1.95,
+    widthRatio: 1.54,
+    score: 225,
+    bloodColor: '#b80028',
+    ichorColor: '#d9ff00',
+    headRatio: 0.56,
+    crawler: true,
+    deformedBug: true,
+    scale: 1.65,
   },
   wasp: {
     id: 'wasp',
@@ -4512,6 +4579,23 @@ class SoundEngine {
     this._tone('sine', 145, 48, 0.3, 0.38, 0, 0.005, false, 0.18);
   }
 
+  playDashWhoosh(isSecondDash = false) {
+    this.unlock();
+    if (!this.ctx) return;
+    const pitchBoost = isSecondDash ? 1.24 : 1.0;
+    // Layered rushing air WHOOSH (bandpass noise sweep + airy highpass tail)
+    this._noise(0.32, 'bandpass', 420 * pitchBoost, 2650 * pitchBoost, 0.72, 0, 1.6, false, 0.26);
+    this._noise(0.28, 'bandpass', 2400 * pitchBoost, 340 * pitchBoost, 0.62, 0.06, 1.4, false, 0.24);
+    this._noise(0.22, 'highpass', 2200 * pitchBoost, 4800 * pitchBoost, 0.34, 0.02, 1.2, false, 0.20);
+    // Kinetic sub-bass propulsion kick
+    this._tone('sine', 165 * pitchBoost, 42, 0.24, 0.68, 0, 0.004, false, 0.22);
+    // Sleek neon-pink phase shimmer harmonic (extra punch on 2nd dash!)
+    this._tone('triangle', 320 * pitchBoost, 780 * pitchBoost, 0.18, 0.26, 0.01, 0.006, false, 0.28);
+    if (isSecondDash) {
+      this._tone('sine', 640, 1280, 0.20, 0.24, 0.03, 0.005, false, 0.32);
+    }
+  }
+
   playJump() {
     this.unlock();
     if (!this.ctx) return;
@@ -4567,25 +4651,26 @@ class SoundEngine {
       return;
     }
 
-    // 2. Crawling Xeno-Mite & Flesheater Spider — frantic wet chittering squeals & carapace crunches
-    if (alienType === 'crawler' || alienType === 'flesheater_spider') {
+    // 2. Crawling Xeno-Mite, Flesheater Spider & Deformed Bug — frantic wet chittering squeals & carapace crunches
+    if (alienType === 'crawler' || alienType === 'flesheater_spider' || alienType === 'deformed_bug') {
+      const pitchMul = alienType === 'deformed_bug' ? 0.72 : 1.0;
       if (kind === 'ambient') {
-        this._bugChitter(6, 1850 * v, 0.38 * vol, 0.036);
+        this._bugChitter(6, 1850 * v * pitchMul, 0.38 * vol, 0.036);
       } else if (kind === 'lunge') {
-        this._bugChitter(5, 2400 * v, 0.54 * vol, 0.02);
-        this._monsterVocal(1320 * v, 520 * v, 125, 260, 0.24, 0.48 * vol, 0.01, 0.32, pan);
+        this._bugChitter(5, 2400 * v * pitchMul, 0.54 * vol, 0.02);
+        this._monsterVocal(1320 * v * pitchMul, 520 * v * pitchMul, 125, 260, 0.24, 0.48 * vol, 0.01, 0.32, pan);
       } else if (kind === 'hurt') {
         this.playBloodGore(false);
-        this._tone('sawtooth', 980 * v, 1480 * v, 0.13, 0.42 * vol, 0, 0.002, true, 0.28, pan || 0);
-        this._bugChitter(3, 1650 * v, 0.42 * vol, 0.022);
+        this._tone('sawtooth', 980 * v * pitchMul, 1480 * v * pitchMul, 0.13, 0.42 * vol, 0, 0.002, true, 0.28, pan || 0);
+        this._bugChitter(3, 1650 * v * pitchMul, 0.42 * vol, 0.022);
       } else if (kind === 'death') {
         this.playBloodGore(true);
-        this._bugChitter(4, 1300 * v, 0.52 * vol, 0.024);
-        this._monsterVocal(1120 * v, 190 * v, 95, 240, 0.34, 0.54 * vol, 0.01, 0.38, pan);
-        this._noise(0.18, 'bandpass', 2800, 680, 0.62 * vol, 0, 2.2, true, 0.25, pan || 0);
+        this._bugChitter(4, 1300 * v * pitchMul, 0.52 * vol, 0.024);
+        this._monsterVocal(1120 * v * pitchMul, 190 * v * pitchMul, 95, 240, 0.34, 0.54 * vol, 0.01, 0.38, pan);
+        this._noise(0.18, 'bandpass', 2800 * pitchMul, 680 * pitchMul, 0.62 * vol, 0, 2.2, true, 0.25, pan || 0);
       } else {
-        this._bugChitter(4, 2150 * v, 0.48 * vol, 0.028);
-        this._noise(0.18, 'bandpass', 3100, 1200, 0.46 * vol, 0.02, 2.4, true, 0.24, pan || 0);
+        this._bugChitter(4, 2150 * v * pitchMul, 0.48 * vol, 0.028);
+        this._noise(0.18, 'bandpass', 3100 * pitchMul, 1200 * pitchMul, 0.46 * vol, 0.02, 2.4, true, 0.24, pan || 0);
       }
       return;
     }
@@ -4753,6 +4838,15 @@ class SoundEngine {
         this._tone('sine', 85, 240, 0.36, 0.54, 0.03, 0.008, false, 0.32);
         this._tone('triangle', 440, 659.25, 0.34, 0.38, 0.24, 0.005, false, 0.42);
         this._tone('sine', 880, 1318.5, 0.36, 0.3, 0.3, 0.005, false, 0.46);
+        break;
+
+      case 'upgrade_dash':
+        // Pink Double Dash unlock: twin crisp whoosh surges + shimmering high neon chord!
+        this._noise(0.24, 'bandpass', 520, 3200, 0.56, 0, 1.7, false, 0.28);
+        this._noise(0.24, 'bandpass', 780, 4200, 0.58, 0.14, 1.7, false, 0.30);
+        this._tone('triangle', 523.25, 783.99, 0.22, 0.40, 0.08, 0.004, false, 0.44);
+        this._tone('sine', 783.99, 1046.5, 0.28, 0.38, 0.20, 0.004, false, 0.48);
+        this._tone('sine', 1046.5, 1567.98, 0.34, 0.32, 0.28, 0.005, false, 0.52);
         break;
 
       case 'upgrade_ammo':
@@ -8918,6 +9012,69 @@ class GameRenderer {
       this.entityMeshes.flesheater_spider = upload(v);
     }
 
+    // 5C. DEFORMED BUG (spawns in pairs after Round 7+ with +15% HP): Grotesque asymmetric mutant horror beetle with bloated pustule sac, lopsided compound eyes, uneven gnarled scythe-legs & crooked serrated claw!
+    {
+      const v = [];
+      const husk = [0.22, 0.16, 0.14];
+      const bruised = [0.36, 0.10, 0.22];
+      const pustule = [0.86, 0.96, 0.12];
+      const tumorPink = [0.92, 0.18, 0.48];
+      const bone = [0.88, 0.80, 0.62];
+      const legCol = [0.11, 0.08, 0.10];
+      const gore = [0.74, 0.04, 0.10];
+
+      // Twisted, hunched asymmetric thorax + jagged cracked carapace plates
+      addEllipsoid(v, 0.04, 0.44, 0.06, 0.36, 0.24, 0.44, husk, 0, 10, 8);
+      addRotBox(v, -0.06, 0.60, 0.02, 0.42, 0.07, 0.28, 0.22, 0.16, -0.24, bruised, 0);
+      addRotBox(v, 0.12, 0.56, -0.14, 0.34, 0.06, 0.24, -0.14, -0.22, 0.28, husk, 0);
+
+      // Oversized deformed bloated pustule sac bulging off the left flank + toxic glowing blisters along crooked spine
+      addEllipsoid(v, -0.26, 0.68, -0.24, 0.34, 0.30, 0.40, pustule, 4, 10, 8);
+      addEllipsoid(v, 0.20, 0.60, -0.34, 0.22, 0.20, 0.28, tumorPink, 4, 8, 6);
+      addEllipsoid(v, 0.14, 0.74, -0.06, 0.14, 0.13, 0.15, pustule, 4, 7, 5);
+      addEllipsoid(v, -0.14, 0.72, 0.18, 0.11, 0.10, 0.12, tumorPink, 4, 7, 5);
+      // Crooked jagged bone ribs bursting asymmetrically out of the right carapace
+      addLimb(v, 0.18, 0.56, -0.18, 0.44, 0.88, -0.28, 0.036, 0.007, bone, 0, 6);
+      addLimb(v, 0.14, 0.60, 0.04, 0.38, 0.92, 0.00, 0.032, 0.006, bone, 0, 6);
+      addLimb(v, -0.08, 0.62, -0.44, -0.28, 0.90, -0.66, 0.034, 0.006, bone, 0, 6);
+
+      // Lopsided mutant head with 1 huge bulging sickly eye + 3 tiny clustered eyes + mismatched pincers (1 huge crooked claw, 1 stunted twitching mandible)
+      addEllipsoid(v, -0.05, 0.44, 0.44, 0.24, 0.19, 0.22, bruised, 3, 8, 6);
+      addEllipsoid(v, -0.15, 0.50, 0.56, 0.082, 0.072, 0.068, [1.0, 0.94, 0.10], 4, 7, 5); // Huge deformed left eye
+      addEllipsoid(v, 0.10, 0.46, 0.56, 0.034, 0.032, 0.032, [1.0, 0.18, 0.42], 4, 6, 4);  // Clustered tiny right eyes
+      addEllipsoid(v, 0.16, 0.51, 0.52, 0.028, 0.028, 0.028, [1.0, 0.94, 0.10], 4, 6, 4);
+      addEllipsoid(v, 0.06, 0.53, 0.54, 0.025, 0.025, 0.025, [1.0, 0.18, 0.42], 4, 6, 4);
+      // Giant crooked right pincer claw
+      addLimb(v, 0.16, 0.34, 0.46, 0.36, 0.32, 0.72, 0.064, 0.036, bone, 3, 6);
+      addLimb(v, 0.36, 0.32, 0.72, 0.06, 0.22, 0.94, 0.036, 0.008, gore, 3, 6);
+      // Stunted twisted left mandible
+      addLimb(v, -0.22, 0.36, 0.44, -0.32, 0.28, 0.62, 0.034, 0.012, gore, 3, 5);
+
+      // Asymmetric grotesque gnarled legs (uneven reach & heights + 1 raised scythe-leg)
+      const leftLegs = [
+        { z: -0.26, reach: 0.78, kneeY: 0.68, part: 1 },
+        { z: -0.04, reach: 0.64, kneeY: 0.52, part: 1 },
+        { z: 0.20, reach: 0.88, kneeY: 0.82, part: 1 }, // Elongated deformed scythe-leg
+      ];
+      const rightLegs = [
+        { z: -0.30, reach: 0.70, kneeY: 0.58, part: 2 },
+        { z: -0.10, reach: 0.86, kneeY: 0.74, part: 2 },
+        { z: 0.12, reach: 0.60, kneeY: 0.46, part: 2 },  // Stunted leg
+        { z: 0.30, reach: 0.82, kneeY: 0.66, part: 2 },
+      ];
+      for (const leg of leftLegs) {
+        addLimb(v, -0.28, 0.40, leg.z, -leg.reach, leg.kneeY, leg.z + 0.05, 0.050, 0.030, legCol, leg.part, 6);
+        addLimb(v, -leg.reach, leg.kneeY, leg.z + 0.05, -(leg.reach + 0.12), 0.24, leg.z + 0.10, 0.030, 0.016, bruised, leg.part, 6);
+        addLimb(v, -(leg.reach + 0.12), 0.24, leg.z + 0.10, -(leg.reach + 0.18), 0.0, leg.z + 0.14, 0.018, 0.006, bone, leg.part, 5);
+      }
+      for (const leg of rightLegs) {
+        addLimb(v, 0.28, 0.40, leg.z, leg.reach, leg.kneeY, leg.z + 0.04, 0.048, 0.028, legCol, leg.part, 6);
+        addLimb(v, leg.reach, leg.kneeY, leg.z + 0.04, leg.reach + 0.10, 0.24, leg.z + 0.09, 0.028, 0.015, husk, leg.part, 6);
+        addLimb(v, leg.reach + 0.10, 0.24, leg.z + 0.09, leg.reach + 0.16, 0.0, leg.z + 0.12, 0.016, 0.006, bone, leg.part, 5);
+      }
+      this.entityMeshes.deformed_bug = upload(v);
+    }
+
     // 6. PLASMA WASP (flying): Hyper-detailed swooping bio-hornet with banded segmented abdomen, plasma core vents, faceted eyes, antennae, serrated mandibles & veined aerodynamic wings!
     {
       const v = [];
@@ -12768,6 +12925,62 @@ class GameRenderer {
     // B. Ejected Brass Shell Casings Overlay
     this._drawWeaponViewmodel(ctx, w, h, state);
 
+    // B2. Pink Double Dash Kinetic Speed-Line & Edge-Burst Animation!
+    if (state.dashAnim > 0.01) {
+      const dashNorm = Math.min(1, state.dashAnim / 0.44);
+      const isSecond = (state.dashCombo || 0) >= 2;
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+      const maxR = Math.hypot(cx, cy);
+
+      ctx.save();
+      // Neon-pink peripheral kinetic vignette
+      const dg = ctx.createRadialGradient(cx, cy, maxR * 0.28, cx, cy, maxR * 1.02);
+      dg.addColorStop(0, 'rgba(255, 79, 216, 0)');
+      dg.addColorStop(0.68, `rgba(255, 79, 216, ${(dashNorm * (isSecond ? 0.26 : 0.18)).toFixed(3)})`);
+      dg.addColorStop(1, `rgba(255, 20, 180, ${(dashNorm * (isSecond ? 0.52 : 0.38)).toFixed(3)})`);
+      ctx.fillStyle = dg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Radial neon-pink / white speed streaks shooting outward
+      const streakCount = isSecond ? 32 : 24;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < streakCount; i++) {
+        const ang = (i / streakCount) * Math.PI * 2 + (isSecond ? 0.12 : 0);
+        const phase = ((i * 0.37 + (1 - dashNorm) * 1.65) % 1);
+        const innerR = maxR * (0.34 + 0.18 * phase);
+        const outerR = maxR * (0.78 + 0.28 * phase);
+        const x0 = cx + Math.cos(ang) * innerR;
+        const y0 = cy + Math.sin(ang) * innerR;
+        const x1 = cx + Math.cos(ang) * outerR;
+        const y1 = cy + Math.sin(ang) * outerR;
+        const sg = ctx.createLinearGradient(x0, y0, x1, y1);
+        const bright = i % 3 === 0;
+        sg.addColorStop(0, 'rgba(255, 79, 216, 0)');
+        sg.addColorStop(0.55, bright
+          ? `rgba(255, 224, 248, ${(dashNorm * 0.78).toFixed(3)})`
+          : `rgba(255, 79, 216, ${(dashNorm * 0.72).toFixed(3)})`);
+        sg.addColorStop(1, `rgba(255, 20, 180, ${(dashNorm * 0.18).toFixed(3)})`);
+        ctx.strokeStyle = sg;
+        ctx.lineWidth = bright ? (isSecond ? 3.8 : 3.0) : 2.2;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+      }
+
+      // Expanding neon-pink shockwave ring on 2nd Double Dash burst
+      if (isSecond) {
+        const ringR = maxR * (0.18 + (1 - dashNorm) * 0.72);
+        ctx.strokeStyle = `rgba(255, 130, 232, ${(dashNorm * 0.65).toFixed(3)})`;
+        ctx.lineWidth = 4.5 * dashNorm + 1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
     // C. Visceral Glossy Arterial Visor Blood Splatters & Oozing Crimson Drip Trails!
     for (const b of this.visorBlood) {
       const alpha = Math.min(0.92, (b.life / b.maxLife) * 1.35);
@@ -13486,6 +13699,16 @@ class XenobreakGame {
       sliding: 0,
       slideDirX: 0,
       slideDirZ: 0,
+      dashing: 0,
+      dashAnim: 0,
+      dashDirX: 0,
+      dashDirZ: 0,
+      dashCharges: DOUBLE_DASH_CHARGES,
+      dashMaxCharges: DOUBLE_DASH_CHARGES,
+      dashRechargeTimer: 0,
+      dashCombo: 0,
+      dashTiltDir: 1,
+      lastDownTapAt: 0,
       regenDelay: 0,
       score: 500,
       totalScore: 500,
@@ -13677,8 +13900,13 @@ class XenobreakGame {
           this.performMelee();
         }
       }
-      if (code === 'KeyC' || code === 'ControlLeft') {
-        this._triggerCrouchOrSlide();
+      if (code === 'ArrowDown' && !e.repeat) {
+        this._checkDownArrowDoubleTap();
+      }
+      if ((code === 'KeyC' || code === 'ControlLeft') && !e.repeat) {
+        if (!this._checkDownArrowDoubleTap()) {
+          this._triggerCrouchOrSlide();
+        }
       }
       if (code === 'Space') {
         e.preventDefault();
@@ -14292,6 +14520,7 @@ class XenobreakGame {
       }
     });
     bindTap('tb-slide', () => {
+      if (this._checkDownArrowDoubleTap()) return;
       const spd = Math.hypot(this.player.vx, this.player.vz);
       if (this.player.grounded && spd > 3.6 && this.player.sliding <= 0) {
         const dur = this.upgrades.stamin_up ? 0.68 : 0.48;
@@ -14626,8 +14855,10 @@ class XenobreakGame {
     }
     const bossType = getBossForWave(waveNum);
     const isBoss = Boolean(bossType);
+    const spawnDeformedBugs = waveNum >= DEFORMED_BUG_START_WAVE ? DEFORMED_BUG_COUNT_PER_WAVE : 0;
     const totalEnemies = getWaveEnemyCount(waveNum);
-    this.waveRemaining = isBoss ? Math.max(0, totalEnemies - 1) : totalEnemies;
+    const preSpawnedCount = (isBoss ? 1 : 0) + spawnDeformedBugs;
+    this.waveRemaining = Math.max(0, totalEnemies - preSpawnedCount);
     this.waveSpawnTimer = 0.9;
     this.waveDropsSpawned = 0;
     this.waveKills = 0;
@@ -14641,6 +14872,11 @@ class XenobreakGame {
         }
       }
     }
+    if (spawnDeformedBugs > 0) {
+      for (let i = 0; i < spawnDeformedBugs; i++) {
+        this._spawnSoloAlien('deformed_bug');
+      }
+    }
     this.audio.playWaveStart(isBoss, bossType === 'maul_unending');
     if (isBoss && bossType) {
       this.audio.playBattleVoice(`boss_${bossType}`);
@@ -14648,7 +14884,11 @@ class XenobreakGame {
     this._playNextRoundAnimation(waveNum, isBoss, bossSpec);
     this._showMedal(
       isBoss ? `BOSS FIGHT — ROUND ${waveNum}: ${bossSpec.name}` : `ROUND ${waveNum}`,
-      isBoss ? bossSpec.bossTitle : 'HOSTILE BREACH DETECTED — BUY WEAPONS ON WALLS OR ARMORY',
+      isBoss
+        ? bossSpec.bossTitle
+        : spawnDeformedBugs > 0
+        ? 'WARNING: 2 DEFORMED BUGS (+15% HP) BREACHED THE ARENA!'
+        : 'HOSTILE BREACH DETECTED — BUY WEAPONS ON WALLS OR ARMORY',
       isBoss ? '#ff1744' : '#39ff14'
     );
   }
@@ -14667,6 +14907,7 @@ class XenobreakGame {
     }
     const spec = ALIEN_TYPES[type];
     const scale = spec.boss ? (1 + Math.max(0, Math.floor(this.wave / 10) - 1) * 0.18) : (1 + (this.wave - 1) * 0.14);
+    const healthMult = spec.healthMult || 1.0;
     const hoverHeight = spec.hoverHeight || 0;
     const colRadius = spec.collisionRadius || spec.radius;
     let spawnX = portal.x + (Math.random() - 0.5) * 1.8;
@@ -14697,8 +14938,8 @@ class XenobreakGame {
       x: resolved.x,
       y: spawnY,
       z: resolved.z,
-      hp: Math.round(spec.hp * scale),
-      maxHp: Math.round(spec.hp * scale),
+      hp: Math.round(spec.hp * scale * healthMult),
+      maxHp: Math.round(spec.hp * scale * healthMult),
       speed: spec.speed * (1 + Math.min(0.4, (this.wave - 1) * 0.025)),
       damage: spec.damage,
       attackRange: spec.attackRange,
@@ -14724,6 +14965,67 @@ class XenobreakGame {
     };
     this.aliens.push(alien);
     return alien;
+  }
+
+  _checkDownArrowDoubleTap() {
+    if (!this.upgrades.double_dash) return false;
+    const now = performance.now();
+    const p = this.player;
+    const elapsed = now - (p.lastDownTapAt || 0);
+    if (elapsed > 0 && elapsed <= DOUBLE_TAP_WINDOW_MS) {
+      p.lastDownTapAt = 0;
+      return this._performDoubleDash();
+    }
+    p.lastDownTapAt = now;
+    return false;
+  }
+
+  _performDoubleDash() {
+    const p = this.player;
+    if (!this.upgrades.double_dash) return false;
+    if ((p.dashCharges || 0) <= 0 || p.dashing > 0.06) return false;
+
+    // Determine dash direction from movement input, or forward along camera yaw
+    let fwd = this.touchMoveY;
+    let strafe = this.touchMoveX;
+    if (this.keys['KeyW']) fwd += 1;
+    if (this.keys['KeyS']) fwd -= 1;
+    if (this.keys['KeyD']) strafe += 1;
+    if (this.keys['KeyA']) strafe -= 1;
+
+    const sinY = Math.sin(p.yaw);
+    const cosY = Math.cos(p.yaw);
+    let dirX = -sinY * fwd + cosY * strafe;
+    let dirZ = -cosY * fwd - sinY * strafe;
+    const len = Math.hypot(dirX, dirZ);
+    if (len > 0.1) {
+      dirX /= len;
+      dirZ /= len;
+    } else {
+      dirX = -sinY;
+      dirZ = -cosY;
+    }
+
+    p.dashCharges = Math.max(0, (p.dashCharges || 0) - 1);
+    if (p.dashRechargeTimer <= 0) {
+      p.dashRechargeTimer = DOUBLE_DASH_COOLDOWN;
+    }
+    p.dashDirX = dirX;
+    p.dashDirZ = dirZ;
+    p.dashing = DOUBLE_DASH_DURATION;
+    p.dashAnim = 0.44;
+    p.dashCombo = (p.dashMaxCharges || DOUBLE_DASH_CHARGES) - p.dashCharges;
+    p.dashTiltDir = strafe < -0.1 ? -1 : strafe > 0.1 ? 1 : (p.dashCombo % 2 === 1 ? 1 : -1);
+    p.crouching = false;
+    p.sliding = 0;
+
+    // Instant kinetic impulse + micro screen shake + whoosh SFX
+    const staminMult = this.upgrades.stamin_up ? 1.15 : 1.0;
+    p.vx = dirX * DOUBLE_DASH_SPEED * staminMult;
+    p.vz = dirZ * DOUBLE_DASH_SPEED * staminMult;
+    this.screenShake = Math.max(this.screenShake, 0.28);
+    this.audio.playDashWhoosh(p.dashCombo >= 2);
+    return true;
   }
 
   _triggerCrouchOrSlide() {
@@ -15819,6 +16121,10 @@ class XenobreakGame {
           this.player.hp = this.player.maxHp;
         } else if (id === 'cryo_grenade') {
           this.player.iceGrenades = Math.max(3, (this.player.iceGrenades || 0) + 3);
+        } else if (id === 'double_dash') {
+          this.player.dashCharges = DOUBLE_DASH_CHARGES;
+          this.player.dashMaxCharges = DOUBLE_DASH_CHARGES;
+          this.player.dashRechargeTimer = 0;
         }
         this._showMedal(`${upg.name} ACQUIRED`, upg.desc, upg.color);
       }
@@ -15844,6 +16150,7 @@ class XenobreakGame {
       gas_can_pack: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="7" width="14" height="14" rx="2"/><path d="M9 7V4h6v3"/><path d="M9 12l6 5M15 12l-6 5"/></svg>',
       shield_vest: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L4 5v6c0 5.5 3.4 9.5 8 11 4.6-1.5 8-5.5 8-11V5l-8-3z"/><path d="M8 10h8M9 14h6"/></svg>',
       cryo_grenade: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="3.34" y1="7" x2="20.66" y2="17"/><line x1="20.66" y1="7" x2="3.34" y2="17"/></svg>',
+      double_dash: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 12 4 7"/><polyline points="12 17 18 12 12 7"/><line x1="19" y1="12" x2="22" y2="12"/></svg>',
     };
     return icons[id] || '';
   }
@@ -15915,7 +16222,7 @@ class XenobreakGame {
           ? `REFILL ${cost} PTS`
           : `${cost.toLocaleString()} PTS`;
         return `
-          <button class="shop-card ${maxed ? 'maxed' : ''} ${(missingReq || (!maxed && !canAfford)) ? 'locked' : ''}" data-kind="upgrade" data-id="${u.id}">
+          <button class="shop-card ${u.pinkTheme ? 'shop-card-pink' : ''} ${maxed ? 'maxed' : ''} ${(missingReq || (!maxed && !canAfford)) ? 'locked' : ''}" data-kind="upgrade" data-id="${u.id}">
             <div class="shop-top">
               <span class="shop-tag perk-tag-inline" style="color:${u.color}">${this._getPerkSvg(u.id)} ${tagText}</span>
               <span class="shop-price">${priceText}</span>
@@ -15968,6 +16275,7 @@ class XenobreakGame {
       }
     }
     document.getElementById('tb-cryo')?.classList.toggle('hidden', !this.upgrades.cryo_grenade);
+    document.getElementById('tb-slide')?.classList.toggle('dash-unlocked', Boolean(this.upgrades.double_dash));
 
     // 5-Tier Ballistic Shield Vest HUD
     const shieldTier = this.player.shieldTier || 0;
@@ -16069,7 +16377,23 @@ class XenobreakGame {
 
     const staminMult = this.upgrades.stamin_up ? 1.25 : 1.0;
 
-    if (p.sliding > 0) {
+    // Double Dash charge regeneration & visual animation decay
+    if (p.dashAnim > 0) p.dashAnim = Math.max(0, p.dashAnim - dt);
+    if (this.upgrades.double_dash && (p.dashCharges || 0) < (p.dashMaxCharges || DOUBLE_DASH_CHARGES)) {
+      p.dashRechargeTimer -= dt;
+      if (p.dashRechargeTimer <= 0) {
+        p.dashCharges = Math.min(p.dashMaxCharges || DOUBLE_DASH_CHARGES, (p.dashCharges || 0) + 1);
+        p.dashRechargeTimer = p.dashCharges < (p.dashMaxCharges || DOUBLE_DASH_CHARGES) ? DOUBLE_DASH_COOLDOWN : 0;
+      }
+    }
+
+    if (p.dashing > 0) {
+      p.dashing = Math.max(0, p.dashing - dt);
+      const dashRatio = p.dashing / DOUBLE_DASH_DURATION;
+      const dashSpd = DOUBLE_DASH_SPEED * (0.72 + 0.42 * dashRatio) * (this.upgrades.stamin_up ? 1.15 : 1.0);
+      p.vx = p.dashDirX * dashSpd;
+      p.vz = p.dashDirZ * dashSpd;
+    } else if (p.sliding > 0) {
       p.sliding = Math.max(0, p.sliding - dt);
       const slideSpd = (12.8 + p.sliding * 4.5) * staminMult;
       p.vx = p.slideDirX * slideSpd;
@@ -16103,14 +16427,15 @@ class XenobreakGame {
       p.grounded = false;
     }
 
-    // Smooth crouch / slide camera height
-    const targetEye = p.sliding > 0 ? 0.92 : p.crouching ? 1.08 : 1.62;
+    // Smooth crouch / slide / dash camera height
+    const targetEye = p.dashing > 0 ? 1.44 : p.sliding > 0 ? 0.92 : p.crouching ? 1.08 : 1.62;
     p.eyeHeight += (targetEye - p.eyeHeight) * Math.min(1, dt * 15);
+    document.getElementById('tb-slide')?.classList.toggle('dashing', p.dashing > 0);
 
     // Weapon bob & footsteps
     const horizSpd = Math.hypot(p.vx, p.vz);
     this.moveAmt = Math.min(1, horizSpd / 9);
-    if (p.grounded && horizSpd > 1.2 && p.sliding <= 0) {
+    if (p.grounded && horizSpd > 1.2 && p.sliding <= 0 && p.dashing <= 0) {
       this.walkCycle += dt * (this.sprinting ? 13.5 : 9.2);
       p.footstepTimer -= dt;
       if (p.footstepTimer <= 0) {
@@ -16182,12 +16507,15 @@ class XenobreakGame {
 
     // Update Camera with FOV kick, ADS zoom, strafe roll & screen shake
     const wep = WEAPONS[this.weaponId];
-    const baseFov = this.sprinting ? 82 : p.sliding > 0 ? 85 : 74;
+    const dashFovBoost = p.dashAnim > 0 ? Math.min(1, p.dashAnim / 0.30) * (p.dashCombo >= 2 ? 22 : 16) : 0;
+    const baseFov = (this.sprinting ? 82 : p.sliding > 0 ? 85 : 74) + dashFovBoost;
     const targetFov = baseFov + (wep.adsZoom - baseFov) * this.adsBlend;
-    this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 12);
+    this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * (p.dashing > 0 ? 22 : 12));
 
-    const targetRoll = (p.sliding > 0 ? 0.08 : -strafe * 0.025);
-    this.camera.roll += (targetRoll - this.camera.roll) * Math.min(1, dt * 10);
+    const targetRoll = p.dashing > 0
+      ? (p.dashTiltDir || 1) * 0.11
+      : (p.sliding > 0 ? 0.08 : -strafe * 0.025);
+    this.camera.roll += (targetRoll - this.camera.roll) * Math.min(1, dt * (p.dashing > 0 ? 18 : 10));
 
     const shakeX = this.screenShake > 0 ? (Math.random() - 0.5) * this.screenShake * 0.12 : 0;
     const shakeY = this.screenShake > 0 ? (Math.random() - 0.5) * this.screenShake * 0.12 : 0;
@@ -17219,6 +17547,11 @@ class XenobreakGame {
       reloadProgress: this.reloading ? 1 - this.reloadTimer / Math.max(0.01, this.reloadDuration) : 0,
       meleeAnim: this.meleeAnim,
       gasAnim: this.gasAnim,
+      dashAnim: this.player.dashAnim || 0,
+      dashCombo: this.player.dashCombo || 0,
+      dashing: this.player.dashing || 0,
+      dashCharges: this.player.dashCharges || 0,
+      hasDoubleDash: Boolean(this.upgrades.double_dash),
       swayX: this.swayX,
       swayY: this.swayY,
       currentSpread: this.currentSpread,

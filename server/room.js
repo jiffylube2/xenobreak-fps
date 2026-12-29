@@ -6,6 +6,8 @@ import {
   ALIEN_TYPES,
   CRYO_BLAST_RADIUS,
   CRYO_FREEZE_DURATION,
+  DEFORMED_BUG_COUNT_PER_WAVE,
+  DEFORMED_BUG_START_WAVE,
   GAS_CAN_PACK_COUNT,
   GRENADE_PACK_COUNT,
   MAP_CONFIG,
@@ -440,8 +442,10 @@ export class GameRoom {
     this.wave = waveNum;
     const bossType = getBossForWave(waveNum);
     const isBoss = Boolean(bossType);
+    const spawnDeformedBugs = waveNum >= DEFORMED_BUG_START_WAVE ? DEFORMED_BUG_COUNT_PER_WAVE : 0;
     const totalEnemies = getWaveEnemyCount(waveNum);
-    this.waveRemainingToSpawn = isBoss ? Math.max(0, totalEnemies - 1) : totalEnemies;
+    const preSpawnedCount = (isBoss ? 1 : 0) + spawnDeformedBugs;
+    this.waveRemainingToSpawn = Math.max(0, totalEnemies - preSpawnedCount);
     this.waveSpawnTimer = 1.0;
     const bossSpec = bossType ? ALIEN_TYPES[bossType] : null;
     if (isBoss) {
@@ -453,12 +457,18 @@ export class GameRoom {
         }
       }
     }
+    if (spawnDeformedBugs > 0) {
+      for (let i = 0; i < spawnDeformedBugs; i++) {
+        this._spawnAlien('deformed_bug');
+      }
+    }
     this.broadcast(MSG.WAVE_EVENT, {
       wave: waveNum,
       isBoss,
       bossType,
       bossName: bossSpec ? bossSpec.name : null,
       bossTitle: bossSpec ? bossSpec.bossTitle : null,
+      deformedBugsSpawned: spawnDeformedBugs,
     });
   }
 
@@ -476,6 +486,7 @@ export class GameRoom {
     }
     const spec = ALIEN_TYPES[type];
     const waveScale = 1 + (this.wave - 1) * 0.14;
+    const healthMult = spec.healthMult || 1.0;
     const id = 'a_' + nextAlienId++;
     const colRadius = spec.collisionRadius || spec.radius;
     let spawnX = portal.x + (Math.random() - 0.5) * 1.5;
@@ -499,8 +510,8 @@ export class GameRoom {
       x: resolved.x,
       y: startY,
       z: resolved.z,
-      hp: Math.round(spec.hp * waveScale),
-      maxHp: Math.round(spec.hp * waveScale),
+      hp: Math.round(spec.hp * waveScale * healthMult),
+      maxHp: Math.round(spec.hp * waveScale * healthMult),
       speed: spec.speed * (1 + Math.min(0.35, (this.wave - 1) * 0.03)),
       damage: spec.damage,
       attackRange: spec.attackRange,

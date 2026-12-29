@@ -2139,6 +2139,69 @@ export class GameRenderer {
       this.entityMeshes.flesheater_spider = upload(v);
     }
 
+    // 5C. DEFORMED BUG (spawns in pairs after Round 7+ with +15% HP): Grotesque asymmetric mutant horror beetle with bloated pustule sac, lopsided compound eyes, uneven gnarled scythe-legs & crooked serrated claw!
+    {
+      const v = [];
+      const husk = [0.22, 0.16, 0.14];
+      const bruised = [0.36, 0.10, 0.22];
+      const pustule = [0.86, 0.96, 0.12];
+      const tumorPink = [0.92, 0.18, 0.48];
+      const bone = [0.88, 0.80, 0.62];
+      const legCol = [0.11, 0.08, 0.10];
+      const gore = [0.74, 0.04, 0.10];
+
+      // Twisted, hunched asymmetric thorax + jagged cracked carapace plates
+      addEllipsoid(v, 0.04, 0.44, 0.06, 0.36, 0.24, 0.44, husk, 0, 10, 8);
+      addRotBox(v, -0.06, 0.60, 0.02, 0.42, 0.07, 0.28, 0.22, 0.16, -0.24, bruised, 0);
+      addRotBox(v, 0.12, 0.56, -0.14, 0.34, 0.06, 0.24, -0.14, -0.22, 0.28, husk, 0);
+
+      // Oversized deformed bloated pustule sac bulging off the left flank + toxic glowing blisters along crooked spine
+      addEllipsoid(v, -0.26, 0.68, -0.24, 0.34, 0.30, 0.40, pustule, 4, 10, 8);
+      addEllipsoid(v, 0.20, 0.60, -0.34, 0.22, 0.20, 0.28, tumorPink, 4, 8, 6);
+      addEllipsoid(v, 0.14, 0.74, -0.06, 0.14, 0.13, 0.15, pustule, 4, 7, 5);
+      addEllipsoid(v, -0.14, 0.72, 0.18, 0.11, 0.10, 0.12, tumorPink, 4, 7, 5);
+      // Crooked jagged bone ribs bursting asymmetrically out of the right carapace
+      addLimb(v, 0.18, 0.56, -0.18, 0.44, 0.88, -0.28, 0.036, 0.007, bone, 0, 6);
+      addLimb(v, 0.14, 0.60, 0.04, 0.38, 0.92, 0.00, 0.032, 0.006, bone, 0, 6);
+      addLimb(v, -0.08, 0.62, -0.44, -0.28, 0.90, -0.66, 0.034, 0.006, bone, 0, 6);
+
+      // Lopsided mutant head with 1 huge bulging sickly eye + 3 tiny clustered eyes + mismatched pincers (1 huge crooked claw, 1 stunted twitching mandible)
+      addEllipsoid(v, -0.05, 0.44, 0.44, 0.24, 0.19, 0.22, bruised, 3, 8, 6);
+      addEllipsoid(v, -0.15, 0.50, 0.56, 0.082, 0.072, 0.068, [1.0, 0.94, 0.10], 4, 7, 5); // Huge deformed left eye
+      addEllipsoid(v, 0.10, 0.46, 0.56, 0.034, 0.032, 0.032, [1.0, 0.18, 0.42], 4, 6, 4);  // Clustered tiny right eyes
+      addEllipsoid(v, 0.16, 0.51, 0.52, 0.028, 0.028, 0.028, [1.0, 0.94, 0.10], 4, 6, 4);
+      addEllipsoid(v, 0.06, 0.53, 0.54, 0.025, 0.025, 0.025, [1.0, 0.18, 0.42], 4, 6, 4);
+      // Giant crooked right pincer claw
+      addLimb(v, 0.16, 0.34, 0.46, 0.36, 0.32, 0.72, 0.064, 0.036, bone, 3, 6);
+      addLimb(v, 0.36, 0.32, 0.72, 0.06, 0.22, 0.94, 0.036, 0.008, gore, 3, 6);
+      // Stunted twisted left mandible
+      addLimb(v, -0.22, 0.36, 0.44, -0.32, 0.28, 0.62, 0.034, 0.012, gore, 3, 5);
+
+      // Asymmetric grotesque gnarled legs (uneven reach & heights + 1 raised scythe-leg)
+      const leftLegs = [
+        { z: -0.26, reach: 0.78, kneeY: 0.68, part: 1 },
+        { z: -0.04, reach: 0.64, kneeY: 0.52, part: 1 },
+        { z: 0.20, reach: 0.88, kneeY: 0.82, part: 1 }, // Elongated deformed scythe-leg
+      ];
+      const rightLegs = [
+        { z: -0.30, reach: 0.70, kneeY: 0.58, part: 2 },
+        { z: -0.10, reach: 0.86, kneeY: 0.74, part: 2 },
+        { z: 0.12, reach: 0.60, kneeY: 0.46, part: 2 },  // Stunted leg
+        { z: 0.30, reach: 0.82, kneeY: 0.66, part: 2 },
+      ];
+      for (const leg of leftLegs) {
+        addLimb(v, -0.28, 0.40, leg.z, -leg.reach, leg.kneeY, leg.z + 0.05, 0.050, 0.030, legCol, leg.part, 6);
+        addLimb(v, -leg.reach, leg.kneeY, leg.z + 0.05, -(leg.reach + 0.12), 0.24, leg.z + 0.10, 0.030, 0.016, bruised, leg.part, 6);
+        addLimb(v, -(leg.reach + 0.12), 0.24, leg.z + 0.10, -(leg.reach + 0.18), 0.0, leg.z + 0.14, 0.018, 0.006, bone, leg.part, 5);
+      }
+      for (const leg of rightLegs) {
+        addLimb(v, 0.28, 0.40, leg.z, leg.reach, leg.kneeY, leg.z + 0.04, 0.048, 0.028, legCol, leg.part, 6);
+        addLimb(v, leg.reach, leg.kneeY, leg.z + 0.04, leg.reach + 0.10, 0.24, leg.z + 0.09, 0.028, 0.015, husk, leg.part, 6);
+        addLimb(v, leg.reach + 0.10, 0.24, leg.z + 0.09, leg.reach + 0.16, 0.0, leg.z + 0.12, 0.016, 0.006, bone, leg.part, 5);
+      }
+      this.entityMeshes.deformed_bug = upload(v);
+    }
+
     // 6. PLASMA WASP (flying): Hyper-detailed swooping bio-hornet with banded segmented abdomen, plasma core vents, faceted eyes, antennae, serrated mandibles & veined aerodynamic wings!
     {
       const v = [];
@@ -5988,6 +6051,62 @@ export class GameRenderer {
 
     // B. Ejected Brass Shell Casings Overlay
     this._drawWeaponViewmodel(ctx, w, h, state);
+
+    // B2. Pink Double Dash Kinetic Speed-Line & Edge-Burst Animation!
+    if (state.dashAnim > 0.01) {
+      const dashNorm = Math.min(1, state.dashAnim / 0.44);
+      const isSecond = (state.dashCombo || 0) >= 2;
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+      const maxR = Math.hypot(cx, cy);
+
+      ctx.save();
+      // Neon-pink peripheral kinetic vignette
+      const dg = ctx.createRadialGradient(cx, cy, maxR * 0.28, cx, cy, maxR * 1.02);
+      dg.addColorStop(0, 'rgba(255, 79, 216, 0)');
+      dg.addColorStop(0.68, `rgba(255, 79, 216, ${(dashNorm * (isSecond ? 0.26 : 0.18)).toFixed(3)})`);
+      dg.addColorStop(1, `rgba(255, 20, 180, ${(dashNorm * (isSecond ? 0.52 : 0.38)).toFixed(3)})`);
+      ctx.fillStyle = dg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Radial neon-pink / white speed streaks shooting outward
+      const streakCount = isSecond ? 32 : 24;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < streakCount; i++) {
+        const ang = (i / streakCount) * Math.PI * 2 + (isSecond ? 0.12 : 0);
+        const phase = ((i * 0.37 + (1 - dashNorm) * 1.65) % 1);
+        const innerR = maxR * (0.34 + 0.18 * phase);
+        const outerR = maxR * (0.78 + 0.28 * phase);
+        const x0 = cx + Math.cos(ang) * innerR;
+        const y0 = cy + Math.sin(ang) * innerR;
+        const x1 = cx + Math.cos(ang) * outerR;
+        const y1 = cy + Math.sin(ang) * outerR;
+        const sg = ctx.createLinearGradient(x0, y0, x1, y1);
+        const bright = i % 3 === 0;
+        sg.addColorStop(0, 'rgba(255, 79, 216, 0)');
+        sg.addColorStop(0.55, bright
+          ? `rgba(255, 224, 248, ${(dashNorm * 0.78).toFixed(3)})`
+          : `rgba(255, 79, 216, ${(dashNorm * 0.72).toFixed(3)})`);
+        sg.addColorStop(1, `rgba(255, 20, 180, ${(dashNorm * 0.18).toFixed(3)})`);
+        ctx.strokeStyle = sg;
+        ctx.lineWidth = bright ? (isSecond ? 3.8 : 3.0) : 2.2;
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+      }
+
+      // Expanding neon-pink shockwave ring on 2nd Double Dash burst
+      if (isSecond) {
+        const ringR = maxR * (0.18 + (1 - dashNorm) * 0.72);
+        ctx.strokeStyle = `rgba(255, 130, 232, ${(dashNorm * 0.65).toFixed(3)})`;
+        ctx.lineWidth = 4.5 * dashNorm + 1;
+        ctx.beginPath();
+        ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
 
     // C. Visceral Glossy Arterial Visor Blood Splatters & Oozing Crimson Drip Trails!
     for (const b of this.visorBlood) {

@@ -328,6 +328,19 @@ export const UPGRADES = {
     icon: '❄',
     sfx: 'upgrade_cryo',
   },
+  double_dash: {
+    id: 'double_dash',
+    name: 'PINK DOUBLE DASH',
+    short: '2X DASH',
+    desc: 'Double-tap Down Arrow (↓) for a high-speed pink Double Dash burst (2 charges) with dash trail & whoosh SFX',
+    baseCost: 850,
+    costScale: 1.0,
+    maxLevel: 1,
+    color: '#ff4fd8',
+    icon: '»',
+    sfx: 'upgrade_dash',
+    pinkTheme: true,
+  },
 };
 
 export const CRYO_FREEZE_DURATION = 3.0;
@@ -340,6 +353,14 @@ export const GAS_CAN_PACK_COUNT = 4;
 export const GRENADE_PACK_COUNT = 3;
 export const RPG_SPEND_UNLOCK = 5000;
 export const MEGA_POWERUP_POINTS = 3000;
+export const DOUBLE_DASH_CHARGES = 2;
+export const DOUBLE_DASH_COOLDOWN = 2.4;
+export const DOUBLE_DASH_DURATION = 0.24;
+export const DOUBLE_DASH_SPEED = 22.5;
+export const DOUBLE_TAP_WINDOW_MS = 320;
+export const DEFORMED_BUG_START_WAVE = 8; // Spawns after Round 7 (Round 8 and beyond)
+export const DEFORMED_BUG_COUNT_PER_WAVE = 2;
+export const DEFORMED_BUG_HEALTH_MULT = 1.15; // +15% more health
 
 // +50% more Max Health & Max Ammo supply drop frequency and weighting
 export const POWERUP_DROP_CONFIG = {
@@ -480,6 +501,26 @@ export const ALIEN_TYPES = {
     headRatio: 0.54,
     crawler: true,
     scale: 0.8,
+  },
+  deformed_bug: {
+    id: 'deformed_bug',
+    name: 'DEFORMED BUG',
+    hp: 100,
+    healthMult: DEFORMED_BUG_HEALTH_MULT, // +15% more health (1.15x)
+    speed: 3.85,
+    damage: 18,
+    attackRange: 2.4,
+    attackCooldown: 0.85,
+    radius: 1.05,
+    height: 1.95,
+    widthRatio: 1.54,
+    score: 225,
+    bloodColor: '#b80028',
+    ichorColor: '#d9ff00',
+    headRatio: 0.56,
+    crawler: true,
+    deformedBug: true,
+    scale: 1.65,
   },
   wasp: {
     id: 'wasp',
