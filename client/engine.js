@@ -103,6 +103,71 @@ function mat4Model(x, y, z, yaw, scaleY, scaleXZ = scaleY, attackPitch = 0) {
   return out;
 }
 
+const GLSL_PREC = `
+  #ifdef GL_FRAGMENT_PRECISION_HIGH
+    precision highp float;
+  #else
+    precision mediump float;
+  #endif
+`;
+
+// Shared Cook-Torrance GGX PBR + ACES Filmic Tone Mapping helpers
+const GLSL_PBR_COMMON = `
+  const float PI = 3.14159265;
+
+  float distributionGGX(vec3 N, vec3 H, float roughness) {
+    float a = roughness * roughness;
+    float a2 = a * a;
+    float NdotH = max(dot(N, H), 0.0);
+    float NdotH2 = NdotH * NdotH;
+    float denom = (NdotH2 * (a2 - 1.0) + 1.0);
+    return a2 / max(PI * denom * denom, 0.0005);
+  }
+
+  float geometrySchlickGGX(float NdotV, float roughness) {
+    float r = roughness + 1.0;
+    float k = (r * r) * 0.125;
+    return NdotV / max(NdotV * (1.0 - k) + k, 0.0005);
+  }
+
+  float geometrySmith(vec3 N, vec3 V, vec3 L, float roughness) {
+    float NdotV = max(dot(N, V), 0.0);
+    float NdotL = max(dot(N, L), 0.0);
+    return geometrySchlickGGX(NdotV, roughness) * geometrySchlickGGX(NdotL, roughness);
+  }
+
+  vec3 fresnelSchlick(float cosTheta, vec3 F0) {
+    return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+  }
+
+  vec3 evalPBRLight(vec3 N, vec3 V, vec3 L, vec3 radiance, vec3 albedo, float roughness, float metallic, vec3 F0) {
+    float NdotL = max(dot(N, L), 0.0);
+    if (NdotL <= 0.0001) return vec3(0.0);
+    vec3 H = normalize(V + L);
+    float D = distributionGGX(N, H, roughness);
+    float G = geometrySmith(N, V, L, roughness);
+    vec3 F = fresnelSchlick(max(dot(H, V), 0.0), F0);
+    vec3 spec = (D * G * F) / max(4.0 * max(dot(N, V), 0.001) * NdotL, 0.001);
+    vec3 kD = (vec3(1.0) - F) * (1.0 - metallic);
+    return (kD * albedo / PI + spec) * radiance * NdotL;
+  }
+
+  vec3 acesFilm(vec3 x) {
+    return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0);
+  }
+
+  vec3 encodeOutput(vec3 hdrCol, float directToneMap, float brightness) {
+    if (directToneMap > 0.5) {
+      float br = max(0.35, brightness);
+      vec3 mapped = acesFilm(hdrCol * br * 1.15);
+      mapped = pow(max(mapped, vec3(0.0)), vec3(1.0 / 2.2));
+      return mapped;
+    }
+    // Gamma-2 HDR packing into RGBA8 FBO (0..2.5 linear HDR range with deep shadow precision)
+    return sqrt(clamp(hdrCol * 0.40, 0.0, 1.0));
+  }
+`;
+
 const WORLD_VS = `
   attribute vec3 aPos;
   attribute vec3 aNorm;
@@ -111,20 +176,35 @@ const WORLD_VS = `
   uniform mat4 uMVP;
   varying vec3 vWorldPos;
   varying vec3 vNorm;
+  varying vec3 vTangent;
+  varying vec3 vBitangent;
   varying vec2 vUV;
   varying vec3 vColor;
   void main() {
     vWorldPos = aPos;
-    vNorm = aNorm;
+    vec3 n = normalize(aNorm);
+    vNorm = n;
+    vec3 t;
+    vec3 b;
+    if (abs(n.y) > 0.72) {
+      t = vec3(1.0, 0.0, 0.0);
+      b = normalize(cross(n, t));
+      t = normalize(cross(b, n));
+    } else {
+      t = normalize(cross(vec3(0.0, 1.0, 0.0), n));
+      b = normalize(cross(n, t));
+    }
+    vTangent = t;
+    vBitangent = b;
     vUV = aUV;
     vColor = aColor;
     gl_Position = uMVP * vec4(aPos, 1.0);
   }
 `;
 
-const WORLD_FS = `
-  precision mediump float;
+const WORLD_FS = GLSL_PREC + GLSL_PBR_COMMON + `
   uniform sampler2D uTex;
+  uniform sampler2D uNormalTex;
   uniform vec3 uCamPos;
   uniform vec3 uCamDir;
   uniform vec3 uFlashPos;
@@ -133,75 +213,130 @@ const WORLD_FS = `
   uniform float uOverdrive;
   uniform float uTime;
   uniform float uBrightness;
+  uniform float uDirectToneMap;
+  uniform float uMaterialMetal;
   varying vec3 vWorldPos;
   varying vec3 vNorm;
+  varying vec3 vTangent;
+  varying vec3 vBitangent;
   varying vec2 vUV;
   varying vec3 vColor;
+
   void main() {
     vec4 tex = texture2D(uTex, vUV);
     if (tex.a < 0.1) discard;
 
-    vec3 n = normalize(vNorm);
+    vec4 nr = texture2D(uNormalTex, vUV);
+    vec3 tn = normalize(nr.rgb * 2.0 - 1.0);
+    float roughness = clamp(nr.a, 0.07, 0.96);
+
+    vec3 gN = normalize(vNorm);
+    vec3 T = normalize(vTangent);
+    vec3 B = normalize(vBitangent);
+
+    // Non-repeating world-space macro wetness & grime breaks up tiling across the 76x76 facility
+    float wp1 = sin(vWorldPos.x * 0.19 + cos(vWorldPos.z * 0.17) * 1.6) * cos(vWorldPos.z * 0.23 - sin(vWorldPos.x * 0.14) * 1.4);
+    float wp2 = sin(vWorldPos.x * 0.47 - vWorldPos.z * 0.39 + 1.2) * cos(vWorldPos.x * 0.31 + vWorldPos.z * 0.53);
+    float macroNoise = wp1 * 0.65 + wp2 * 0.35;
+    float isFloor = step(0.85, gN.y) * step(vWorldPos.y, 0.12);
+    float puddleMask = smoothstep(0.18, 0.56, macroNoise) * isFloor;
+
+    // Flatten concrete bump smoothly inside standing water puddles for mirror-like liquid reflections!
+    vec3 wetTn = normalize(mix(tn, vec3(0.0, 0.0, 1.0), puddleMask * 0.88));
+    vec3 N = normalize(T * wetTn.x + B * wetTn.y + gN * wetTn.z);
+    roughness = mix(roughness, 0.08, puddleMask);
+
     vec3 viewVec = uCamPos - vWorldPos;
     float dist = length(viewVec);
     vec3 V = viewVec / max(dist, 0.001);
+    float NdotV = max(dot(N, V), 0.0);
 
-    // Dark horror subterranean blacksite ambient: oppressive cold shadows
-    float overhead = max(dot(n, normalize(vec3(0.2, 0.96, 0.18))), 0.0);
-    float rim = max(dot(n, normalize(vec3(-0.6, 0.25, -0.75))), 0.0);
-    vec3 light = vec3(0.068, 0.072, 0.088)
-               + vec3(0.18, 0.20, 0.24) * overhead
-               + vec3(0.06, 0.03, 0.035) * rim;
+    // Linearize sRGB albedo; physically darken wet puddles & apply subtle world-space grime variation
+    float grimeMod = 0.86 + 0.18 * clamp(macroNoise * 0.5 + 0.5, 0.0, 1.0);
+    vec3 albedo = pow(max(tex.rgb * vColor * grimeMod, vec3(0.001)), vec3(2.15));
+    float wetness = max(puddleMask, 1.0 - smoothstep(0.08, 0.42, roughness));
+    albedo *= mix(1.0, 0.56, wetness * (1.0 - uMaterialMetal));
 
-    // Flickering broken crimson emergency lights in central hall & flanking corridors
-    float flick1 = 0.62 + 0.38 * smoothstep(-0.2, 0.7, sin(uTime * 3.1) * sin(uTime * 11.7 + 0.8));
-    vec3 toCenter = vec3(0.0, 6.2, 2.5) - vWorldPos;
-    float cDist = length(toCenter);
-    float cAtt = (1.65 * flick1) / (1.0 + cDist * cDist * 0.015);
-    light += vec3(0.92, 0.16, 0.12) * cAtt * (0.35 + 0.65 * max(dot(n, toCenter / max(cDist, 0.001)), 0.0));
+    float metallic = clamp(uMaterialMetal * (1.0 - roughness * 0.45), 0.0, 0.92);
+    vec3 F0 = mix(vec3(0.045), albedo, metallic);
 
-    float flick2 = 0.55 + 0.45 * sin(uTime * 2.3 + 1.4);
-    vec3 toNorth = vec3(0.0, 6.2, -31.0) - vWorldPos;
-    float nDist = length(toNorth);
-    float nAtt = (1.35 * flick2) / (1.0 + nDist * nDist * 0.016);
-    light += vec3(0.75, 0.18, 0.14) * nAtt * (0.35 + 0.65 * max(dot(n, toNorth / max(nDist, 0.001)), 0.0));
+    // Architectural contact ambient occlusion (floor-wall joints, ceiling joints & outer corners)
+    float floorAO = mix(0.46, 1.0, smoothstep(0.0, 1.05, vWorldPos.y));
+    float ceilAO = mix(0.55, 1.0, smoothstep(0.0, 0.95, 8.4 - vWorldPos.y));
+    float wallCornerX = mix(0.58, 1.0, smoothstep(0.0, 2.2, 38.0 - abs(vWorldPos.x)));
+    float wallCornerZ = mix(0.58, 1.0, smoothstep(0.0, 2.2, 38.0 - abs(vWorldPos.z)));
+    float ao = (abs(gN.y) > 0.72 ? (wallCornerX * wallCornerZ) : (floorAO * ceilAO));
+    ao = mix(0.68, 1.0, ao);
 
-    // Faint warm-amber emergency beacon at south armory staging bay
-    vec3 toSouth = vec3(0.0, 4.4, 31.5) - vWorldPos;
-    float sDist = length(toSouth);
-    float sAtt = 1.25 / (1.0 + sDist * sDist * 0.018);
-    light += vec3(0.85, 0.58, 0.32) * sAtt * (0.35 + 0.65 * max(dot(n, toSouth / max(sDist, 0.001)), 0.0));
+    // Procedural dark-facility IBL ambient + wet-surface environment reflection
+    float hemi = 0.5 + 0.5 * N.y;
+    vec3 envDiff = mix(vec3(0.022, 0.024, 0.032), vec3(0.068, 0.078, 0.102), hemi);
+    vec3 R = reflect(-V, N);
+    float envCeil = smoothstep(0.15, 0.85, R.y);
+    vec3 envSpecCol = mix(vec3(0.05, 0.03, 0.04), vec3(0.28, 0.34, 0.44), envCeil);
+    // Subtle crimson emergency reflections in puddles
+    float crimsonRefl = pow(max(dot(R, normalize(vec3(0.0, 0.65, -0.75))), 0.0), 6.0);
+    envSpecCol += vec3(0.42, 0.05, 0.04) * crimsonRefl;
+    vec3 F_ibl = fresnelSchlick(NdotV, F0);
+    vec3 col = albedo * envDiff * ao * (1.0 - metallic * 0.75)
+             + envSpecCol * F_ibl * (1.0 - roughness * 0.86) * ao * 0.85;
 
-    // High-contrast tactical weapon flashlight cutting through the dark horror corridors
+    // 1. Flickering Crimson Emergency Beacon (Central Reactor Hall)
+    float flick1 = 0.65 + 0.35 * smoothstep(-0.2, 0.7, sin(uTime * 3.1) * sin(uTime * 11.7 + 0.8));
+    vec3 toC = vec3(0.0, 6.4, 2.5) - vWorldPos;
+    float dC = length(toC);
+    vec3 radC = vec3(2.85, 0.32, 0.22) * (flick1 / (1.0 + dC * dC * 0.014));
+    col += evalPBRLight(N, V, toC / max(dC, 0.001), radC, albedo, roughness, metallic, F0);
+
+    // 2. North Containment Emergency Beacon
+    float flick2 = 0.58 + 0.42 * sin(uTime * 2.3 + 1.4);
+    vec3 toN = vec3(0.0, 6.4, -31.0) - vWorldPos;
+    float dN = length(toN);
+    vec3 radN = vec3(2.25, 0.38, 0.26) * (flick2 / (1.0 + dN * dN * 0.015));
+    col += evalPBRLight(N, V, toN / max(dN, 0.001), radN, albedo, roughness, metallic, F0);
+
+    // 3. Warm Amber Armory Staging Lamp (South)
+    vec3 toS = vec3(0.0, 4.6, 31.5) - vWorldPos;
+    float dS = length(toS);
+    vec3 radS = vec3(2.35, 1.48, 0.74) * (1.0 / (1.0 + dS * dS * 0.017));
+    col += evalPBRLight(N, V, toS / max(dS, 0.001), radS, albedo, roughness, metallic, F0);
+
+    // 4. Cold Subterranean Fluorescent Overhead Lamp (Mid-South Hallway / Menu Corridor)
+    float flickH = 0.90 + 0.10 * sin(uTime * 19.0 + sin(uTime * 3.7) * 2.0);
+    vec3 toH = vec3(0.0, 7.6, 17.5) - vWorldPos;
+    float dH = length(toH);
+    vec3 radH = vec3(1.15, 1.38, 1.65) * (flickH / (1.0 + dH * dH * 0.016));
+    col += evalPBRLight(N, V, toH / max(dH, 0.001), radH, albedo, roughness, metallic, F0);
+
+    // 5. High-Contrast Tactical Weapon Flashlight (Dual-ring optical beam + GGX wet reflections)
     float cosAng = dot(-V, normalize(uCamDir));
-    float spot = smoothstep(0.60, 0.96, cosAng) / (1.0 + dist * dist * 0.0052);
-    float halo = smoothstep(0.32, 0.80, cosAng) * 0.22 / (1.0 + dist * dist * 0.014);
-    float ndotl = max(dot(n, V), 0.22);
-    float spec = pow(max(dot(n, V), 0.0), 26.0) * 0.68;
-    light += vec3(1.52, 1.46, 1.36) * (spot + halo) * (ndotl + spec);
+    float innerCone = smoothstep(0.84, 0.985, cosAng);
+    float outerCone = smoothstep(0.56, 0.94, cosAng);
+    float ringArtifact = smoothstep(0.76, 0.84, cosAng) * (1.0 - smoothstep(0.84, 0.90, cosAng)) * 0.22;
+    float beamAtt = 1.0 / (1.0 + dist * dist * 0.0044);
+    float beamPower = (outerCone * 2.35 + innerCone * 1.45 + ringArtifact) * beamAtt;
+    float spill = smoothstep(0.28, 0.78, cosAng) * 0.34 / (1.0 + dist * dist * 0.014);
+    vec3 flashRad = vec3(1.62, 1.54, 1.40) * (beamPower + spill);
+    col += evalPBRLight(N, V, V, flashRad, albedo, roughness, metallic, F0);
 
-    // Dynamic gunfire muzzle flash / explosion / nuke point light
+    // 6. Dynamic Gunfire Muzzle Flash / Explosion / Cigarette Ember Point Light
     if (uFlashIntensity > 0.01) {
       vec3 toL = uFlashPos - vWorldPos;
       float d = length(toL);
-      float att = uFlashIntensity / (1.0 + d * d * 0.032);
-      vec3 L = toL / max(d, 0.001);
-      vec3 H = normalize(L + V);
-      float fSpec = pow(max(dot(n, H), 0.0), 20.0) * 0.48;
-      light += uFlashColor * att * (1.0 + fSpec);
+      float att = (uFlashIntensity * 2.15) / (1.0 + d * d * 0.032);
+      col += evalPBRLight(N, V, toL / max(d, 0.001), uFlashColor * att, albedo, roughness, metallic, F0);
     }
 
-    vec3 col = tex.rgb * vColor * light;
-
-    // Deep pitch-black / crimson-tinted horror fog
-    float fog = clamp((dist - 9.0) / 42.0, 0.0, 0.88);
-    vec3 fogCol = vec3(0.015, 0.012, 0.018);
+    // Physically plausible height-layered exponential horror fog + volumetric beam scatter
+    float heightFactor = exp(-max(vWorldPos.y, 0.0) * 0.28);
+    float fogDensity = 0.022 + 0.016 * heightFactor;
+    float fog = clamp(1.0 - exp(-max(dist - 4.0, 0.0) * fogDensity), 0.0, 0.89);
+    vec3 fogCol = vec3(0.012, 0.010, 0.016)
+                + vec3(0.028, 0.006, 0.007) * flick1 * exp(-abs(vWorldPos.z - 2.5) * 0.04)
+                + vec3(0.042, 0.044, 0.050) * outerCone * clamp(dist / 26.0, 0.0, 1.0);
     col = mix(col, fogCol, fog);
 
-    float br = max(0.35, uBrightness);
-    col = pow(max(col, vec3(0.0)), vec3(1.0 / mix(1.0, br, 0.55))) * br + max(0.0, br - 1.0) * vec3(0.032);
-
-    gl_FragColor = vec4(col, tex.a);
+    gl_FragColor = vec4(encodeOutput(col, uDirectToneMap, uBrightness), tex.a);
   }
 `;
 
@@ -217,6 +352,7 @@ const MODEL_VS = `
   uniform float uIsFlying;
   uniform float uTwitch;
   varying vec3 vWorldPos;
+  varying vec3 vLocalPos;
   varying vec3 vNorm;
   varying vec3 vColor;
   varying float vPart;
@@ -224,15 +360,12 @@ const MODEL_VS = `
     vec3 p = aPos;
     float s = sin(uAnimPhase);
     float s2 = sin(uAnimPhase * 2.0);
-    // Uncanny horror twitch spasm (rapid erratic head/torso jerk)
     float twitchWave = sin(uAnimPhase * 5.7) * cos(uAnimPhase * 11.3);
     float twitchSnap = step(0.62, abs(twitchWave)) * sign(twitchWave) * uTwitch;
 
-    // Part 5 = Static/Rigid 3D Blood & Gore Meshes (no limb animation)
     if (aPart > 4.5) {
-      // Keep exact sculpted 3D blood/gore geometry
+      // Part 5: Static/Rigid 3D Blood & Gore Meshes
     } else if (aPart > 0.5 && aPart < 1.5) {
-      // Left limbs / left wings / tentacles
       if (uIsFlying > 0.5) {
         p.y += s * abs(p.x) * 0.56;
         p.z += cos(uAnimPhase) * abs(p.x) * 0.14;
@@ -242,7 +375,6 @@ const MODEL_VS = `
         p.x -= uAttack * 0.08;
       }
     } else if (aPart > 1.5 && aPart < 2.5) {
-      // Right limbs / right wings / tentacles
       if (uIsFlying > 0.5) {
         p.y += s * abs(p.x) * 0.56;
         p.z += cos(uAnimPhase) * abs(p.x) * 0.14;
@@ -252,11 +384,9 @@ const MODEL_VS = `
         p.x += uAttack * 0.08;
       }
     } else if (aPart > 2.5 && aPart < 3.5) {
-      // Head / skull / jaw: erratic horror head-twitch + violent forward bite lunge!
       p.z += uAttack * 0.24;
       p.y += s2 * 0.032 - uAttack * 0.04;
       p.x += twitchSnap * 0.055;
-      // Tilt head unnaturally during twitch
       float ang = twitchSnap * 0.42;
       float ca = cos(ang), sa = sin(ang);
       float rx = p.x * ca - (p.y - 0.8) * sa;
@@ -264,13 +394,11 @@ const MODEL_VS = `
       p.x = rx;
       p.y = ry;
     } else if (aPart > 3.5 && aPart < 4.5) {
-      // Self-illuminated predatory eyes & pulsing sacs (follow head lunge + throb!)
       float pulse = 1.0 + sin(uAnimPhase * 2.6) * 0.04;
       p.z += uAttack * 0.18;
       p.x += twitchSnap * 0.04;
       p.y += s2 * 0.015 * pulse;
     } else {
-      // Hunched breathing torso + aggressive forward hunch on lunge
       p.z += uAttack * 0.08;
       p.y += s2 * 0.018;
       p.x += twitchSnap * 0.02;
@@ -278,7 +406,7 @@ const MODEL_VS = `
 
     vec4 worldPos = uModel * vec4(p, 1.0);
     vWorldPos = worldPos.xyz;
-    // Transform normal by upper 3x3 of model matrix
+    vLocalPos = aPos;
     vNorm = normalize((uModel * vec4(aNorm, 0.0)).xyz);
     vColor = aColor;
     vPart = aPart;
@@ -286,8 +414,7 @@ const MODEL_VS = `
   }
 `;
 
-const MODEL_FS = `
-  precision mediump float;
+const MODEL_FS = GLSL_PREC + GLSL_PBR_COMMON + `
   uniform vec3 uCamPos;
   uniform vec3 uCamDir;
   uniform vec3 uFlashPos;
@@ -298,119 +425,145 @@ const MODEL_FS = `
   uniform float uOverrideMix;
   uniform float uTime;
   uniform float uBrightness;
+  uniform float uDirectToneMap;
   varying vec3 vWorldPos;
+  varying vec3 vLocalPos;
   varying vec3 vNorm;
   varying vec3 vColor;
   varying float vPart;
+
+  // Fast 3D procedural organic/fabric micro-surface perturbation (sticks to model in local space)
+  vec3 microNormalOffset(vec3 p, float freq) {
+    vec3 q = p * freq;
+    float nx = sin(q.y * 1.3 + cos(q.z * 1.7)) * cos(q.x * 1.1);
+    float ny = sin(q.z * 1.5 + cos(q.x * 1.3)) * cos(q.y * 1.2);
+    float nz = sin(q.x * 1.4 + cos(q.y * 1.6)) * cos(q.z * 1.1);
+    return vec3(nx, ny, nz);
+  }
+
   void main() {
-    vec3 n = normalize(vNorm);
+    vec3 gN = normalize(vNorm);
     vec3 viewVec = uCamPos - vWorldPos;
     float dist = length(viewVec);
     vec3 V = viewVec / max(dist, 0.001);
-    float br = max(0.35, uBrightness);
 
-    // Part 4: Piercing self-illuminated predatory eyes, pulsing venom sacs, glowing cigarette ember & furnace maws
-    // Burns straight through the dark horror fog!
+    // Part 4: True HDR Emissive Eyes, Venom Sacs, Cigarette Ember & Furnace Maws (drives optical bloom!)
     if (vPart > 3.5 && vPart < 4.5) {
-      float throb = 1.5 + 0.38 * sin(uTime * 7.5 + vWorldPos.x * 2.0);
-      vec3 em = vColor * throb;
-      em = mix(em, vec3(1.0, 0.96, 0.85), uFlashWhite * 0.85);
-      em = mix(em, uOverrideColor, uOverrideMix);
-      float fogE = clamp((dist - 36.0) / 80.0, 0.0, 0.18);
-      em = mix(em, vec3(0.015, 0.012, 0.018), fogE);
-      em *= mix(0.75, 1.22, clamp((br - 0.5) / 1.3, 0.0, 1.0));
-      gl_FragColor = vec4(em, 1.0);
+      float throb = 1.95 + 0.45 * sin(uTime * 7.5 + vWorldPos.x * 2.0);
+      vec3 em = pow(max(vColor, vec3(0.01)), vec3(1.6)) * throb;
+      em = mix(em, vec3(2.4, 2.2, 1.85), uFlashWhite * 0.85);
+      em = mix(em, uOverrideColor * 1.8, uOverrideMix);
+      float fogE = clamp((dist - 36.0) / 80.0, 0.0, 0.16);
+      em = mix(em, vec3(0.012, 0.010, 0.016), fogE);
+      gl_FragColor = vec4(encodeOutput(em, uDirectToneMap, uBrightness), 1.0);
       return;
     }
 
-    // Part 5: Ultra-Glossy Wet Arterial 3D Blood, Clots, Organs & Bloody Bones!
+    // Part 5: Ultra-Glossy Wet Arterial 3D Blood, Clots, Organs & Bloody Bones with Clearcoat & SSS!
     if (vPart > 4.5) {
-      vec3 keyDir = normalize(vec3(0.3, 0.9, 0.35));
-      float keyDiff = max(dot(n, keyDir), 0.0);
-      vec3 keyH = normalize(keyDir + V);
-      float wetSpec = pow(max(dot(n, keyH), 0.0), 56.0) * 1.35;
-      float cosAng = dot(-V, normalize(uCamDir));
-      float spot = smoothstep(0.45, 0.95, cosAng) / (1.0 + dist * dist * 0.0055);
-      float spotSpec = pow(max(dot(n, V), 0.0), 64.0) * 1.95;
-      float rim = pow(1.0 - max(dot(n, V), 0.0), 2.2);
+      vec3 ripple = microNormalOffset(vLocalPos, 18.0) * 0.16;
+      vec3 N = normalize(gN + ripple);
+      float NdotV = max(dot(N, V), 0.0);
+      vec3 albedo = pow(max(vColor, vec3(0.005)), vec3(2.1));
+      vec3 F0 = vec3(0.055);
+      float rough = 0.09;
 
-      // Deep glistening crimson subsurface + dramatic wet flashlight reflection
-      vec3 light = vec3(0.24, 0.14, 0.15)
-                 + vec3(0.58, 0.44, 0.44) * keyDiff
-                 + vec3(1.45, 1.25, 1.18) * spot * (max(dot(n, V), 0.25) + 0.45);
+      vec3 col = albedo * vec3(0.14, 0.06, 0.07);
+      vec3 keyDir = normalize(vec3(0.32, 0.90, 0.35));
+      col += evalPBRLight(N, V, keyDir, vec3(1.55, 1.35, 1.32), albedo, rough, 0.0, F0);
+
+      float cosAng = dot(-V, normalize(uCamDir));
+      float spot = smoothstep(0.46, 0.96, cosAng) / (1.0 + dist * dist * 0.005);
+      col += evalPBRLight(N, V, V, vec3(3.1, 2.8, 2.6) * spot, albedo, rough, 0.0, F0);
+
       if (uFlashIntensity > 0.01) {
         vec3 toL = uFlashPos - vWorldPos;
         float d = length(toL);
-        light += uFlashColor * (uFlashIntensity / (1.0 + d * d * 0.036));
+        col += evalPBRLight(N, V, toL / max(d, 0.001), uFlashColor * (uFlashIntensity * 1.9 / (1.0 + d * d * 0.036)), albedo, rough, 0.0, F0);
       }
-      vec3 col = vColor * light
-               + vec3(1.0, 0.82, 0.82) * (wetSpec * 0.42 + spotSpec * spot * 0.65)
-               + vec3(0.55, 0.02, 0.04) * rim * 0.45;
+
+      // Wet arterial subsurface rim glow
+      float rim = pow(1.0 - NdotV, 2.4);
+      col += vec3(0.62, 0.02, 0.035) * rim * (0.45 + spot * 0.9);
       col = mix(col, uOverrideColor, uOverrideMix);
-      float fogB = clamp((dist - 10.0) / 42.0, 0.0, 0.84);
-      col = mix(col, vec3(0.015, 0.012, 0.018), fogB);
-      col = pow(max(col, vec3(0.0)), vec3(1.0 / mix(1.0, br, 0.55))) * br + max(0.0, br - 1.0) * vec3(0.028);
-      gl_FragColor = vec4(col, 1.0);
+      float fogB = clamp(1.0 - exp(-max(dist - 5.0, 0.0) * 0.026), 0.0, 0.84);
+      col = mix(col, vec3(0.012, 0.010, 0.016), fogB);
+      gl_FragColor = vec4(encodeOutput(col, uDirectToneMap, uBrightness), 1.0);
       return;
     }
 
-    // High-definition 3-point sculpted horror lighting: crisp bevel/plane contrast, dual-lobe specular & razor rim!
+    // Parts 0..3: Photorealistic Sculpted 3D Aliens, 7 Bosses & Tactical Military Soldier
+    // Multi-octave 3D micro-detail (chitin pores, wet flesh veins, tactical Kevlar weave)
+    vec3 micro1 = microNormalOffset(vLocalPos, 28.0);
+    vec3 micro2 = microNormalOffset(vLocalPos + vec3(3.1, 1.7, 2.4), 68.0);
+    vec3 N = normalize(gN + micro1 * 0.095 + micro2 * 0.042);
+    float NdotV = max(dot(N, V), 0.0);
+
+    // Subtle procedural albedo micro-variation for organic skin/chitin/camo realism
+    float grain = 0.91 + 0.14 * (micro1.x * 0.6 + micro2.y * 0.4);
+    vec3 albedo = pow(max(vColor * grain, vec3(0.002)), vec3(2.05));
+
+    // Material inference: dark metallic gear vs glistening wet organic chitin/skin
+    float sat = max(max(vColor.r, vColor.g), vColor.b) - min(min(vColor.r, vColor.g), vColor.b);
+    float isMetal = smoothstep(0.18, 0.04, sat) * smoothstep(0.12, 0.42, (vColor.r + vColor.g + vColor.b) * 0.33);
+    float roughness = mix(0.36, 0.24, isMetal) + micro2.z * 0.05;
+    roughness = clamp(roughness, 0.14, 0.65);
+    float metallic = isMetal * 0.62;
+    vec3 F0 = mix(vec3(0.048), albedo, metallic);
+
+    // Ground-contact & crease cavity AO
+    float footAO = mix(0.54, 1.0, smoothstep(0.0, 0.28, vLocalPos.y));
+    float cavity = (0.76 + 0.24 * clamp(N.y * 0.52 + abs(N.x) * 0.28 + max(N.z, 0.0) * 0.24, 0.0, 1.0)) * footAO;
+    float hemi = 0.5 + 0.5 * N.y;
+
+    // Cold subterranean IBL ambient + wet clearcoat Fresnel rim
+    vec3 envAmbient = mix(vec3(0.042, 0.046, 0.062), vec3(0.135, 0.148, 0.185), hemi);
+    vec3 col = albedo * envAmbient * cavity;
+
+    // Key, cool steel fill, and crimson rim-back directional studio+facility rig
     vec3 keyDir = normalize(vec3(0.42, 0.80, 0.56));
     vec3 fillDir = normalize(vec3(-0.68, 0.28, 0.42));
     vec3 backDir = normalize(vec3(-0.22, 0.35, -0.91));
-    float keyDiff = max(dot(n, keyDir), 0.0);
-    float fillDiff = max(dot(n, fillDir), 0.0);
-    float backDiff = max(dot(n, backDir), 0.0);
-    float ndotv = max(dot(n, V), 0.0);
+    col += evalPBRLight(N, V, keyDir, vec3(1.42, 1.38, 1.48), albedo, roughness, metallic, F0) * cavity;
+    col += evalPBRLight(N, V, fillDir, vec3(0.48, 0.62, 0.84), albedo, roughness, metallic, F0);
+    col += evalPBRLight(N, V, backDir, vec3(0.75, 0.22, 0.24), albedo, roughness, metallic, F0);
 
-    vec3 keyH = normalize(keyDir + V);
-    vec3 fillH = normalize(fillDir + V);
-    float broadSpec = pow(max(dot(n, keyH), 0.0), 18.0) * 0.28;
-    float sharpSpec = pow(max(dot(n, keyH), 0.0), 58.0) * 0.92;
-    float fillSpec = pow(max(dot(n, fillH), 0.0), 28.0) * 0.26;
-    float fresnel = pow(1.0 - ndotv, 2.65);
+    // Facility central crimson beacon bounce on characters
+    vec3 toC = vec3(0.0, 6.2, 2.5) - vWorldPos;
+    float dC = length(toC);
+    col += evalPBRLight(N, V, toC / max(dC, 0.001), vec3(1.65, 0.22, 0.16) / (1.0 + dC * dC * 0.018), albedo, roughness, metallic, F0);
 
-    // Subtle upward/plane cavity contrast so sculpted armor plates, muscles, ribs & facial planes pop cleanly
-    float cavity = 0.76 + 0.24 * clamp(n.y * 0.52 + abs(n.x) * 0.28 + max(n.z, 0.0) * 0.24, 0.0, 1.0);
-    float hemi = 0.5 + 0.5 * n.y;
-
-    // Deep horror ambient + crisp key + cool steel flank fill + dramatic crimson/steel rim silhouette
-    vec3 light = mix(vec3(0.055, 0.058, 0.075), vec3(0.13, 0.14, 0.175), hemi)
-               + vec3(0.58, 0.56, 0.60) * keyDiff
-               + vec3(0.22, 0.28, 0.38) * fillDiff
-               + vec3(0.24, 0.10, 0.12) * backDiff
-               + vec3(0.74, 0.13, 0.16) * fresnel * 0.62
-               + vec3(0.32, 0.44, 0.58) * fresnel * 0.44;
-
-    // Weapon tactical flashlight illuminating models with crisp wet/metallic edge specular!
+    // High-contrast tactical weapon flashlight + wet clearcoat slime sheen!
     float cosAng = dot(-V, normalize(uCamDir));
-    float spot = smoothstep(0.48, 0.96, cosAng) / (1.0 + dist * dist * 0.0048);
-    float spotDiff = max(dot(n, V), 0.24);
-    float spotSpec = pow(ndotv, 48.0) * 1.48;
-    light += vec3(1.58, 1.52, 1.42) * spot * (spotDiff + spotSpec * 0.72);
+    float spot = smoothstep(0.46, 0.96, cosAng) / (1.0 + dist * dist * 0.0044);
+    vec3 flashRad = vec3(2.85, 2.74, 2.52) * spot;
+    col += evalPBRLight(N, V, V, flashRad, albedo, roughness, metallic, F0);
+    // Wet organic clearcoat layer (glints on wet xenomorph carapace & soldier goggles)
+    float clearcoatSpec = distributionGGX(N, V, 0.13) * 0.08 * (1.0 - isMetal * 0.4);
+    col += vec3(0.95, 0.96, 1.0) * clearcoatSpec * (0.28 + spot * 0.95);
 
+    // Subsurface scattering (SSS) wrap light on organic flesh/skin + crisp silhouette Fresnel rim
+    float sssWrap = max(0.0, (dot(N, keyDir) + 0.45) / 1.45) * (1.0 - isMetal);
+    float fresnel = pow(1.0 - NdotV, 2.8);
+    col += albedo * vec3(0.45, 0.14, 0.12) * sssWrap * 0.22;
+    col += (vec3(0.68, 0.12, 0.15) * 0.52 + vec3(0.26, 0.42, 0.62) * 0.48) * fresnel * (0.55 + spot * 0.55);
+
+    // Dynamic gunfire / cigarette ember / explosion point light
     if (uFlashIntensity > 0.01) {
       vec3 toL = uFlashPos - vWorldPos;
       float d = length(toL);
-      float att = uFlashIntensity / (1.0 + d * d * 0.032);
-      vec3 L = toL / max(d, 0.001);
-      float fDiff = 0.35 + 0.65 * max(dot(n, L), 0.0);
-      vec3 fH = normalize(L + V);
-      float fSpec = pow(max(dot(n, fH), 0.0), 34.0) * 0.55;
-      light += uFlashColor * att * (fDiff * 1.12 + fSpec);
+      float att = (uFlashIntensity * 2.25) / (1.0 + d * d * 0.030);
+      col += evalPBRLight(N, V, toL / max(d, 0.001), uFlashColor * att, albedo, roughness, metallic, F0);
     }
 
-    vec3 specTint = mix(vec3(0.86, 0.90, 0.96), vColor * 0.6 + vec3(0.55), 0.45);
-    vec3 col = vColor * light * cavity
-             + specTint * (broadSpec * 0.32 + sharpSpec * 0.42 + fillSpec * 0.24);
-    col = mix(col, vec3(1.0, 0.92, 0.72), uFlashWhite * 0.85);
+    // Hit-confirmation flash & override
+    col = mix(col, vec3(2.1, 1.9, 1.45), uFlashWhite * 0.85);
     col = mix(col, uOverrideColor, uOverrideMix);
 
-    float fog = clamp((dist - 12.0) / 46.0, 0.0, 0.80);
-    col = mix(col, vec3(0.015, 0.012, 0.018), fog);
-    col = pow(max(col, vec3(0.0)), vec3(1.0 / mix(1.0, br, 0.55))) * br + max(0.0, br - 1.0) * vec3(0.028);
+    float fog = clamp(1.0 - exp(-max(dist - 6.0, 0.0) * 0.023), 0.0, 0.82);
+    col = mix(col, vec3(0.012, 0.010, 0.016), fog);
 
-    gl_FragColor = vec4(col, 1.0);
+    gl_FragColor = vec4(encodeOutput(col, uDirectToneMap, uBrightness), 1.0);
   }
 `;
 
@@ -430,8 +583,7 @@ const SPRITE_VS = `
   }
 `;
 
-const SPRITE_FS = `
-  precision mediump float;
+const SPRITE_FS = GLSL_PREC + GLSL_PBR_COMMON + `
   uniform sampler2D uTex;
   uniform vec3 uCamPos;
   uniform vec3 uCamDir;
@@ -440,35 +592,37 @@ const SPRITE_FS = `
   uniform vec3 uOverrideColor;
   uniform float uOverrideMix;
   uniform float uBrightness;
+  uniform float uDirectToneMap;
   varying vec2 vUV;
   varying vec4 vColor;
   varying vec3 vWorldPos;
   void main() {
     vec4 tex = texture2D(uTex, vUV);
-    if (tex.a < 0.08) discard;
+    if (tex.a < 0.04) discard;
 
     vec3 fromCam = vWorldPos - uCamPos;
     float dist = length(fromCam);
     float cosAng = dot(fromCam / max(dist, 0.001), normalize(uCamDir));
-    float spot = smoothstep(0.52, 0.95, cosAng) / (1.0 + dist * dist * 0.008);
+    float spot = smoothstep(0.50, 0.96, cosAng) / (1.0 + dist * dist * 0.0075);
 
-    float shade = 0.56 + spot * 0.78;
-    vec3 col = tex.rgb * vColor.rgb * min(1.42, shade);
-    col = mix(col, vec3(1.0, 0.92, 0.72), uFlashWhite * 0.85);
+    vec3 baseLin = pow(max(tex.rgb * vColor.rgb, vec3(0.001)), vec3(1.85));
+    // Emissive/unfogged sprites (tracers, embers, portals, pickups) pop into HDR for natural bloom
+    float hdrBoost = mix(1.85, 1.0, clamp(uFogStrength, 0.0, 1.0));
+    float shade = (0.48 + spot * 1.15) * hdrBoost;
+    vec3 col = baseLin * min(2.4, shade);
+    col = mix(col, vec3(2.0, 1.85, 1.4), uFlashWhite * 0.85);
     col = mix(col, uOverrideColor, uOverrideMix);
 
-    float fog = clamp((dist - 11.0) / 42.0, 0.0, 0.84) * uFogStrength;
-    col = mix(col, vec3(0.015, 0.012, 0.018), fog);
+    float fog = clamp(1.0 - exp(-max(dist - 6.0, 0.0) * 0.025), 0.0, 0.85) * uFogStrength;
+    col = mix(col, vec3(0.012, 0.010, 0.016), fog);
 
-    float br = max(0.35, uBrightness);
-    col = pow(max(col, vec3(0.0)), vec3(1.0 / mix(1.0, br, 0.45))) * mix(0.65, 1.38, clamp((br - 0.5) / 1.3, 0.0, 1.0));
-
-    gl_FragColor = vec4(col, tex.a * vColor.a);
+    gl_FragColor = vec4(encodeOutput(col, uDirectToneMap, uBrightness), tex.a * vColor.a);
   }
 `;
 
-// 3D Modern Military Viewmodel Shader: machined gunmetal specular, matte polymer/Kevlar shading,
-// Fresnel edge definition, real-time 3D muzzle-flash bounce light, and articulated bolt/pump/mag animation
+// Photorealistic 3D Modern Military Viewmodel Shader:
+// Anisotropic brushed CNC gunmetal, stippled tactical polymer, IBL reflections, GGX microfacet specular,
+// multi-coated AR optic glass, and true HDR incandescent muzzle flash + dynamic bounce light!
 const WEAPON_VS = `
   attribute vec3 aPos;
   attribute vec3 aNorm;
@@ -484,6 +638,7 @@ const WEAPON_VS = `
   uniform float uFlashSpin;
   uniform vec3 uMuzzlePos;
   varying vec3 vViewPos;
+  varying vec3 vLocalPos;
   varying vec3 vNorm;
   varying vec3 vColor;
   varying float vPart;
@@ -493,17 +648,13 @@ const WEAPON_VS = `
     vec3 p = aPos;
     vec3 n = aNorm;
     if (aPart > 0.5 && aPart < 1.5) {
-      // Part 1: Reciprocating steel bolt carrier / slide / charging handle
       p.z += uBoltBack;
     } else if (aPart > 1.5 && aPart < 2.5) {
-      // Part 2: Shotgun pump forend + gripping support hand
       p.z += uPumpBack;
     } else if (aPart > 2.5 && aPart < 3.5) {
-      // Part 3: Detachable tactical magazine (drops out & seats back in on reload)
       p.y -= uMagDrop * 0.26;
       p.z += uMagDrop * 0.045;
     } else if (aPart > 5.5) {
-      // Part 6: 3D multi-fin star muzzle flash at barrel tip
       float sc = uFlashScale > 0.01 ? (0.45 + uFlashScale * 0.95) : 0.0;
       vec3 rel = (p - uMuzzlePos) * sc;
       float cs = cos(uFlashSpin);
@@ -512,6 +663,7 @@ const WEAPON_VS = `
     }
     vec4 viewPos = uModel * vec4(p, 1.0);
     vViewPos = viewPos.xyz;
+    vLocalPos = aPos;
     vNorm = normalize((uModel * vec4(n, 0.0)).xyz);
     vColor = aColor;
     vPart = aPart;
@@ -521,95 +673,232 @@ const WEAPON_VS = `
   }
 `;
 
-const WEAPON_FS = `
-  precision mediump float;
+const WEAPON_FS = GLSL_PREC + GLSL_PBR_COMMON + `
   uniform float uMuzzleFlash;
   uniform vec3 uMuzzleViewPos;
   uniform float uOverclock;
   uniform float uTime;
   uniform float uBrightness;
+  uniform float uDirectToneMap;
   varying vec3 vViewPos;
+  varying vec3 vLocalPos;
   varying vec3 vNorm;
   varying vec3 vColor;
   varying float vPart;
   varying float vMetal;
   varying float vLocalZ;
+
   void main() {
-    float br = max(0.35, uBrightness);
-    // Part 6: 3D incandescent muzzle flash bloom (+15% brighter and richer flare)
+    // Part 6: True HDR incandescent 3D muzzle flash (+15% rich flare, blooms organically in post-FX!)
     if (vPart > 5.5) {
       if (uMuzzleFlash < 0.01) discard;
-      vec3 fireCol = mix(vec3(1.0, 0.45, 0.09), vec3(1.0, 0.97, 0.86), clamp(vMetal, 0.0, 1.0));
-      gl_FragColor = vec4(fireCol * (1.44 + uMuzzleFlash * 0.63), clamp(uMuzzleFlash * 1.04, 0.0, 0.98));
+      vec3 fireCol = mix(vec3(2.2, 0.85, 0.14), vec3(2.45, 2.38, 2.05), clamp(vMetal, 0.0, 1.0));
+      vec3 hdrFire = fireCol * (0.95 + uMuzzleFlash * 0.65);
+      gl_FragColor = vec4(encodeOutput(hdrFire, uDirectToneMap, uBrightness), clamp(uMuzzleFlash * 1.04, 0.0, 0.98));
       return;
     }
 
-    // Part 4: Self-illuminated tactical red-dot / holographic reticle, tritium sights & PEQ laser dot
+    // Part 4: Self-illuminated tactical holographic red-dot reticle, tritium sights & PEQ laser emitter
     if (vPart > 3.5 && vPart < 4.5) {
-      float pulse = 1.45 + 0.12 * sin(uTime * 14.0);
-      gl_FragColor = vec4(vColor * pulse, 1.0);
+      float pulse = 2.05 + 0.16 * sin(uTime * 14.0);
+      vec3 hdrDot = pow(max(vColor, vec3(0.01)), vec3(1.4)) * pulse;
+      gl_FragColor = vec4(encodeOutput(hdrDot, uDirectToneMap, uBrightness), 1.0);
       return;
     }
 
-    vec3 n = normalize(vNorm);
+    vec3 gN = normalize(vNorm);
     vec3 V = normalize(-vViewPos);
 
-    // Part 5: Coated anti-reflective tactical optic glass lens (translucent so ADS stays crystal clear)
+    // Part 5: Multi-coated anti-reflective tactical optic glass lens (crystal clear ADS with subtle AR glint)
     if (vPart > 4.5 && vPart < 5.5) {
-      float fres = pow(1.0 - max(dot(n, V), 0.0), 2.5);
-      vec3 lensCol = mix(vColor, vec3(0.28, 0.72, 0.88), fres * 0.55);
-      gl_FragColor = vec4(lensCol, 0.16 + fres * 0.22);
+      float fres = pow(1.0 - max(dot(gN, V), 0.0), 2.8);
+      vec3 lensCol = mix(vColor * 0.55, vec3(0.32, 0.88, 1.05), fres * 0.68);
+      gl_FragColor = vec4(encodeOutput(lensCol, uDirectToneMap, uBrightness), 0.14 + fres * 0.24);
       return;
     }
 
-    // Studio-grade tactical gunmetal & polymer lighting in camera space
+    // Procedural brushed CNC gunmetal (anisotropic along Z) vs fine stippled polymer & glove fabric
+    float brushed = sin(vLocalPos.x * 260.0 + vLocalPos.y * 220.0) * 0.5 + sin(vLocalPos.z * 48.0) * 0.5;
+    float stipple = sin(vLocalPos.x * 340.0) * cos(vLocalPos.y * 340.0) * sin(vLocalPos.z * 340.0);
+    vec3 nPerturb = mix(
+      vec3(stipple, stipple * 0.7, -stipple) * 0.075,
+      vec3(brushed, -brushed * 0.6, 0.0) * 0.045,
+      vMetal
+    );
+    vec3 N = normalize(gN + nPerturb);
+    float NdotV = max(dot(N, V), 0.0);
+
+    vec3 albedo = pow(max(vColor, vec3(0.004)), vec3(2.05));
+    // Subtle bare-steel edge wear on machined gunmetal receivers & rails
+    float edgeWear = pow(1.0 - NdotV, 3.6) * vMetal;
+    albedo = mix(albedo, vec3(0.62, 0.66, 0.72), edgeWear * 0.24);
+    // Fine micro-grain albedo variation
+    albedo *= 0.94 + 0.09 * mix(stipple, brushed, vMetal);
+
+    float metallic = clamp(vMetal * 0.92, 0.0, 0.94);
+    float roughness = clamp(mix(0.64, 0.22, vMetal) + mix(stipple, brushed, vMetal) * 0.06, 0.14, 0.82);
+    vec3 F0 = mix(vec3(0.045), albedo, metallic);
+
+    // Synthetic dark-blacksite HDR IBL reflection probe for convincing CNC gunmetal reflections
+    vec3 R = reflect(-V, N);
+    float skyBand = smoothstep(-0.2, 0.85, R.y);
+    vec3 iblSpec = mix(vec3(0.08, 0.07, 0.10), vec3(0.62, 0.72, 0.86), skyBand);
+    iblSpec += vec3(0.65, 0.12, 0.10) * pow(max(dot(R, normalize(vec3(-0.5, 0.35, -0.78))), 0.0), 5.0);
+    iblSpec += vec3(0.95, 0.90, 0.84) * pow(max(dot(R, normalize(vec3(0.35, 0.85, 0.40))), 0.0), 10.0);
+    vec3 F_ibl = fresnelSchlick(NdotV, F0);
+
+    vec3 col = albedo * vec3(0.20, 0.22, 0.27) * (1.0 - metallic * 0.68)
+             + iblSpec * F_ibl * (1.0 - roughness * 0.74) * 1.42;
+
+    // 3-Point studio-grade tactical lighting in view space
     vec3 keyDir = normalize(vec3(0.36, 0.86, 0.44));
     vec3 fillDir = normalize(vec3(-0.70, 0.26, 0.62));
     vec3 backDir = normalize(vec3(0.15, -0.35, -0.92));
+    col += evalPBRLight(N, V, keyDir, vec3(2.15, 2.22, 2.34), albedo, roughness, metallic, F0);
+    col += evalPBRLight(N, V, fillDir, vec3(0.76, 0.66, 0.60), albedo, roughness, metallic, F0);
+    col += evalPBRLight(N, V, backDir, vec3(0.54, 0.64, 0.78), albedo, roughness, metallic, F0);
 
-    float keyDiff = max(dot(n, keyDir), 0.0);
-    float fillDiff = max(dot(n, fillDir), 0.0);
-    float backDiff = max(dot(n, backDir), 0.0);
-
-    vec3 keyH = normalize(keyDir + V);
-    vec3 fillH = normalize(fillDir + V);
-    float shininess = mix(14.0, 68.0, vMetal);
-    float specStr = mix(0.16, 0.92, vMetal);
-    float keySpec = pow(max(dot(n, keyH), 0.0), shininess) * specStr;
-    float fillSpec = pow(max(dot(n, fillH), 0.0), shininess * 0.6) * specStr * 0.35;
-    float fresnel = pow(1.0 - max(dot(n, V), 0.0), 3.0) * mix(0.16, 0.48, vMetal);
-
-    vec3 ambient = vec3(0.26, 0.29, 0.33);
-    vec3 diffuse = vec3(0.84, 0.87, 0.92) * keyDiff
-                 + vec3(0.34, 0.30, 0.26) * fillDiff
-                 + vec3(0.18, 0.22, 0.27) * backDiff;
-    vec3 specCol = mix(vec3(0.75, 0.78, 0.82), vColor * 1.45 + vec3(0.32), vMetal);
-    vec3 col = vColor * (ambient + diffuse)
-             + specCol * (keySpec + fillSpec)
-             + vec3(0.34, 0.40, 0.48) * fresnel;
-
-    // Real-time 3D muzzle flash warm orange bounce light across barrel, rails & gloved hands (+15%)
+    // Real-time 3D muzzle flash warm incandescent bounce light across barrel, rails & gloved hands (+15%)
     if (uMuzzleFlash > 0.01) {
       vec3 toMuz = uMuzzleViewPos - vViewPos;
       float md = length(toMuz);
       vec3 ML = toMuz / max(md, 0.001);
-      float mAtt = (uMuzzleFlash * 1.78) / (1.0 + md * md * 6.5);
-      float mDiff = max(dot(n, ML), 0.16);
-      vec3 mH = normalize(ML + V);
-      float mSpec = pow(max(dot(n, mH), 0.0), 24.0) * (0.38 + vMetal * 0.68);
-      col += vec3(1.0, 0.64, 0.24) * mAtt * (vColor * mDiff * 1.45 + mSpec);
+      float mAtt = (uMuzzleFlash * 3.85) / (1.0 + md * md * 5.8);
+      col += evalPBRLight(N, V, ML, vec3(1.0, 0.58, 0.18) * mAtt, albedo, roughness, metallic, F0);
     }
 
-    // Subtle overclock heat-blued barrel & rail ember glow at higher upgrade tiers
+    // Overclock heat-blued barrel ember glow at higher upgrade tiers
     if (uOverclock > 0.01 && vMetal > 0.55) {
       float barrelHeat = smoothstep(-0.16, -0.44, vLocalZ) * uOverclock;
       float throb = 0.78 + 0.22 * sin(uTime * 8.0);
-      col += vec3(0.95, 0.28, 0.05) * barrelHeat * 0.24 * throb;
+      col += vec3(1.45, 0.34, 0.05) * barrelHeat * 0.32 * throb;
     }
 
-    col = pow(max(col, vec3(0.0)), vec3(1.0 / mix(1.0, br, 0.45))) * mix(0.65, 1.38, clamp((br - 0.5) / 1.3, 0.0, 1.0));
+    gl_FragColor = vec4(encodeOutput(col, uDirectToneMap, uBrightness), 1.0);
+  }
+`;
 
-    gl_FragColor = vec4(col, 1.0);
+// =========================================================================
+// MULTI-PASS 1080p CINEMATIC HDR POST-PROCESSING PIPELINE
+// Pass 1: Bright-Extract HDR Emissives & Specular Highlights
+// Pass 2 & 3: Separable 9-Tap Gaussian Optical Bloom (H + V)
+// Pass 4: 1080p CAS Sharpening + Chromatic Aberration + ACES Filmic + Grain
+// =========================================================================
+
+const POST_VS = `
+  attribute vec2 aPos;
+  varying vec2 vUV;
+  void main() {
+    vUV = aPos * 0.5 + 0.5;
+    gl_Position = vec4(aPos, 0.0, 1.0);
+  }
+`;
+
+const BLOOM_EXTRACT_FS = GLSL_PREC + `
+  uniform sampler2D uSceneTex;
+  uniform float uThreshold;
+  varying vec2 vUV;
+  void main() {
+    vec3 enc = texture2D(uSceneTex, vUV).rgb;
+    vec3 hdr = (enc * enc) / 0.40;
+    float lum = dot(hdr, vec3(0.2126, 0.7152, 0.0722));
+    float knee = smoothstep(uThreshold * 0.72, uThreshold * 1.45, lum);
+    vec3 bright = hdr * knee * clamp((lum - uThreshold * 0.55) / max(lum, 0.001), 0.0, 1.25);
+    gl_FragColor = vec4(min(bright, vec3(3.0)) * 0.33, 1.0);
+  }
+`;
+
+const BLUR_FS = GLSL_PREC + `
+  uniform sampler2D uTex;
+  uniform vec2 uDir;
+  varying vec2 vUV;
+  void main() {
+    vec3 sum = texture2D(uTex, vUV).rgb * 0.227027;
+    sum += texture2D(uTex, vUV + uDir * 1.384615).rgb * 0.316216;
+    sum += texture2D(uTex, vUV - uDir * 1.384615).rgb * 0.316216;
+    sum += texture2D(uTex, vUV + uDir * 3.230769).rgb * 0.070270;
+    sum += texture2D(uTex, vUV - uDir * 3.230769).rgb * 0.070270;
+    gl_FragColor = vec4(sum, 1.0);
+  }
+`;
+
+const POST_COMPOSITE_FS = GLSL_PREC + GLSL_PBR_COMMON + `
+  uniform sampler2D uSceneTex;
+  uniform sampler2D uBloomTex;
+  uniform vec2 uTexelSize;
+  uniform float uTime;
+  uniform float uBrightness;
+  uniform float uBloomStrength;
+  uniform float uSharpness;
+  uniform float uChroma;
+  varying vec2 vUV;
+
+  vec3 sampleHDR(vec2 uv) {
+    vec3 enc = texture2D(uSceneTex, clamp(uv, vec2(0.001), vec2(0.999))).rgb;
+    return (enc * enc) / 0.40;
+  }
+
+  float hash12(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+  }
+
+  void main() {
+    vec2 centered = vUV - 0.5;
+    float r2 = dot(centered, centered);
+
+    // Subtle physical lens chromatic aberration near edges (amplified on gunfire/damage)
+    vec2 caShift = centered * (0.0014 + uChroma * 0.0085) * r2 * 2.4;
+    vec3 hdrC = sampleHDR(vUV);
+    float rCh = sampleHDR(vUV + caShift).r;
+    float bCh = sampleHDR(vUV - caShift).b;
+    vec3 col = vec3(rCh, hdrC.g, bCh);
+
+    // 1080p Contrast-Adaptive Unsharp Mask (brings out micro-rivets, concrete pores & gunmetal!)
+    if (uSharpness > 0.01) {
+      vec3 n = sampleHDR(vUV + vec2(0.0, uTexelSize.y));
+      vec3 s = sampleHDR(vUV - vec2(0.0, uTexelSize.y));
+      vec3 e = sampleHDR(vUV + vec2(uTexelSize.x, 0.0));
+      vec3 w = sampleHDR(vUV - vec2(uTexelSize.x, 0.0));
+      vec3 blur4 = (n + s + e + w) * 0.25;
+      vec3 detail = hdrC - blur4;
+      // Clamp sharpening halo to prevent ringing on high-contrast edges
+      detail = clamp(detail, vec3(-0.18), vec3(0.18));
+      col = max(col + detail * uSharpness, vec3(0.0));
+    }
+
+    // Add silky wide optical bloom from HDR emissives & wet specular highlights
+    if (uBloomStrength > 0.01) {
+      vec3 bloom = texture2D(uBloomTex, vUV).rgb * 3.0;
+      col += bloom * uBloomStrength;
+    }
+
+    // Live exposure + ACES Filmic Tone Mapping
+    float br = max(0.35, uBrightness);
+    col = acesFilm(col * br * 1.18);
+
+    // Subtle cinema color grade: cool deep shadows, rich crimson accents, natural tungsten highlights
+    float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
+    vec3 coolShadows = col * vec3(0.96, 0.99, 1.05);
+    vec3 warmHighs = col * vec3(1.03, 1.00, 0.97);
+    col = mix(coolShadows, warmHighs, smoothstep(0.12, 0.78, lum));
+    // Slight micro-contrast boost
+    col = mix(vec3(lum), col, 1.06);
+
+    // Optical physical lens vignette
+    float lensVig = 1.0 - smoothstep(0.28, 0.92, r2 * 1.45) * 0.24;
+    col *= lensVig;
+
+    // Subtle 35mm photographic sensor film grain (prevents dark-corridor color banding at 1080p)
+    float grain = (hash12(gl_FragCoord.xy + fract(uTime * 17.3) * 197.0) - 0.5) * 0.018;
+    col = clamp(col + grain * (0.45 + 0.55 * (1.0 - lum)), 0.0, 1.0);
+
+    // Linear -> sRGB gamma
+    col = pow(max(col, vec3(0.0)), vec3(1.0 / 2.2));
+    col += max(0.0, br - 1.0) * vec3(0.022);
+
+    gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
   }
 `;
 
@@ -680,6 +969,8 @@ export class GameRenderer {
     }
 
     this.textures = {};
+    this.normalTextures = {};
+    this.defaultNormalTex = null;
     this.staticBatches = {};
     this.entityMeshes = {};
     this.weaponMeshes = {};
@@ -693,8 +984,18 @@ export class GameRenderer {
     this.tracers = [];
     this.visorBlood = [];
     this.shellCasings = [];
+    this.ambientDust = [];
 
     this.brightness = 1.0;
+    this.qualityPreset = 'ultra1080'; // 'ultra1080' | 'high1080' | 'perf720'
+    this.postFxReady = false;
+    this.postFBOs = null;
+    this._directToneMap = 1.0;
+    this.anisoExt = null;
+    this.maxAniso = 1;
+    this.hudScaleX = 1;
+    this.hudScaleY = 1;
+
     this.menuSmoke = [];
     this.menuAliens = [];
     this._menuSmokeAccum = 0;
@@ -716,6 +1017,10 @@ export class GameRenderer {
       this.contextLost = false;
       this._enabledAttribs.clear();
       this.textures = {};
+      this.normalTextures = {};
+      this.defaultNormalTex = null;
+      this.postFBOs = null;
+      this.postFxReady = false;
       this.staticBatches = {};
       this.entityMeshes = {};
       this.weaponMeshes = {};
@@ -738,11 +1043,46 @@ export class GameRenderer {
     this._buildBloodModels();
     this._buildWeaponModels();
     this._initMenuDiorama();
+    this._initAmbientDust();
     this.resize(true);
   }
 
   setBrightness(val) {
     this.brightness = Math.max(0.45, Math.min(2.0, Number(val) || 1.0));
+  }
+
+  setQualityPreset(preset) {
+    const valid = ['ultra1080', 'high1080', 'perf720'];
+    const next = valid.includes(preset) ? preset : 'ultra1080';
+    if (this.qualityPreset !== next) {
+      this.qualityPreset = next;
+      this.resize(true);
+    }
+  }
+
+  getRenderResolution() {
+    return {
+      width: this.glCanvas.width,
+      height: this.glCanvas.height,
+      preset: this.qualityPreset,
+      postFxActive: this.postFxReady && this.qualityPreset !== 'perf720',
+      anisotropy: this.maxAniso,
+    };
+  }
+
+  _initAmbientDust() {
+    this.ambientDust = [];
+    for (let i = 0; i < 84; i++) {
+      this.ambientDust.push({
+        ox: (Math.random() - 0.5) * 26,
+        oy: 0.35 + Math.random() * 5.8,
+        oz: (Math.random() - 0.5) * 26,
+        phase: Math.random() * Math.PI * 2,
+        speed: 0.25 + Math.random() * 0.55,
+        size: 0.032 + Math.random() * 0.048,
+        ember: i % 9 === 0,
+      });
+    }
   }
 
   _initMenuDiorama() {
@@ -824,10 +1164,22 @@ export class GameRenderer {
 
   _initGL() {
     const gl = this.gl;
+
+    // Enable hardware anisotropic texture filtering (up to 16x) so 1080p corridors stay razor-sharp!
+    this.anisoExt = gl.getExtension('EXT_texture_filter_anisotropic')
+      || gl.getExtension('MOZ_EXT_texture_filter_anisotropic')
+      || gl.getExtension('WEBKIT_EXT_texture_filter_anisotropic');
+    this.maxAniso = this.anisoExt
+      ? Math.min(16, gl.getParameter(this.anisoExt.MAX_TEXTURE_MAX_ANISOTROPY_EXT) || 4)
+      : 1;
+
     this.worldProg = this._createProgram(WORLD_VS, WORLD_FS);
     this.modelProg = this._createProgram(MODEL_VS, MODEL_FS);
     this.spriteProg = this._createProgram(SPRITE_VS, SPRITE_FS);
     this.weaponProg = this._createProgram(WEAPON_VS, WEAPON_FS);
+    this.bloomExtractProg = this._createProgram(POST_VS, BLOOM_EXTRACT_FS);
+    this.blurProg = this._createProgram(POST_VS, BLUR_FS);
+    this.postCompProg = this._createProgram(POST_VS, POST_COMPOSITE_FS);
 
     this.wLoc = {
       aPos: gl.getAttribLocation(this.worldProg, 'aPos'),
@@ -836,6 +1188,7 @@ export class GameRenderer {
       aColor: gl.getAttribLocation(this.worldProg, 'aColor'),
       uMVP: gl.getUniformLocation(this.worldProg, 'uMVP'),
       uTex: gl.getUniformLocation(this.worldProg, 'uTex'),
+      uNormalTex: gl.getUniformLocation(this.worldProg, 'uNormalTex'),
       uCamPos: gl.getUniformLocation(this.worldProg, 'uCamPos'),
       uCamDir: gl.getUniformLocation(this.worldProg, 'uCamDir'),
       uFlashPos: gl.getUniformLocation(this.worldProg, 'uFlashPos'),
@@ -844,6 +1197,8 @@ export class GameRenderer {
       uOverdrive: gl.getUniformLocation(this.worldProg, 'uOverdrive'),
       uTime: gl.getUniformLocation(this.worldProg, 'uTime'),
       uBrightness: gl.getUniformLocation(this.worldProg, 'uBrightness'),
+      uDirectToneMap: gl.getUniformLocation(this.worldProg, 'uDirectToneMap'),
+      uMaterialMetal: gl.getUniformLocation(this.worldProg, 'uMaterialMetal'),
     };
 
     this.mLoc = {
@@ -867,6 +1222,7 @@ export class GameRenderer {
       uOverrideColor: gl.getUniformLocation(this.modelProg, 'uOverrideColor'),
       uOverrideMix: gl.getUniformLocation(this.modelProg, 'uOverrideMix'),
       uBrightness: gl.getUniformLocation(this.modelProg, 'uBrightness'),
+      uDirectToneMap: gl.getUniformLocation(this.modelProg, 'uDirectToneMap'),
     };
 
     this.sLoc = {
@@ -882,6 +1238,7 @@ export class GameRenderer {
       uOverrideColor: gl.getUniformLocation(this.spriteProg, 'uOverrideColor'),
       uOverrideMix: gl.getUniformLocation(this.spriteProg, 'uOverrideMix'),
       uBrightness: gl.getUniformLocation(this.spriteProg, 'uBrightness'),
+      uDirectToneMap: gl.getUniformLocation(this.spriteProg, 'uDirectToneMap'),
     };
 
     this.vmLoc = {
@@ -903,13 +1260,116 @@ export class GameRenderer {
       uOverclock: gl.getUniformLocation(this.weaponProg, 'uOverclock'),
       uTime: gl.getUniformLocation(this.weaponProg, 'uTime'),
       uBrightness: gl.getUniformLocation(this.weaponProg, 'uBrightness'),
+      uDirectToneMap: gl.getUniformLocation(this.weaponProg, 'uDirectToneMap'),
     };
+
+    this.postLoc = {
+      extract: {
+        aPos: gl.getAttribLocation(this.bloomExtractProg, 'aPos'),
+        uSceneTex: gl.getUniformLocation(this.bloomExtractProg, 'uSceneTex'),
+        uThreshold: gl.getUniformLocation(this.bloomExtractProg, 'uThreshold'),
+      },
+      blur: {
+        aPos: gl.getAttribLocation(this.blurProg, 'aPos'),
+        uTex: gl.getUniformLocation(this.blurProg, 'uTex'),
+        uDir: gl.getUniformLocation(this.blurProg, 'uDir'),
+      },
+      comp: {
+        aPos: gl.getAttribLocation(this.postCompProg, 'aPos'),
+        uSceneTex: gl.getUniformLocation(this.postCompProg, 'uSceneTex'),
+        uBloomTex: gl.getUniformLocation(this.postCompProg, 'uBloomTex'),
+        uTexelSize: gl.getUniformLocation(this.postCompProg, 'uTexelSize'),
+        uTime: gl.getUniformLocation(this.postCompProg, 'uTime'),
+        uBrightness: gl.getUniformLocation(this.postCompProg, 'uBrightness'),
+        uBloomStrength: gl.getUniformLocation(this.postCompProg, 'uBloomStrength'),
+        uSharpness: gl.getUniformLocation(this.postCompProg, 'uSharpness'),
+        uChroma: gl.getUniformLocation(this.postCompProg, 'uChroma'),
+      },
+    };
+
+    // Full-screen clip-space quad for HDR bloom & 1080p ACES post-FX composite
+    this.postQuadVbo = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.postQuadVbo);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, 1, 1, -1, -1, 1, 1, -1, 1]), gl.STATIC_DRAW);
+
+    // 1x1 flat normal+roughness fallback texture (0,0,1 normal, roughness=0.6)
+    const fn = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, fn);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 255, 155]));
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    this.defaultNormalTex = fn;
 
     this.dynVbo = gl.createBuffer();
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+  }
+
+  _createRenderTarget(width, height, withDepth = false) {
+    const gl = this.gl;
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, width, height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+    const fbo = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, tex, 0);
+
+    let depthRb = null;
+    if (withDepth) {
+      depthRb = gl.createRenderbuffer();
+      gl.bindRenderbuffer(gl.RENDERBUFFER, depthRb);
+      gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH_COMPONENT16, width, height);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, depthRb);
+    }
+
+    const ok = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.bindRenderbuffer(gl.RENDERBUFFER, null);
+    if (!ok) {
+      gl.deleteFramebuffer(fbo);
+      gl.deleteTexture(tex);
+      if (depthRb) gl.deleteRenderbuffer(depthRb);
+      return null;
+    }
+    return { fbo, tex, depthRb, width, height };
+  }
+
+  _destroyPostFBOs() {
+    if (!this.postFBOs) return;
+    const gl = this.gl;
+    for (const rt of [this.postFBOs.scene, this.postFBOs.bloomA, this.postFBOs.bloomB]) {
+      if (!rt) continue;
+      if (rt.fbo) gl.deleteFramebuffer(rt.fbo);
+      if (rt.tex) gl.deleteTexture(rt.tex);
+      if (rt.depthRb) gl.deleteRenderbuffer(rt.depthRb);
+    }
+    this.postFBOs = null;
+    this.postFxReady = false;
+  }
+
+  _rebuildPostFBOs(width, height) {
+    if (this.contextLost || this.gl.isContextLost()) return;
+    this._destroyPostFBOs();
+    if (this.qualityPreset === 'perf720') return;
+    const bw = Math.max(64, Math.floor(width / 4));
+    const bh = Math.max(64, Math.floor(height / 4));
+    const scene = this._createRenderTarget(width, height, true);
+    const bloomA = scene ? this._createRenderTarget(bw, bh, false) : null;
+    const bloomB = bloomA ? this._createRenderTarget(bw, bh, false) : null;
+    if (scene && bloomA && bloomB) {
+      this.postFBOs = { scene, bloomA, bloomB };
+      this.postFxReady = true;
+    } else {
+      this.postFBOs = { scene, bloomA, bloomB };
+      this._destroyPostFBOs();
+    }
   }
 
   _uploadTextureCanvas(canvas, repeat = true) {
@@ -921,6 +1381,9 @@ export class GameRenderer {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, repeat ? gl.REPEAT : gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    if (repeat && this.anisoExt && this.maxAniso > 1) {
+      gl.texParameterf(gl.TEXTURE_2D, this.anisoExt.TEXTURE_MAX_ANISOTROPY_EXT, this.maxAniso);
+    }
     gl.generateMipmap(gl.TEXTURE_2D);
     // Immediately release temporary 2D canvas IOSurface memory on iOS Safari
     canvas.width = 0;
@@ -930,8 +1393,15 @@ export class GameRenderer {
 
   _uploadTextures() {
     const raw = createArenaTextures();
+    const repeatKeys = new Set(['wall', 'floor', 'ceiling', 'crate', 'pillar', 'platform', 'ramp']);
     for (const [key, val] of Object.entries(raw)) {
-      const repeat = ['wall', 'floor', 'crate', 'pillar', 'platform', 'ramp'].includes(key);
+      if (key === 'normalMaps' && val && typeof val === 'object') {
+        for (const [nKey, nCanvas] of Object.entries(val)) {
+          this.normalTextures[nKey] = this._uploadTextureCanvas(nCanvas, repeatKeys.has(nKey));
+        }
+        continue;
+      }
+      const repeat = repeatKeys.has(key);
       if (Array.isArray(val)) {
         this.textures[key] = val.map((c) => this._uploadTextureCanvas(c, false));
       } else {
@@ -960,7 +1430,17 @@ export class GameRenderer {
       [-hs, 0, -hs], [hs, 0, -hs], [hs, 0, hs], [-hs, 0, hs],
       [0, 1, 0],
       [0, 0], [26, 0], [26, 26], [0, 26],
-      [0.72, 0.76, 0.80]
+      [0.78, 0.82, 0.86]
+    );
+
+    // Enclosed Subterranean Ribbed Concrete & Steel Conduit Ceiling (y = 8.4)
+    const ceilY = MAP_CONFIG.wallHeight || 8.4;
+    pushQuad(
+      'ceiling',
+      [-hs, ceilY, hs], [hs, ceilY, hs], [hs, ceilY, -hs], [-hs, ceilY, -hs],
+      [0, -1, 0],
+      [0, 0], [20, 0], [20, 20], [0, 20],
+      [0.64, 0.68, 0.74]
     );
 
     // Arena Solid Boxes
@@ -987,6 +1467,10 @@ export class GameRenderer {
       // Top (+Y)
       const topTex = b.tex === 'armory' ? 'platform' : b.tex;
       pushQuad(topTex, [x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], [0, 0], [uW, 0], [uW, uD], [0, uD], c);
+      // Underside (-Y) for overhead steel ceiling girders so they render solid from below
+      if (y0 > 0.5) {
+        pushQuad(topTex, [x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0], [0, 0], [uW, 0], [uW, uD], [0, uD], c);
+      }
     }
 
     // Walkable Sloped Ramps (supports both X-axis and Z-axis ramps)
@@ -3238,6 +3722,7 @@ export class GameRenderer {
     gl.uniform3f(this.mLoc.uOverrideColor, oc[0], oc[1], oc[2]);
     gl.uniform1f(this.mLoc.uOverrideMix, opts.overrideMix || 0.0);
     gl.uniform1f(this.mLoc.uBrightness, this.brightness);
+    gl.uniform1f(this.mLoc.uDirectToneMap, this._directToneMap);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
     const stride = 10 * 4;
@@ -3251,22 +3736,65 @@ export class GameRenderer {
   }
 
   resize(force = false) {
+    const gl = this.gl;
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     const w = Math.max(1, this.glCanvas.clientWidth || window.innerWidth || 1);
     const h = Math.max(1, this.glCanvas.clientHeight || window.innerHeight || 1);
-    const pw = Math.max(1, Math.floor(w * dpr));
-    const ph = Math.max(1, Math.floor(h * dpr));
-    if (force || this.glCanvas.width !== pw || this.glCanvas.height !== ph) {
+    const aspect = w / h;
+
+    // Enforce true 1080p Full HD (1920x1080 at 16:9) internal rendering in Ultra/High presets
+    const maxGpuDim = (!this.contextLost && !gl.isContextLost())
+      ? Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE) || 2048, gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 2048)
+      : 2048;
+    const maxLong = Math.min(2560, maxGpuDim);
+
+    let pw;
+    let ph;
+    if (this.qualityPreset === 'perf720') {
+      const targetShort = Math.min(720, Math.max(480, Math.round(Math.min(w, h) * dpr)));
+      if (w >= h) {
+        ph = targetShort;
+        pw = Math.round(ph * aspect);
+      } else {
+        pw = targetShort;
+        ph = Math.round(pw / aspect);
+      }
+    } else {
+      // Full HD 1080p minimum on minor axis (1920x1080 at 16:9, or native HiDPI up to 1440p)
+      const nativeShort = Math.round(Math.min(w, h) * dpr);
+      const targetShort = Math.min(1440, Math.max(1080, nativeShort));
+      if (w >= h) {
+        ph = targetShort;
+        pw = Math.round(ph * aspect);
+      } else {
+        pw = targetShort;
+        ph = Math.round(pw / aspect);
+      }
+    }
+
+    // Clamp proportionally to GPU limits while preserving exact viewport aspect ratio
+    const longSide = Math.max(pw, ph);
+    if (longSide > maxLong) {
+      const scale = maxLong / longSide;
+      pw = Math.max(1, Math.round(pw * scale));
+      ph = Math.max(1, Math.round(ph * scale));
+    }
+
+    const sizeChanged = this.glCanvas.width !== pw || this.glCanvas.height !== ph;
+    if (force || sizeChanged) {
       this.glCanvas.width = pw;
       this.glCanvas.height = ph;
       this.hudCanvas.width = pw;
       this.hudCanvas.height = ph;
+      this._rebuildPostFBOs(pw, ph);
     }
     this.dpr = dpr;
+    this.hudScaleX = pw / w;
+    this.hudScaleY = ph / h;
     this.width = w;
     this.height = h;
-    if (!this.contextLost && !this.gl.isContextLost()) {
-      this.gl.viewport(0, 0, this.glCanvas.width, this.glCanvas.height);
+    if (!this.contextLost && !gl.isContextLost()) {
+      gl.viewport(0, 0, this.glCanvas.width, this.glCanvas.height);
     }
   }
 
@@ -3588,6 +4116,7 @@ export class GameRenderer {
     gl.uniform1f(this.vmLoc.uOverclock, 0.35);
     gl.uniform1f(this.vmLoc.uTime, this.time);
     gl.uniform1f(this.vmLoc.uBrightness, this.brightness);
+    gl.uniform1f(this.vmLoc.uDirectToneMap, this._directToneMap);
 
     const stride = 11 * 4;
     this._setEnabledAttribs([this.vmLoc.aPos, this.vmLoc.aNorm, this.vmLoc.aColor, this.vmLoc.aPart, this.vmLoc.aMetal]);
@@ -3645,6 +4174,7 @@ export class GameRenderer {
     gl.uniform3f(this.sLoc.uOverrideColor, oc[0], oc[1], oc[2]);
     gl.uniform1f(this.sLoc.uOverrideMix, opts.overrideMix || 0.0);
     gl.uniform1f(this.sLoc.uBrightness, this.brightness);
+    gl.uniform1f(this.sLoc.uDirectToneMap, this._directToneMap);
 
     gl.activeTexture(gl.TEXTURE0);
     gl.bindTexture(gl.TEXTURE_2D, tex);
@@ -3850,6 +4380,7 @@ export class GameRenderer {
       gl.uniform1f(this.vmLoc.uOverclock, 0.0);
       gl.uniform1f(this.vmLoc.uTime, this.time);
       gl.uniform1f(this.vmLoc.uBrightness, this.brightness);
+      gl.uniform1f(this.vmLoc.uDirectToneMap, this._directToneMap);
 
       gl.bindBuffer(gl.ARRAY_BUFFER, this.heroRifleMesh.vbo);
       const stride = 11 * 4;
@@ -3898,6 +4429,103 @@ export class GameRenderer {
     gl.depthMask(true);
   }
 
+  _drawAmbientAtmosphere(mvp, camPos, camDir, viewData) {
+    if (!this.ambientDust.length) return;
+    const dustVerts = [];
+    const t = this.time;
+    const flick1 = 0.65 + 0.35 * Math.sin(t * 3.1) * Math.sin(t * 11.7 + 0.8);
+
+    // Overhead volumetric emergency beacon glow halos beneath the ceiling girders
+    const beacons = [
+      { x: 0, y: 7.0, z: 2.5, s: 3.6, col: [1.0, 0.16, 0.10, 0.26 * flick1] },
+      { x: 0, y: 7.0, z: -31.0, s: 3.2, col: [0.95, 0.20, 0.14, 0.20] },
+      { x: 0, y: 7.5, z: 17.5, s: 3.0, col: [0.68, 0.84, 1.0, 0.18] },
+      { x: 0, y: 5.2, z: 31.5, s: 2.6, col: [1.0, 0.72, 0.34, 0.22] },
+    ];
+    for (const b of beacons) {
+      this._pushBillboard(dustVerts, b.x, b.y - b.s * 0.5, b.z, b.s, b.s, viewData.right, viewData.up, b.col);
+    }
+
+    // Floating 3D dust motes & drifting facility ash embers illuminated by flashlight & beacons
+    for (const d of this.ambientDust) {
+      const wx = camPos[0] + ((d.ox + Math.sin(t * d.speed + d.phase) * 1.1 + 13) % 26 + 26) % 26 - 13;
+      const wz = camPos[2] + ((d.oz + Math.cos(t * d.speed * 0.8 + d.phase) * 1.1 + 13) % 26 + 26) % 26 - 13;
+      const wy = ((d.oy + t * (d.ember ? 0.22 : -0.06)) % 6.2 + 6.2) % 6.2 + 0.25;
+      const col = d.ember
+        ? [1.0, 0.36, 0.12, 0.42]
+        : [0.72, 0.78, 0.88, 0.16];
+      this._pushBillboard(dustVerts, wx, wy, wz, d.size, d.size, viewData.right, viewData.up, col);
+    }
+    this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, dustVerts, { fog: 0.32 });
+  }
+
+  _runPostProcessing(state) {
+    const gl = this.gl;
+    const fbos = this.postFBOs;
+    if (!fbos || !this.postFxReady) return;
+
+    const isUltra = this.qualityPreset === 'ultra1080';
+    gl.disable(gl.DEPTH_TEST);
+    gl.disable(gl.BLEND);
+    gl.bindBuffer(gl.ARRAY_BUFFER, this.postQuadVbo);
+
+    // Pass 1: Extract HDR Emissive & Specular Bloom into quarter-res bloomA
+    if (isUltra) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbos.bloomA.fbo);
+      gl.viewport(0, 0, fbos.bloomA.width, fbos.bloomA.height);
+      gl.useProgram(this.bloomExtractProg);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, fbos.scene.tex);
+      gl.uniform1i(this.postLoc.extract.uSceneTex, 0);
+      gl.uniform1f(this.postLoc.extract.uThreshold, 0.78);
+      this._setEnabledAttribs([this.postLoc.extract.aPos]);
+      gl.vertexAttribPointer(this.postLoc.extract.aPos, 2, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+      // Pass 2: Horizontal 9-tap Gaussian blur (bloomA -> bloomB)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbos.bloomB.fbo);
+      gl.useProgram(this.blurProg);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, fbos.bloomA.tex);
+      gl.uniform1i(this.postLoc.blur.uTex, 0);
+      gl.uniform2f(this.postLoc.blur.uDir, 1.35 / fbos.bloomA.width, 0.0);
+      this._setEnabledAttribs([this.postLoc.blur.aPos]);
+      gl.vertexAttribPointer(this.postLoc.blur.aPos, 2, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+      // Pass 3: Vertical 9-tap Gaussian blur (bloomB -> bloomA)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbos.bloomA.fbo);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, fbos.bloomB.tex);
+      gl.uniform2f(this.postLoc.blur.uDir, 0.0, 1.35 / fbos.bloomA.height);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+
+    // Pass 4: Final 1080p Composite (CAS Sharpening + Chromatic Aberration + Optical Bloom + ACES Filmic + Grain)
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, this.glCanvas.width, this.glCanvas.height);
+    gl.useProgram(this.postCompProg);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, fbos.scene.tex);
+    gl.uniform1i(this.postLoc.comp.uSceneTex, 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, fbos.bloomA.tex);
+    gl.uniform1i(this.postLoc.comp.uBloomTex, 1);
+    gl.uniform2f(this.postLoc.comp.uTexelSize, 1.0 / this.glCanvas.width, 1.0 / this.glCanvas.height);
+    gl.uniform1f(this.postLoc.comp.uTime, this.time);
+    gl.uniform1f(this.postLoc.comp.uBrightness, this.brightness);
+    gl.uniform1f(this.postLoc.comp.uBloomStrength, isUltra ? 0.54 : 0.0);
+    gl.uniform1f(this.postLoc.comp.uSharpness, isUltra ? 0.42 : 0.25);
+    const dmgChroma = Math.min(1.0, (state.damageFlash || 0) * 1.4 + (state.muzzleFlash || 0) * 0.35 + (state.nukeFlash || 0));
+    gl.uniform1f(this.postLoc.comp.uChroma, isUltra ? dmgChroma : 0.0);
+    this._setEnabledAttribs([this.postLoc.comp.aPos]);
+    gl.vertexAttribPointer(this.postLoc.comp.aPos, 2, gl.FLOAT, false, 0, 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 6);
+
+    gl.enable(gl.DEPTH_TEST);
+    gl.enable(gl.BLEND);
+  }
+
   render(state) {
     const gl = this.gl;
     if (this.contextLost || gl.isContextLost()) return;
@@ -3909,11 +4537,22 @@ export class GameRenderer {
     const camPos = [cam.x, cam.y, cam.z];
     const camDir = viewData.forward;
 
+    const usePostFx = this.postFxReady && this.postFBOs && this.qualityPreset !== 'perf720';
+    this._directToneMap = usePostFx ? 0.0 : 1.0;
+
+    if (usePostFx) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.postFBOs.scene.fbo);
+      gl.viewport(0, 0, this.postFBOs.scene.width, this.postFBOs.scene.height);
+    } else {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.viewport(0, 0, this.glCanvas.width, this.glCanvas.height);
+    }
+
     // Pitch-dark subterranean horror abyss backdrop
-    gl.clearColor(0.014, 0.011, 0.018, 1.0);
+    gl.clearColor(0.008, 0.007, 0.012, 1.0);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
 
-    // 1. Draw Static Expanded Dark Horror Blacksite Arena World
+    // 1. Draw Static Expanded Dark Horror Blacksite Arena World (1024p PBR Albedo + Tangent Normal/Roughness Maps)
     gl.useProgram(this.worldProg);
     gl.uniformMatrix4fv(this.wLoc.uMVP, false, mvp);
     gl.uniform3f(this.wLoc.uCamPos, cam.x, cam.y, cam.z);
@@ -3924,6 +4563,18 @@ export class GameRenderer {
     gl.uniform1f(this.wLoc.uOverdrive, 0.0);
     gl.uniform1f(this.wLoc.uTime, this.time);
     gl.uniform1f(this.wLoc.uBrightness, this.brightness);
+    gl.uniform1f(this.wLoc.uDirectToneMap, this._directToneMap);
+
+    const metalByTex = {
+      wall: 0.42,
+      floor: 0.06,
+      ceiling: 0.16,
+      crate: 0.34,
+      pillar: 0.46,
+      platform: 0.72,
+      ramp: 0.68,
+      armory: 0.52,
+    };
 
     const stride = 11 * 4;
     this._setEnabledAttribs([this.wLoc.aPos, this.wLoc.aNorm, this.wLoc.aUV, this.wLoc.aColor]);
@@ -3931,6 +4582,12 @@ export class GameRenderer {
       gl.activeTexture(gl.TEXTURE0);
       gl.bindTexture(gl.TEXTURE_2D, this.textures[texKey]);
       gl.uniform1i(this.wLoc.uTex, 0);
+
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, this.normalTextures[texKey] || this.defaultNormalTex);
+      gl.uniform1i(this.wLoc.uNormalTex, 1);
+
+      gl.uniform1f(this.wLoc.uMaterialMetal, metalByTex[texKey] !== undefined ? metalByTex[texKey] : 0.25);
 
       gl.bindBuffer(gl.ARRAY_BUFFER, batch.vbo);
       if (this.wLoc.aPos >= 0) gl.vertexAttribPointer(this.wLoc.aPos, 3, gl.FLOAT, false, stride, 0);
@@ -4156,6 +4813,8 @@ export class GameRenderer {
       }
       this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, pVerts, { fog: 0.28 });
     }
+    // 7B. Volumetric Facility Dust Motes & Overhead Emergency Beacon Glow Halos
+    this._drawAmbientAtmosphere(mvp, camPos, camDir, viewData);
     gl.depthMask(true);
 
     // 8. If on Home Menu, draw the 3D Smoking Military Soldier holding his 3D Rifle + Swarm of 3D Aliens Behind Him!
@@ -4166,7 +4825,12 @@ export class GameRenderer {
       this._draw3DWeaponViewmodel(state, aspect);
     }
 
-    // 10. Draw Crisp Tactical HUD Overlay (Ejected Brass Casings, Crosshair, Hitmarker, Visor FX, Minimap)
+    // 9B. Run Multi-Pass 1080p HDR Optical Bloom + CAS Sharpening + ACES Filmic Tone Mapping Composite
+    if (usePostFx) {
+      this._runPostProcessing(state);
+    }
+
+    // 10. Draw Crisp 1080p Tactical HUD Overlay (Ejected Brass Casings, Crosshair, Hitmarker, Visor FX, Minimap)
     this._renderHUDCanvas(state, screenTags);
   }
 
@@ -4323,6 +4987,7 @@ export class GameRenderer {
     gl.uniform1f(this.vmLoc.uOverclock, ocNorm);
     gl.uniform1f(this.vmLoc.uTime, this.time);
     gl.uniform1f(this.vmLoc.uBrightness, this.brightness);
+    gl.uniform1f(this.vmLoc.uDirectToneMap, this._directToneMap);
 
     gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
     const stride = 11 * 4;
@@ -4356,14 +5021,14 @@ export class GameRenderer {
     const w = this.width;
     const h = this.height;
     ctx.save();
-    ctx.scale(this.dpr, this.dpr);
+    ctx.scale(this.hudScaleX || this.dpr, this.hudScaleY || this.dpr);
     ctx.clearRect(0, 0, w, h);
 
-    // Oppressive dark horror edge vignette
-    const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.30, w * 0.5, h * 0.5, Math.max(w, h) * 0.74);
+    // Oppressive dark horror edge vignette (balanced with optical post-FX vignette)
+    const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.34, w * 0.5, h * 0.5, Math.max(w, h) * 0.76);
     vig.addColorStop(0, 'rgba(0,0,0,0)');
-    vig.addColorStop(0.72, 'rgba(10, 2, 4, 0.24)');
-    vig.addColorStop(1, 'rgba(4, 0, 2, 0.62)');
+    vig.addColorStop(0.75, 'rgba(8, 2, 4, 0.16)');
+    vig.addColorStop(1, 'rgba(3, 0, 2, 0.44)');
     ctx.fillStyle = vig;
     ctx.fillRect(0, 0, w, h);
 

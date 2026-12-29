@@ -959,6 +959,40 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   color: #64748b;
 }
 
+.quality-pill-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+  margin-top: 2px;
+}
+
+.quality-pill {
+  padding: 7px 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(148, 163, 184, 0.30);
+  background: rgba(15, 23, 36, 0.86);
+  color: #cbd5e1;
+  font-family: inherit;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  touch-action: manipulation;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.quality-pill:hover {
+  border-color: rgba(226, 232, 240, 0.55);
+  color: #f8fafc;
+}
+
+.quality-pill.active {
+  border-color: rgba(57, 255, 20, 0.78);
+  background: rgba(22, 101, 52, 0.36);
+  color: var(--neon-green);
+  box-shadow: 0 0 12px rgba(57, 255, 20, 0.28);
+}
+
 .pause-actions {
   display: flex;
   flex-direction: column;

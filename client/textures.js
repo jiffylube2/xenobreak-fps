@@ -1,71 +1,292 @@
-// 512x512 Realistic Industrial Military-Horror Procedural Textures, Glossy Arterial Blood Decals,
-// & 3 Power-Up Drops (MAX AMMO, MAX HEALTH, NUKE BOMB).
-// Zero external image URLs — weathered steel, damp concrete, grime, and specular detail uploaded to WebGL with mipmaps.
+// 1024x1024 Hyper-Realistic PBR Industrial Military-Horror Procedural Textures
+// Paired with Tangent-Space Normal + Roughness Maps (RGB = Normal, A = Roughness)
+// Zero external image URLs — weathered steel, wet reflective concrete, rust, grime, and wet arterial blood.
 
 function makeCanvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;
-  return { canvas: c, ctx: c.getContext('2d') };
+  return { canvas: c, ctx: c.getContext('2d', { willReadFrequently: true }) };
 }
 
-// Realistic surface grain, rust/grime streaks, and micro-scratches
-function applyWeathering(ctx, w, h, seed = 1, grimeCount = 220, dripCount = 18) {
-  let s = seed * 9301 + 49297;
-  const rand = () => { s = (s * 9301 + 49297) % 233280; return s / 233280; };
+// Fast deterministic PRNG
+function makeRng(seed) {
+  let s = (seed * 9301 + 49297) % 233280;
+  return () => {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
+}
 
+// Generates multi-scale photographic concrete/metal surface grain directly into pixel buffer
+function applyPhotographicMicroGrain(ctx, w, h, seed = 1, strength = 14, warmTint = 0) {
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+  let x = (seed * 374761393) | 1;
+  for (let i = 0; i < d.length; i += 4) {
+    // Fast xorshift32 micro-grain
+    x ^= x << 13;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    const n = ((x & 255) / 255 - 0.5) * strength;
+    const r = d[i] + n + warmTint * (n * 0.25);
+    const g = d[i + 1] + n;
+    const b = d[i + 2] + n - warmTint * (n * 0.18);
+    d[i] = r < 0 ? 0 : r > 255 ? 255 : r;
+    d[i + 1] = g < 0 ? 0 : g > 255 ? 255 : g;
+    d[i + 2] = b < 0 ? 0 : b > 255 ? 255 : b;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+// Realistic surface weathering: pitting, rust oxidation blooms, condensation streaks, oil & micro-scratches
+function applyWeathering(ctx, w, h, seed = 1, grimeCount = 520, dripCount = 42, scratchCount = 90) {
+  const rand = makeRng(seed);
   ctx.save();
-  // Fine surface grain & dirt speckles
+
+  // Multi-scale mineral pitting & grime blotches
   for (let i = 0; i < grimeCount; i++) {
     const x = rand() * w;
     const y = rand() * h;
-    const r = 1 + rand() * 5.5;
-    const dark = rand() > 0.35;
-    ctx.fillStyle = dark
-      ? `rgba(8, 10, 14, ${0.06 + rand() * 0.14})`
-      : `rgba(175, 185, 198, ${0.03 + rand() * 0.08})`;
+    const r = 1.2 + rand() * (w * 0.012);
+    const mode = rand();
+    if (mode < 0.58) {
+      ctx.fillStyle = `rgba(6, 8, 12, ${0.05 + rand() * 0.16})`;
+    } else if (mode < 0.78) {
+      ctx.fillStyle = `rgba(82, 36, 16, ${0.04 + rand() * 0.11})`;
+    } else {
+      ctx.fillStyle = `rgba(182, 194, 208, ${0.025 + rand() * 0.065})`;
+    }
     ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.ellipse(x, y, r * (0.7 + rand() * 0.7), r * (0.7 + rand() * 0.7), rand() * Math.PI, 0, Math.PI * 2);
     ctx.fill();
   }
-  // Vertical condensation / rust / oil streaks
+
+  // Vertical water seepage, rust trails & hydraulic oil leaks
   for (let i = 0; i < dripCount; i++) {
     const x = rand() * w;
-    const y = rand() * h * 0.7;
-    const len = 32 + rand() * 140;
-    const rw = 2 + rand() * 7;
-    const isRust = rand() > 0.55;
+    const y = rand() * h * 0.78;
+    const len = w * (0.06 + rand() * 0.28);
+    const rw = 2 + rand() * (w * 0.014);
+    const isRust = rand() > 0.48;
     const g = ctx.createLinearGradient(x, y, x, y + len);
-    g.addColorStop(0, isRust ? 'rgba(92, 42, 18, 0.22)' : 'rgba(10, 13, 18, 0.26)');
+    g.addColorStop(0, isRust ? 'rgba(98, 42, 18, 0.28)' : 'rgba(6, 9, 14, 0.34)');
+    g.addColorStop(0.6, isRust ? 'rgba(66, 26, 10, 0.14)' : 'rgba(10, 14, 18, 0.16)');
     g.addColorStop(1, 'rgba(0, 0, 0, 0)');
     ctx.fillStyle = g;
     ctx.fillRect(x, y, rw, len);
   }
-  // Micro metallic scratches
-  ctx.strokeStyle = 'rgba(210, 222, 236, 0.09)';
-  ctx.lineWidth = 1;
-  for (let i = 0; i < 34; i++) {
+
+  // Fine brushed metallic & concrete abrasion scratches
+  for (let i = 0; i < scratchCount; i++) {
     const x = rand() * w;
     const y = rand() * h;
-    const a = (rand() - 0.5) * 1.4;
-    const l = 10 + rand() * 34;
+    const a = (rand() - 0.5) * 1.6;
+    const l = 12 + rand() * (w * 0.085);
+    ctx.strokeStyle = rand() > 0.3 ? 'rgba(218, 228, 242, 0.11)' : 'rgba(8, 10, 14, 0.22)';
+    ctx.lineWidth = 0.8 + rand() * 1.4;
     ctx.beginPath();
     ctx.moveTo(x, y);
     ctx.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l);
     ctx.stroke();
   }
+
   ctx.restore();
 }
 
+// Converts a 1024x1024 albedo canvas + optional roughness painter into a crisp 512x512 Tangent-Space
+// Normal (RGB) + Roughness (Alpha) texture using seamless wrapping Sobel gradients!
+function createNormalRoughnessMap(albedoCanvas, opts = {}) {
+  const size = opts.size || 512;
+  const bumpStrength = opts.bumpStrength !== undefined ? opts.bumpStrength : 3.2;
+  const baseRoughness = opts.baseRoughness !== undefined ? opts.baseRoughness : 0.72;
+  const roughContrast = opts.roughContrast !== undefined ? opts.roughContrast : 0.24;
+  const invertRough = Boolean(opts.invertRough);
+
+  const { canvas: srcC, ctx: srcCtx } = makeCanvas(size, size);
+  srcCtx.drawImage(albedoCanvas, 0, 0, size, size);
+  const srcData = srcCtx.getImageData(0, 0, size, size).data;
+
+  // Optional custom roughness mask painter (white = rough matte, black = mirror wet/polished)
+  let roughMaskData = null;
+  if (typeof opts.paintRoughness === 'function') {
+    const { canvas: rc, ctx: rctx } = makeCanvas(size, size);
+    const baseByte = Math.round(Math.max(0, Math.min(1, baseRoughness)) * 255);
+    rctx.fillStyle = `rgb(${baseByte},${baseByte},${baseByte})`;
+    rctx.fillRect(0, 0, size, size);
+    opts.paintRoughness(rctx, size);
+    roughMaskData = rctx.getImageData(0, 0, size, size).data;
+    rc.width = 0;
+    rc.height = 0;
+  }
+
+  // Extract height field from luminance
+  const height = new Float32Array(size * size);
+  for (let i = 0, p = 0; i < height.length; i++, p += 4) {
+    height[i] = (srcData[p] * 0.299 + srcData[p + 1] * 0.587 + srcData[p + 2] * 0.114) / 255.0;
+  }
+
+  const { canvas: outC, ctx: outCtx } = makeCanvas(size, size);
+  const outImg = outCtx.createImageData(size, size);
+  const out = outImg.data;
+  const mask = size - 1; // Power-of-two seamless wrap
+
+  for (let y = 0; y < size; y++) {
+    const ym = (y - 1) & mask;
+    const yp = (y + 1) & mask;
+    const rowM = ym * size;
+    const row0 = y * size;
+    const rowP = yp * size;
+
+    for (let x = 0; x < size; x++) {
+      const xm = (x - 1) & mask;
+      const xp = (x + 1) & mask;
+
+      const tl = height[rowM + xm];
+      const tc = height[rowM + x];
+      const tr = height[rowM + xp];
+      const ml = height[row0 + xm];
+      const mc = height[row0 + x];
+      const mr = height[row0 + xp];
+      const bl = height[rowP + xm];
+      const bc = height[rowP + x];
+      const br = height[rowP + xp];
+
+      // 3x3 Sobel filter for smooth, noise-resistant tangent normals
+      const dx = (tr + 2.0 * mr + br) - (tl + 2.0 * ml + bl);
+      const dy = (bl + 2.0 * bc + br) - (tl + 2.0 * tc + tr);
+
+      let nx = -dx * bumpStrength;
+      let ny = -dy * bumpStrength;
+      let nz = 1.0;
+      const invLen = 1.0 / Math.hypot(nx, ny, nz);
+      nx *= invLen;
+      ny *= invLen;
+      nz *= invLen;
+
+      const idx = (row0 + x) * 4;
+      out[idx] = Math.round((nx * 0.5 + 0.5) * 255);
+      out[idx + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+      out[idx + 2] = Math.round((nz * 0.5 + 0.5) * 255);
+
+      let rough;
+      if (roughMaskData) {
+        const maskR = roughMaskData[idx] / 255.0;
+        rough = maskR + (0.5 - mc) * roughContrast * 0.45;
+      } else {
+        const lumDelta = invertRough ? (mc - 0.35) : (0.35 - mc);
+        rough = baseRoughness + lumDelta * roughContrast;
+      }
+      out[idx + 3] = Math.round(Math.max(0.06, Math.min(0.98, rough)) * 255);
+    }
+  }
+
+  outCtx.putImageData(outImg, 0, 0);
+  srcC.width = 0;
+  srcC.height = 0;
+  return outC;
+}
+
 export function createArenaTextures() {
+  const wall = createFacilityWallHD();
+  const floor = createWetConcreteFloorHD();
+  const ceiling = createIndustrialCeilingHD();
+  const crate = createMilitaryBarricadeHD();
+  const pillar = createContainmentPillarHD();
+  const platform = createSteelGratePlatformHD();
+  const ramp = createIndustrialRampHD();
+  const armory = createBlacksiteArmoryHD();
+
+  // Paired PBR Tangent-Space Normal (RGB) + Roughness (Alpha) maps for every arena surface!
+  const normalMaps = {
+    wall: createNormalRoughnessMap(wall, {
+      bumpStrength: 3.6,
+      baseRoughness: 0.54,
+      roughContrast: 0.30,
+      paintRoughness: (ctx, s) => {
+        // Upper steel bulkhead panels are semi-gloss painted/damp metal; lower concrete dado is matte
+        ctx.fillStyle = 'rgb(112,112,112)';
+        ctx.fillRect(0, 0, s, Math.round(s * 0.72));
+        // Glossy dried/wet blood smear patch catches realistic specular glints
+        const bg = ctx.createRadialGradient(s * 0.62, s * 0.45, 4, s * 0.62, s * 0.45, s * 0.16);
+        bg.addColorStop(0, 'rgb(34,34,34)');
+        bg.addColorStop(1, 'rgba(112,112,112,0)');
+        ctx.fillStyle = bg;
+        ctx.beginPath(); ctx.arc(s * 0.62, s * 0.45, s * 0.16, 0, Math.PI * 2); ctx.fill();
+        // Lower concrete dado is rough matte
+        ctx.fillStyle = 'rgb(212,212,212)';
+        ctx.fillRect(0, Math.round(s * 0.76), s, Math.round(s * 0.24));
+      },
+    }),
+    floor: createNormalRoughnessMap(floor, {
+      bumpStrength: 3.1,
+      baseRoughness: 0.78,
+      roughContrast: 0.28,
+      paintRoughness: (ctx, s) => {
+        // Subtle slab-by-slab concrete roughness variation + glossy steel drainage grate
+        ctx.fillStyle = 'rgb(202,202,202)';
+        ctx.fillRect(0, 0, s, s);
+        for (let y = 0; y < 4; y++) {
+          for (let x = 0; x < 4; x++) {
+            const v = 186 + ((x * 7 + y * 11) % 3) * 14;
+            ctx.fillStyle = `rgb(${v},${v},${v})`;
+            ctx.fillRect(x * (s / 4) + 3, y * (s / 4) + 3, s / 4 - 6, s / 4 - 6);
+          }
+        }
+        // Polished steel drain grate
+        ctx.fillStyle = 'rgb(64,64,64)';
+        ctx.fillRect(Math.round(s * 0.533), Math.round(s * 0.035), Math.round(s * 0.184), Math.round(s * 0.184));
+      },
+    }),
+    ceiling: createNormalRoughnessMap(ceiling, {
+      bumpStrength: 3.4,
+      baseRoughness: 0.76,
+      roughContrast: 0.24,
+    }),
+    crate: createNormalRoughnessMap(crate, {
+      bumpStrength: 4.2,
+      baseRoughness: 0.56,
+      roughContrast: 0.28,
+    }),
+    pillar: createNormalRoughnessMap(pillar, {
+      bumpStrength: 3.8,
+      baseRoughness: 0.50,
+      roughContrast: 0.32,
+    }),
+    platform: createNormalRoughnessMap(platform, {
+      bumpStrength: 4.5,
+      baseRoughness: 0.38,
+      roughContrast: 0.32,
+    }),
+    ramp: createNormalRoughnessMap(ramp, {
+      bumpStrength: 4.4,
+      baseRoughness: 0.42,
+      roughContrast: 0.30,
+    }),
+    armory: createNormalRoughnessMap(armory, {
+      bumpStrength: 2.8,
+      baseRoughness: 0.36,
+      roughContrast: 0.28,
+      paintRoughness: (ctx, s) => {
+        ctx.fillStyle = 'rgb(110,110,110)';
+        ctx.fillRect(0, 0, s, s);
+        // Glossy armored CRT monitor glass
+        ctx.fillStyle = 'rgb(28,28,28)';
+        ctx.fillRect(Math.round(s * 0.085), Math.round(s * 0.094), Math.round(s * 0.83), Math.round(s * 0.566));
+      },
+    }),
+  };
+
   return {
-    wall: createFacilityWallHD(),
-    floor: createWetConcreteFloorHD(),
-    crate: createMilitaryBarricadeHD(),
-    pillar: createContainmentPillarHD(),
-    platform: createSteelGratePlatformHD(),
-    ramp: createIndustrialRampHD(),
-    armory: createBlacksiteArmoryHD(),
+    wall,
+    floor,
+    ceiling,
+    crate,
+    pillar,
+    platform,
+    ramp,
+    armory,
+    normalMaps,
     portal: createFleshBreachRiftHD(),
     bloodDecal: createArterialBloodDecalHD(0),
     bloodDecal2: createArterialBloodDecalHD(1),
@@ -79,405 +300,534 @@ export function createArenaTextures() {
   };
 }
 
-// Weathered Dark-Horror Blacksite Bulkhead Wall with Rivets, Blood Smears & Dim Red Hazard Strip
+// 1024x1024 Weathered Dark-Horror Blacksite Bulkhead Wall with Rivets, Chipped Paint, Blood Smears & Hazard Strip
 function createFacilityWallHD() {
-  const { canvas, ctx } = makeCanvas(512, 512);
-  const g = ctx.createLinearGradient(0, 0, 0, 512);
-  g.addColorStop(0, '#22262d');
-  g.addColorStop(0.45, '#191d23');
-  g.addColorStop(0.85, '#12151a');
-  g.addColorStop(1, '#0b0d11');
+  const S = 1024;
+  const { canvas, ctx } = makeCanvas(S, S);
+  const g = ctx.createLinearGradient(0, 0, 0, S);
+  g.addColorStop(0, '#2a3039');
+  g.addColorStop(0.45, '#1f252d');
+  g.addColorStop(0.82, '#151920');
+  g.addColorStop(1, '#0d1015');
   ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillRect(0, 0, S, S);
 
-  // Brushed horizontal steel grain
-  for (let y = 0; y < 512; y += 3) {
-    ctx.fillStyle = (y % 6 === 0) ? 'rgba(255,255,255,0.018)' : 'rgba(0,0,0,0.06)';
-    ctx.fillRect(0, y, 512, 1.5);
+  // Fine directional brushed steel rolling grain
+  for (let y = 0; y < S; y += 3) {
+    ctx.fillStyle = (y % 6 === 0) ? 'rgba(255,255,255,0.022)' : 'rgba(0,0,0,0.075)';
+    ctx.fillRect(0, y, S, 1.5);
   }
 
-  // Heavy recessed armored bulkhead panels
+  // Heavy recessed armored bulkhead panels (4 columns with bevels, weld seams & recessed rivets)
   for (let col = 0; col < 4; col++) {
-    const x = col * 128;
-    ctx.fillStyle = col % 2 === 0 ? 'rgba(255,255,255,0.02)' : 'rgba(0,0,0,0.06)';
-    ctx.fillRect(x + 4, 28, 120, 326);
+    const x = col * 256;
+    ctx.fillStyle = col % 2 === 0 ? 'rgba(255,255,255,0.024)' : 'rgba(0,0,0,0.065)';
+    ctx.fillRect(x + 8, 56, 240, 652);
 
-    ctx.strokeStyle = '#090b0f';
-    ctx.lineWidth = 4;
-    ctx.strokeRect(x + 2, 26, 124, 330);
+    // Deep recessed seam shadow
+    ctx.strokeStyle = '#07090d';
+    ctx.lineWidth = 7;
+    ctx.strokeRect(x + 4, 52, 248, 660);
 
-    // Faint damp top bevel catch-light
-    ctx.fillStyle = 'rgba(155, 175, 195, 0.08)';
-    ctx.fillRect(x + 5, 29, 118, 3);
+    // Crisp metallic top & left bevel catch-lights (also feeds normal map!)
+    ctx.fillStyle = 'rgba(185, 204, 224, 0.14)';
+    ctx.fillRect(x + 10, 58, 236, 5);
+    ctx.fillStyle = 'rgba(160, 178, 198, 0.08)';
+    ctx.fillRect(x + 10, 58, 4, 648);
 
-    // Corroded steel rivets along panel edges
-    for (let ry = 42; ry <= 340; ry += 42) {
-      for (const rx of [x + 12, x + 116]) {
-        ctx.fillStyle = '#090b0e';
-        ctx.beginPath(); ctx.arc(rx + 1, ry + 1, 3.2, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#404852';
-        ctx.beginPath(); ctx.arc(rx, ry, 2.5, 0, Math.PI * 2); ctx.fill();
+    // Horizontal welded reinforcement seam halfway down each panel
+    ctx.fillStyle = '#0b0e13';
+    ctx.fillRect(x + 10, 382, 236, 5);
+    ctx.fillStyle = 'rgba(175, 192, 210, 0.12)';
+    ctx.fillRect(x + 10, 387, 236, 3);
+
+    // Recessed corroded steel hex bolts along panel edges
+    for (let ry = 84; ry <= 680; ry += 84) {
+      for (const rx of [x + 24, x + 232]) {
+        // Rust halo around rivet
+        const rg = ctx.createRadialGradient(rx, ry, 2, rx, ry, 14);
+        rg.addColorStop(0, 'rgba(96, 40, 16, 0.34)');
+        rg.addColorStop(1, 'rgba(96, 40, 16, 0)');
+        ctx.fillStyle = rg;
+        ctx.beginPath(); ctx.arc(rx, ry, 14, 0, Math.PI * 2); ctx.fill();
+
+        // Drop shadow + raised machined steel rivet head + specular glint
+        ctx.fillStyle = '#06080b';
+        ctx.beginPath(); ctx.arc(rx + 2, ry + 2, 6.2, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#4e5866';
+        ctx.beginPath(); ctx.arc(rx, ry, 5.0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = 'rgba(220, 232, 245, 0.42)';
+        ctx.beginPath(); ctx.arc(rx - 1.5, ry - 1.5, 1.8, 0, Math.PI * 2); ctx.fill();
       }
     }
   }
 
-  // Dried horror blood smear & diagonal beast claw gouges on bulkhead
-  const smear = ctx.createRadialGradient(318, 224, 8, 318, 232, 76);
-  smear.addColorStop(0, 'rgba(84, 4, 10, 0.52)');
-  smear.addColorStop(0.55, 'rgba(58, 2, 8, 0.30)');
+  // Subtle industrial sector stencil
+  ctx.fillStyle = 'rgba(170, 184, 198, 0.16)';
+  ctx.font = 'bold 34px monospace';
+  ctx.fillText('SEC-09 // BSL-4', 36, 152);
+  ctx.font = 'bold 20px monospace';
+  ctx.fillStyle = 'rgba(195, 58, 52, 0.28)';
+  ctx.fillText('CONTAINMENT BULKHEAD', 36, 184);
+
+  // Dried & glistening horror blood hand-drag smear + deep beast claw gouges
+  const smear = ctx.createRadialGradient(636, 448, 16, 636, 464, 152);
+  smear.addColorStop(0, 'rgba(92, 4, 10, 0.62)');
+  smear.addColorStop(0.55, 'rgba(62, 2, 8, 0.36)');
   smear.addColorStop(1, 'rgba(30, 0, 4, 0)');
   ctx.fillStyle = smear;
-  ctx.beginPath(); ctx.ellipse(318, 232, 74, 58, 0.3, 0, Math.PI * 2); ctx.fill();
-  for (let d = 0; d < 5; d++) {
-    ctx.fillStyle = 'rgba(72, 3, 9, 0.42)';
-    ctx.fillRect(284 + d * 17, 238, 4 + (d % 2) * 2, 42 + (d * 19) % 68);
+  ctx.beginPath(); ctx.ellipse(636, 464, 148, 116, 0.3, 0, Math.PI * 2); ctx.fill();
+  for (let d = 0; d < 7; d++) {
+    ctx.fillStyle = d % 2 === 0 ? 'rgba(84, 3, 9, 0.52)' : 'rgba(54, 1, 6, 0.45)';
+    ctx.fillRect(558 + d * 26, 470, 6 + (d % 3) * 3, 84 + (d * 39) % 146);
   }
-  ctx.strokeStyle = 'rgba(18, 4, 6, 0.72)';
-  ctx.lineWidth = 3.5;
+  // Bare metal scratch highlight inside claw gouges
   for (let i = 0; i < 3; i++) {
+    ctx.strokeStyle = 'rgba(185, 200, 218, 0.25)';
+    ctx.lineWidth = 10;
     ctx.beginPath();
-    ctx.moveTo(82 + i * 15, 132 + i * 8);
-    ctx.lineTo(156 + i * 14, 212 + i * 6);
+    ctx.moveTo(164 + i * 30, 264 + i * 16);
+    ctx.lineTo(316 + i * 28, 428 + i * 12);
+    ctx.stroke();
+
+    ctx.strokeStyle = 'rgba(10, 3, 5, 0.85)';
+    ctx.lineWidth = 6.5;
+    ctx.beginPath();
+    ctx.moveTo(164 + i * 30, 264 + i * 16);
+    ctx.lineTo(316 + i * 28, 428 + i * 12);
     ctx.stroke();
   }
 
-  // Upper conduit pipe rail
-  ctx.fillStyle = '#11141a';
-  ctx.fillRect(0, 0, 512, 24);
-  ctx.fillStyle = '#333b44';
-  ctx.fillRect(0, 18, 512, 4);
-
-  // Recessed dark utility band + sinister crimson emergency containment indicator strip
-  ctx.fillStyle = '#0d1015';
-  ctx.fillRect(0, 356, 512, 34);
-  ctx.fillStyle = '#3a1114';
-  ctx.fillRect(0, 368, 512, 6);
-  ctx.fillStyle = '#991b1b';
-  for (let x = 24; x < 512; x += 128) {
-    ctx.fillRect(x, 368, 46, 6);
+  // Upper armored conduit pipe rail & mounting brackets
+  ctx.fillStyle = '#0f1319';
+  ctx.fillRect(0, 0, S, 48);
+  const pipeG = ctx.createLinearGradient(0, 28, 0, 44);
+  pipeG.addColorStop(0, '#5a6675');
+  pipeG.addColorStop(0.5, '#2b323b');
+  pipeG.addColorStop(1, '#10141a');
+  ctx.fillStyle = pipeG;
+  ctx.fillRect(0, 28, S, 16);
+  for (let bx = 64; bx < S; bx += 256) {
+    ctx.fillStyle = '#1d232c';
+    ctx.fillRect(bx, 18, 18, 30);
+    ctx.fillStyle = 'rgba(200,215,230,0.22)';
+    ctx.fillRect(bx + 2, 20, 4, 26);
   }
 
-  // Lower reinforced concrete dado + weathered grimy caution stripe
-  ctx.fillStyle = '#171b20';
-  ctx.fillRect(0, 390, 512, 122);
+  // Recessed dark utility channel + sinister crimson containment LED strip
+  ctx.fillStyle = '#0b0e13';
+  ctx.fillRect(0, 712, S, 68);
+  ctx.fillStyle = '#3d1014';
+  ctx.fillRect(0, 736, S, 12);
+  ctx.fillStyle = '#b91c1c';
+  for (let x = 48; x < S; x += 256) {
+    ctx.fillRect(x, 736, 92, 12);
+  }
+
+  // Lower reinforced poured-concrete dado + weathered yellow/black caution stripe
+  ctx.fillStyle = '#1b2027';
+  ctx.fillRect(0, 780, S, 244);
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, 394, 512, 26);
+  ctx.rect(0, 788, S, 52);
   ctx.clip();
-  ctx.fillStyle = '#634d18';
-  ctx.fillRect(0, 394, 512, 26);
-  ctx.fillStyle = '#0e1014';
-  for (let x = -40; x < 560; x += 40) {
+  ctx.fillStyle = '#73591b';
+  ctx.fillRect(0, 788, S, 52);
+  ctx.fillStyle = '#0d1014';
+  for (let x = -80; x < S + 96; x += 80) {
     ctx.beginPath();
-    ctx.moveTo(x, 420); ctx.lineTo(x + 20, 420); ctx.lineTo(x + 36, 394); ctx.lineTo(x + 16, 394);
+    ctx.moveTo(x, 840); ctx.lineTo(x + 40, 840); ctx.lineTo(x + 72, 788); ctx.lineTo(x + 32, 788);
     ctx.closePath();
     ctx.fill();
   }
   ctx.restore();
 
-  applyWeathering(ctx, 512, 512, 11, 360, 36);
+  applyWeathering(ctx, S, S, 11, 640, 56, 110);
+  applyPhotographicMicroGrain(ctx, S, S, 101, 13, 0.2);
   return canvas;
 }
 
-// Damp Dark-Horror Cracked Concrete Floor with Grime Puddles & Dried Blood Stains
+// 1024x1024 Damp Dark-Horror Cracked Concrete Floor with Reflective Water/Oil Puddles & Dried Blood Stains
 function createWetConcreteFloorHD() {
-  const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = '#181c22';
-  ctx.fillRect(0, 0, 512, 512);
+  const S = 1024;
+  const { canvas, ctx } = makeCanvas(S, S);
+  ctx.fillStyle = '#1a1f26';
+  ctx.fillRect(0, 0, S, S);
 
-  // Concrete aggregate variation across 4x4 poured slabs
+  // Concrete aggregate variation across 4x4 heavy poured slabs
   for (let y = 0; y < 4; y++) {
     for (let x = 0; x < 4; x++) {
-      const shade = ((x * 3 + y * 5) % 3);
-      ctx.fillStyle = shade === 0 ? '#1d2229' : shade === 1 ? '#181c22' : '#21262e';
-      ctx.fillRect(x * 128 + 2, y * 128 + 2, 124, 124);
-      // Deep dark expansion seam
-      ctx.strokeStyle = '#0c0f13';
-      ctx.lineWidth = 3.5;
-      ctx.strokeRect(x * 128 + 1, y * 128 + 1, 126, 126);
-      // Faint wet edge glint
-      ctx.strokeStyle = 'rgba(150, 168, 188, 0.045)';
-      ctx.lineWidth = 1.5;
-      ctx.strokeRect(x * 128 + 4, y * 128 + 4, 120, 120);
+      const shade = ((x * 3 + y * 5) % 4);
+      ctx.fillStyle = shade === 0 ? '#20262e' : shade === 1 ? '#1a1f26' : shade === 2 ? '#242b34' : '#1d222a';
+      ctx.fillRect(x * 256 + 4, y * 256 + 4, 248, 248);
+
+      // Deep dark expansion joint seam
+      ctx.strokeStyle = '#090c10';
+      ctx.lineWidth = 7;
+      ctx.strokeRect(x * 256 + 2, y * 256 + 2, 252, 252);
+
+      // Chamfered wet slab edge catch-light
+      ctx.strokeStyle = 'rgba(170, 188, 208, 0.075)';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(x * 256 + 8, y * 256 + 8, 240, 240);
     }
   }
 
-  // Dark damp oil/water puddle sheen + subtle dried rust-blood stain
-  const puddle = ctx.createRadialGradient(256, 256, 16, 256, 256, 185);
-  puddle.addColorStop(0, 'rgba(6, 8, 12, 0.56)');
-  puddle.addColorStop(0.55, 'rgba(12, 15, 20, 0.34)');
-  puddle.addColorStop(1, 'rgba(0, 0, 0, 0)');
-  ctx.fillStyle = puddle;
-  ctx.beginPath(); ctx.ellipse(256, 256, 185, 138, 0.25, 0, Math.PI * 2); ctx.fill();
+  // Recessed floor drainage grate in one slab corner for photorealistic industrial detail
+  ctx.fillStyle = '#0a0d12';
+  ctx.fillRect(546, 36, 188, 188);
+  ctx.strokeStyle = '#3b4450';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(546, 36, 188, 188);
+  for (let gx = 564; gx < 726; gx += 18) {
+    ctx.fillStyle = '#2c3440';
+    ctx.fillRect(gx, 44, 7, 172);
+    ctx.fillStyle = 'rgba(200, 218, 236, 0.14)';
+    ctx.fillRect(gx, 44, 2, 172);
+  }
 
-  const stain = ctx.createRadialGradient(132, 376, 6, 132, 376, 64);
-  stain.addColorStop(0, 'rgba(70, 5, 10, 0.38)');
-  stain.addColorStop(1, 'rgba(40, 0, 6, 0)');
-  ctx.fillStyle = stain;
-  ctx.beginPath(); ctx.arc(132, 376, 64, 0, Math.PI * 2); ctx.fill();
+  // Subtle organic damp aggregate tone modulation (large puddles are driven in world-space by shader!)
+  const damp = ctx.createLinearGradient(0, 0, S, S);
+  damp.addColorStop(0, 'rgba(6, 9, 14, 0.14)');
+  damp.addColorStop(0.5, 'rgba(18, 22, 28, 0.04)');
+  damp.addColorStop(1, 'rgba(6, 9, 14, 0.14)');
+  ctx.fillStyle = damp;
+  ctx.fillRect(0, 0, S, S);
 
-  // Jagged concrete floor cracks
-  ctx.strokeStyle = 'rgba(8, 10, 14, 0.65)';
-  ctx.lineWidth = 2;
+  // Jagged deep stress fractures across poured concrete slabs
+  ctx.strokeStyle = 'rgba(6, 8, 12, 0.78)';
+  ctx.lineWidth = 3.5;
   ctx.beginPath();
-  ctx.moveTo(64, 92); ctx.lineTo(118, 144); ctx.lineTo(156, 136); ctx.lineTo(208, 188);
-  ctx.moveTo(396, 312); ctx.lineTo(352, 364); ctx.lineTo(372, 412);
+  ctx.moveTo(128, 184); ctx.lineTo(236, 288); ctx.lineTo(312, 272); ctx.lineTo(416, 376); ctx.lineTo(468, 456);
+  ctx.moveTo(236, 288); ctx.lineTo(204, 374);
+  ctx.moveTo(792, 624); ctx.lineTo(704, 728); ctx.lineTo(744, 824); ctx.lineTo(690, 916);
   ctx.stroke();
 
-  // Faint worn perimeter floor line
-  ctx.strokeStyle = 'rgba(130, 96, 38, 0.20)';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(10, 10, 492, 492);
+  // Worn faded yellow tactical perimeter floor marking
+  ctx.strokeStyle = 'rgba(148, 110, 42, 0.24)';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(18, 18, S - 36, S - 36);
 
-  applyWeathering(ctx, 512, 512, 23, 420, 14);
+  applyWeathering(ctx, S, S, 23, 760, 24, 120);
+  applyPhotographicMicroGrain(ctx, S, S, 202, 16, -0.1);
   return canvas;
 }
 
-// Weathered Dark Military Supply Crate / Barricade
+// 1024x1024 Subterranean Ribbed Concrete & Industrial Cable-Tray Ceiling
+function createIndustrialCeilingHD() {
+  const S = 1024;
+  const { canvas, ctx } = makeCanvas(S, S);
+  ctx.fillStyle = '#12151b';
+  ctx.fillRect(0, 0, S, S);
+
+  // Coffered dark reinforced concrete ribs
+  for (let y = 0; y < 4; y++) {
+    for (let x = 0; x < 4; x++) {
+      const rx = x * 256, ry = y * 256;
+      ctx.fillStyle = '#181c24';
+      ctx.fillRect(rx + 18, ry + 18, 220, 220);
+      ctx.strokeStyle = '#090b0f';
+      ctx.lineWidth = 10;
+      ctx.strokeRect(rx + 14, ry + 14, 228, 228);
+      ctx.strokeStyle = 'rgba(140, 158, 178, 0.08)';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(rx + 24, ry + 24, 208, 208);
+    }
+  }
+
+  // Overhead insulated steel cable conduits & ventilation ducting
+  for (let y = 112; y < S; y += 512) {
+    ctx.fillStyle = '#0c0f14';
+    ctx.fillRect(0, y - 10, S, 52);
+    ctx.fillStyle = '#2b333e';
+    ctx.fillRect(0, y, S, 14);
+    ctx.fillRect(0, y + 20, S, 12);
+    ctx.fillStyle = 'rgba(180, 198, 218, 0.14)';
+    ctx.fillRect(0, y + 2, S, 3);
+    ctx.fillRect(0, y + 22, S, 2);
+  }
+
+  applyWeathering(ctx, S, S, 89, 520, 18, 60);
+  applyPhotographicMicroGrain(ctx, S, S, 303, 14, 0);
+  return canvas;
+}
+
+// 1024x1024 Weathered Dark Military Supply Crate / Ballistic Barricade
 function createMilitaryBarricadeHD() {
-  const { canvas, ctx } = makeCanvas(512, 512);
-  const bg = ctx.createLinearGradient(0, 0, 512, 512);
-  bg.addColorStop(0, '#32382c');
-  bg.addColorStop(0.5, '#262b22');
-  bg.addColorStop(1, '#191d17');
+  const S = 1024;
+  const { canvas, ctx } = makeCanvas(S, S);
+  const bg = ctx.createLinearGradient(0, 0, S, S);
+  bg.addColorStop(0, '#3a4233');
+  bg.addColorStop(0.5, '#2b3226');
+  bg.addColorStop(1, '#1c2119');
   ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillRect(0, 0, S, S);
 
-  // Heavy dark steel perimeter frame
-  ctx.strokeStyle = '#181c21';
-  ctx.lineWidth = 30;
-  ctx.strokeRect(15, 15, 482, 482);
-  ctx.strokeStyle = '#0b0d11';
-  ctx.lineWidth = 6;
-  ctx.strokeRect(3, 3, 506, 506);
-  ctx.strokeRect(30, 30, 452, 452);
+  // Heavy dark forged steel perimeter frame
+  ctx.strokeStyle = '#1b2026';
+  ctx.lineWidth = 60;
+  ctx.strokeRect(30, 30, S - 60, S - 60);
+  ctx.strokeStyle = '#090b0f';
+  ctx.lineWidth = 12;
+  ctx.strokeRect(6, 6, S - 12, S - 12);
+  ctx.strokeRect(60, 60, S - 120, S - 120);
+  // Chipped bare-steel edge highlight on frame
+  ctx.strokeStyle = 'rgba(190, 204, 218, 0.16)';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(66, 66, S - 132, S - 132);
 
-  // Horizontal corrugated armor ribs
-  for (let y = 66; y < 446; y += 54) {
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
-    ctx.fillRect(36, y, 440, 16);
-    ctx.fillStyle = 'rgba(175, 185, 165, 0.08)';
-    ctx.fillRect(36, y + 16, 440, 4);
+  // Horizontal stamped corrugated armor ribs
+  for (let y = 132; y < S - 132; y += 108) {
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    ctx.fillRect(72, y, S - 144, 32);
+    ctx.fillStyle = 'rgba(195, 208, 185, 0.12)';
+    ctx.fillRect(72, y + 32, S - 144, 8);
   }
 
-  // Diagonal structural brace
-  ctx.strokeStyle = '#1e231d';
-  ctx.lineWidth = 22;
+  // Diagonal structural X-brace
+  ctx.strokeStyle = '#20261e';
+  ctx.lineWidth = 44;
   ctx.beginPath();
-  ctx.moveTo(40, 40); ctx.lineTo(472, 472);
-  ctx.moveTo(472, 40); ctx.lineTo(40, 472);
+  ctx.moveTo(80, 80); ctx.lineTo(S - 80, S - 80);
+  ctx.moveTo(S - 80, 80); ctx.lineTo(80, S - 80);
   ctx.stroke();
 
-  // Center stenciled tactical plate
-  ctx.fillStyle = '#161a1e';
-  ctx.fillRect(154, 196, 204, 120);
-  ctx.strokeStyle = '#384048';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(154, 196, 204, 120);
+  // Center stenciled ballistic spec plate
+  ctx.fillStyle = '#161a20';
+  ctx.fillRect(308, 392, 408, 240);
+  ctx.strokeStyle = '#47525e';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(308, 392, 408, 240);
 
-  ctx.fillStyle = 'rgba(180, 165, 122, 0.65)';
-  ctx.font = 'bold 28px monospace';
+  ctx.fillStyle = 'rgba(198, 180, 132, 0.78)';
+  ctx.font = 'bold 56px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('BIO-09', 256, 246);
-  ctx.font = 'bold 18px monospace';
-  ctx.fillStyle = 'rgba(175, 48, 42, 0.78)';
-  ctx.fillText('QUARANTINE', 256, 286);
+  ctx.fillText('BIO-09', 512, 492);
+  ctx.font = 'bold 34px monospace';
+  ctx.fillStyle = 'rgba(198, 52, 46, 0.86)';
+  ctx.fillText('QUARANTINE', 512, 568);
 
-  // Corner steel bolts
-  for (const cx of [18, 494]) {
-    for (const cy of [18, 494]) {
-      ctx.fillStyle = '#47505a';
-      ctx.beginPath(); ctx.arc(cx, cy, 7, 0, Math.PI * 2); ctx.fill();
+  // Machined corner hex bolts
+  for (const cx of [36, S - 36]) {
+    for (const cy of [36, S - 36]) {
+      ctx.fillStyle = '#090b0f';
+      ctx.beginPath(); ctx.arc(cx + 3, cy + 3, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#5a6572';
+      ctx.beginPath(); ctx.arc(cx, cy, 13, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = 'rgba(230,240,250,0.4)';
+      ctx.beginPath(); ctx.arc(cx - 4, cy - 4, 4, 0, Math.PI * 2); ctx.fill();
     }
   }
 
-  applyWeathering(ctx, 512, 512, 31, 300, 18);
+  applyWeathering(ctx, S, S, 31, 560, 34, 110);
+  applyPhotographicMicroGrain(ctx, S, S, 404, 15, 0.3);
   return canvas;
 }
 
-// Reinforced Dark Concrete & Corroded Steel Structural Containment Pillar
+// 1024x1024 Reinforced Dark Concrete & Corroded Steel Structural Containment Pillar
 function createContainmentPillarHD() {
-  const { canvas, ctx } = makeCanvas(512, 512);
-  const g = ctx.createLinearGradient(0, 0, 512, 0);
-  g.addColorStop(0, '#14171c');
-  g.addColorStop(0.22, '#252b33');
-  g.addColorStop(0.5, '#2d343d');
-  g.addColorStop(0.78, '#232830');
-  g.addColorStop(1, '#12151a');
+  const S = 1024;
+  const { canvas, ctx } = makeCanvas(S, S);
+  const g = ctx.createLinearGradient(0, 0, S, 0);
+  g.addColorStop(0, '#14181e');
+  g.addColorStop(0.22, '#2a313b');
+  g.addColorStop(0.5, '#343c47');
+  g.addColorStop(0.78, '#262c35');
+  g.addColorStop(1, '#12151b');
   ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 512, 512);
+  ctx.fillRect(0, 0, S, S);
 
-  // Vertical steel I-beam flanges
-  ctx.fillStyle = '#101318';
-  ctx.fillRect(54, 0, 34, 512);
-  ctx.fillRect(424, 0, 34, 512);
-  ctx.fillStyle = 'rgba(175, 192, 210, 0.09)';
-  ctx.fillRect(88, 0, 6, 512);
-  ctx.fillRect(418, 0, 6, 512);
+  // Vertical rolled steel I-beam flanges with bevel highlights
+  ctx.fillStyle = '#0e1117';
+  ctx.fillRect(108, 0, 68, S);
+  ctx.fillRect(848, 0, 68, S);
+  ctx.fillStyle = 'rgba(195, 212, 230, 0.14)';
+  ctx.fillRect(176, 0, 12, S);
+  ctx.fillRect(836, 0, 12, S);
 
   // Bolted steel collar bands
-  for (let y = 0; y < 512; y += 128) {
-    ctx.fillStyle = '#191d23';
-    ctx.fillRect(0, y, 512, 26);
-    ctx.fillStyle = 'rgba(180, 195, 210, 0.11)';
-    ctx.fillRect(0, y + 2, 512, 3);
-    ctx.strokeStyle = '#090b0f';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(0, y, 512, 26);
+  for (let y = 0; y < S; y += 256) {
+    ctx.fillStyle = '#1b2028';
+    ctx.fillRect(0, y, S, 52);
+    ctx.fillStyle = 'rgba(200, 215, 232, 0.16)';
+    ctx.fillRect(0, y + 4, S, 6);
+    ctx.strokeStyle = '#07090d';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(0, y, S, 52);
+    for (let bx = 48; bx < S; bx += 128) {
+      ctx.fillStyle = '#525d6b';
+      ctx.beginPath(); ctx.arc(bx, y + 26, 7, 0, Math.PI * 2); ctx.fill();
+    }
   }
 
   // Worn crimson/black bio-hazard collar near base
   ctx.save();
   ctx.beginPath();
-  ctx.rect(0, 412, 512, 30);
+  ctx.rect(0, 824, S, 60);
   ctx.clip();
-  ctx.fillStyle = '#6d1b1b';
-  ctx.fillRect(0, 412, 512, 30);
-  ctx.fillStyle = '#0f1216';
-  for (let x = -40; x < 560; x += 36) {
+  ctx.fillStyle = '#781d1d';
+  ctx.fillRect(0, 824, S, 60);
+  ctx.fillStyle = '#0d1015';
+  for (let x = -80; x < S + 96; x += 72) {
     ctx.beginPath();
-    ctx.moveTo(x, 442); ctx.lineTo(x + 18, 442); ctx.lineTo(x + 34, 412); ctx.lineTo(x + 16, 412);
+    ctx.moveTo(x, 884); ctx.lineTo(x + 36, 884); ctx.lineTo(x + 68, 824); ctx.lineTo(x + 32, 824);
     ctx.closePath();
     ctx.fill();
   }
   ctx.restore();
 
-  applyWeathering(ctx, 512, 512, 43, 300, 28);
+  applyWeathering(ctx, S, S, 43, 560, 48, 96);
+  applyPhotographicMicroGrain(ctx, S, S, 505, 14, 0.1);
   return canvas;
 }
 
-// Industrial Dark Perforated Steel Catwalk Platform
+// 1024x1024 Industrial Perforated Diamond-Plate Steel Catwalk Platform
 function createSteelGratePlatformHD() {
-  const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = '#1c2127';
-  ctx.fillRect(0, 0, 512, 512);
+  const S = 1024;
+  const { canvas, ctx } = makeCanvas(S, S);
+  ctx.fillStyle = '#20262e';
+  ctx.fillRect(0, 0, S, S);
 
-  // Heavy bolted steel deck perimeter + worn dark crimson/ochre caution border
-  ctx.strokeStyle = '#634c1c';
-  ctx.lineWidth = 14;
-  ctx.strokeRect(9, 9, 494, 494);
-  ctx.strokeStyle = '#0c0f13';
-  ctx.lineWidth = 4;
-  ctx.strokeRect(18, 18, 476, 476);
+  // Heavy bolted steel deck perimeter + worn ochre caution border
+  ctx.strokeStyle = '#6f551f';
+  ctx.lineWidth = 28;
+  ctx.strokeRect(18, 18, S - 36, S - 36);
+  ctx.strokeStyle = '#0a0d11';
+  ctx.lineWidth = 8;
+  ctx.strokeRect(36, 36, S - 72, S - 72);
 
-  // Industrial steel grating grid
-  for (let y = 32; y < 480; y += 32) {
-    for (let x = 32; x < 480; x += 32) {
-      ctx.fillStyle = '#0d1015';
-      ctx.fillRect(x + 4, y + 4, 22, 22);
-      ctx.fillStyle = 'rgba(155, 172, 190, 0.11)';
-      ctx.fillRect(x + 2, y + 2, 26, 2);
-      ctx.fillRect(x + 2, y + 2, 2, 26);
+  // Crisp industrial steel grating cells with metallic catch-lights
+  for (let y = 64; y < S - 64; y += 64) {
+    for (let x = 64; x < S - 64; x += 64) {
+      ctx.fillStyle = '#0b0e13';
+      ctx.fillRect(x + 8, y + 8, 44, 44);
+      ctx.fillStyle = 'rgba(180, 198, 218, 0.18)';
+      ctx.fillRect(x + 4, y + 4, 52, 4);
+      ctx.fillRect(x + 4, y + 4, 4, 52);
     }
   }
-  applyWeathering(ctx, 512, 512, 51, 240, 10);
+  applyWeathering(ctx, S, S, 51, 460, 22, 95);
+  applyPhotographicMicroGrain(ctx, S, S, 606, 13, 0);
   return canvas;
 }
 
-// Anti-Slip Ribbed Dark Steel Loading Ramp
+// 1024x1024 Anti-Slip Ribbed Dark Steel Loading Ramp
 function createIndustrialRampHD() {
-  const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = '#1b2026';
-  ctx.fillRect(0, 0, 512, 512);
+  const S = 1024;
+  const { canvas, ctx } = makeCanvas(S, S);
+  ctx.fillStyle = '#1f252d';
+  ctx.fillRect(0, 0, S, S);
 
-  // Anti-slip metallic traction treads
-  for (let x = 20; x < 512; x += 36) {
-    ctx.fillStyle = '#0f1217';
-    ctx.fillRect(x, 24, 14, 464);
-    ctx.fillStyle = 'rgba(165, 180, 196, 0.11)';
-    ctx.fillRect(x + 14, 24, 4, 464);
+  // Raised anti-slip metallic traction treads
+  for (let x = 40; x < S; x += 72) {
+    ctx.fillStyle = '#0d1016';
+    ctx.fillRect(x, 48, 28, S - 96);
+    ctx.fillStyle = 'rgba(195, 210, 228, 0.18)';
+    ctx.fillRect(x + 28, 48, 8, S - 96);
   }
-  // Worn steel edge rails
-  ctx.fillStyle = '#614a1a';
-  ctx.fillRect(0, 0, 512, 20);
-  ctx.fillRect(0, 492, 512, 20);
-  ctx.fillStyle = '#0d1014';
-  for (let x = 0; x < 512; x += 48) {
-    ctx.fillRect(x, 0, 22, 20);
-    ctx.fillRect(x + 24, 492, 22, 20);
+  // Worn steel hazard edge rails
+  ctx.fillStyle = '#6e541e';
+  ctx.fillRect(0, 0, S, 40);
+  ctx.fillRect(0, S - 40, S, 40);
+  ctx.fillStyle = '#0c0f14';
+  for (let x = 0; x < S; x += 96) {
+    ctx.fillRect(x, 0, 44, 40);
+    ctx.fillRect(x + 48, S - 40, 44, 40);
   }
-  applyWeathering(ctx, 512, 512, 67, 220, 14);
+  applyWeathering(ctx, S, S, 67, 420, 26, 85);
+  applyPhotographicMicroGrain(ctx, S, S, 707, 13, 0);
   return canvas;
 }
 
-// Realistic Blacksite Military Armory Terminal
+// 1024x1024 Realistic Blacksite Military Armory Terminal
 function createBlacksiteArmoryHD() {
-  const { canvas, ctx } = makeCanvas(512, 512);
-  ctx.fillStyle = '#232830';
-  ctx.fillRect(0, 0, 512, 512);
+  const S = 1024;
+  const { canvas, ctx } = makeCanvas(S, S);
+  ctx.fillStyle = '#262c36';
+  ctx.fillRect(0, 0, S, S);
 
-  // Brushed gunmetal steel bezel
-  ctx.strokeStyle = '#47515c';
-  ctx.lineWidth = 18;
-  ctx.strokeRect(10, 10, 492, 492);
-  ctx.strokeStyle = '#12151a';
-  ctx.lineWidth = 5;
-  ctx.strokeRect(20, 20, 472, 472);
+  // Brushed gunmetal armored bezel
+  ctx.strokeStyle = '#525d6b';
+  ctx.lineWidth = 36;
+  ctx.strokeRect(20, 20, S - 40, S - 40);
+  ctx.strokeStyle = '#0f1318';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(40, 40, S - 80, S - 80);
 
-  // Recessed tactical CRT screen
-  const g = ctx.createLinearGradient(0, 48, 0, 340);
-  g.addColorStop(0, '#0d1b18');
-  g.addColorStop(0.5, '#0a1514');
-  g.addColorStop(1, '#070f0f');
+  // Recessed tactical CRT screen with subtle phosphor vignette
+  const g = ctx.createLinearGradient(0, 96, 0, 680);
+  g.addColorStop(0, '#0e221e');
+  g.addColorStop(0.5, '#091816');
+  g.addColorStop(1, '#060f10');
   ctx.fillStyle = g;
-  ctx.fillRect(44, 48, 424, 290);
-  ctx.strokeStyle = '#38464d';
-  ctx.lineWidth = 5;
-  ctx.strokeRect(44, 48, 424, 290);
+  ctx.fillRect(88, 96, 848, 580);
+  ctx.strokeStyle = '#3d4d56';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(88, 96, 848, 580);
 
-  // Subtle scanlines on terminal screen
-  ctx.fillStyle = 'rgba(0, 255, 180, 0.04)';
-  for (let y = 52; y < 334; y += 6) ctx.fillRect(48, y, 416, 2);
+  // Crisp phosphor CRT scanlines
+  ctx.fillStyle = 'rgba(0, 255, 180, 0.045)';
+  for (let y = 104; y < 668; y += 8) ctx.fillRect(96, y, 832, 2.5);
 
-  ctx.fillStyle = '#d4a238';
-  ctx.font = 'bold 40px monospace';
+  ctx.fillStyle = '#e6b445';
+  ctx.font = 'bold 80px monospace';
   ctx.textAlign = 'center';
-  ctx.fillText('ARMORY // S-09', 256, 132);
+  ctx.fillText('ARMORY // S-09', 512, 264);
   ctx.fillStyle = '#7dd3fc';
-  ctx.font = 'bold 28px monospace';
-  ctx.fillText('TACTICAL ORDNANCE', 256, 192);
-  ctx.fillStyle = '#cbd5e1';
-  ctx.font = 'bold 22px monospace';
-  ctx.fillText('[E] / [B] WEAPONS & GEAR', 256, 272);
+  ctx.font = 'bold 54px monospace';
+  ctx.fillText('TACTICAL ORDNANCE', 512, 384);
+  ctx.fillStyle = '#dbeafe';
+  ctx.font = 'bold 42px monospace';
+  ctx.fillText('[E] / [B] WEAPONS & GEAR', 512, 544);
 
   // Hardware status LEDs & ammo locker latches
   const cols = ['#22c55e', '#eab308', '#38bdf8', '#ef4444'];
   for (let i = 0; i < 4; i++) {
-    ctx.fillStyle = '#161a20';
-    ctx.fillRect(72 + i * 96, 378, 74, 68);
-    ctx.strokeStyle = '#475569';
-    ctx.lineWidth = 3;
-    ctx.strokeRect(72 + i * 96, 378, 74, 68);
-    ctx.fillStyle = cols[i];
-    ctx.beginPath(); ctx.arc(109 + i * 96, 412, 10, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#161b22';
+    ctx.fillRect(144 + i * 192, 756, 148, 136);
+    ctx.strokeStyle = '#526173';
+    ctx.lineWidth = 6;
+    ctx.strokeRect(144 + i * 192, 756, 148, 136);
+    const lg = ctx.createRadialGradient(218 + i * 192, 824, 4, 218 + i * 192, 824, 34);
+    lg.addColorStop(0, '#ffffff');
+    lg.addColorStop(0.35, cols[i]);
+    lg.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = lg;
+    ctx.beginPath(); ctx.arc(218 + i * 192, 824, 34, 0, Math.PI * 2); ctx.fill();
   }
-  applyWeathering(ctx, 512, 512, 79, 140, 8);
+  applyWeathering(ctx, S, S, 79, 260, 14, 52);
+  applyPhotographicMicroGrain(ctx, S, S, 808, 10, 0);
   return canvas;
 }
 
-// Dark Visceral Containment Breach Portal (Crimson/Obsidian Bio-Rift)
+// 512x512 Dark Visceral Containment Breach Portal (Crimson/Obsidian Bio-Rift)
 function createFleshBreachRiftHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
   ctx.clearRect(0, 0, 512, 512);
   const cx = 256, cy = 256;
 
   const g = ctx.createRadialGradient(cx, cy, 12, cx, cy, 240);
-  g.addColorStop(0, 'rgba(255, 220, 180, 0.96)');
-  g.addColorStop(0.22, 'rgba(210, 28, 34, 0.94)');
-  g.addColorStop(0.55, 'rgba(92, 12, 18, 0.88)');
-  g.addColorStop(0.82, 'rgba(28, 8, 12, 0.54)');
+  g.addColorStop(0, 'rgba(255, 232, 195, 0.98)');
+  g.addColorStop(0.22, 'rgba(225, 28, 34, 0.96)');
+  g.addColorStop(0.55, 'rgba(92, 10, 16, 0.88)');
+  g.addColorStop(0.82, 'rgba(24, 6, 10, 0.56)');
   g.addColorStop(1, 'rgba(0, 0, 0, 0)');
   ctx.fillStyle = g;
   ctx.beginPath(); ctx.arc(cx, cy, 240, 0, Math.PI * 2); ctx.fill();
 
   ctx.lineCap = 'round';
-  for (let i = 0; i < 18; i++) {
-    const a = (i / 18) * Math.PI * 2;
-    ctx.strokeStyle = i % 2 === 0 ? 'rgba(220, 38, 38, 0.72)' : 'rgba(120, 18, 22, 0.78)';
-    ctx.lineWidth = 7 + (i % 3) * 3;
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2;
+    ctx.strokeStyle = i % 2 === 0 ? 'rgba(235, 42, 38, 0.78)' : 'rgba(115, 14, 18, 0.82)';
+    ctx.lineWidth = 6 + (i % 3) * 3;
     ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * 44, cy + Math.sin(a) * 44);
-    ctx.quadraticCurveTo(cx + Math.cos(a + 0.4) * 140, cy + Math.sin(a + 0.4) * 140, cx + Math.cos(a - 0.14) * 224, cy + Math.sin(a - 0.14) * 224);
+    ctx.moveTo(cx + Math.cos(a) * 40, cy + Math.sin(a) * 40);
+    ctx.quadraticCurveTo(
+      cx + Math.cos(a + 0.42) * 142,
+      cy + Math.sin(a + 0.42) * 142,
+      cx + Math.cos(a - 0.14) * 226,
+      cy + Math.sin(a - 0.14) * 226
+    );
     ctx.stroke();
   }
   return canvas;
@@ -491,17 +841,16 @@ function createArterialBloodDecalHD(variant = 0) {
   let seed = variant === 0 ? 1337 : 7919;
   const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-  // Wide outer soaked dark-crimson splatter halo
   const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, 224);
-  g.addColorStop(0, 'rgba(58, 0, 6, 0.99)');
-  g.addColorStop(0.28, 'rgba(138, 2, 14, 0.98)');
-  g.addColorStop(0.62, 'rgba(192, 6, 20, 0.94)');
-  g.addColorStop(0.86, 'rgba(128, 0, 12, 0.72)');
-  g.addColorStop(1, 'rgba(65, 0, 8, 0)');
+  g.addColorStop(0, 'rgba(52, 0, 5, 0.99)');
+  g.addColorStop(0.28, 'rgba(134, 2, 13, 0.98)');
+  g.addColorStop(0.62, 'rgba(188, 6, 18, 0.94)');
+  g.addColorStop(0.86, 'rgba(122, 0, 12, 0.72)');
+  g.addColorStop(1, 'rgba(60, 0, 8, 0)');
   ctx.fillStyle = g;
   ctx.beginPath();
-  for (let i = 0; i < 48; i++) {
-    const a = (i / 48) * Math.PI * 2;
+  for (let i = 0; i < 56; i++) {
+    const a = (i / 56) * Math.PI * 2;
     const r = 112 + Math.sin(i * 3.7 + variant * 1.8) * 48 + Math.cos(i * 6.3) * 34 + rand() * 28;
     const x = cx + Math.cos(a) * r;
     const y = cy + Math.sin(a) * r;
@@ -510,12 +859,11 @@ function createArterialBloodDecalHD(variant = 0) {
   ctx.closePath();
   ctx.fill();
 
-  // Jagged arterial spray streaks & viscous runnels radiating violently outward
-  for (let i = 0; i < 38; i++) {
+  for (let i = 0; i < 42; i++) {
     const a = rand() * Math.PI * 2;
     const len = 118 + rand() * 136;
-    ctx.strokeStyle = rand() > 0.35 ? 'rgba(175, 4, 18, 0.96)' : 'rgba(72, 0, 8, 0.95)';
-    ctx.lineWidth = 3.5 + rand() * 13;
+    ctx.strokeStyle = rand() > 0.35 ? 'rgba(170, 4, 16, 0.96)' : 'rgba(66, 0, 8, 0.95)';
+    ctx.lineWidth = 3.2 + rand() * 12;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(cx + Math.cos(a) * 46, cy + Math.sin(a) * 46);
@@ -529,33 +877,31 @@ function createArterialBloodDecalHD(variant = 0) {
     ctx.stroke();
   }
 
-  // Thick dark venous clots & chunks embedded inside the gore pool
-  for (let i = 0; i < 24; i++) {
+  for (let i = 0; i < 28; i++) {
     const a = rand() * Math.PI * 2;
     const d = rand() * 105;
     const r = 6 + rand() * 18;
-    ctx.fillStyle = rand() > 0.4 ? 'rgba(42, 0, 5, 0.92)' : 'rgba(95, 2, 12, 0.88)';
+    ctx.fillStyle = rand() > 0.4 ? 'rgba(38, 0, 5, 0.94)' : 'rgba(92, 2, 11, 0.90)';
     ctx.beginPath();
     ctx.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * 1.3, r * 0.78, rand() * Math.PI, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // High-velocity perimeter mist & elongated blood droplets
-  for (let i = 0; i < 110; i++) {
+  for (let i = 0; i < 120; i++) {
     const a = rand() * Math.PI * 2;
     const d = 92 + rand() * 160;
-    const r = 2 + rand() * 15;
-    ctx.fillStyle = rand() > 0.45 ? 'rgba(205, 8, 24, 0.95)' : 'rgba(85, 0, 10, 0.92)';
+    const r = 2 + rand() * 14;
+    ctx.fillStyle = rand() > 0.45 ? 'rgba(200, 8, 22, 0.95)' : 'rgba(80, 0, 10, 0.92)';
     ctx.beginPath();
     ctx.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * 1.7, r * 0.65, a, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Wet glistening specular glints on fresh blood
-  ctx.fillStyle = 'rgba(255, 195, 195, 0.45)';
-  ctx.beginPath(); ctx.ellipse(cx - 32, cy - 34, 44, 14, -0.45, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(255, 160, 165, 0.34)';
-  ctx.beginPath(); ctx.ellipse(cx + 42, cy + 28, 26, 9, 0.55, 0, Math.PI * 2); ctx.fill();
+  // Wet meniscus specular glints
+  ctx.fillStyle = 'rgba(255, 205, 205, 0.48)';
+  ctx.beginPath(); ctx.ellipse(cx - 32, cy - 34, 44, 13, -0.45, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255, 170, 175, 0.36)';
+  ctx.beginPath(); ctx.ellipse(cx + 42, cy + 28, 26, 8, 0.55, 0, Math.PI * 2); ctx.fill();
   return canvas;
 }
 
@@ -570,8 +916,8 @@ function createIchorSplatterDecalHD() {
   g.addColorStop(1, 'rgba(0, 140, 80, 0)');
   ctx.fillStyle = g;
   ctx.beginPath();
-  for (let i = 0; i < 30; i++) {
-    const a = (i / 30) * Math.PI * 2;
+  for (let i = 0; i < 32; i++) {
+    const a = (i / 32) * Math.PI * 2;
     const r = 104 + Math.sin(i * 4.3) * 52;
     const x = cx + Math.cos(a) * r;
     const y = cy + Math.sin(a) * r;
@@ -583,13 +929,14 @@ function createIchorSplatterDecalHD() {
 }
 
 function createSoftParticleTexture() {
-  const { canvas, ctx } = makeCanvas(64, 64);
-  const g = ctx.createRadialGradient(32, 32, 2, 32, 32, 30);
+  const { canvas, ctx } = makeCanvas(128, 128);
+  const g = ctx.createRadialGradient(64, 64, 4, 64, 64, 60);
   g.addColorStop(0, 'rgba(255,255,255,1)');
-  g.addColorStop(0.48, 'rgba(255,255,255,0.9)');
+  g.addColorStop(0.38, 'rgba(255,255,255,0.85)');
+  g.addColorStop(0.72, 'rgba(255,255,255,0.32)');
   g.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 64, 64);
+  ctx.fillRect(0, 0, 128, 128);
   return canvas;
 }
 
@@ -677,13 +1024,11 @@ function createMaxAmmoCrateHD() {
   return canvas;
 }
 
-// 512x512 GLOWING RUBY-EMERALD MAX HEALTH HEART-RELIC DROP!
 function createMaxHealthDropHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
   ctx.clearRect(0, 0, 512, 512);
   const cx = 256, cy = 256;
 
-  // Radiant emerald & ruby vitality halo
   const glow = ctx.createRadialGradient(cx, cy, 24, cx, cy, 244);
   glow.addColorStop(0, 'rgba(255, 245, 245, 0.98)');
   glow.addColorStop(0.35, 'rgba(57, 255, 136, 0.72)');
@@ -692,12 +1037,10 @@ function createMaxHealthDropHD() {
   ctx.fillStyle = glow;
   ctx.beginPath(); ctx.arc(cx, cy, 244, 0, Math.PI * 2); ctx.fill();
 
-  // Golden arcane emblem ring
   ctx.strokeStyle = '#ffd700';
   ctx.lineWidth = 14;
   ctx.beginPath(); ctx.arc(cx, cy, 158, 0, Math.PI * 2); ctx.stroke();
 
-  // Glossy painted ruby crystal heart
   const hg = ctx.createRadialGradient(cx - 28, cy - 42, 16, cx, cy, 132);
   hg.addColorStop(0, '#ff9eb5');
   hg.addColorStop(0.35, '#ff1744');
@@ -716,7 +1059,6 @@ function createMaxHealthDropHD() {
   ctx.fill();
   ctx.stroke();
 
-  // Crisp glowing emerald-white medical cross in center of heart
   ctx.fillStyle = '#ffffff';
   ctx.fillRect(cx - 18, cy - 62, 36, 98);
   ctx.fillRect(cx - 49, cy - 31, 98, 36);
@@ -731,13 +1073,11 @@ function createMaxHealthDropHD() {
   return canvas;
 }
 
-// 512x512 BLAZING GOLDEN-ORANGE NUKE BOMB DROP!
 function createNukeBombDropHD() {
   const { canvas, ctx } = makeCanvas(512, 512);
   ctx.clearRect(0, 0, 512, 512);
   const cx = 256, cy = 256;
 
-  // Blazing nuclear fire halo
   const glow = ctx.createRadialGradient(cx, cy, 24, cx, cy, 246);
   glow.addColorStop(0, 'rgba(255, 255, 220, 1.0)');
   glow.addColorStop(0.36, 'rgba(255, 215, 0, 0.82)');
@@ -746,12 +1086,10 @@ function createNukeBombDropHD() {
   ctx.fillStyle = glow;
   ctx.beginPath(); ctx.arc(cx, cy, 246, 0, Math.PI * 2); ctx.fill();
 
-  // Iconic angled golden-obsidian atomic bomb silhouette
   ctx.save();
   ctx.translate(cx, cy - 10);
   ctx.rotate(-0.42);
 
-  // Tail fins
   ctx.fillStyle = '#ff3d00';
   ctx.strokeStyle = '#ffd700';
   ctx.lineWidth = 9;
@@ -760,7 +1098,6 @@ function createNukeBombDropHD() {
   ctx.closePath();
   ctx.fill(); ctx.stroke();
 
-  // Bomb fuselage
   const bg = ctx.createLinearGradient(-80, 0, 80, 0);
   bg.addColorStop(0, '#2a1a12');
   bg.addColorStop(0.4, '#6b4428');
@@ -771,7 +1108,6 @@ function createNukeBombDropHD() {
   ctx.ellipse(0, 12, 86, 134, 0, 0, Math.PI * 2);
   ctx.fill(); ctx.stroke();
 
-  // Radioactive yellow trefoil badge on bomb center
   ctx.fillStyle = '#ffe600';
   ctx.beginPath(); ctx.arc(0, 14, 48, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#1a0c06';
@@ -796,418 +1132,5 @@ function createNukeBombDropHD() {
   ctx.textAlign = 'center';
   ctx.strokeText('NUKE!', cx, 434);
   ctx.fillText('NUKE!', cx, 434);
-  return canvas;
-}
-
-// ================================================================================
-// 512x512 VIBRANT PAINT-FANTASY ALIEN MONSTERS (3 ANIMATED FRAMES EACH!)
-// ================================================================================
-
-function drawBloodyFangsHD(ctx, x0, y0, x1, y1, count, size, dir = 1) {
-  for (let i = 0; i < count; i++) {
-    const t = (i + 0.5) / count;
-    const tx = x0 + (x1 - x0) * t;
-    const ty = y0 + (y1 - y0) * t;
-    const w = ((x1 - x0) / count) * 0.46;
-    const len = size * (0.72 + (i % 3) * 0.25);
-
-    const tg = ctx.createLinearGradient(tx, ty, tx, ty + dir * len);
-    tg.addColorStop(0, '#9e0014');
-    tg.addColorStop(0.35, '#e8dcc0');
-    tg.addColorStop(1, '#ffffff');
-    ctx.fillStyle = tg;
-    ctx.strokeStyle = '#1a0208';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(tx - w, ty);
-    ctx.lineTo(tx + (i % 2 === 0 ? 3 : -3), ty + dir * len);
-    ctx.lineTo(tx + w, ty);
-    ctx.closePath();
-    ctx.fill();
-    ctx.stroke();
-  }
-}
-
-function drawGlowingEyeHD(ctx, x, y, r, glowCol, coreCol) {
-  ctx.fillStyle = '#0d0312';
-  ctx.beginPath(); ctx.ellipse(x, y, r * 1.55, r * 1.25, 0.12, 0, Math.PI * 2); ctx.fill();
-
-  const g = ctx.createRadialGradient(x, y, r * 0.1, x, y, r * 1.35);
-  g.addColorStop(0, coreCol);
-  g.addColorStop(0.5, glowCol);
-  g.addColorStop(1, 'rgba(0,0,0,0)');
-  ctx.fillStyle = g;
-  ctx.beginPath(); ctx.arc(x, y, r * 1.35, 0, Math.PI * 2); ctx.fill();
-
-  ctx.fillStyle = '#070008';
-  ctx.beginPath(); ctx.ellipse(x, y, r * 0.18, r * 0.72, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#ffffff';
-  ctx.beginPath(); ctx.arc(x - r * 0.26, y - r * 0.26, r * 0.22, 0, Math.PI * 2); ctx.fill();
-}
-
-// 1. SKITTERFIEND: Vibrant painted crimson-amethyst shadow fiend with glowing eyes & bloody scythes
-function createSkitterHorrorHD(frame) {
-  const { canvas, ctx } = makeCanvas(512, 512);
-  const stride = frame === 0 ? -24 : frame === 1 ? 24 : 0;
-  const lunge = frame === 2 ? -34 : 0;
-
-  ctx.fillStyle = 'rgba(10, 4, 24, 0.55)';
-  ctx.beginPath(); ctx.ellipse(256, 482, 128, 22, 0, 0, Math.PI * 2); ctx.fill();
-
-  ctx.lineCap = 'round';
-  const legs = [
-    [194, 296, 86, 356 + stride, 52, 474],
-    [318, 296, 426, 356 - stride, 460, 474],
-    [206, 336, 126, 400 - stride * 0.7, 108, 484],
-    [306, 336, 386, 400 + stride * 0.7, 404, 484],
-  ];
-  for (const [x0, y0, x1, y1, x2, y2] of legs) {
-    ctx.strokeStyle = '#180828'; ctx.lineWidth = 28;
-    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-    ctx.strokeStyle = '#9c36b5'; ctx.lineWidth = 14;
-    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-    ctx.strokeStyle = '#ff1744'; ctx.lineWidth = 8;
-    ctx.beginPath(); ctx.moveTo(x2, y2 - 28); ctx.lineTo(x2, y2 + 6); ctx.stroke();
-  }
-
-  const clawLift = frame === 2 ? -68 : Math.sin(frame * 2.2) * 26;
-  ctx.strokeStyle = '#1e082e'; ctx.lineWidth = 30;
-  ctx.beginPath();
-  ctx.moveTo(182, 248 + lunge); ctx.lineTo(84, 182 + clawLift); ctx.lineTo(126, 98 + clawLift);
-  ctx.moveTo(330, 248 + lunge); ctx.lineTo(428, 182 - clawLift * 0.5); ctx.lineTo(386, 98 - clawLift * 0.5);
-  ctx.stroke();
-  ctx.strokeStyle = '#ffe0b2'; ctx.lineWidth = 12;
-  ctx.beginPath();
-  ctx.moveTo(84, 182 + clawLift); ctx.lineTo(126, 98 + clawLift);
-  ctx.moveTo(428, 182 - clawLift * 0.5); ctx.lineTo(386, 98 - clawLift * 0.5);
-  ctx.stroke();
-
-  const bg = ctx.createRadialGradient(256, 250 + lunge, 20, 256, 276 + lunge, 134);
-  bg.addColorStop(0, '#d63384');
-  bg.addColorStop(0.5, '#6a1b9a');
-  bg.addColorStop(1, '#1a082b');
-  ctx.fillStyle = bg;
-  ctx.beginPath(); ctx.ellipse(256, 276 + lunge, 96, 108, 0.08, 0, Math.PI * 2); ctx.fill();
-
-  ctx.fillStyle = '#8e0014';
-  ctx.beginPath(); ctx.ellipse(256, 294 + lunge, 52, 64, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#f5e6c8'; ctx.lineWidth = 9;
-  for (let i = 0; i < 5; i++) {
-    const ry = 250 + i * 22 + lunge;
-    ctx.beginPath(); ctx.moveTo(192, ry); ctx.quadraticCurveTo(256, ry + 14, 320, ry); ctx.stroke();
-  }
-
-  const hy = 154 + lunge;
-  const hg = ctx.createRadialGradient(242, hy - 22, 16, 256, hy, 106);
-  hg.addColorStop(0, '#f3d1ff');
-  hg.addColorStop(0.45, '#8e24aa');
-  hg.addColorStop(1, '#1c072e');
-  ctx.fillStyle = hg;
-  ctx.beginPath(); ctx.ellipse(256, hy, 96, 86, 0, 0, Math.PI * 2); ctx.fill();
-
-  drawGlowingEyeHD(ctx, 204, hy - 16, 18, '#ff1744', '#fffde7');
-  drawGlowingEyeHD(ctx, 304, hy - 12, 20, '#ff1744', '#fffde7');
-  drawGlowingEyeHD(ctx, 252, hy - 36, 14, '#ffd700', '#ffffff');
-
-  const jawOpen = frame === 2 ? 46 : 24;
-  ctx.fillStyle = '#240008';
-  ctx.beginPath(); ctx.ellipse(256, hy + 48, 70, 28 + jawOpen * 0.5, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#ff1744'; ctx.lineWidth = 6; ctx.stroke();
-  drawBloodyFangsHD(ctx, 190, hy + 28, 322, hy + 28, 8, 28, 1);
-  drawBloodyFangsHD(ctx, 194, hy + 64 + jawOpen * 0.4, 318, hy + 64 + jawOpen * 0.4, 7, 25, -1);
-  return canvas;
-}
-
-// 2. GORE-MAULER: Painted molten-crimson & obsidian fantasy behemoth with circular maw
-function createMaulerHorrorHD(frame) {
-  const { canvas, ctx } = makeCanvas(512, 512);
-  const stomp = frame === 0 ? -14 : frame === 1 ? 14 : -24;
-
-  ctx.fillStyle = 'rgba(12, 4, 24, 0.58)';
-  ctx.beginPath(); ctx.ellipse(256, 484, 164, 26, 0, 0, Math.PI * 2); ctx.fill();
-
-  ctx.fillStyle = '#361224';
-  ctx.fillRect(142, 356 + stomp * 0.4, 76, 128);
-  ctx.fillRect(294, 356 - stomp * 0.4, 76, 128);
-
-  const bg = ctx.createRadialGradient(256, 232, 36, 256, 264, 192);
-  bg.addColorStop(0, '#ff3d5a');
-  bg.addColorStop(0.5, '#8e1538');
-  bg.addColorStop(1, '#1e0614');
-  ctx.fillStyle = bg;
-  ctx.beginPath(); ctx.ellipse(256, 264 + stomp * 0.3, 152, 156, 0, 0, Math.PI * 2); ctx.fill();
-
-  const swing = frame === 2 ? -84 : stomp * 1.1;
-  ctx.fillStyle = '#681228';
-  ctx.beginPath(); ctx.ellipse(90, 268 + swing, 54, 114, 0.25, 0, Math.PI * 2); ctx.fill();
-  ctx.beginPath(); ctx.ellipse(422, 280 - swing * 0.4, 48, 100, -0.25, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#fff0cc';
-  for (let i = 0; i < 4; i++) {
-    ctx.beginPath(); ctx.moveTo(52, 214 + i * 36 + swing); ctx.lineTo(12, 198 + i * 36 + swing); ctx.lineTo(56, 240 + i * 36 + swing); ctx.fill();
-  }
-
-  // Glowing golden arcane rune scars across shoulders
-  ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 6;
-  ctx.beginPath(); ctx.moveTo(154, 174); ctx.lineTo(186, 224); ctx.moveTo(358, 174); ctx.lineTo(326, 224); ctx.stroke();
-
-  const hy = 148 + stomp * 0.3;
-  ctx.fillStyle = '#5c1228';
-  ctx.beginPath(); ctx.ellipse(256, hy, 96, 84, 0, 0, Math.PI * 2); ctx.fill();
-
-  const mr = frame === 2 ? 64 : 50;
-  ctx.fillStyle = '#180008';
-  ctx.beginPath(); ctx.arc(256, hy + 28, mr, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#ff1744'; ctx.lineWidth = 8; ctx.stroke();
-
-  for (let i = 0; i < 16; i++) {
-    const a = (i / 16) * Math.PI * 2;
-    const ox = 256 + Math.cos(a) * mr, oy = hy + 28 + Math.sin(a) * mr;
-    const ix = 256 + Math.cos(a) * (mr - 28), iy = hy + 28 + Math.sin(a) * (mr - 28);
-    const px = -Math.sin(a) * 8, py = Math.cos(a) * 8;
-    ctx.fillStyle = '#fff3d6';
-    ctx.beginPath(); ctx.moveTo(ox + px, oy + py); ctx.lineTo(ix, iy); ctx.lineTo(ox - px, oy - py); ctx.closePath(); ctx.fill();
-  }
-
-  drawGlowingEyeHD(ctx, 204, hy - 28, 16, '#ffd700', '#ffffff');
-  drawGlowingEyeHD(ctx, 304, hy - 32, 18, '#ff3d00', '#ffffff');
-  return canvas;
-}
-
-// 3. BILE-SPITTER: Floating bioluminescent emerald-amethyst painted void wraith
-function createSpitterHorrorHD(frame) {
-  const { canvas, ctx } = makeCanvas(512, 512);
-  const hover = Math.sin(frame * 2.1) * 18;
-
-  for (let i = 0; i < 7; i++) {
-    const tx = 136 + i * 40;
-    const sway = Math.sin(frame * 2.4 + i) * 32;
-    ctx.strokeStyle = i % 2 === 0 ? '#4a148c' : '#1b5e20';
-    ctx.lineWidth = 22; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(tx, 304 + hover); ctx.quadraticCurveTo(tx + sway, 396, tx - sway * 0.6, 482); ctx.stroke();
-    ctx.strokeStyle = '#76ff03'; ctx.lineWidth = 6;
-    ctx.beginPath(); ctx.moveTo(tx, 318 + hover); ctx.quadraticCurveTo(tx + sway, 396, tx - sway * 0.6, 474); ctx.stroke();
-  }
-
-  const sac = ctx.createRadialGradient(256, 276 + hover, 16, 256, 276 + hover, 114);
-  sac.addColorStop(0, '#f4ff81');
-  sac.addColorStop(0.45, '#76ff03');
-  sac.addColorStop(0.85, '#00897b');
-  sac.addColorStop(1, '#1a0d30');
-  ctx.fillStyle = sac;
-  ctx.beginPath(); ctx.ellipse(256, 276 + hover, 108, 96, 0, 0, Math.PI * 2); ctx.fill();
-
-  const hy = 132 + hover;
-  const sg = ctx.createRadialGradient(256, hy - 16, 16, 256, hy, 96);
-  sg.addColorStop(0, '#e0f7fa');
-  sg.addColorStop(0.55, '#5e35b1');
-  sg.addColorStop(1, '#180a30');
-  ctx.fillStyle = sg;
-  ctx.beginPath(); ctx.ellipse(256, hy, 84, 92, 0, 0, Math.PI * 2); ctx.fill();
-
-  drawGlowingEyeHD(ctx, 216, hy - 12, 22, '#76ff03', '#ffffff');
-  drawGlowingEyeHD(ctx, 296, hy - 12, 22, '#76ff03', '#ffffff');
-
-  ctx.fillStyle = frame === 2 ? '#b2ff59' : '#12240a';
-  ctx.beginPath(); ctx.ellipse(256, hy + 44, 64, frame === 2 ? 40 : 26, 0, 0, Math.PI * 2); ctx.fill();
-  drawBloodyFangsHD(ctx, 194, hy + 24, 318, hy + 24, 8, 24, 1);
-  return canvas;
-}
-
-// 4. APEX XENO-TYRANT (BOSS): Towering painted crimson-gold Demon-Tyrant with molten furnace chest!
-function createTyrantHorrorHD(frame) {
-  const { canvas, ctx } = makeCanvas(512, 512);
-  const pulse = frame === 2 ? -20 : frame === 1 ? 12 : 0;
-
-  ctx.fillStyle = 'rgba(10, 2, 20, 0.65)';
-  ctx.beginPath(); ctx.ellipse(256, 488, 192, 28, 0, 0, Math.PI * 2); ctx.fill();
-
-  const armW = frame === 2 ? -48 : 16;
-  ctx.lineCap = 'round';
-  const arms = [
-    [164, 228, 48, 124 + armW, 24, 34],
-    [348, 228, 464, 124 + armW, 488, 34],
-    [164, 284, 42, 296 - armW * 0.5, 28, 398],
-    [348, 284, 470, 296 - armW * 0.5, 484, 398],
-  ];
-  for (const [x0, y0, x1, y1, x2, y2] of arms) {
-    ctx.strokeStyle = '#240614'; ctx.lineWidth = 34;
-    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-    ctx.strokeStyle = '#ff3d00'; ctx.lineWidth = 12;
-    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-  }
-
-  ctx.fillStyle = '#2b0816';
-  ctx.fillRect(164, 364, 68, 124);
-  ctx.fillRect(280, 364, 68, 124);
-
-  const bg = ctx.createRadialGradient(256, 260 + pulse, 32, 256, 272 + pulse, 168);
-  bg.addColorStop(0, '#ff1744');
-  bg.addColorStop(0.45, '#880e4f');
-  bg.addColorStop(0.85, '#311b92');
-  bg.addColorStop(1, '#120520');
-  ctx.fillStyle = bg;
-  ctx.beginPath(); ctx.ellipse(256, 272 + pulse, 132, 144, 0, 0, Math.PI * 2); ctx.fill();
-
-  ctx.fillStyle = '#ff6d00';
-  ctx.beginPath(); ctx.ellipse(256, 292 + pulse, 78, 58, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = '#fff59d';
-  ctx.beginPath(); ctx.ellipse(256, 292 + pulse, 44, 28, 0, 0, Math.PI * 2); ctx.fill();
-  drawBloodyFangsHD(ctx, 186, 264 + pulse, 326, 264 + pulse, 8, 28, 1);
-  drawBloodyFangsHD(ctx, 186, 320 + pulse, 326, 320 + pulse, 8, 28, -1);
-
-  ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 26;
-  ctx.beginPath();
-  ctx.moveTo(192, 112 + pulse); ctx.quadraticCurveTo(112, 72 + pulse, 128, 12);
-  ctx.moveTo(320, 112 + pulse); ctx.quadraticCurveTo(400, 72 + pulse, 384, 12);
-  ctx.stroke();
-
-  ctx.fillStyle = '#2d081c';
-  ctx.beginPath(); ctx.ellipse(256, 132 + pulse, 88, 76, 0, 0, Math.PI * 2); ctx.fill();
-  drawGlowingEyeHD(ctx, 200, 112 + pulse, 18, '#ffd700', '#ffffff');
-  drawGlowingEyeHD(ctx, 312, 112 + pulse, 18, '#ffd700', '#ffffff');
-  drawGlowingEyeHD(ctx, 256, 86 + pulse, 13, '#ff1744', '#ffffff');
-
-  ctx.fillStyle = '#1a0006';
-  ctx.beginPath(); ctx.ellipse(256, 168 + pulse, 60, frame === 2 ? 36 : 22, 0, 0, Math.PI * 2); ctx.fill();
-  drawBloodyFangsHD(ctx, 202, 152 + pulse, 310, 152 + pulse, 7, 22, 1);
-  return canvas;
-}
-
-// 5. XENO-MITE (crawling): Flashy emerald-violet painted crystal arachnid
-function createCrawlerBugHD(frame) {
-  const { canvas, ctx } = makeCanvas(512, 512);
-  const scuttle = frame === 0 ? -24 : frame === 1 ? 24 : -10;
-  const leap = frame === 2 ? -54 : 0;
-
-  ctx.fillStyle = 'rgba(10, 4, 24, 0.55)';
-  ctx.beginPath(); ctx.ellipse(256, 476, 178, 28, 0, 0, Math.PI * 2); ctx.fill();
-
-  ctx.lineCap = 'round';
-  const legs = [
-    [192, 336 + leap, 102, 274 + scuttle * 0.7 + leap, 36, 444 + scuttle * 0.4],
-    [320, 336 + leap, 410, 274 - scuttle * 0.7 + leap, 476, 444 - scuttle * 0.4],
-    [176, 356 + leap, 78, 326 - scuttle + leap, 28, 466 - scuttle * 0.3],
-    [336, 356 + leap, 434, 326 + scuttle + leap, 484, 466 + scuttle * 0.3],
-    [186, 378 + leap, 108, 368 + scuttle + leap, 74, 482 + scuttle * 0.25],
-    [326, 378 + leap, 404, 368 - scuttle + leap, 438, 482 - scuttle * 0.25],
-  ];
-  for (const [x0, y0, x1, y1, x2, y2] of legs) {
-    ctx.strokeStyle = '#18082a'; ctx.lineWidth = 24;
-    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-    ctx.strokeStyle = '#8e24aa'; ctx.lineWidth = 12;
-    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.lineTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
-    ctx.strokeStyle = '#76ff03'; ctx.lineWidth = 6;
-    ctx.beginPath(); ctx.moveTo((x1 + x2) * 0.5, (y1 + y2) * 0.5); ctx.lineTo(x2, y2); ctx.stroke();
-  }
-
-  const sacY = 250 + leap + (frame === 1 ? -8 : 4);
-  const sacGrad = ctx.createRadialGradient(256, sacY - 18, 16, 256, sacY, 126);
-  sacGrad.addColorStop(0, '#f4ff81');
-  sacGrad.addColorStop(0.42, '#76ff03');
-  sacGrad.addColorStop(0.8, '#00c853');
-  sacGrad.addColorStop(1, '#122618');
-  ctx.fillStyle = sacGrad;
-  ctx.beginPath(); ctx.ellipse(256, sacY, 114, 92, 0, 0, Math.PI * 2); ctx.fill();
-
-  const shellGrad = ctx.createLinearGradient(130, 270 + leap, 382, 415 + leap);
-  shellGrad.addColorStop(0, '#6a1b9a');
-  shellGrad.addColorStop(0.5, '#ab47bc');
-  shellGrad.addColorStop(1, '#24083e');
-  ctx.fillStyle = shellGrad;
-  ctx.beginPath(); ctx.ellipse(256, 344 + leap, 132, 84, 0, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#00f5ff'; ctx.lineWidth = 5; ctx.stroke();
-
-  const hy = 374 + leap;
-  ctx.fillStyle = '#240a42';
-  ctx.beginPath(); ctx.ellipse(256, hy, 88, 56, 0, 0, Math.PI * 2); ctx.fill();
-  drawGlowingEyeHD(ctx, 212, hy - 14, 16, '#ff1744', '#fff59d');
-  drawGlowingEyeHD(ctx, 300, hy - 14, 16, '#ff1744', '#fff59d');
-  drawGlowingEyeHD(ctx, 256, hy - 22, 12, '#ffd700', '#ffffff');
-  return canvas;
-}
-
-// 6. PLASMA WASP (flying): Iridescent sapphire-magenta painted astral hornet
-function createWaspBugHD(frame) {
-  const { canvas, ctx } = makeCanvas(512, 512);
-  const wingLift = frame === 0 ? -78 : frame === 1 ? 56 : -26;
-  const bodyBob = frame === 0 ? 10 : frame === 1 ? -12 : -18;
-
-  const drawWing = (side, yOff, lenX, lenY, tilt, colInner, colEdge) => {
-    ctx.save();
-    ctx.translate(256 + side * 34, 212 + bodyBob + yOff);
-    ctx.rotate(side * tilt);
-    const wg = ctx.createLinearGradient(0, 0, side * lenX, -lenY);
-    wg.addColorStop(0, colInner);
-    wg.addColorStop(0.65, colEdge);
-    wg.addColorStop(1, 'rgba(255, 255, 255, 0.12)');
-    ctx.fillStyle = wg;
-    ctx.strokeStyle = 'rgba(230, 255, 255, 0.95)';
-    ctx.lineWidth = 5;
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(side * lenX * 0.45, -lenY * 1.15, side * lenX * 1.05, -lenY * 0.72, side * lenX, lenY * 0.14);
-    ctx.bezierCurveTo(side * lenX * 0.65, lenY * 0.55, side * lenX * 0.25, lenY * 0.35, 0, 12);
-    ctx.closePath();
-    ctx.fill(); ctx.stroke();
-    ctx.restore();
-  };
-
-  const mainTilt = wingLift * 0.0085;
-  drawWing(-1, 24, 155, 76, mainTilt * 0.75 + 0.32, 'rgba(255, 42, 165, 0.78)', 'rgba(180, 20, 255, 0.40)');
-  drawWing(1, 24, 155, 76, mainTilt * 0.75 + 0.32, 'rgba(255, 42, 165, 0.78)', 'rgba(180, 20, 255, 0.40)');
-  drawWing(-1, -4, 215, 118, mainTilt - 0.18, 'rgba(0, 245, 255, 0.84)', 'rgba(0, 140, 255, 0.40)');
-  drawWing(1, -4, 215, 118, mainTilt - 0.18, 'rgba(0, 245, 255, 0.84)', 'rgba(0, 140, 255, 0.40)');
-
-  const abGrad = ctx.createRadialGradient(256, 336 + bodyBob, 12, 256, 336 + bodyBob, 108);
-  abGrad.addColorStop(0, '#ff2a9d');
-  abGrad.addColorStop(0.5, '#6a1b9a');
-  abGrad.addColorStop(1, '#1a062c');
-  ctx.fillStyle = abGrad;
-  ctx.beginPath(); ctx.ellipse(256, 334 + bodyBob, 66, 94, 0, 0, Math.PI * 2); ctx.fill();
-
-  ctx.fillStyle = '#ffd700';
-  for (let i = 0; i < 3; i++) {
-    ctx.beginPath(); ctx.ellipse(256, 294 + i * 32 + bodyBob, 54 - i * 10, 9, 0, 0, Math.PI * 2); ctx.fill();
-  }
-
-  ctx.fillStyle = '#00f5ff';
-  ctx.beginPath(); ctx.moveTo(240, 418 + bodyBob); ctx.lineTo(256, 482 + bodyBob); ctx.lineTo(272, 418 + bodyBob); ctx.closePath(); ctx.fill();
-
-  const hy = 160 + bodyBob;
-  ctx.fillStyle = '#240b42';
-  ctx.beginPath(); ctx.arc(256, hy, 64, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#ff2a9d'; ctx.lineWidth = 4; ctx.stroke();
-  drawGlowingEyeHD(ctx, 220, hy - 4, 24, '#ffd700', '#ffffff');
-  drawGlowingEyeHD(ctx, 292, hy - 4, 24, '#ffd700', '#ffffff');
-  drawBloodyFangsHD(ctx, 224, hy + 34, 288, hy + 34, 4, frame === 2 ? 32 : 22, 1);
-  return canvas;
-}
-
-// Painted Arcane Vanguard Marine (multiplayer teammate)
-function createTacticalMarineHD(frame) {
-  const { canvas, ctx } = makeCanvas(512, 512);
-  const step = frame === 0 ? -12 : 12;
-
-  ctx.fillStyle = 'rgba(0,0,0,0.48)';
-  ctx.beginPath(); ctx.ellipse(256, 480, 88, 20, 0, 0, Math.PI * 2); ctx.fill();
-
-  ctx.fillStyle = '#283593';
-  ctx.fillRect(192, 324 + step * 0.5, 48, 156);
-  ctx.fillRect(272, 324 - step * 0.5, 48, 156);
-
-  ctx.fillStyle = '#3949ab';
-  ctx.beginPath(); ctx.roundRect(168, 172, 176, 168, 24); ctx.fill();
-  ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 7; ctx.stroke();
-
-  ctx.fillStyle = '#1a1030';
-  ctx.fillRect(184, 252, 196, 34);
-  ctx.fillStyle = '#00f5ff';
-  ctx.fillRect(228, 258, 64, 10);
-
-  ctx.fillStyle = '#3f51b5';
-  ctx.beginPath(); ctx.arc(256, 112, 56, 0, Math.PI * 2); ctx.fill();
-  ctx.strokeStyle = '#ffd700'; ctx.lineWidth = 5; ctx.stroke();
-  ctx.fillStyle = '#00f5ff';
-  ctx.beginPath(); ctx.roundRect(210, 94, 92, 34, 10); ctx.fill();
   return canvas;
 }

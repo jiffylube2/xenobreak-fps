@@ -55,6 +55,7 @@ export class XenobreakGame {
       volume: 1.0,
       muted: false,
       voiceEnabled: true,
+      quality: 'ultra1080',
     };
 
     // CoD Mobile dual-thumb touch state
@@ -102,6 +103,9 @@ export class XenobreakGame {
         if (typeof parsed.voiceEnabled === 'boolean') {
           this.settings.voiceEnabled = parsed.voiceEnabled;
         }
+        if (['ultra1080', 'high1080', 'perf720'].includes(parsed.quality)) {
+          this.settings.quality = parsed.quality;
+        }
       }
     } catch {}
   }
@@ -115,6 +119,7 @@ export class XenobreakGame {
   _applySettings(save = true) {
     this.sensitivity = this.baseMouseSensitivity * this.settings.sensitivity;
     this.renderer.setBrightness(this.settings.brightness);
+    this.renderer.setQualityPreset(this.settings.quality);
     this.audio.setVolume(this.settings.volume);
     this.audio.setMuted(this.settings.muted);
     this.audio.setVoiceEnabled(this.settings.voiceEnabled);
@@ -154,6 +159,16 @@ export class XenobreakGame {
     const isSilent = this.settings.muted || this.settings.volume <= 0.001;
     document.getElementById('icon-audio-on')?.classList.toggle('hidden', isSilent);
     document.getElementById('icon-audio-off')?.classList.toggle('hidden', !isSilent);
+
+    const resVal = document.getElementById('val-resolution');
+    if (resVal && typeof this.renderer.getRenderResolution === 'function') {
+      const info = this.renderer.getRenderResolution();
+      const tag = this.settings.quality === 'ultra1080' ? 'ULTRA' : this.settings.quality === 'high1080' ? 'HIGH' : 'PERF';
+      resVal.textContent = `${info.width}×${info.height} ${tag}`;
+    }
+    document.querySelectorAll('.quality-pill').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.quality === this.settings.quality);
+    });
   }
 
   _showBattleComms(info) {
@@ -293,7 +308,10 @@ export class XenobreakGame {
   }
 
   _bindDOM() {
-    window.addEventListener('resize', () => this.renderer.resize());
+    window.addEventListener('resize', () => {
+      this.renderer.resize();
+      this._syncSettingsUI();
+    });
 
     // Keyboard controls
     window.addEventListener('keydown', (e) => {
@@ -535,8 +553,21 @@ export class XenobreakGame {
       this.settings.volume = 1.0;
       this.settings.muted = false;
       this.settings.voiceEnabled = true;
+      this.settings.quality = 'ultra1080';
       this._applySettings(true);
       this.audio.playUiTick();
+    });
+
+    document.querySelectorAll('.quality-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this.audio.unlock();
+        const q = btn.dataset.quality;
+        if (['ultra1080', 'high1080', 'perf720'].includes(q)) {
+          this.settings.quality = q;
+          this._applySettings(true);
+          this.audio.playUiTick();
+        }
+      });
     });
 
     // Pause / Settings Live Sliders (Sensitivity, Brightness, Master Sound)
