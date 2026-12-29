@@ -2302,6 +2302,30 @@ export class SoundEngine {
     }
   }
 
+  playShockExplosion() {
+    this.unlock();
+    if (!this.ctx) return;
+    // High-voltage Tesla discharge crack + sub-bass arc punch + crackling electric plasma snaps
+    this._tone('sine', 220, 46, 0.48, 0.86, 0, 0.002, false, 0.42);
+    this._tone('sawtooth', 120, 240, 0.36, 0.36, 0.01, 0.002, true, 0.35);
+    this._noise(0.62, 'bandpass', 4600, 1900, 0.88, 0, 2.2, false, 0.48);
+    this._noise(0.42, 'highpass', 6200, 2400, 0.72, 0.03, 1.8, false, 0.52);
+    const zapFreqs = [1320, 2640, 1980, 3520, 2960, 4186];
+    for (let i = 0; i < zapFreqs.length; i++) {
+      this._tone('sawtooth', zapFreqs[i], zapFreqs[i] * 0.55, 0.085, 0.24, i * 0.038, 0.001, true, 0.46);
+    }
+  }
+
+  playShockArc() {
+    this.unlock();
+    if (!this.ctx) return;
+    // Crisp crackling chain-lightning arc zap between strung enemies
+    const base = 1150 + Math.random() * 900;
+    this._noise(0.11, 'bandpass', 4800, 2200, 0.44, 0, 2.6, false, 0.32);
+    this._tone('sawtooth', base, base * 0.48, 0.09, 0.18, 0, 0.001, true, 0.30);
+    this._tone('square', base * 1.45, base * 0.72, 0.06, 0.12, 0.025, 0.001, false, 0.32);
+  }
+
   playChallengeComplete() {
     this.unlock();
     if (!this.ctx) return;
@@ -3031,6 +3055,14 @@ export class SoundEngine {
         this._tone('sine', 1046.5, 1318.5, 0.22, 0.36, 0.02, 0.003, false, 0.52);
         this._tone('triangle', 1567.98, 2093.0, 0.36, 0.40, 0.10, 0.003, false, 0.56);
         this._tone('sine', 2637.0, 2637.0, 0.50, 0.34, 0.18, 0.004, false, 0.60);
+        break;
+
+      case 'upgrade_shock':
+        // High-voltage Tesla capacitor charge + snappy electric arc chime
+        this._noise(0.18, 'bandpass', 5200, 2400, 0.48, 0, 2.5, false, 0.35);
+        this._tone('sawtooth', 440, 880, 0.14, 0.28, 0.01, 0.002, true, 0.42);
+        this._tone('triangle', 1318.5, 1975.5, 0.22, 0.36, 0.08, 0.002, false, 0.48);
+        this._tone('sine', 2349.3, 2793.8, 0.32, 0.32, 0.15, 0.003, false, 0.52);
         break;
 
       case 'upgrade_shield':

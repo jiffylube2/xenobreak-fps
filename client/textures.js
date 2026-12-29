@@ -296,6 +296,8 @@ export function createArenaTextures() {
     grenade: createGrenadeTexture(),
     iceGrenade: createIceGrenadeTexture(),
     iceRing: createIceRingTexture(),
+    shockGrenade: createShockGrenadeTexture(),
+    shockRing: createShockRingTexture(),
     gasCan: createGasCanTexture(),
     gasPool: createGasPoolTexture(),
     fireFlame: createFireFlameTexture(),
@@ -1102,6 +1104,95 @@ function createIceRingTexture() {
     ctx.moveTo(128 + Math.cos(a) * 18, 128 + Math.sin(a) * 18);
     ctx.lineTo(128 + Math.cos(a + 0.08) * 72, 128 + Math.sin(a + 0.08) * 72);
     ctx.lineTo(128 + Math.cos(a) * 116, 128 + Math.sin(a) * 116);
+    ctx.stroke();
+  }
+  return canvas;
+}
+
+function createShockGrenadeTexture() {
+  const { canvas, ctx } = makeCanvas(128, 128);
+  ctx.clearRect(0, 0, 128, 128);
+  // Vivid crackling electric cyan-blue corona aura
+  const glow = ctx.createRadialGradient(64, 66, 6, 64, 66, 60);
+  glow.addColorStop(0, 'rgba(255, 255, 255, 1.0)');
+  glow.addColorStop(0.28, 'rgba(110, 246, 255, 0.96)');
+  glow.addColorStop(0.62, 'rgba(14, 165, 233, 0.62)');
+  glow.addColorStop(1, 'rgba(37, 99, 235, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath(); ctx.arc(64, 66, 60, 0, Math.PI * 2); ctx.fill();
+
+  // Crackling lightning tendrils radiating around the canister
+  ctx.strokeStyle = 'rgba(224, 252, 255, 0.92)';
+  ctx.lineWidth = 2.4;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2 + 0.25;
+    const midA = a + (i % 2 === 0 ? 0.16 : -0.16);
+    ctx.beginPath();
+    ctx.moveTo(64 + Math.cos(a) * 26, 68 + Math.sin(a) * 26);
+    ctx.lineTo(64 + Math.cos(midA) * 40, 68 + Math.sin(midA) * 40);
+    ctx.lineTo(64 + Math.cos(a) * 54, 68 + Math.sin(a) * 54);
+    ctx.stroke();
+  }
+
+  // Dark metallic high-voltage Tesla sphere canister core with copper coil rings
+  const coreGrad = ctx.createRadialGradient(54, 58, 4, 64, 68, 28);
+  coreGrad.addColorStop(0, '#e0fcff');
+  coreGrad.addColorStop(0.38, '#22d3ee');
+  coreGrad.addColorStop(0.78, '#1d4ed8');
+  coreGrad.addColorStop(1, '#0f172a');
+  ctx.fillStyle = coreGrad;
+  ctx.strokeStyle = '#67e8f9';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(64, 68, 26, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+  // Glowing golden-white lightning bolt emblem in center
+  ctx.fillStyle = '#fef08a';
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.moveTo(68, 49);
+  ctx.lineTo(54, 70);
+  ctx.lineTo(64, 70);
+  ctx.lineTo(60, 87);
+  ctx.lineTo(75, 65);
+  ctx.lineTo(65, 65);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Top voltage cap & yellow safety pull-ring
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillRect(57, 30, 14, 12);
+  ctx.strokeStyle = '#fde047';
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(51, 35, 6.5, 0, Math.PI * 2); ctx.stroke();
+  return canvas;
+}
+
+function createShockRingTexture() {
+  const { canvas, ctx } = makeCanvas(256, 256);
+  ctx.clearRect(0, 0, 256, 256);
+  const g = ctx.createRadialGradient(128, 128, 16, 128, 128, 124);
+  g.addColorStop(0, 'rgba(224, 252, 255, 0.72)');
+  g.addColorStop(0.42, 'rgba(34, 211, 238, 0.44)');
+  g.addColorStop(0.76, 'rgba(56, 189, 248, 0.76)');
+  g.addColorStop(0.92, 'rgba(240, 253, 255, 0.92)');
+  g.addColorStop(1, 'rgba(34, 211, 238, 0)');
+  ctx.fillStyle = g;
+  ctx.beginPath(); ctx.arc(128, 128, 124, 0, Math.PI * 2); ctx.fill();
+
+  // Jagged radial high-voltage arcs crackling across the shock blast circle
+  ctx.strokeStyle = 'rgba(255, 255, 255, 0.9)';
+  ctx.lineWidth = 3.2;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 14; i++) {
+    const a = (i / 14) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.moveTo(128 + Math.cos(a) * 18, 128 + Math.sin(a) * 18);
+    ctx.lineTo(128 + Math.cos(a + 0.14) * 54, 128 + Math.sin(a + 0.14) * 54);
+    ctx.lineTo(128 + Math.cos(a - 0.10) * 88, 128 + Math.sin(a - 0.10) * 88);
+    ctx.lineTo(128 + Math.cos(a + 0.05) * 118, 128 + Math.sin(a + 0.05) * 118);
     ctx.stroke();
   }
   return canvas;

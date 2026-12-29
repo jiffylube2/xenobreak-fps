@@ -36,6 +36,15 @@ import {
   SHIELD_VEST_COST,
   SHIELD_VEST_MAX_TIER,
   SHIELD_VEST_PER_TIER,
+  SHOCK_BLAST_RADIUS,
+  SHOCK_CHAIN_RADIUS,
+  SHOCK_DURATION,
+  SHOCK_GRENADE_PACK_COUNT,
+  SHOCK_GRENADE_START_COUNT,
+  SHOCK_INITIAL_DAMAGE,
+  SHOCK_MAX_CHAIN_TARGETS,
+  SHOCK_TICK_DAMAGE,
+  SHOCK_TICK_INTERVAL,
   TEAMS,
   UPGRADES,
   WEAPONS,
@@ -292,6 +301,7 @@ export class XenobreakGame {
       grenades: 3,
       gasCans: 0,
       iceGrenades: 0,
+      shockGrenades: SHOCK_GRENADE_START_COUNT,
       eyeHeight: 1.62,
       footstepTimer: 0,
       coins: 0,
@@ -324,6 +334,10 @@ export class XenobreakGame {
     this.gasZones = [];
     this.fireZones = [];
     this.freezeZones = [];
+    this.shockZones = [];
+    this.shockChains = [];
+    this._nextShockChainId = 1;
+    this._shockArcSfxCooldown = 0;
     this._pendingGasThrow = null;
     this.adsBlend = 0;
     this.recoilKick = 0;
@@ -472,6 +486,7 @@ export class XenobreakGame {
       if (code === 'KeyG') this.throwGrenade();
       if (code === 'KeyF') this.throwGasCan();
       if (code === 'KeyQ') this.throwIceGrenade();
+      if (code === 'KeyZ') this.throwShockGrenade();
       if (code === 'KeyT' && !e.repeat) {
         this.triggerImmunity();
         return;
@@ -1212,6 +1227,7 @@ export class XenobreakGame {
     bindTap('tb-melee', () => this.performMelee());
     bindTap('tb-frag', () => this.throwGrenade());
     bindTap('tb-gas', () => this.throwGasCan());
+    bindTap('tb-shock', () => this.throwShockGrenade());
     bindTap('tb-cryo', () => this.throwIceGrenade());
     bindTap('tb-immunity', () => this.triggerImmunity());
     document.getElementById('hud-immunity-btn')?.addEventListener('click', () => this.triggerImmunity());
@@ -1338,6 +1354,9 @@ export class XenobreakGame {
         } else if (ev.id === 'frag_pack') {
           this.player.grenades = (this.player.grenades || 0) + GRENADE_PACK_COUNT;
           this._showMedal('FRAG GRENADES +3', `${this.player.grenades} FRAGS READY [G]`, '#fbbf24');
+        } else if (ev.id === 'shock_pack') {
+          this.player.shockGrenades = (this.player.shockGrenades || 0) + SHOCK_GRENADE_PACK_COUNT;
+          this._showMedal('SHOCK GRENADES +3', `${this.player.shockGrenades} ELECTRIC SHOCK GRENADES READY [Z]`, '#38f2ff');
         } else if (ev.id === 'cryo_pack') {
           this.player.iceGrenades = (this.player.iceGrenades || 0) + GRENADE_PACK_COUNT;
           this._showMedal('CRYO ICE GRENADES +3', `${this.player.iceGrenades} ICE GRENADES READY [Q]`, '#38bdf8');
@@ -1930,8 +1949,13 @@ export class XenobreakGame {
       pillEl.classList.add('hidden');
       pillEl.classList.remove('urgent');
     }
-    if (this.upgrades.cryo_grenade && waveNum > 1) {
-      this.player.iceGrenades = Math.min(3, (this.player.iceGrenades || 0) + 1);
+    if (waveNum > 1) {
+      if ((this.player.shockGrenades || 0) < SHOCK_GRENADE_START_COUNT) {
+        this.player.shockGrenades = Math.min(SHOCK_GRENADE_START_COUNT, (this.player.shockGrenades || 0) + 1);
+      }
+      if (this.upgrades.cryo_grenade) {
+        this.player.iceGrenades = Math.min(3, (this.player.iceGrenades || 0) + 1);
+      }
       this._refreshHUD();
     }
     const bossType = getBossForWave(waveNum);
@@ -2211,6 +2235,7 @@ export class XenobreakGame {
       this.ammo[id].reserve = Math.max(WEAPONS[id].maxReserve, maxMag * 5);
     }
     this.player.grenades = Math.max(3, this.player.grenades || 0);
+    this.player.shockGrenades = Math.max(SHOCK_GRENADE_PACK_COUNT, this.player.shockGrenades || 0);
     if (this.upgrades.cryo_grenade) {
       this.player.iceGrenades = Math.max(3, this.player.iceGrenades || 0);
     }
@@ -2457,7 +2482,9 @@ export class XenobreakGame {
   }
 
   _showPowerupBanner(kicker, title, sub, accentColor = '#eab308') {
-    this.maxAmmoPopupTimer = 2.6;
+    this.powerupBurnDuration = 2.8;
+    this.maxAmmoPopupTimer = this.powerupBurnDuration;
+    this.powerupBurnAccent = accentColor;
     const el = document.getElementById('max-ammo-popup');
     if (el) {
       const k = el.querySelector('.max-ammo-kicker');
@@ -2466,7 +2493,7 @@ export class XenobreakGame {
       if (k) { k.textContent = kicker; k.style.color = accentColor; }
       if (t) t.textContent = title;
       if (s) { s.textContent = sub; s.style.color = accentColor; }
-      el.style.borderColor = accentColor;
+      el.style.borderColor = '#ff7b14';
       el.classList.remove('hidden');
       el.style.animation = 'none';
       void el.offsetWidth;
@@ -3235,6 +3262,178 @@ export class XenobreakGame {
     this._refreshHUD();
   }
 
+  throwShockGrenade() {
+    if (this.mode !== 'playing') return;
+    if ((this.player.shockGrenades || 0) <= 0) {
+      this._showMedal('NO SHOCK GRENADES', 'BUY +3 IN ARMORY [B] FOR 300 PTS', '#38f2ff');
+      this.audio.playUpgradeSfx('error');
+      return;
+    }
+    this.player.shockGrenades -= 1;
+    const cp = Math.cos(this.camera.pitch);
+    const dx = -Math.sin(this.camera.yaw) * cp;
+    const dy = Math.sin(this.camera.pitch);
+    const dz = -Math.cos(this.camera.yaw) * cp;
+
+    this.projectiles.push({
+      kind: 'shock_grenade',
+      x: this.camera.x + dx * 0.6,
+      y: this.camera.y - 0.1,
+      z: this.camera.z + dz * 0.6,
+      vx: dx * 18.2,
+      vy: dy * 14 + 4.4,
+      vz: dz * 18.2,
+      fuse: 1.15,
+    });
+    this.audio.playMelee(false);
+    this._refreshHUD();
+  }
+
+  _detonateShockGrenade(gx, gy, gz, floorY) {
+    this.audio.playShockExplosion();
+    this.renderer.spawnShockExplosion(gx, gy, gz);
+    this.screenShake = Math.max(this.screenShake, 0.48);
+    this.shockZones.push({
+      x: gx,
+      y: floorY,
+      z: gz,
+      radius: SHOCK_BLAST_RADIUS,
+      life: SHOCK_DURATION,
+      maxLife: SHOCK_DURATION,
+    });
+
+    // Build connected chain-lightning network: first grab nearby blast targets, then string outward to nearby enemies!
+    const alive = this.aliens.filter((a) => a.hp > 0);
+    const inBlast = alive
+      .map((a) => ({ a, d: Math.hypot(a.x - gx, a.z - gz) }))
+      .filter((item) => item.d <= SHOCK_BLAST_RADIUS)
+      .sort((u, v) => u.d - v.d);
+
+    const strung = [];
+    const strungSet = new Set();
+    const links = [];
+
+    for (const item of inBlast) {
+      if (strung.length >= SHOCK_MAX_CHAIN_TARGETS) break;
+      const a = item.a;
+      if (strung.length > 0) {
+        // String to nearest already-strung enemy so arcs form a tight connected web
+        let bestPrev = strung[strung.length - 1];
+        let bestD = Infinity;
+        for (const prev of strung) {
+          const pd = Math.hypot(prev.x - a.x, prev.z - a.z);
+          if (pd < bestD) { bestD = pd; bestPrev = prev; }
+        }
+        links.push({
+          fromId: bestPrev.id,
+          toId: a.id,
+          fromPos: [bestPrev.x, bestPrev.y + (bestPrev.height || 1.8) * 0.56, bestPrev.z],
+          toPos: [a.x, a.y + (a.height || 1.8) * 0.56, a.z],
+        });
+      }
+      strung.push(a);
+      strungSet.add(a.id);
+    }
+
+    // Chain outward from already-strung enemies to string nearby enemies outside the blast ring!
+    let cursor = 0;
+    while (cursor < strung.length && strung.length < SHOCK_MAX_CHAIN_TARGETS) {
+      const src = strung[cursor++];
+      const candidates = alive
+        .filter((cand) => !strungSet.has(cand.id))
+        .map((cand) => ({ a: cand, d: Math.hypot(cand.x - src.x, cand.z - src.z) }))
+        .filter((item) => item.d <= SHOCK_CHAIN_RADIUS)
+        .sort((u, v) => u.d - v.d);
+
+      for (const item of candidates) {
+        if (strung.length >= SHOCK_MAX_CHAIN_TARGETS) break;
+        const next = item.a;
+        strung.push(next);
+        strungSet.add(next.id);
+        links.push({
+          fromId: src.id,
+          toId: next.id,
+          fromPos: [src.x, src.y + (src.height || 1.8) * 0.56, src.z],
+          toPos: [next.x, next.y + (next.height || 1.8) * 0.56, next.z],
+        });
+      }
+    }
+
+    // Add close-range cross-links between tightly clustered strung enemies for an unmistakable electric web
+    for (let i = 0; i < strung.length; i++) {
+      for (let j = i + 2; j < strung.length; j++) {
+        if (links.length >= SHOCK_MAX_CHAIN_TARGETS + 4) break;
+        const a = strung[i];
+        const b = strung[j];
+        if (Math.hypot(a.x - b.x, a.z - b.z) <= 5.2) {
+          links.push({
+            fromId: a.id,
+            toId: b.id,
+            fromPos: [a.x, a.y + (a.height || 1.8) * 0.56, a.z],
+            toPos: [b.x, b.y + (b.height || 1.8) * 0.56, b.z],
+          });
+        }
+      }
+    }
+
+    const chainId = this._nextShockChainId++;
+    if (strung.length > 0) {
+      this.shockChains.push({
+        id: chainId,
+        origin: [gx, gy + 0.35, gz],
+        nodes: strung.map((a) => ({ id: a.id, pos: [a.x, a.y + (a.height || 1.8) * 0.56, a.z] })),
+        links,
+        life: SHOCK_DURATION,
+        maxLife: SHOCK_DURATION,
+      });
+    }
+
+    if (this.isMultiplayer) {
+      this.net.sendGrenade('shock_grenade', gx, gy, gz);
+      return;
+    }
+
+    let shockedKills = 0;
+    for (const a of strung) {
+      a.shockTimer = SHOCK_DURATION;
+      a.shockTickTimer = SHOCK_TICK_INTERVAL;
+      a.shockChainId = chainId;
+      this.renderer.spawnSparks(a.x, a.y + a.height * 0.55, a.z, [0.28, 0.96, 1.0], 12);
+      const d = Math.max(0.1, Math.hypot(a.x - gx, a.z - gz));
+      const killed = this._applySoloAlienHit(
+        a,
+        { id: 'pulse_rifle', damage: SHOCK_INITIAL_DAMAGE, headshotMult: 1 },
+        0,
+        false,
+        a.x,
+        a.y + a.height * 0.55,
+        a.z,
+        (a.x - gx) / d,
+        0.25,
+        (a.z - gz) / d
+      );
+      if (killed) {
+        shockedKills++;
+        this._advanceChallenge('explosive_kills', 1);
+      }
+    }
+
+    if (strung.length > 0) {
+      this.scorePopups.push({
+        pointsText: strung.length >= 2 ? `⚡ ${strung.length} CHAINED!` : '⚡ SHOCKED!',
+        label: strung.length >= 2 ? `ELECTRIC CHAIN (${SHOCK_DURATION}s)` : `HIGH VOLTAGE (${SHOCK_DURATION}s)`,
+        color: '#38f2ff',
+        life: 1.8,
+        maxLife: 1.8,
+        offsetX: 0,
+        offsetY: -18,
+      });
+      if (shockedKills >= 2) {
+        this.audio.playBattleVoice('frag_multikill');
+      }
+    }
+  }
+
   throwGasCan() {
     if (this.mode !== 'playing' || this.player.gasCans <= 0 || this.gasAnim > 0.05) return;
     this.player.gasCans -= 1;
@@ -3437,6 +3636,9 @@ export class XenobreakGame {
       } else if (id === 'frag_pack') {
         this.player.grenades = (this.player.grenades || 0) + GRENADE_PACK_COUNT;
         this._showMedal(`FRAG GRENADES +${GRENADE_PACK_COUNT}`, `${this.player.grenades} FRAGS READY [G]`, upg.color);
+      } else if (id === 'shock_pack') {
+        this.player.shockGrenades = (this.player.shockGrenades || 0) + SHOCK_GRENADE_PACK_COUNT;
+        this._showMedal(`SHOCK GRENADES +${SHOCK_GRENADE_PACK_COUNT}`, `${this.player.shockGrenades} ELECTRIC SHOCK GRENADES READY [Z]`, upg.color);
       } else if (id === 'cryo_pack') {
         this.player.iceGrenades = (this.player.iceGrenades || 0) + GRENADE_PACK_COUNT;
         this._showMedal(`CRYO ICE GRENADES +${GRENADE_PACK_COUNT}`, `${this.player.iceGrenades} ICE GRENADES READY [Q]`, upg.color);
@@ -3477,6 +3679,7 @@ export class XenobreakGame {
       stamin_up: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 15 12 9 18 15"/><polyline points="6 20 12 14 18 20"/></svg>',
       ammo_pack: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/><line x1="12" y1="11" x2="12" y2="16"/><line x1="9.5" y1="13.5" x2="14.5" y2="13.5"/></svg>',
       frag_pack: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="14" r="7"/><path d="M10 7V4h4v3"/><path d="M14 5l3-1"/></svg>',
+      shock_pack: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="#38f2ff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 4 14 11.5 14 10.5 22 20 10 12.5 10 13 2" fill="rgba(254,240,138,0.35)"/></svg>',
       cryo_pack: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="3.34" y1="7" x2="20.66" y2="17"/><line x1="20.66" y1="7" x2="3.34" y2="17"/></svg>',
       gas_can_pack: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="5" y="7" width="14" height="14" rx="2"/><path d="M9 7V4h6v3"/><path d="M9 12l6 5M15 12l-6 5"/></svg>',
       shield_vest: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L4 5v6c0 5.5 3.4 9.5 8 11 4.6-1.5 8-5.5 8-11V5l-8-3z"/><path d="M8 10h8M9 14h6"/></svg>',
@@ -3664,13 +3867,19 @@ export class XenobreakGame {
     set('hud-weapon-name', `${wep.name}${oc > 0 ? ' MK.' + oc : ''}`);
 
     const grenEl = document.getElementById('hud-grenades');
+    const shockCnt = this.player.shockGrenades || 0;
     if (grenEl) {
+      const shockHtml = `<span style="color:#38f2ff">⚡ ${shockCnt}</span>`;
       if (this.upgrades.cryo_grenade) {
-        grenEl.innerHTML = `FRAG ${this.player.grenades} · GAS ${this.player.gasCans} · <span style="color:#38bdf8">❄ ${this.player.iceGrenades || 0}</span>`;
+        grenEl.innerHTML = `FRAG ${this.player.grenades} · GAS ${this.player.gasCans} · ${shockHtml} · <span style="color:#38bdf8">❄ ${this.player.iceGrenades || 0}</span>`;
       } else {
-        grenEl.textContent = `FRAG ${this.player.grenades} · GAS ${this.player.gasCans}`;
+        grenEl.innerHTML = `FRAG ${this.player.grenades} · GAS ${this.player.gasCans} · ${shockHtml}`;
       }
     }
+    const tbShock = document.getElementById('tb-shock');
+    if (tbShock) tbShock.classList.toggle('empty', shockCnt <= 0);
+    const tbShockCount = document.getElementById('tb-shock-count');
+    if (tbShockCount) tbShockCount.textContent = String(shockCnt);
     document.getElementById('tb-cryo')?.classList.toggle('hidden', !this.upgrades.cryo_grenade);
     document.getElementById('tb-slide')?.classList.toggle('dash-unlocked', Boolean(this.upgrades.double_dash));
     document.getElementById('tb-jump')?.classList.toggle('double-jump-unlocked', Boolean(this.upgrades.double_jump));
@@ -4061,6 +4270,53 @@ export class XenobreakGame {
         a.revealTimer = Math.max(0, a.revealTimer - dt);
         continue;
       }
+      let isShocked = false;
+      if (a.shockTimer > 0) {
+        isShocked = true;
+        a.shockTimer = Math.max(0, a.shockTimer - dt);
+        a.shockTickTimer = (a.shockTickTimer !== undefined ? a.shockTickTimer : SHOCK_TICK_INTERVAL) - dt;
+        if (Math.random() < 0.42) {
+          this.renderer.spawnSparks(
+            a.x + (Math.random() - 0.5) * Math.max(0.7, a.radius),
+            a.y + (0.25 + Math.random() * 0.65) * a.height,
+            a.z + (Math.random() - 0.5) * Math.max(0.7, a.radius),
+            Math.random() < 0.3 ? [1.0, 0.96, 0.55] : [0.24, 0.94, 1.0],
+            2
+          );
+        }
+        if (a.shockTickTimer <= 0) {
+          a.shockTickTimer = SHOCK_TICK_INTERVAL;
+          const chainPeers = a.shockChainId
+            ? this.aliens.filter((other) => other.id !== a.id && other.hp > 0 && other.shockChainId === a.shockChainId && other.shockTimer > 0).length
+            : 0;
+          const tickDmg = SHOCK_TICK_DAMAGE + chainPeers * 6;
+          if (this._shockArcSfxCooldown <= 0) {
+            this.audio.playShockArc();
+            this._shockArcSfxCooldown = 0.24;
+          }
+          const killedByShock = this._applySoloAlienHit(
+            a,
+            { id: 'pulse_rifle', damage: tickDmg, headshotMult: 1 },
+            0,
+            false,
+            a.x,
+            a.y + a.height * 0.55,
+            a.z,
+            0,
+            0.2,
+            0
+          );
+          if (killedByShock) {
+            this._advanceChallenge('explosive_kills', 1);
+            continue;
+          }
+        }
+        // Regular enemies lock up in electric convulsions; bosses remain heavily slowed
+        if (!a.boss) {
+          a.attackAnim = 0;
+          continue;
+        }
+      }
       if (a.attackAnim > 0) a.attackAnim = Math.max(0, a.attackAnim - dt * 2.5);
       if (a.attackTimer > 0) a.attackTimer -= dt;
       if (a.lungeTimer > 0) a.lungeTimer = Math.max(0, a.lungeTimer - dt);
@@ -4082,7 +4338,7 @@ export class XenobreakGame {
       const t = this.renderer.time;
 
       // Mother of Nothing: lunges every 3.5 seconds with her distinct grotesque smile!
-      if (a.type === 'mother_of_nothing' && a.lungeCooldown <= 0) {
+      if (a.type === 'mother_of_nothing' && a.lungeCooldown <= 0 && !isShocked) {
         a.lungeTimer = a.lungeDuration || 0.88;
         a.lungeCooldown = a.lungeInterval || 3.5;
         const spatial = this._getSpatialAudio(a.x, a.z);
@@ -4092,7 +4348,7 @@ export class XenobreakGame {
           this.jumpscareFlash = Math.max(this.jumpscareFlash, 0.52);
           this.horrorStingerCooldown = 3.2;
         }
-      } else if (!a.ranged && !a.crawler && dist < 8.8 && dist > a.attackRange * 1.1 && a.lungeCooldown <= 0) {
+      } else if (!a.ranged && !a.crawler && !isShocked && dist < 8.8 && dist > a.attackRange * 1.1 && a.lungeCooldown <= 0) {
         // Predatory ambush lunge! Melee monsters suddenly screech & burst-charge straight at your face!
         a.lungeTimer = a.boss ? 0.68 : 0.52;
         a.lungeCooldown = (a.type === 'reaper' ? 2.2 : a.boss ? 3.2 : 2.5) + Math.random() * 2.0;
@@ -4108,9 +4364,10 @@ export class XenobreakGame {
       const stopDist = (a.type === 'mother_of_nothing' && a.lungeTimer > 0)
         ? (a.meleeRange || 2.6) * 0.72
         : a.ranged ? 11.5 : a.attackRange * 0.8;
-      const speedMult = a.lungeTimer > 0
+      const baseSpeedMult = a.lungeTimer > 0
         ? (a.type === 'mother_of_nothing' ? 2.15 : a.type === 'reaper' ? 1.92 : a.boss ? 1.68 : 1.85)
         : 1.0;
+      const speedMult = isShocked ? baseSpeedMult * 0.45 : baseSpeedMult;
 
       if (a.flying) {
         // Plasma Wasps & Boss VII Void Overlord swoop & weave through 3D airspace
@@ -4607,6 +4864,39 @@ export class XenobreakGame {
           }
           this.projectiles.splice(i, 1);
         }
+      } else if (pr.kind === 'shock_grenade') {
+        pr.fuse -= dt;
+        pr.vy -= 17.8 * dt;
+        pr.x += pr.vx * dt;
+        pr.y += pr.vy * dt;
+        pr.z += pr.vz * dt;
+        // Crackling high-voltage cyan & gold sparks trailing the thrown shock grenade
+        if (Math.random() < 0.82) {
+          this.renderer.spawnSparks(
+            pr.x, pr.y, pr.z,
+            Math.random() < 0.28 ? [1.0, 0.95, 0.45] : [0.24, 0.94, 1.0],
+            2
+          );
+        }
+        const fy = getFloorHeightAt(pr.x, pr.y, pr.z, 0.22);
+        let impactAlien = false;
+        for (const a of this.aliens) {
+          if (a.hp <= 0) continue;
+          if (Math.hypot(a.x - pr.x, a.z - pr.z) < (a.radius || 0.6) + 0.72 && Math.abs((a.y + a.height * 0.5) - pr.y) < a.height * 0.65 + 0.55) {
+            impactAlien = true;
+            break;
+          }
+        }
+        if (pr.y < fy + 0.16) {
+          pr.y = fy + 0.16;
+          pr.vy *= -0.38;
+          pr.vx *= 0.68;
+          pr.vz *= 0.68;
+        }
+        if (pr.fuse <= 0 || impactAlien) {
+          this._detonateShockGrenade(pr.x, pr.y, pr.z, fy);
+          this.projectiles.splice(i, 1);
+        }
       } else if (pr.kind === 'gas_can') {
         pr.vy -= 17.5 * dt;
         pr.x += pr.vx * dt;
@@ -4771,6 +5061,47 @@ export class XenobreakGame {
       }
       if (cz.life <= 0) {
         this.freezeZones.splice(i, 1);
+      }
+    }
+
+    // Update electrified shock ground rings and live chain-lightning tethers stringing enemies together
+    if (this._shockArcSfxCooldown > 0) this._shockArcSfxCooldown = Math.max(0, this._shockArcSfxCooldown - dt);
+    for (let i = this.shockZones.length - 1; i >= 0; i--) {
+      const sz = this.shockZones[i];
+      sz.life -= dt;
+      if (Math.random() < 0.42) {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = Math.random() * sz.radius;
+        this.renderer.spawnSparks(
+          sz.x + Math.cos(ang) * rad,
+          sz.y + 0.22 + Math.random() * 0.9,
+          sz.z + Math.sin(ang) * rad,
+          Math.random() < 0.25 ? [1.0, 0.95, 0.55] : [0.22, 0.94, 1.0],
+          1
+        );
+      }
+      if (sz.life <= 0) {
+        this.shockZones.splice(i, 1);
+      }
+    }
+    for (let i = this.shockChains.length - 1; i >= 0; i--) {
+      const ch = this.shockChains[i];
+      ch.life -= dt;
+      // Keep fallback positions synced to live enemies so chains stay glued while they move or convulse
+      for (const n of (ch.nodes || [])) {
+        const live = this.aliens.find((a) => a.id === n.id && a.hp > 0);
+        if (live) {
+          n.pos = [live.x, live.y + (live.height || 1.8) * 0.56, live.z];
+        }
+      }
+      for (const lk of (ch.links || [])) {
+        const aFrom = this.aliens.find((a) => a.id === lk.fromId && a.hp > 0);
+        const aTo = this.aliens.find((a) => a.id === lk.toId && a.hp > 0);
+        if (aFrom) lk.fromPos = [aFrom.x, aFrom.y + (aFrom.height || 1.8) * 0.56, aFrom.z];
+        if (aTo) lk.toPos = [aTo.x, aTo.y + (aTo.height || 1.8) * 0.56, aTo.z];
+      }
+      if (ch.life <= 0) {
+        this.shockChains.splice(i, 1);
       }
     }
 
@@ -5170,12 +5501,17 @@ export class XenobreakGame {
       gasZones: this.gasZones,
       fireZones: this.fireZones,
       freezeZones: this.freezeZones,
+      shockZones: this.shockZones,
+      shockChains: this.shockChains,
       pickups: this.pickups,
       trophies: this.trophies,
       coins: this.coins,
       maxAmmoFlash: this.maxAmmoFlash,
       healthFlash: this.healthFlash,
       nukeFlash: this.nukeFlash,
+      powerupBurnTimer: this.maxAmmoPopupTimer || 0,
+      powerupBurnDuration: this.powerupBurnDuration || 2.8,
+      powerupBurnAccent: this.powerupBurnAccent || '#ff6d00',
       dismemberTimer: this.dismemberTimer,
       dismemberSeed: this.dismemberSeed,
       shieldFlash: this.shieldFlash,

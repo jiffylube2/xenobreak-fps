@@ -370,9 +370,9 @@ export const ENEMY_LOG_ENTRIES = [
     image: './art/boss_mother_of_nothing.jpg',
     accent: '#22c55e',
     description:
-      'A horrifying 9-foot-tall slender pale legless upright worm that drives every other alien out of Sector 09 before emerging in an eerie slow reveal. Smiles wide every 3.5 seconds to launch ferocious lunges while spitting lethal mouth poison.',
+      'A towering 27-foot-tall (3x colossal) slender pale legless upright worm that drives every other alien out of Sector 09 before emerging in an eerie slow reveal. Smiles wide every 3.5 seconds to launch ferocious lunges while spitting lethal mouth poison.',
     weakness: 'Sidestep its 3.5s smiling lunge windup and unleash headshots during recovery.',
-    traits: ['SOLO ROUND', '3.5s SMILING LUNGE', '9FT TALL', 'TROPHY: 1FT FANGTOOTH'],
+    traits: ['SOLO ROUND', '3.5s SMILING LUNGE', '27FT TALL (3X SIZE)', 'TROPHY: 1FT FANGTOOTH'],
   },
   {
     id: 'broodmother',

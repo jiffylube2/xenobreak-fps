@@ -256,7 +256,7 @@ export const UPGRADES = {
     id: 'ammo_pack',
     name: 'MAX AMMO + GRENADES',
     short: 'AMMO',
-    desc: 'Refills all weapon reserves, 3 Frags & Ice Grenades (if unlocked)',
+    desc: 'Refills all weapon reserves, 3 Frags, 3 Electric Shock Grenades & Ice Grenades (if unlocked)',
     baseCost: 350,
     costScale: 1.0,
     maxLevel: 99,
@@ -277,6 +277,19 @@ export const UPGRADES = {
     color: '#fbbf24',
     icon: '●',
     sfx: 'upgrade_ammo',
+  },
+  shock_pack: {
+    id: 'shock_pack',
+    name: 'SHOCK GRENADES (+3)',
+    short: 'SHOCK +3',
+    desc: 'Buy 3 Electric Shock Grenades ([Z] to throw · shocks & strings nearby enemies together with chain lightning)',
+    baseCost: 300,
+    costScale: 1.0,
+    maxLevel: 99,
+    repeatable: true,
+    color: '#38f2ff',
+    icon: '⚡',
+    sfx: 'upgrade_shock',
   },
   cryo_pack: {
     id: 'cryo_pack',
@@ -390,6 +403,15 @@ export const IMMUNITY_COOLDOWN = 18.0;
 export const IMMUNITY_COST = 650;
 export const CRYO_FREEZE_DURATION = 3.0;
 export const CRYO_BLAST_RADIUS = 9.0;
+export const SHOCK_GRENADE_PACK_COUNT = 3;
+export const SHOCK_GRENADE_START_COUNT = 2;
+export const SHOCK_BLAST_RADIUS = 10.5;
+export const SHOCK_CHAIN_RADIUS = 9.5;
+export const SHOCK_MAX_CHAIN_TARGETS = 8;
+export const SHOCK_DURATION = 3.5;
+export const SHOCK_INITIAL_DAMAGE = 95;
+export const SHOCK_TICK_DAMAGE = 26;
+export const SHOCK_TICK_INTERVAL = 0.35;
 export const GOLD_KILL_MILESTONE = 75;
 export const SHIELD_VEST_MAX_TIER = 5;
 export const SHIELD_VEST_COST = 250;
@@ -430,8 +452,18 @@ export const SPARK_CONFIG = {
 export const GAME_UPDATES = [
   {
     tag: 'NEW',
-    title: 'SPARK — ASTRONAUT BLACK LAB ALLY',
-    detail: 'Flesheater-sized armored astronaut black lab bursts from his armored box for 30s to gruesomely chew enemies with loud growls ([X] to call or auto-activates).',
+    title: 'ELECTRIC SHOCK CHAIN GRENADE [Z]',
+    detail: 'Throwable high-voltage shock grenade that electrocutes & strings up to 8 nearby enemies together with live 3D crackling lightning chains.',
+  },
+  {
+    tag: 'HUD',
+    title: 'BURNING HUD EDGE ON POWERUPS',
+    detail: 'Powerup announcements now ignite an animated burning flame & ember border completely around the HUD.',
+  },
+  {
+    tag: 'BOSS',
+    title: '+70% BOSS HEALTH & 3X GIANT R10 BOSS',
+    detail: 'All boss fights have +70% HP, and Round 10 solo boss Mother of Nothing now towers 3x larger at 27 feet tall.',
   },
   {
     tag: 'BOSS',
@@ -442,16 +474,6 @@ export const GAME_UPDATES = [
     tag: 'NEW',
     title: '25% BIGGER SHIELD STATION & HOVER VEST',
     detail: 'Enlarged blue ballistic shield station with a clear hovering 3D black tactical vest inside.',
-  },
-  {
-    tag: 'BALANCE',
-    title: 'ROUND SCALING & STEALTH WALLBUYS',
-    detail: 'R14-21 = 30 enemies, R22-50 = 35 enemies/round. Wall buys now appear only when standing in front of them or as box icons on the minimap.',
-  },
-  {
-    tag: 'BOSS',
-    title: 'ROUND 10: MOTHER OF NOTHING',
-    detail: '9-ft pale legless worm solo boss with 30s eerie slow reveal, smiling 3.5s lunges & mouth poison spit.',
   },
   {
     tag: 'BOSS',
@@ -804,23 +826,23 @@ export const ALIEN_TYPES = {
   },
 
   // ===== 7 UNIQUE HORROR BOSSES (EVERY 10 ROUNDS) =====
-  // Boss 1 (Wave 10): MOTHER OF NOTHING — Single-headed 9 ft tall slender pale legless upright worm, smiling 3.5s lunges, mouth poison spit, 30s eerie slow reveal, spawns completely alone
+  // Boss 1 (Wave 10): MOTHER OF NOTHING — Colossal 27 ft tall (3x size) slender pale legless upright worm, smiling 3.5s lunges, mouth poison spit, eerie slow reveal, spawns completely alone
   mother_of_nothing: {
     id: 'mother_of_nothing',
     name: 'MOTHER OF NOTHING',
     bossTitle: 'BOSS I // THE PALE SERPENT OF THE VOID',
-    hp: 860,
+    hp: 1462, // +70% boss fight health (860 * 1.7)
     speed: 3.1,
     damage: 34,
     poisonDamage: 18,
     attackRange: 20.0,
-    meleeRange: 3.1,
+    meleeRange: 4.5,
     attackCooldown: 2.35,
     lungeInterval: 3.5,
     lungeDuration: 0.88,
-    radius: 0.72,
-    collisionRadius: 0.65,
-    height: 2.75, // 9 ft tall (2.743m)
+    radius: 2.16, // 3x size (0.72 * 3)
+    collisionRadius: 1.95, // 3x size (0.65 * 3)
+    height: 8.25, // 3x size (2.75 * 3 = 27 ft tall!)
     score: 900,
     bloodColor: '#5c1428',
     ichorColor: '#76ff03',
@@ -831,14 +853,14 @@ export const ALIEN_TYPES = {
     soloRound: true,
     specialMusic: 'mother_of_nothing',
     slowRevealDuration: 6.5,
-    scale: 1.55,
+    scale: 4.65, // 3x size (1.55 * 3)
   },
   // Legacy Boss 1 definition kept for compatibility
   tyrant: {
     id: 'tyrant',
     name: 'APEX XENO-TYRANT',
     bossTitle: 'BOSS I // FOUR-ARMED FURNACE ABOMINATION',
-    hp: 820,
+    hp: 1394, // +70% boss fight health (820 * 1.7)
     speed: 3.05,
     damage: 38,
     attackRange: 3.2,
@@ -857,7 +879,7 @@ export const ALIEN_TYPES = {
     id: 'broodmother',
     name: 'THE ENDLESS HUNGER',
     bossTitle: 'BOSS II // THE ENDLESS HUNGER',
-    hp: 960,
+    hp: 1632, // +70% boss fight health (960 * 1.7)
     speed: 3.3, // 20% faster than 2.75
     damage: 24,
     attackRange: 21.0,
@@ -881,7 +903,7 @@ export const ALIEN_TYPES = {
     id: 'hollow_celestial',
     name: 'HOLLOW CELESTIAL',
     bossTitle: 'BOSS III // DESERT SCORPION SOVEREIGN',
-    hp: 1056, // +10% over Round 20 boss (960 * 1.1)
+    hp: 1795, // +70% boss fight health (1056 * 1.7) & +10% over Round 20 boss (1632 * 1.1)
     speed: 3.63, // +10% over Round 20 boss (3.3 * 1.1)
     damage: 26.4, // +10% over Round 20 boss (24 * 1.1)
     attackRange: 23.1, // +10% over Round 20 boss (21.0 * 1.1)
@@ -908,7 +930,7 @@ export const ALIEN_TYPES = {
     id: 'butcher',
     name: 'THE FLESH BUTCHER',
     bossTitle: 'BOSS III // CLEAVER-ARMED SLAUGHTERHOUSE TITAN',
-    hp: 1120,
+    hp: 1904, // +70% boss fight health (1120 * 1.7)
     speed: 3.25,
     damage: 46,
     attackRange: 3.5,
@@ -927,7 +949,7 @@ export const ALIEN_TYPES = {
     id: 'leviathan',
     name: 'PLAGUE LEVIATHAN',
     bossTitle: 'BOSS IV // FLOATING NECROTIC ACID HORROR',
-    hp: 1180,
+    hp: 2006, // +70% boss fight health (1180 * 1.7)
     speed: 2.55,
     damage: 22,
     attackRange: 24.0,
@@ -948,7 +970,7 @@ export const ALIEN_TYPES = {
     id: 'reaper',
     name: 'NIGHTMARE REAPER',
     bossTitle: 'BOSS V // TWIN-SCYTHE APEX SHADOW STALKER',
-    hp: 1100,
+    hp: 1870, // +70% boss fight health (1100 * 1.7)
     speed: 4.15,
     damage: 42,
     attackRange: 3.4,
@@ -967,7 +989,7 @@ export const ALIEN_TYPES = {
     id: 'juggernaut',
     name: 'OBSIDIAN JUGGERNAUT',
     bossTitle: 'BOSS VI // ARMORED SIEGE MONSTROSITY',
-    hp: 1550,
+    hp: 2635, // +70% boss fight health (1550 * 1.7)
     speed: 2.85,
     damage: 52,
     attackRange: 3.6,
@@ -986,7 +1008,7 @@ export const ALIEN_TYPES = {
     id: 'overlord',
     name: 'VOID OVERLORD',
     bossTitle: 'BOSS VII // WINGED ABYSSAL APEX DEITY',
-    hp: 1750,
+    hp: 2975, // +70% boss fight health (1750 * 1.7)
     speed: 3.45,
     damage: 28,
     attackRange: 25.0,
@@ -1010,7 +1032,7 @@ export const ALIEN_TYPES = {
     id: 'maul_unending',
     name: 'MAUL THE UNENDING',
     bossTitle: 'FINAL BOSS // LEVEL 55 — SILENT COILING BUG-SERPENT LEVIATHAN',
-    hp: 4200,
+    hp: 7140, // +70% boss fight health (4200 * 1.7)
     speed: 3.15,
     damage: 58,
     attackRange: 4.8,

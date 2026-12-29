@@ -17,6 +17,13 @@ import {
   SHIELD_VEST_COST,
   SHIELD_VEST_MAX_TIER,
   SHIELD_VEST_PER_TIER,
+  SHOCK_BLAST_RADIUS,
+  SHOCK_CHAIN_RADIUS,
+  SHOCK_DURATION,
+  SHOCK_INITIAL_DAMAGE,
+  SHOCK_MAX_CHAIN_TARGETS,
+  SHOCK_TICK_DAMAGE,
+  SHOCK_TICK_INTERVAL,
   TEAMS,
   UPGRADES,
   WEAPONS,
@@ -193,9 +200,9 @@ export class GameRoom {
 
       case MSG.PLAYER_GRENADE: {
         if (!player.alive) return;
+        const gx = Number.isFinite(Number(msg.x)) ? Number(msg.x) : player.x;
+        const gz = Number.isFinite(Number(msg.z)) ? Number(msg.z) : player.z;
         if (msg.kind === 'ice_grenade' && player.upgrades.cryo_grenade) {
-          const gx = Number(msg.x) || player.x;
-          const gz = Number(msg.z) || player.z;
           for (const a of [...this.aliens.values()]) {
             if (a.hp <= 0) continue;
             const d = Math.hypot(a.x - gx, a.z - gz);
@@ -203,6 +210,39 @@ export class GameRoom {
               a.frozenTimer = CRYO_FREEZE_DURATION;
               this._damageAlien(a, player, 45, false, a.x, a.y + 1, a.z);
             }
+          }
+        } else if (msg.kind === 'shock_grenade') {
+          const alive = [...this.aliens.values()].filter((a) => a.hp > 0);
+          const inBlast = alive
+            .map((a) => ({ a, d: Math.hypot(a.x - gx, a.z - gz) }))
+            .filter((item) => item.d <= SHOCK_BLAST_RADIUS)
+            .sort((u, v) => u.d - v.d);
+          const strung = [];
+          const strungSet = new Set();
+          for (const item of inBlast) {
+            if (strung.length >= SHOCK_MAX_CHAIN_TARGETS) break;
+            strung.push(item.a);
+            strungSet.add(item.a.id);
+          }
+          let cursor = 0;
+          while (cursor < strung.length && strung.length < SHOCK_MAX_CHAIN_TARGETS) {
+            const src = strung[cursor++];
+            const cands = alive
+              .filter((c) => !strungSet.has(c.id))
+              .map((c) => ({ a: c, d: Math.hypot(c.x - src.x, c.z - src.z) }))
+              .filter((item) => item.d <= SHOCK_CHAIN_RADIUS)
+              .sort((u, v) => u.d - v.d);
+            for (const item of cands) {
+              if (strung.length >= SHOCK_MAX_CHAIN_TARGETS) break;
+              strung.push(item.a);
+              strungSet.add(item.a.id);
+            }
+          }
+          for (const a of strung) {
+            a.shockTimer = SHOCK_DURATION;
+            a.shockTickTimer = SHOCK_TICK_INTERVAL;
+            a.shockByPlayerId = player.id;
+            this._damageAlien(a, player, SHOCK_INITIAL_DAMAGE, false, a.x, a.y + 1, a.z);
           }
         }
         break;
@@ -611,6 +651,24 @@ export class GameRoom {
           a.revealTimer = Math.max(0, a.revealTimer - dt);
           continue;
         }
+        let isShocked = false;
+        if (a.shockTimer > 0) {
+          isShocked = true;
+          a.shockTimer = Math.max(0, a.shockTimer - dt);
+          a.shockTickTimer = (a.shockTickTimer !== undefined ? a.shockTickTimer : SHOCK_TICK_INTERVAL) - dt;
+          if (a.shockTickTimer <= 0) {
+            a.shockTickTimer = SHOCK_TICK_INTERVAL;
+            const shockOwner = a.shockByPlayerId ? this.players.get(a.shockByPlayerId) : null;
+            if (shockOwner) {
+              this._damageAlien(a, shockOwner, SHOCK_TICK_DAMAGE, false, a.x, a.y + 1, a.z);
+              if (a.hp <= 0) continue;
+            }
+          }
+          if (!a.boss) {
+            a.attackAnim = 0;
+            continue;
+          }
+        }
         if (a.attackAnim > 0) a.attackAnim = Math.max(0, a.attackAnim - dt * 2.5);
         if (a.attackTimer > 0) a.attackTimer -= dt;
         if (a.lungeTimer > 0) a.lungeTimer = Math.max(0, a.lungeTimer - dt);
@@ -627,14 +685,15 @@ export class GameRoom {
         const dx = target.x - a.x;
         const dz = target.z - a.z;
         const dist = Math.max(0.01, Math.hypot(dx, dz));
-        if (a.type === 'mother_of_nothing' && a.lungeCooldown <= 0) {
+        if (a.type === 'mother_of_nothing' && a.lungeCooldown <= 0 && !isShocked) {
           a.lungeTimer = a.lungeDuration || 0.88;
           a.lungeCooldown = a.lungeInterval || 3.5;
         }
         const stopDist = (a.type === 'mother_of_nothing' && a.lungeTimer > 0)
           ? (a.meleeRange || 2.4) * 0.75
           : a.ranged ? 11.0 : a.attackRange * 0.85;
-        const speedMult = (a.type === 'mother_of_nothing' && a.lungeTimer > 0) ? 2.15 : 1.0;
+        const baseSpeedMult = (a.type === 'mother_of_nothing' && a.lungeTimer > 0) ? 2.15 : 1.0;
+        const speedMult = isShocked ? baseSpeedMult * 0.45 : baseSpeedMult;
         const moveRadius = a.collisionRadius || a.radius;
 
         if (a.flying) {
@@ -755,6 +814,7 @@ export class GameRoom {
         flying: a.flying,
         crawler: a.crawler,
         frozen: (a.frozenTimer || 0) > 0,
+        shocked: (a.shockTimer || 0) > 0,
         lungeTimer: Number((a.lungeTimer || 0).toFixed(2)),
         revealTimer: Number((a.revealTimer || 0).toFixed(2)),
         revealDuration: a.revealDuration || 0,

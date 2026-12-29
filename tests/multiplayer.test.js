@@ -34,6 +34,13 @@ import {
   SHIELD_VEST_COST,
   SHIELD_VEST_MAX_TIER,
   SHIELD_VEST_PER_TIER,
+  SHOCK_BLAST_RADIUS,
+  SHOCK_CHAIN_RADIUS,
+  SHOCK_DURATION,
+  SHOCK_GRENADE_PACK_COUNT,
+  SHOCK_GRENADE_START_COUNT,
+  SHOCK_INITIAL_DAMAGE,
+  SHOCK_MAX_CHAIN_TARGETS,
   SPARK_CONFIG,
   TEAMS,
   UPGRADES,
@@ -286,11 +293,10 @@ function testWaveAndBossRules() {
   assert.equal(sentMsgs.at(-1).ok, true);
   assert.equal(sentMsgs.at(-1).sfx, 'upgrade_double_jump');
 
-  // Main menu right-side updates feed & Challenges moved off gameplay HUD into separate Pause Challenges menu
+  // Main menu cleaned up & Challenges moved off gameplay HUD into separate Pause Challenges menu
   assert.ok(Array.isArray(GAME_UPDATES) && GAME_UPDATES.length >= 4, 'GAME_UPDATES must list game updates');
   const indexHtml = fs.readFileSync(path.resolve('client/index.html'), 'utf8');
   assert.ok(!indexHtml.includes('id="challenge-hud"'), 'Challenges HUD must be removed from gameplay screen');
-  assert.ok(indexHtml.includes('id="home-updates-box"'), 'Main menu must contain right-side Game Updates box');
   assert.ok(indexHtml.includes('id="btn-pause-challenges"'), 'Pause menu must have button to open Challenges menu');
   assert.ok(indexHtml.includes('id="challenges-overlay"'), 'Separate Challenges overlay menu must exist when paused');
 
@@ -311,7 +317,7 @@ function testWaveAndBossRules() {
   assert.equal(r8Bugs[0].hp, expectedR8Hp, 'Deformed bug HP must include +15% health bonus');
   assert.equal(r8Bugs[1].hp, expectedR8Hp);
 
-  // Boss 1 (Wave 10: Mother of Nothing): 9 ft tall slender pale legless upright worm, 3.5s smiling lunges, mouth poison spit, slow reveal, spawns ALONE
+  // Boss 1 (Wave 10: Mother of Nothing): 3x colossal (27 ft / 8.25m) slender pale legless upright worm, +70% HP, 3.5s smiling lunges, spawns ALONE
   assert.equal(getBossForWave(10), 'mother_of_nothing');
   const boss1 = ALIEN_TYPES.mother_of_nothing;
   assert.equal(boss1.name, 'MOTHER OF NOTHING');
@@ -319,9 +325,24 @@ function testWaveAndBossRules() {
   assert.equal(boss1.soloRound, true);
   assert.equal(boss1.ranged, true);
   assert.equal(boss1.lungeInterval, 3.5);
-  assert.equal(boss1.height, 2.75);
+  assert.equal(boss1.height, 8.25, 'Round 10 boss height must be 3x original 2.75m');
+  assert.equal(boss1.radius, 2.16, 'Round 10 boss radius must be 3x original 0.72m');
+  assert.equal(boss1.collisionRadius, 1.95, 'Round 10 boss collisionRadius must be 3x original 0.65m');
+  assert.equal(boss1.scale, 4.65, 'Round 10 boss scale must be 3x original 1.55');
+  assert.equal(boss1.hp, 1462, 'Round 10 boss HP must be +70% over 860');
   assert.equal(boss1.specialMusic, 'mother_of_nothing');
   assert.ok(boss1.slowRevealDuration > 0, 'Expected slow horror reveal duration for Mother of Nothing');
+
+  // Verify +70% Boss Fight Health across all bosses
+  assert.equal(ALIEN_TYPES.tyrant.hp, 1394);
+  assert.equal(ALIEN_TYPES.broodmother.hp, 1632);
+  assert.equal(ALIEN_TYPES.hollow_celestial.hp, 1795);
+  assert.equal(ALIEN_TYPES.butcher.hp, 1904);
+  assert.equal(ALIEN_TYPES.leviathan.hp, 2006);
+  assert.equal(ALIEN_TYPES.reaper.hp, 1870);
+  assert.equal(ALIEN_TYPES.juggernaut.hp, 2635);
+  assert.equal(ALIEN_TYPES.overlord.hp, 2975);
+  assert.equal(ALIEN_TYPES.maul_unending.hp, 7140);
 
   const r10Room = new GameRoom('VOID', 'host_10', { mode: MODES.COOP });
   r10Room._startWave(9); // populate enemies first to verify solo boss wave clears them
@@ -358,18 +379,11 @@ function testWaveAndBossRules() {
   assert.equal(r20Bugs.length, 0, 'Expected 0 deformed bugs on Round 20 solo boss round');
   assert.equal(room.waveRemainingToSpawn, 0, 'Expected 0 remaining wave enemies on Round 20 solo boss round');
 
-  // Shield Station +25% bigger, Wallbuy front-only visibility, and Spark Astronaut Black Lab & Armored Box
+  // Shield Station +25% bigger & Wallbuy front-only visibility (Spark removed from gameplay, kept in artworks)
   assert.equal(MAP_CONFIG.shieldStation.scale, 1.25, 'Shield Vest Station must be 25% bigger (scale 1.25)');
-  assert.ok(MAP_CONFIG.sparkBox, 'Spark Armored Protective Box must exist on map');
-  assert.equal(SPARK_CONFIG.activeDuration, 30.0, 'Spark must fight for 30 seconds');
-  assert.equal(SPARK_CONFIG.height, ALIEN_TYPES.crawler.height, 'Spark must be as big as Flesheaters');
-  assert.equal(SPARK_CONFIG.radius, ALIEN_TYPES.crawler.radius, 'Spark must match Flesheater footprint');
-  // Verify only Spark can enter his armored box (normal collision pushes players/enemies out; ignoreSparkBox=true allows Spark in)
-  const sb = MAP_CONFIG.sparkBox;
-  const pushedOut = resolveHorizontalCollision(sb.x, 0, sb.z, 0.45, 0.55, false);
-  assert.ok(Math.hypot(pushedOut.x - sb.x, pushedOut.z - sb.z) > 0.5, 'Players/enemies must be blocked from entering Spark box');
-  const sparkInside = resolveHorizontalCollision(sb.x, 0, sb.z, 0.45, 0.55, true);
-  assert.ok(Math.hypot(sparkInside.x - sb.x, sparkInside.z - sb.z) < 0.01, 'Spark must be allowed inside his armored box');
+  assert.equal(SPARK_CONFIG.activeDuration, 30.0, 'Spark lore config preserved');
+  assert.equal(SPARK_CONFIG.height, ALIEN_TYPES.crawler.height, 'Spark height config preserved');
+  assert.equal(SPARK_CONFIG.radius, ALIEN_TYPES.crawler.radius, 'Spark radius config preserved');
   // Verify wallbuy front-only visibility helper
   const ww0 = MAP_CONFIG.wallWeapons[0];
   const [nx, , nz] = ww0.normal;
@@ -413,7 +427,43 @@ function testWaveAndBossRules() {
   assert.equal(r30Aliens[0].name, 'HOLLOW CELESTIAL');
   assert.equal(r30Room.waveRemainingToSpawn, 0, 'Expected 0 remaining wave enemies on Round 30 solo boss round');
 
-  console.log('✓ Wave scaling, Pink Double Dash, Round 8+ Deformed Bugs (+15% HP), Round 30 Hollow Celestial (solo, +10% over R20), Cryo Grenade & 5-tier Shield Vest verified');
+  // Verify Electric Shock Grenade config, touch UI, burning HUD edge, and server chain-lightning stringing
+  assert.ok(UPGRADES.shock_pack, 'shock_pack must exist in Armory UPGRADES');
+  assert.equal(SHOCK_GRENADE_PACK_COUNT, 3);
+  assert.equal(SHOCK_GRENADE_START_COUNT, 2);
+  assert.ok(SHOCK_BLAST_RADIUS >= 9 && SHOCK_CHAIN_RADIUS >= 8 && SHOCK_MAX_CHAIN_TARGETS >= 6);
+  assert.ok(indexHtml.includes('id="tb-shock"'), 'iPhone touch HUD must include #tb-shock Electric Shock Grenade button');
+  const stylesCss = fs.readFileSync(path.resolve('client/styles.css'), 'utf8');
+  assert.ok(stylesCss.includes('powerupBurningEdge'), 'Powerup announcements must have burning edge styling');
+  const engineJs = fs.readFileSync(path.resolve('client/engine.js'), 'utf8');
+  assert.ok(engineJs.includes('state.powerupBurnTimer'), 'HUD canvas must render burning edge during powerup announcements');
+  assert.ok(engineJs.includes('state.shockChains'), '3D renderer must draw live electric shock chains between enemies');
+
+  // Test server Electric Shock Grenade chaining enemies inside blast AND stringing nearby enemies outside blast
+  const shockRoom = new GameRoom('SHCK', 'host_sh', { mode: MODES.COOP });
+  const shPlayer = shockRoom.addPlayer(fakeWs, 'p_shock', 'VANCE', TEAMS.HUMAN);
+  const a1 = shockRoom._spawnAlien('mauler');
+  const a2 = shockRoom._spawnAlien('mauler');
+  const a3 = shockRoom._spawnAlien('mauler');
+  const aFar = shockRoom._spawnAlien('mauler');
+  a1.hp = a1.maxHp = 500; a1.x = 0; a1.z = 0;
+  a2.hp = a2.maxHp = 500; a2.x = 7.5; a2.z = 0; // inside blast (<= 10.5)
+  a3.hp = a3.maxHp = 500; a3.x = 15.5; a3.z = 0; // outside blast (> 10.5), chained from a2 (dist 8.0 <= 9.5)!
+  aFar.hp = aFar.maxHp = 500; aFar.x = 40; aFar.z = 40; // far away — must not be shocked
+  shockRoom.handleMessage('p_shock', { type: MSG.PLAYER_GRENADE, kind: 'shock_grenade', x: 0, y: 0, z: 0 });
+  assert.equal(a1.shockTimer, SHOCK_DURATION, 'Primary blast enemy must be shocked');
+  assert.equal(a2.shockTimer, SHOCK_DURATION, 'Secondary blast enemy must be shocked');
+  assert.equal(a3.shockTimer, SHOCK_DURATION, 'Nearby chained enemy outside blast must be strung & shocked');
+  assert.equal(aFar.shockTimer || 0, 0, 'Distant enemy outside chain radius must not be shocked');
+  assert.equal(a1.hp, 500 - SHOCK_INITIAL_DAMAGE);
+  assert.equal(a3.hp, 500 - SHOCK_INITIAL_DAMAGE);
+  const a3StartX = a3.x;
+  shockRoom.lastTickAt = Date.now() - 50;
+  shockRoom.tick();
+  assert.equal(a3.x, a3StartX, 'Shocked regular enemy must be stunned in place');
+  assert.ok(a3.shockTimer < SHOCK_DURATION && a3.shockTimer > SHOCK_DURATION - 0.5);
+
+  console.log('✓ Burning HUD edge, +70% Boss HP, 3x R10 Mother of Nothing, Electric Shock Chain Grenade, Cryo Grenade & 5-tier Shield Vest verified');
 }
 
 function waitForMsg(ws, predicate, timeoutMs = 4000) {

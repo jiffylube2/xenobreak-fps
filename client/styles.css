@@ -1134,6 +1134,39 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   background: rgba(2, 132, 199, 0.95);
   border-color: #ffffff;
 }
+.tb-shock {
+  right: 266px; bottom: 18px; width: 58px; height: 58px;
+  color: #fef08a;
+  background: radial-gradient(circle at 40% 35%, rgba(6, 182, 212, 0.92), rgba(15, 23, 42, 0.92));
+  border-color: #38f2ff;
+  box-shadow: 0 0 18px rgba(56, 242, 255, 0.58), inset 0 0 10px rgba(254, 240, 138, 0.24);
+}
+.tb-shock:active, .tb-shock.active {
+  background: radial-gradient(circle at 50% 50%, #22d3ee, #1d4ed8);
+  border-color: #fef08a;
+  color: #ffffff;
+  box-shadow: 0 0 26px rgba(56, 242, 255, 0.92);
+}
+.tb-shock.empty {
+  opacity: 0.42;
+  box-shadow: none;
+}
+.tb-shock-count {
+  position: absolute;
+  top: -5px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: rgba(8, 20, 36, 0.95);
+  border: 1.5px solid #38f2ff;
+  color: #fef08a;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 15px;
+  text-align: center;
+}
 
 .ios-tip {
   margin: 0 auto 14px; padding: 7px 12px; border-radius: 6px;
@@ -3129,9 +3162,37 @@ body.touch-active .immunity-mini-btn { display: none !important; }
   animation: hudRedGlowFade 3.4s ease-in-out infinite;
 }
 
+@keyframes powerupBurningEdge {
+  0% {
+    border-color: rgba(255, 145, 24, 0.96);
+    box-shadow:
+      0 0 12px rgba(255, 190, 60, 0.85),
+      0 0 28px rgba(255, 82, 0, 0.72),
+      inset 0 0 14px rgba(255, 96, 12, 0.42),
+      0 12px 32px rgba(0, 0, 0, 0.82);
+  }
+  50% {
+    border-color: rgba(255, 224, 120, 1);
+    box-shadow:
+      0 0 18px rgba(255, 220, 96, 0.98),
+      0 0 40px rgba(234, 56, 8, 0.88),
+      inset 0 0 20px rgba(255, 138, 20, 0.56),
+      0 12px 32px rgba(0, 0, 0, 0.84);
+  }
+  100% {
+    border-color: rgba(239, 68, 18, 0.94);
+    box-shadow:
+      0 0 14px rgba(255, 165, 36, 0.88),
+      0 0 32px rgba(220, 38, 12, 0.78),
+      inset 0 0 16px rgba(234, 64, 10, 0.48),
+      0 12px 32px rgba(0, 0, 0, 0.82);
+  }
+}
+
 #hud-overlay #max-ammo-popup {
-  border-color: rgba(239, 68, 68, 0.52);
-  animation: maxAmmoBlast 0.24s ease-out, hudRedGlowFade 3.4s ease-in-out 0.24s infinite;
+  background: linear-gradient(135deg, rgba(28, 10, 4, 0.94), rgba(14, 6, 4, 0.94));
+  border-color: rgba(255, 145, 24, 0.96);
+  animation: maxAmmoBlast 0.24s ease-out, powerupBurningEdge 0.55s ease-in-out 0.24s infinite alternate;
 }
 
 #hud-overlay .intermission-countdown {

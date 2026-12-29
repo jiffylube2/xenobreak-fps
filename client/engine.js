@@ -5750,6 +5750,57 @@ export class GameRenderer {
     }
   }
 
+  spawnShockExplosion(x, y, z) {
+    this.setDynamicLight(x, y + 1.5, z, [0.22, 0.92, 1.0], 18.0);
+    if (!this.explosionEffects) this.explosionEffects = [];
+
+    // Brilliant electric-cyan & white-hot Tesla arc dome + expanding electrified ring
+    this.explosionEffects.push({
+      kind: 'shock_flash',
+      x, y: y + 0.65, z,
+      life: 0.36,
+      maxLife: 0.36,
+      sizeStart: 1.9,
+      sizeEnd: 9.8,
+      r: 0.82, g: 0.98, b: 1.0,
+    });
+    this.explosionEffects.push({
+      kind: 'shock_ring',
+      x, y: y + 0.16, z,
+      life: 0.72,
+      maxLife: 0.72,
+      sizeStart: 2.2,
+      sizeEnd: 18.5,
+      r: 0.28, g: 0.94, b: 1.0,
+    });
+    for (let i = 0; i < 72; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const elev = (Math.random() - 0.16) * Math.PI;
+      const spd = 5.2 + Math.random() * 14.5;
+      const isGold = i % 5 === 0;
+      const isWhite = i % 3 === 0;
+      this.particles.push({
+        x: x + (Math.random() - 0.5) * 0.9,
+        y: y + 0.4 + Math.random() * 0.6,
+        z: z + (Math.random() - 0.5) * 0.9,
+        vx: Math.cos(ang) * Math.cos(elev) * spd,
+        vy: Math.abs(Math.sin(elev)) * spd + 2.6,
+        vz: Math.sin(ang) * Math.cos(elev) * spd,
+        size: 0.16 + Math.random() * 0.30,
+        life: 0.35 + Math.random() * 0.48,
+        maxLife: 0.83,
+        gravity: 7.4,
+        r: isGold ? 1.0 : isWhite ? 0.94 : 0.18,
+        g: isGold ? 0.94 : isWhite ? 0.99 : 0.90,
+        b: isGold ? 0.45 : 1.0,
+        isBlood: false,
+      });
+    }
+    if (this.particles.length > 320) {
+      this.particles.splice(0, this.particles.length - 320);
+    }
+  }
+
   addTracer(x0, y0, z0, x1, y1, z1, color = [1.0, 0.78, 0.35]) {
     this.tracers.push({ x0, y0, z0, x1, y1, z1, color, life: 0.09, maxLife: 0.09 });
   }
@@ -6703,7 +6754,8 @@ export class GameRenderer {
       if (ent.kind === 'alien') {
         const a = ent.data;
         const isFrozen = (a.frozenTimer || 0) > 0 || Boolean(a.frozen);
-        const isMotherLunging = a.type === 'mother_of_nothing' && !isFrozen && (a.lungeTimer || 0) > 0;
+        const isShocked = !isFrozen && ((a.shockTimer || 0) > 0 || Boolean(a.shocked));
+        const isMotherLunging = a.type === 'mother_of_nothing' && !isFrozen && !isShocked && (a.lungeTimer || 0) > 0;
         const mesh = isMotherLunging
           ? (this.entityMeshes.mother_of_nothing_lunge || this.entityMeshes.mother_of_nothing)
           : (this.entityMeshes[a.type] || this.entityMeshes.skitter);
@@ -6713,12 +6765,14 @@ export class GameRenderer {
           ? (isMotherLunging ? 9.5 : 3.2)
           : a.type === 'broodmother' ? 7.6
           : a.type === 'maul_unending' ? 4.4 : a.type === 'hollow_celestial' ? 10.6 : a.flying ? (a.boss ? 14 : 28) : a.crawler ? 15.3 : a.type === 'skitter' ? 11.5 : 8.2;
-        const animPhase = isFrozen ? (a.frozenPhase !== undefined ? a.frozenPhase : (a.animOffset || 0) * 6.28) : (this.time * animSpeed + (a.animOffset || 0) * 6.28);
-        const lungeBoost = (!isFrozen && a.lungeTimer > 0) ? (a.type === 'mother_of_nothing' ? 0.72 : 0.55) : 0;
-        const attackAmt = isFrozen ? 0 : Math.min(1.25, (a.attackAnim > 0 ? Math.min(1, a.attackAnim * 3.2) : 0) + lungeBoost);
+        const animPhase = isFrozen
+          ? (a.frozenPhase !== undefined ? a.frozenPhase : (a.animOffset || 0) * 6.28)
+          : (this.time * (isShocked ? animSpeed * 2.4 : animSpeed) + (a.animOffset || 0) * 6.28);
+        const lungeBoost = (!isFrozen && !isShocked && a.lungeTimer > 0) ? (a.type === 'mother_of_nothing' ? 0.72 : 0.55) : 0;
+        const attackAmt = (isFrozen || isShocked) ? 0 : Math.min(1.25, (a.attackAnim > 0 ? Math.min(1, a.attackAnim * 3.2) : 0) + lungeBoost);
         const baseTwitch = a.type === 'mother_of_nothing' ? (isMotherLunging ? 0.95 : 0.24) : a.type === 'broodmother' ? 0.22 : a.type === 'maul_unending' ? 0.32 : a.type === 'hollow_celestial' ? 0.88 : a.type === 'skitter' || a.type === 'reaper' ? 1.15 : a.crawler ? 1.05 : a.type === 'spitter' || a.type === 'leviathan' ? 0.85 : a.boss ? 0.65 : 0.75;
         const proxBoost = dist < 8.5 ? (1.0 - dist / 8.5) * (a.type === 'broodmother' ? 0.25 : 0.9) : 0;
-        const twitch = isFrozen ? 0 : (baseTwitch + proxBoost + attackAmt * 0.8);
+        const twitch = isFrozen ? 0 : isShocked ? (baseTwitch + 2.35) : (baseTwitch + proxBoost + attackAmt * 0.8);
         const scaleY = a.height;
         const scaleXZ = a.type === 'mother_of_nothing'
           ? a.height * 0.78
@@ -6729,25 +6783,32 @@ export class GameRenderer {
           const eased = 1 - Math.pow(1 - revT, 3);
           renderY = a.y - a.height * 0.92 * (1 - eased);
         }
-        const modelMat = mat4Model(a.x, renderY, a.z, yawToCam, scaleY, scaleXZ, attackAmt * 0.38);
+        const shockJitX = isShocked ? Math.sin(this.time * 68.0 + (a.animOffset || 0) * 11.0) * 0.085 : 0;
+        const shockJitZ = isShocked ? Math.cos(this.time * 74.0 + (a.animOffset || 0) * 13.0) * 0.085 : 0;
+        const shockStrobe = isShocked ? (0.5 + 0.5 * Math.sin(this.time * 46.0 + (a.animOffset || 0) * 7.0)) : 0;
+        const modelMat = mat4Model(a.x + shockJitX, renderY, a.z + shockJitZ, yawToCam, scaleY, scaleXZ, attackAmt * 0.38);
 
         this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, {
           animPhase,
           attack: attackAmt,
           isFlying: !!a.flying && !isFrozen,
           twitch,
-          flashWhite: Math.min(1, a.hitFlash || 0),
-          overrideColor: isFrozen ? [0.30, 0.88, 1.0] : undefined,
-          overrideMix: isFrozen ? 0.72 : 0.0,
+          flashWhite: Math.min(1, Math.max(a.hitFlash || 0, isShocked ? shockStrobe * 0.45 : 0)),
+          overrideColor: isFrozen
+            ? [0.30, 0.88, 1.0]
+            : isShocked
+            ? (shockStrobe > 0.65 ? [0.92, 0.99, 1.0] : [0.16, 0.92, 1.0])
+            : undefined,
+          overrideMix: isFrozen ? 0.72 : isShocked ? (0.48 + shockStrobe * 0.36) : 0.0,
         });
 
-        if (a.boss || a.hp < a.maxHp || isFrozen) {
+        if (a.boss || a.hp < a.maxHp || isFrozen || isShocked) {
           const sp = this._projectToScreen(a.x, renderY + a.height + 0.25, a.z, mvp);
           if (sp) {
-            const frozenSuffix = isFrozen ? '❄ FROZEN' : '';
+            const statusSuffix = isFrozen ? '❄ FROZEN' : isShocked ? '⚡ SHOCKED' : '';
             const label = a.boss
-              ? (isFrozen ? `${a.name} · ❄ FROZEN` : a.name)
-              : frozenSuffix;
+              ? (statusSuffix ? `${a.name} · ${statusSuffix}` : a.name)
+              : statusSuffix;
             screenTags.push({
               ...sp,
               hp: a.hp,
@@ -6755,6 +6816,7 @@ export class GameRenderer {
               label,
               isBoss: a.boss,
               isFrozen,
+              isShocked,
               isHollowCelestial: a.type === 'hollow_celestial',
             });
           }
@@ -6811,6 +6873,21 @@ export class GameRenderer {
       this._drawSpriteQuads(this.textures.iceRing, mvp, camPos, camDir, iceRingVerts, { fog: 0.12 });
     }
 
+    // 5A3. Electric Shock Grenade Electrified Ground Rings (crackling cyan-white high-voltage field)
+    if (state.shockZones && state.shockZones.length > 0) {
+      const shockRingVerts = [];
+      for (const sz of state.shockZones) {
+        const fade = Math.min(1, sz.life / 0.85);
+        const pulse = 0.78 + 0.22 * Math.sin(this.time * 32.0 + (sz.x + sz.z));
+        const r = sz.radius;
+        const fy = (sz.y || 0) + 0.072;
+        const push = (p, u, v) => shockRingVerts.push(p[0], p[1], p[2], u, v, 0.45, 0.96, 1.0, 0.82 * fade * pulse);
+        push([sz.x - r, fy, sz.z - r], 0, 1); push([sz.x + r, fy, sz.z - r], 1, 1); push([sz.x + r, fy, sz.z + r], 1, 0);
+        push([sz.x - r, fy, sz.z - r], 0, 1); push([sz.x + r, fy, sz.z + r], 1, 0); push([sz.x - r, fy, sz.z + r], 0, 0);
+      }
+      this._drawSpriteQuads(this.textures.shockRing, mvp, camPos, camDir, shockRingVerts, { fog: 0.08 });
+    }
+
     // 5B. Active 5-Second Circular Fire Blasts engulfing enemies inside!
     if (state.fireZones && state.fireZones.length > 0) {
       const flameVerts = [];
@@ -6857,6 +6934,7 @@ export class GameRenderer {
     const acidVerts = [];
     const grenVerts = [];
     const iceGrenVerts = [];
+    const shockGrenVerts = [];
     const gasCanVerts = [];
     const cigVerts = [];
     const rpgVerts = [];
@@ -6866,6 +6944,8 @@ export class GameRenderer {
         this._pushBillboard(acidVerts, pr.x, pr.y - 0.3, pr.z, pr.size || 0.65, pr.size || 0.65, viewData.right, viewData.up, col);
       } else if (pr.kind === 'ice_grenade') {
         this._pushBillboard(iceGrenVerts, pr.x, pr.y - 0.26, pr.z, 0.62, 0.62, viewData.right, viewData.up, [1, 1, 1, 1]);
+      } else if (pr.kind === 'shock_grenade') {
+        this._pushBillboard(shockGrenVerts, pr.x, pr.y - 0.28, pr.z, 0.66, 0.66, viewData.right, viewData.up, [1, 1, 1, 1]);
       } else if (pr.kind === 'gas_can') {
         this._pushBillboard(gasCanVerts, pr.x, pr.y - 0.35, pr.z, 0.82, 0.82, viewData.right, viewData.up, [1, 1, 1, 1]);
       } else if (pr.kind === 'cigarette') {
@@ -6879,9 +6959,145 @@ export class GameRenderer {
     this._drawSpriteQuads(this.textures.acidOrb, mvp, camPos, camDir, acidVerts, { fog: 0.25 });
     this._drawSpriteQuads(this.textures.grenade, mvp, camPos, camDir, grenVerts, { fog: 0.15 });
     this._drawSpriteQuads(this.textures.iceGrenade, mvp, camPos, camDir, iceGrenVerts, { fog: 0.10 });
+    this._drawSpriteQuads(this.textures.shockGrenade, mvp, camPos, camDir, shockGrenVerts, { fog: 0.08 });
     this._drawSpriteQuads(this.textures.gasCan, mvp, camPos, camDir, gasCanVerts, { fog: 0.18 });
     this._drawSpriteQuads(this.textures.cigarette, mvp, camPos, camDir, cigVerts, { fog: 0.10 });
     this._drawSpriteQuads(this.textures.rpgRocket, mvp, camPos, camDir, rpgVerts, { fog: 0.08 });
+
+    // 5C. Live 3D Electric Chain Lightning Strings connecting shocked enemies together!
+    if (state.shockChains && state.shockChains.length > 0) {
+      const boltGlowVerts = [];
+      const boltCoreVerts = [];
+      const nodeHaloVerts = [];
+      const alienPosById = new Map();
+      for (const a of (state.aliens || [])) {
+        if (a.hp > 0) {
+          alienPosById.set(a.id, [a.x, a.y + (a.height || 1.8) * 0.56, a.z]);
+        }
+      }
+      const t = this.time;
+      const pushSegmentQuad = (verts, ax, ay, az, bx, by, bz, halfW, col) => {
+        const dx = bx - ax, dy = by - ay, dz = bz - az;
+        let sx = dy * camDir[2] - dz * camDir[1];
+        let sy = dz * camDir[0] - dx * camDir[2];
+        let sz = dx * camDir[1] - dy * camDir[0];
+        const sLen = Math.hypot(sx, sy, sz);
+        if (sLen > 0.0001) {
+          sx = (sx / sLen) * halfW;
+          sy = (sy / sLen) * halfW;
+          sz = (sz / sLen) * halfW;
+        } else {
+          sx = viewData.up[0] * halfW;
+          sy = viewData.up[1] * halfW;
+          sz = viewData.up[2] * halfW;
+        }
+        const push = (px, py, pz) => verts.push(px, py, pz, 0.5, 0.5, col[0], col[1], col[2], col[3]);
+        push(ax - sx, ay - sy, az - sz);
+        push(ax + sx, ay + sy, az + sz);
+        push(bx + sx, by + sy, bz + sz);
+        push(ax - sx, ay - sy, az - sz);
+        push(bx + sx, by + sy, bz + sz);
+        push(bx - sx, by - sy, bz - sz);
+      };
+      const pushJaggedBolt = (pA, pB, seed, alpha, jitterScale = 0.42, glowW = 0.16, coreW = 0.058) => {
+        const dx = pB[0] - pA[0], dy = pB[1] - pA[1], dz = pB[2] - pA[2];
+        const len = Math.hypot(dx, dy, dz);
+        if (len < 0.08) return;
+        const ux = dx / len, uy = dy / len, uz = dz / len;
+        // Build orthonormal basis perpendicular to the bolt
+        let px = -uz, py = 0, pz = ux;
+        let pLen = Math.hypot(px, py, pz);
+        if (pLen < 0.01) { px = 1; py = 0; pz = 0; pLen = 1; }
+        px /= pLen; py /= pLen; pz /= pLen;
+        const qx = uy * pz - uz * py;
+        const qy = uz * px - ux * pz;
+        const qz = ux * py - uy * px;
+        const segs = Math.min(11, Math.max(5, Math.round(len * 1.4)));
+        const amp = Math.min(0.85, Math.max(0.14, len * 0.095)) * jitterScale;
+        const glowCol = [0.16, 0.90, 1.0, Math.min(0.92, 0.72 * alpha)];
+        const coreCol = [0.96, 0.99, 1.0, Math.min(1.0, 0.98 * alpha)];
+        let prevX = pA[0], prevY = pA[1], prevZ = pA[2];
+        const snapT = Math.floor(t * 28.0);
+        for (let s = 1; s <= segs; s++) {
+          const u = s / segs;
+          let nx = pA[0] + dx * u;
+          let ny = pA[1] + dy * u;
+          let nz = pA[2] + dz * u;
+          if (s < segs) {
+            const env = Math.sin(u * Math.PI);
+            const j1 = Math.sin(snapT * 1.7 + seed * 5.3 + s * 3.1) * 0.65
+              + Math.cos(t * 52.0 + seed * 2.1 + s * 6.7) * 0.35;
+            const j2 = Math.cos(snapT * 2.3 + seed * 4.1 + s * 4.7) * 0.65
+              + Math.sin(t * 46.0 - seed * 3.4 + s * 5.3) * 0.35;
+            nx += (px * j1 + qx * j2) * amp * env;
+            ny += (py * j1 + qy * j2) * amp * env;
+            nz += (pz * j1 + qz * j2) * amp * env;
+          }
+          pushSegmentQuad(boltGlowVerts, prevX, prevY, prevZ, nx, ny, nz, glowW, glowCol);
+          pushSegmentQuad(boltCoreVerts, prevX, prevY, prevZ, nx, ny, nz, coreW, coreCol);
+          prevX = nx; prevY = ny; prevZ = nz;
+        }
+      };
+
+      for (const ch of state.shockChains) {
+        const fade = Math.min(1, ch.life / 0.65);
+        const flicker = 0.72 + 0.28 * Math.abs(Math.sin(t * 42.0 + (ch.id || 1) * 2.7));
+        const alpha = fade * flicker;
+        const drawnNodes = new Set();
+
+        // Initial discharge bolt from grenade core to first strung enemy
+        if (ch.origin && ch.links && ch.links.length > 0 && ch.life > (ch.maxLife || 3.5) - 0.85) {
+          const coreFade = Math.max(0, 1 - ((ch.maxLife || 3.5) - ch.life) / 0.85);
+          const firstTarget = alienPosById.get(ch.links[0].fromId) || ch.links[0].fromPos;
+          if (firstTarget) {
+            pushJaggedBolt(ch.origin, firstTarget, (ch.id || 1) * 19, coreFade * 1.1, 0.9, 0.20, 0.075);
+          }
+        }
+
+        for (let li = 0; li < (ch.links || []).length; li++) {
+          const lk = ch.links[li];
+          const pA = alienPosById.get(lk.fromId) || lk.fromPos;
+          const pB = alienPosById.get(lk.toId) || lk.toPos;
+          if (!pA || !pB) continue;
+          // Primary thick high-voltage chain string + secondary dancing plasma filament
+          pushJaggedBolt(pA, pB, (ch.id || 1) * 31 + li * 7, alpha, 1.0, 0.19, 0.068);
+          pushJaggedBolt(pA, pB, (ch.id || 1) * 53 + li * 13 + 3, alpha * 0.75, 1.45, 0.10, 0.036);
+
+          // Glowing electric shock halos around each strung enemy's torso
+          for (const [nid, pos] of [[lk.fromId, pA], [lk.toId, pB]]) {
+            if (!nid || drawnNodes.has(nid)) continue;
+            drawnNodes.add(nid);
+            const hs = 1.25 + 0.35 * Math.sin(t * 36.0 + li * 2.1);
+            this._pushBillboard(nodeHaloVerts, pos[0], pos[1] - hs * 0.45, pos[2], hs, hs, viewData.right, viewData.up, [0.22, 0.92, 1.0, 0.56 * alpha]);
+            this._pushBillboard(nodeHaloVerts, pos[0], pos[1] - hs * 0.22, pos[2], hs * 0.48, hs * 0.48, viewData.right, viewData.up, [0.96, 1.0, 1.0, 0.75 * alpha]);
+          }
+        }
+
+        // Single-target shock crackling arcs around the lone target (if only 1 enemy was caught!)
+        if ((!ch.links || ch.links.length === 0) && ch.nodes && ch.nodes.length === 1) {
+          const n0 = ch.nodes[0];
+          const p0 = alienPosById.get(n0.id) || n0.pos;
+          if (p0) {
+            const top = [p0[0], p0[1] + 0.75, p0[2]];
+            const bot = [p0[0], Math.max(0.15, p0[1] - 0.75), p0[2]];
+            pushJaggedBolt(bot, top, (ch.id || 1) * 41, alpha, 1.5, 0.16, 0.055);
+            pushJaggedBolt(top, bot, (ch.id || 1) * 67, alpha * 0.8, 1.8, 0.11, 0.038);
+            const hs = 1.35 + 0.3 * Math.sin(t * 36.0);
+            this._pushBillboard(nodeHaloVerts, p0[0], p0[1] - hs * 0.45, p0[2], hs, hs, viewData.right, viewData.up, [0.22, 0.92, 1.0, 0.58 * alpha]);
+          }
+        }
+      }
+
+      if (nodeHaloVerts.length > 0) {
+        this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, nodeHaloVerts, { fog: 0.05 });
+      }
+      if (boltGlowVerts.length > 0) {
+        this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, boltGlowVerts, { fog: 0.04 });
+      }
+      if (boltCoreVerts.length > 0) {
+        this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, boltCoreVerts, { fog: 0.02 });
+      }
+    }
 
     if (state.pickups && state.pickups.length > 0) {
       const ammoVerts = [];
@@ -6989,22 +7205,23 @@ export class GameRenderer {
       this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, tVerts, { fog: 0.1 });
     }
 
-    // 6B. Modern Fire-Orange & Yellow Grenade Fireballs + Ice-Blue Cryo Blast Shockwaves!
+    // 6B. Modern Fire-Orange & Yellow Grenade Fireballs + Ice-Blue Cryo + Electric Shock Blast Shockwaves!
     if (this.explosionEffects && this.explosionEffects.length > 0) {
       const expFireVerts = [];
       const expGlowVerts = [];
       const expIceRingVerts = [];
+      const expShockRingVerts = [];
       for (const ef of this.explosionEffects) {
         const t = 1 - Math.max(0, ef.life / ef.maxLife);
         const sz = ef.sizeStart + (ef.sizeEnd - ef.sizeStart) * Math.pow(t, 0.65);
         const alpha = Math.pow(Math.max(0, ef.life / ef.maxLife), 0.7);
         if (ef.kind === 'fire_plume') {
           this._pushBillboard(expFireVerts, ef.x, ef.y - sz * 0.25, ef.z, sz, sz * 1.18, flatRight, worldUp, [ef.r, ef.g, ef.b, alpha * 0.95]);
-        } else if (ef.kind === 'fire_ring' || ef.kind === 'ice_ring') {
+        } else if (ef.kind === 'fire_ring' || ef.kind === 'ice_ring' || ef.kind === 'shock_ring') {
           const r = sz * 0.5;
           const fy = Math.max(0.08, ef.y);
-          const target = ef.kind === 'ice_ring' ? expIceRingVerts : expGlowVerts;
-          const push = (p, u, v) => target.push(p[0], p[1], p[2], u, v, ef.r, ef.g, ef.b, alpha * 0.82);
+          const target = ef.kind === 'shock_ring' ? expShockRingVerts : ef.kind === 'ice_ring' ? expIceRingVerts : expGlowVerts;
+          const push = (p, u, v) => target.push(p[0], p[1], p[2], u, v, ef.r, ef.g, ef.b, alpha * 0.85);
           push([ef.x - r, fy, ef.z - r], 0, 1); push([ef.x + r, fy, ef.z - r], 1, 1); push([ef.x + r, fy, ef.z + r], 1, 0);
           push([ef.x - r, fy, ef.z - r], 0, 1); push([ef.x + r, fy, ef.z + r], 1, 0); push([ef.x - r, fy, ef.z + r], 0, 0);
         } else {
@@ -7014,6 +7231,7 @@ export class GameRenderer {
       this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, expGlowVerts, { fog: 0.06 });
       this._drawSpriteQuads(this.textures.fireFlame, mvp, camPos, camDir, expFireVerts, { fog: 0.06 });
       this._drawSpriteQuads(this.textures.iceRing, mvp, camPos, camDir, expIceRingVerts, { fog: 0.08 });
+      this._drawSpriteQuads(this.textures.shockRing, mvp, camPos, camDir, expShockRingVerts, { fog: 0.06 });
     }
 
     // 7. Fine Blood Mist & Spark Particles
@@ -7451,11 +7669,11 @@ export class GameRenderer {
       const bh = tag.isBoss ? 8 : 5;
       const pct = Math.max(0, Math.min(1, tag.hp / tag.maxHp));
       ctx.fillStyle = 'rgba(10, 4, 8, 0.88)';
-      ctx.strokeStyle = tag.isFrozen ? '#38bdf8' : tag.isBoss ? '#ef4444' : '#ffd54f';
+      ctx.strokeStyle = tag.isFrozen ? '#38bdf8' : tag.isShocked ? '#38f2ff' : tag.isBoss ? '#ef4444' : '#ffd54f';
       ctx.lineWidth = 1.5;
       ctx.fillRect(tag.sx - bw * 0.5 - 1, tag.sy - bh - 1, bw + 2, bh + 2);
       ctx.strokeRect(tag.sx - bw * 0.5 - 1, tag.sy - bh - 1, bw + 2, bh + 2);
-      ctx.fillStyle = tag.isFrozen ? '#38bdf8' : tag.isTeammate ? '#00f5ff' : tag.isBoss ? '#ff1744' : '#ff1744';
+      ctx.fillStyle = tag.isFrozen ? '#38bdf8' : tag.isShocked ? '#38f2ff' : tag.isTeammate ? '#00f5ff' : tag.isBoss ? '#ff1744' : '#ff1744';
       ctx.fillRect(tag.sx - bw * 0.5, tag.sy - bh, bw * pct, bh);
       if (tag.label) {
         ctx.font = '300 12px Georgia, serif';
@@ -7463,7 +7681,7 @@ export class GameRenderer {
         ctx.strokeStyle = '#0c0518';
         ctx.lineWidth = 3.5;
         ctx.strokeText(tag.label, tag.sx, tag.sy - bh - 6);
-        ctx.fillStyle = tag.isFrozen ? '#7dd3fc' : tag.isTeammate ? '#80f5ff' : '#ffd700';
+        ctx.fillStyle = tag.isFrozen ? '#7dd3fc' : tag.isShocked ? '#fef08a' : tag.isTeammate ? '#80f5ff' : '#ffd700';
         ctx.fillText(tag.label, tag.sx, tag.sy - bh - 6);
       }
     }
@@ -7778,6 +7996,140 @@ export class GameRenderer {
         ctx.font = '300 10.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
         ctx.fillStyle = '#ffffff';
         ctx.fillText(`${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp}`, w * 0.5, by + 11);
+        ctx.restore();
+      }
+    }
+
+    // Blazing burning-fire edge framing the entire HUD whenever a powerup announcement is active!
+    if (state.powerupBurnTimer > 0) {
+      const dur = Math.max(0.5, state.powerupBurnDuration || 2.8);
+      const rem = Math.max(0, state.powerupBurnTimer);
+      const elapsed = Math.max(0, dur - rem);
+      const igniteIn = Math.min(1, elapsed / 0.20);
+      const fadeOut = rem < 0.78 ? Math.pow(rem / 0.78, 1.35) : 1.0;
+      const intensity = igniteIn * fadeOut;
+
+      if (intensity > 0.01) {
+        ctx.save();
+        const t = this.time;
+        const flicker = 0.86 + 0.14 * Math.sin(t * 27.0) * Math.cos(t * 16.5);
+        const edgeDepth = Math.min(w, h) * (0.088 + 0.022 * Math.sin(t * 14.0)) * (0.72 + 0.28 * intensity);
+        const aBase = Math.min(0.95, intensity * flicker);
+
+        // 1. Molten 4-sided scorching fire heat strips framing top, bottom, left, and right HUD edges
+        const drawBurnStrip = (x0, y0, x1, y1, rx, ry, rw, rh) => {
+          const g = ctx.createLinearGradient(x0, y0, x1, y1);
+          g.addColorStop(0.0, `rgba(255, 244, 184, ${0.88 * aBase})`);
+          g.addColorStop(0.14, `rgba(255, 168, 28, ${0.82 * aBase})`);
+          g.addColorStop(0.42, `rgba(234, 62, 10, ${0.56 * aBase})`);
+          g.addColorStop(0.75, `rgba(168, 16, 4, ${0.24 * aBase})`);
+          g.addColorStop(1.0, 'rgba(120, 8, 0, 0)');
+          ctx.fillStyle = g;
+          ctx.fillRect(rx, ry, rw, rh);
+        };
+        drawBurnStrip(0, 0, 0, edgeDepth * 1.15, 0, 0, w, edgeDepth * 1.15);
+        drawBurnStrip(0, h, 0, h - edgeDepth * 1.15, 0, h - edgeDepth * 1.15, w, edgeDepth * 1.15);
+        drawBurnStrip(0, 0, edgeDepth * 1.15, 0, 0, 0, edgeDepth * 1.15, h);
+        drawBurnStrip(w, 0, w - edgeDepth * 1.15, 0, w - edgeDepth * 1.15, 0, edgeDepth * 1.15, h);
+
+        // 2. Animated flickering jagged flame tongues licking inward from all 4 HUD borders
+        const drawFlameEdge = (side, reachMult, fillStyle, speedMult, phaseOff) => {
+          const segs = side === 'top' || side === 'bottom' ? 38 : 24;
+          ctx.beginPath();
+          if (side === 'top') {
+            ctx.moveTo(0, 0);
+            for (let i = 0; i <= segs; i++) {
+              const u = i / segs;
+              const px = u * w;
+              const wave = 0.52
+                + 0.28 * Math.sin(u * 26.0 + t * 13.0 * speedMult + phaseOff)
+                + 0.20 * Math.cos(u * 47.0 - t * 19.0 * speedMult + phaseOff * 1.7)
+                + 0.14 * Math.sin(u * 83.0 + t * 29.0 * speedMult);
+              const reach = Math.max(4, edgeDepth * reachMult * Math.max(0.18, wave));
+              ctx.lineTo(px, reach);
+            }
+            ctx.lineTo(w, 0);
+          } else if (side === 'bottom') {
+            ctx.moveTo(0, h);
+            for (let i = 0; i <= segs; i++) {
+              const u = i / segs;
+              const px = u * w;
+              const wave = 0.52
+                + 0.28 * Math.sin(u * 28.0 - t * 14.0 * speedMult + phaseOff + 1.1)
+                + 0.20 * Math.cos(u * 51.0 + t * 21.0 * speedMult + phaseOff)
+                + 0.14 * Math.sin(u * 79.0 - t * 31.0 * speedMult);
+              const reach = Math.max(4, edgeDepth * reachMult * Math.max(0.18, wave));
+              ctx.lineTo(px, h - reach);
+            }
+            ctx.lineTo(w, h);
+          } else if (side === 'left') {
+            ctx.moveTo(0, 0);
+            for (let i = 0; i <= segs; i++) {
+              const u = i / segs;
+              const py = u * h;
+              const wave = 0.52
+                + 0.28 * Math.sin(u * 22.0 - t * 15.0 * speedMult + phaseOff + 2.3)
+                + 0.20 * Math.cos(u * 43.0 + t * 23.0 * speedMult + phaseOff)
+                + 0.14 * Math.sin(u * 71.0 + t * 27.0 * speedMult);
+              const reach = Math.max(4, edgeDepth * reachMult * Math.max(0.18, wave));
+              ctx.lineTo(reach, py);
+            }
+            ctx.lineTo(0, h);
+          } else {
+            ctx.moveTo(w, 0);
+            for (let i = 0; i <= segs; i++) {
+              const u = i / segs;
+              const py = u * h;
+              const wave = 0.52
+                + 0.28 * Math.sin(u * 24.0 + t * 15.5 * speedMult + phaseOff + 3.7)
+                + 0.20 * Math.cos(u * 45.0 - t * 22.0 * speedMult + phaseOff)
+                + 0.14 * Math.sin(u * 73.0 - t * 28.0 * speedMult);
+              const reach = Math.max(4, edgeDepth * reachMult * Math.max(0.18, wave));
+              ctx.lineTo(w - reach, py);
+            }
+            ctx.lineTo(w, h);
+          }
+          ctx.closePath();
+          ctx.fillStyle = fillStyle;
+          ctx.fill();
+        };
+
+        for (const side of ['top', 'bottom', 'left', 'right']) {
+          drawFlameEdge(side, 0.92, `rgba(235, 58, 8, ${0.42 * aBase})`, 1.0, 0.0);
+          drawFlameEdge(side, 0.52, `rgba(255, 162, 24, ${0.56 * aBase})`, 1.35, 2.4);
+          drawFlameEdge(side, 0.24, `rgba(255, 242, 178, ${0.62 * aBase})`, 1.75, 4.9);
+        }
+
+        // 3. Glowing molten ember perimeter rim around the entire HUD frame
+        ctx.strokeStyle = `rgba(255, 224, 128, ${Math.min(1, 0.92 * aBase)})`;
+        ctx.lineWidth = 3.2;
+        ctx.shadowColor = 'rgba(255, 92, 0, 0.96)';
+        ctx.shadowBlur = 22;
+        ctx.strokeRect(2, 2, w - 4, h - 4);
+        ctx.shadowBlur = 0;
+
+        // 4. Drifting hot burning sparks & embers peeling inward from all 4 edges
+        const emberCount = 36;
+        for (let i = 0; i < emberCount; i++) {
+          const edgeIdx = i % 4;
+          const speed = 0.75 + ((i * 37) % 100) / 110;
+          const cycle = (t * speed + i * 0.273) % 1;
+          const along = ((i * 0.161803 + Math.sin(t * 2.2 + i) * 0.015) % 1 + 1) % 1;
+          const drift = edgeDepth * (0.12 + cycle * 1.35);
+          let ex, ey;
+          if (edgeIdx === 0) { ex = along * w; ey = drift; }
+          else if (edgeIdx === 1) { ex = along * w; ey = h - drift; }
+          else if (edgeIdx === 2) { ex = drift; ey = along * h; }
+          else { ex = w - drift; ey = along * h; }
+          const eAlpha = (1 - cycle) * aBase * 0.92;
+          const eRad = (1.4 + (i % 3) * 0.95) * (1 - cycle * 0.45);
+          ctx.fillStyle = i % 3 === 0
+            ? `rgba(255, 248, 200, ${eAlpha})`
+            : `rgba(255, 138, 24, ${eAlpha})`;
+          ctx.beginPath();
+          ctx.arc(ex, ey, eRad, 0, Math.PI * 2);
+          ctx.fill();
+        }
         ctx.restore();
       }
     }
