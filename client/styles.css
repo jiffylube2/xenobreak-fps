@@ -1124,6 +1124,17 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   border-color: #93c5fd;
   color: #000000;
 }
+.tb-jump.double-jump-unlocked {
+  background: linear-gradient(145deg, #4c1070, #9b1644);
+  border-color: #c82362;
+  box-shadow: 0 0 18px rgba(156, 22, 92, 0.78), inset 0 0 10px rgba(215, 28, 72, 0.35);
+}
+.tb-jump.double-jump-unlocked.double-jumping {
+  background: linear-gradient(145deg, #7c18a8, #dc1c48);
+  border-color: #f9a8d4;
+  box-shadow: 0 0 28px rgba(204, 24, 96, 0.95);
+  transform: scale(0.92);
+}
 .tb-slide {
   right: 192px; bottom: 16px; width: 64px; height: 64px;
   background: #9333ea;
@@ -1336,6 +1347,121 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   cursor: pointer;
 }
 .home-controls-toggle:hover { color: #f1f5f9; border-color: rgba(148, 163, 184, 0.45); }
+
+/* Right-Side Main Menu Game Updates Box (Thin Blood-Red Lettering) */
+.home-updates-box {
+  position: absolute;
+  right: max(18px, var(--safe-right));
+  top: max(16px, var(--safe-top));
+  bottom: max(68px, calc(var(--safe-bottom) + 56px));
+  z-index: 2;
+  width: min(312px, 34vw);
+  max-height: min(460px, calc(100% - 84px));
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, rgba(11, 3, 5, 0.86), rgba(7, 2, 4, 0.92));
+  border: 1px solid rgba(153, 27, 27, 0.58);
+  border-right: 3px solid #991b1b;
+  border-radius: 9px;
+  padding: 13px 15px;
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.84), inset 0 0 22px rgba(127, 29, 29, 0.14);
+  font-family: 'Helvetica Neue', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-weight: 300;
+  color: #c81e1e;
+}
+
+.updates-box-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  margin-bottom: 9px;
+  border-bottom: 1px solid rgba(153, 27, 27, 0.42);
+}
+
+.updates-box-title {
+  font-size: 13px;
+  font-weight: 300;
+  letter-spacing: 0.24em;
+  color: #dc2626;
+  text-shadow: 0 0 10px rgba(185, 28, 28, 0.55);
+}
+
+.updates-box-live {
+  font-size: 9px;
+  font-weight: 300;
+  letter-spacing: 0.18em;
+  color: #b91c1c;
+  padding: 2px 6px;
+  border: 1px solid rgba(185, 28, 28, 0.55);
+  border-radius: 3px;
+  background: rgba(127, 29, 29, 0.18);
+}
+
+.updates-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 3px 0 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.updates-list::-webkit-scrollbar {
+  width: 4px;
+}
+.updates-list::-webkit-scrollbar-thumb {
+  background: rgba(185, 28, 28, 0.55);
+  border-radius: 999px;
+}
+
+.update-item {
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(153, 27, 27, 0.22);
+}
+.update-item:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.update-item-head {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-bottom: 2px;
+}
+
+.update-tag {
+  font-size: 8.5px;
+  font-weight: 300;
+  letter-spacing: 0.16em;
+  color: #ef4444;
+  border: 1px solid rgba(185, 28, 28, 0.48);
+  border-radius: 3px;
+  padding: 1px 4px;
+  flex-shrink: 0;
+}
+
+.update-title {
+  font-size: 11.5px;
+  font-weight: 300;
+  letter-spacing: 0.11em;
+  color: #dc2626;
+  text-shadow: 0 0 8px rgba(153, 27, 27, 0.45);
+}
+
+.update-detail {
+  font-size: 11px;
+  font-weight: 300;
+  line-height: 1.42;
+  letter-spacing: 0.03em;
+  color: #b91c1c;
+}
 
 .home-scene-tag {
   position: absolute;
@@ -1554,6 +1680,190 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   gap: 8px;
 }
 
+.btn-challenges-open {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 6px;
+  border: 1px solid rgba(250, 204, 21, 0.58);
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.16), rgba(180, 83, 9, 0.18));
+  color: #fef08a;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.18);
+  transition: transform 0.1s ease, filter 0.14s ease, border-color 0.14s ease;
+}
+.btn-challenges-open:hover {
+  filter: brightness(1.12);
+  border-color: #fde047;
+  transform: translateY(-1px);
+}
+.pause-challenges-badge {
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #39ff14;
+  background: rgba(8, 12, 18, 0.72);
+  border: 1px solid rgba(57, 255, 20, 0.42);
+  border-radius: 4px;
+  padding: 2px 7px;
+}
+
+/* ===== SEPARATE CHALLENGES MENU (PAUSED) ===== */
+.challenges-overlay {
+  background: rgba(3, 5, 9, 0.62);
+  backdrop-filter: blur(5px);
+}
+
+.challenges-card {
+  width: min(560px, 95vw);
+  background: rgba(9, 12, 18, 0.94);
+  border: 1px solid rgba(250, 204, 21, 0.42);
+  border-top: 3px solid #facc15;
+  padding: 20px 22px;
+}
+
+.challenges-completed-badge {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #fde047;
+  background: rgba(250, 204, 21, 0.12);
+  border: 1px solid rgba(250, 204, 21, 0.46);
+  border-radius: 4px;
+  padding: 4px 8px;
+}
+
+.challenge-active-panel {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.11), rgba(15, 23, 42, 0.85));
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  border-left: 3px solid #facc15;
+}
+
+.challenge-desc {
+  font-size: 12px;
+  color: #cbd5e1;
+  margin-bottom: 8px;
+}
+
+.gold-milestone-card {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(16, 20, 28, 0.84);
+  border: 1px solid rgba(251, 191, 36, 0.34);
+}
+
+.gold-milestone-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.gold-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #eab308, #fef08a);
+  transition: width 0.2s ease;
+}
+
+.challenges-roster {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: 3px;
+}
+
+.challenge-roster-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: 6px;
+  background: rgba(15, 20, 30, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.challenge-roster-item.is-active {
+  border-color: rgba(250, 204, 21, 0.65);
+  background: rgba(250, 204, 21, 0.10);
+}
+
+.challenge-roster-item.is-done {
+  border-color: rgba(34, 197, 94, 0.45);
+  background: rgba(34, 197, 94, 0.08);
+}
+
+.challenge-roster-item.is-locked {
+  opacity: 0.55;
+}
+
+.challenge-roster-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: #f8fafc;
+  letter-spacing: 0.05em;
+}
+
+.challenge-roster-desc {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+.challenge-roster-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.challenge-roster-status {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #94a3b8;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+.challenge-roster-item.is-active .challenge-roster-status {
+  color: #fde047;
+  border-color: rgba(250, 204, 21, 0.55);
+  background: rgba(250, 204, 21, 0.14);
+}
+
+.challenge-roster-item.is-done .challenge-roster-status {
+  color: #4ade80;
+  border-color: rgba(74, 222, 128, 0.55);
+  background: rgba(34, 197, 94, 0.14);
+}
+
+.challenge-roster-reward {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #facc15;
+}
+
 .panel-card {
   position: relative; z-index: 2;
   width: min(720px, 100%); max-height: 92%;
@@ -1573,7 +1883,11 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   .stat-chip { font-size: 20px; }
   .stat-score { font-size: 21px; }
   .stat-sep { font-size: 16px; }
-  .home-sidebar { width: min(296px, 84vw); padding: 14px 16px; }
+  .home-sidebar { width: min(260px, 52vw); padding: 12px 14px; }
+  .home-updates-box { width: min(215px, 40vw); padding: 10px 11px; bottom: max(14px, var(--safe-bottom)); max-height: calc(100% - 32px); }
+  .updates-box-title { font-size: 11px; letter-spacing: 0.16em; }
+  .update-title { font-size: 10px; }
+  .update-detail { font-size: 9.5px; }
   .home-scene-tag { display: none; }
 }
 
@@ -1582,11 +1896,16 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   .joy-knob { width: 48px; height: 48px; margin-left: -24px; margin-top: -24px; }
   .touch-actions-right { transform: scale(0.82); transform-origin: bottom right; }
   body.touch-active .hud-bottom-left, body.touch-active .hud-bottom-right { bottom: 6px; }
-  .home-sidebar { width: min(286px, 44vw); padding: 12px 14px; }
+  .home-sidebar { width: min(276px, 42vw); padding: 11px 13px; }
+  .home-updates-box { width: min(260px, 34vw); padding: 9px 11px; bottom: max(48px, calc(var(--safe-bottom) + 40px)); max-height: calc(100% - 62px); }
+  .updates-box-title { font-size: 11px; letter-spacing: 0.18em; }
+  .update-title { font-size: 10px; }
+  .update-detail { font-size: 9.5px; line-height: 1.32; }
   .brand-title { font-size: 28px; }
   .brand-tagline { font-size: 9.5px; }
   .home-play-btn { padding: 10px 14px; font-size: 14px; }
-  .pause-card { padding: 14px 16px; }
+  .pause-card, .challenges-card { padding: 14px 16px; }
+  .challenges-roster { max-height: 120px; }
   .settings-list { gap: 9px; margin: 10px 0 12px; }
   .setting-row { padding: 8px 11px; }
 }
@@ -1673,6 +1992,34 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
 }
 .shop-card.shop-card-pink .shop-price { color: #ff85e6; }
 .shop-card.shop-card-pink .shop-name { color: #ffe4f8; }
+.shop-card.shop-card-double-jump {
+  border-color: rgba(168, 29, 98, 0.85);
+  background: linear-gradient(135deg, rgba(76, 16, 112, 0.42), rgba(168, 22, 62, 0.28));
+  box-shadow: 0 0 18px rgba(145, 22, 88, 0.38), inset 0 0 14px rgba(190, 24, 72, 0.18);
+}
+.shop-card.shop-card-double-jump:hover, .shop-card.shop-card-double-jump:active {
+  border-color: #d92662;
+  background: linear-gradient(135deg, rgba(96, 20, 142, 0.54), rgba(196, 24, 70, 0.36));
+  box-shadow: 0 0 24px rgba(185, 26, 94, 0.55);
+}
+.shop-card.shop-card-double-jump.maxed {
+  border-color: #c82468;
+  background: linear-gradient(135deg, rgba(84, 18, 126, 0.48), rgba(178, 22, 68, 0.34));
+}
+.shop-card.shop-card-double-jump .shop-price { color: #f472b6; }
+.shop-card.shop-card-double-jump .shop-name { color: #fde2f3; }
+.double-jump-icon-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background: linear-gradient(145deg, #3b0764, #881337 62%, #b91c1c);
+  border: 1px solid rgba(217, 38, 98, 0.85);
+  box-shadow: 0 0 10px rgba(168, 24, 92, 0.65);
+  flex-shrink: 0;
+}
 .shop-card.locked { opacity: 0.55; }
 .shop-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; margin-bottom: 4px; }
 .shop-price { color: var(--amber); }

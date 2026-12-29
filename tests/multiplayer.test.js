@@ -3,6 +3,8 @@
 // movement sync, authoritative alien kill/blood/score broadcast, and upgrade SFX confirmation.
 
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
 import WebSocket from 'ws';
 import { createMultiplayerServer } from '../server/index.js';
 import { GameRoom } from '../server/room.js';
@@ -14,13 +16,19 @@ import {
   DEFORMED_BUG_HEALTH_MULT,
   DEFORMED_BUG_START_WAVE,
   DOUBLE_DASH_CHARGES,
+  DOUBLE_JUMP_AURA_DURATION,
+  DOUBLE_JUMP_HEIGHT_MULT,
+  DOUBLE_JUMP_VELOCITY,
+  GAME_UPDATES,
   GAS_CAN_PACK_COUNT,
   GOLD_KILL_MILESTONE,
   GRENADE_PACK_COUNT,
+  JUMP_GRAVITY,
   MAP_CONFIG,
   MEGA_POWERUP_POINTS,
   MSG,
   MODES,
+  NORMAL_JUMP_VELOCITY,
   POWERUP_DROP_CONFIG,
   RPG_SPEND_UNLOCK,
   SHIELD_VEST_COST,
@@ -233,6 +241,35 @@ function testWaveAndBossRules() {
   assert.equal(shAdded2.player.upgrades.double_dash, 1, 'Player should unlock Pink Double Dash in Armory');
   assert.equal(sentMsgs.at(-1).ok, true);
   assert.equal(sentMsgs.at(-1).sfx, 'upgrade_dash');
+
+  // Double Jump upgrade in Armory (500 PTS, 2x normal jump height, deep purple & reddish theme)
+  assert.ok(UPGRADES.double_jump, 'double_jump upgrade must exist in UPGRADES');
+  assert.equal(UPGRADES.double_jump.baseCost, 500);
+  assert.equal(getUpgradeCost('double_jump', 0), 500);
+  assert.equal(UPGRADES.double_jump.doubleJumpTheme, true);
+  assert.equal(UPGRADES.double_jump.sfx, 'upgrade_double_jump');
+  assert.equal(DOUBLE_JUMP_HEIGHT_MULT, 2.0);
+  assert.ok(DOUBLE_JUMP_AURA_DURATION > 0.5);
+  const normalJumpHeight = (NORMAL_JUMP_VELOCITY * NORMAL_JUMP_VELOCITY) / (2 * JUMP_GRAVITY);
+  const doubleJumpHeight = (DOUBLE_JUMP_VELOCITY * DOUBLE_JUMP_VELOCITY) / (2 * JUMP_GRAVITY);
+  assert.ok(
+    Math.abs(doubleJumpHeight / normalJumpHeight - 2.0) < 0.01,
+    `Double jump must reach 2x normal jump height (got ${(doubleJumpHeight / normalJumpHeight).toFixed(3)}x)`
+  );
+  shAdded2.player.score = 500;
+  shieldRoom.handleMessage('p_sh2', { type: MSG.BUY_UPGRADE, kind: 'upgrade', id: 'double_jump' });
+  assert.equal(shAdded2.player.upgrades.double_jump, 1, 'Player should unlock Double Jump for 500 PTS in Armory');
+  assert.equal(shAdded2.player.score, 0);
+  assert.equal(sentMsgs.at(-1).ok, true);
+  assert.equal(sentMsgs.at(-1).sfx, 'upgrade_double_jump');
+
+  // Main menu right-side updates feed & Challenges moved off gameplay HUD into separate Pause Challenges menu
+  assert.ok(Array.isArray(GAME_UPDATES) && GAME_UPDATES.length >= 4, 'GAME_UPDATES must list game updates');
+  const indexHtml = fs.readFileSync(path.resolve('client/index.html'), 'utf8');
+  assert.ok(!indexHtml.includes('id="challenge-hud"'), 'Challenges HUD must be removed from gameplay screen');
+  assert.ok(indexHtml.includes('id="home-updates-box"'), 'Main menu must contain right-side Game Updates box');
+  assert.ok(indexHtml.includes('id="btn-pause-challenges"'), 'Pause menu must have button to open Challenges menu');
+  assert.ok(indexHtml.includes('id="challenges-overlay"'), 'Separate Challenges overlay menu must exist when paused');
 
   // Deformed Bug enemies: 2 spawn after Round 7 (Round 8 and beyond) with +15% more health
   assert.equal(DEFORMED_BUG_START_WAVE, 8);

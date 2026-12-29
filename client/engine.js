@@ -6676,6 +6676,101 @@ export class GameRenderer {
       ctx.restore();
     }
 
+    // B3. Double Jump Reddish-Purple Aura of Colors Effect!
+    if (state.doubleJumpAnim > 0.01) {
+      const auraMax = 0.82;
+      const auraNorm = Math.max(0, Math.min(1, state.doubleJumpAnim / auraMax));
+      const progress = 1 - auraNorm;
+      const env = Math.min(1, progress * 5.2) * Math.pow(auraNorm, 0.68);
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+      const maxR = Math.hypot(cx, cy);
+      const shimmer = 0.5 + 0.5 * Math.sin(this.time * 18.0);
+
+      ctx.save();
+      // Layered reddish-purple peripheral aura wash (deep violet -> plum-magenta -> crimson red)
+      const ag = ctx.createRadialGradient(cx, cy * 0.94, maxR * 0.24, cx, cy, maxR * 1.04);
+      ag.addColorStop(0, 'rgba(92, 16, 138, 0)');
+      ag.addColorStop(0.56, `rgba(116, 20, 146, ${(env * (0.17 + 0.06 * shimmer)).toFixed(3)})`);
+      ag.addColorStop(0.80, `rgba(182, 22, 92, ${(env * (0.34 + 0.08 * (1 - shimmer))).toFixed(3)})`);
+      ag.addColorStop(1, `rgba(214, 24, 58, ${(env * 0.54).toFixed(3)})`);
+      ctx.fillStyle = ag;
+      ctx.fillRect(0, 0, w, h);
+
+      // Rising reddish-purple color aura plumes along the bottom & side edges
+      const botAura = ctx.createLinearGradient(0, h, 0, h * 0.42);
+      botAura.addColorStop(0, `rgba(196, 20, 68, ${(env * 0.46).toFixed(3)})`);
+      botAura.addColorStop(0.45, `rgba(128, 20, 148, ${(env * 0.28).toFixed(3)})`);
+      botAura.addColorStop(1, 'rgba(72, 10, 112, 0)');
+      ctx.fillStyle = botAura;
+      ctx.fillRect(0, h * 0.42, w, h * 0.58);
+
+      // Upward-rising multi-hued reddish-purple aura ribbons around viewport edges
+      const ribbonPalette = [
+        [98, 18, 152],  // deep royal purple
+        [156, 22, 122], // reddish purple / plum
+        [204, 22, 74],  // crimson magenta
+        [224, 30, 56],  // blood crimson
+      ];
+      ctx.lineCap = 'round';
+      const ribbonCount = 26;
+      for (let i = 0; i < ribbonCount; i++) {
+        const side = i % 2 === 0 ? 0 : 1;
+        const lane = Math.floor(i / 2) / (ribbonCount * 0.5);
+        const edgeBand = 0.02 + Math.pow(lane, 1.35) * 0.24;
+        const rx = side === 0 ? w * edgeBand : w * (1 - edgeBand);
+        const rise = ((i * 0.23 + progress * 1.65) % 1);
+        const yBottom = h * (1.08 - rise * 1.05);
+        const segLen = h * (0.14 + (i % 4) * 0.045);
+        const yTop = yBottom - segLen;
+        const [cr, cg, cb] = ribbonPalette[i % ribbonPalette.length];
+        const rg = ctx.createLinearGradient(rx, yBottom, rx, yTop);
+        rg.addColorStop(0, `rgba(${cr}, ${cg}, ${cb}, 0)`);
+        rg.addColorStop(0.45, `rgba(${cr}, ${cg}, ${cb}, ${(env * 0.72).toFixed(3)})`);
+        rg.addColorStop(1, `rgba(244, 114, 182, ${(env * 0.16).toFixed(3)})`);
+        ctx.strokeStyle = rg;
+        ctx.lineWidth = 2.4 + (i % 3) * 1.4;
+        ctx.beginPath();
+        ctx.moveTo(rx, yBottom);
+        ctx.lineTo(rx + Math.sin(this.time * 12 + i) * 7, yTop);
+        ctx.stroke();
+      }
+
+      // Dual expanding vertical-lift aura rings (deep purple + reddish crimson)
+      const outerR = maxR * (0.14 + progress * 0.68);
+      const innerR = maxR * (0.08 + progress * 0.54);
+      ctx.strokeStyle = `rgba(134, 24, 168, ${(env * 0.58).toFixed(3)})`;
+      ctx.lineWidth = 5.0 * env + 1;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + h * 0.12 * auraNorm, outerR, outerR * 0.58, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(220, 30, 82, ${(env * 0.64).toFixed(3)})`;
+      ctx.lineWidth = 3.2 * env + 0.8;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + h * 0.14 * auraNorm, innerR, innerR * 0.52, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Glowing reddish-purple floating aura orbs along outer frame
+      for (let i = 0; i < 16; i++) {
+        const ang = (i / 16) * Math.PI * 2 + progress * 0.9;
+        const dist = maxR * (0.46 + 0.24 * Math.sin(i * 1.9 + progress * 4));
+        const ox = cx + Math.cos(ang) * dist;
+        const oy = cy + Math.sin(ang) * dist * 0.65 - progress * h * 0.18;
+        const orbR = (10 + (i % 4) * 5) * (0.55 + 0.45 * env);
+        const [cr, cg, cb] = ribbonPalette[(i + 1) % ribbonPalette.length];
+        const og = ctx.createRadialGradient(ox, oy, 1, ox, oy, orbR);
+        og.addColorStop(0, `rgba(255, 185, 225, ${(env * 0.65).toFixed(3)})`);
+        og.addColorStop(0.45, `rgba(${cr}, ${cg}, ${cb}, ${(env * 0.52).toFixed(3)})`);
+        og.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, 0)`);
+        ctx.fillStyle = og;
+        ctx.beginPath();
+        ctx.arc(ox, oy, orbR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     // C. Visceral Glossy Arterial Visor Blood Splatters & Oozing Crimson Drip Trails!
     for (const b of this.visorBlood) {
       const alpha = Math.min(0.92, (b.life / b.maxLife) * 1.35);

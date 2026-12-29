@@ -13,14 +13,19 @@ import {
   DOUBLE_DASH_COOLDOWN,
   DOUBLE_DASH_DURATION,
   DOUBLE_DASH_SPEED,
+  DOUBLE_JUMP_AURA_DURATION,
+  DOUBLE_JUMP_VELOCITY,
   DOUBLE_TAP_WINDOW_MS,
+  GAME_UPDATES,
   GAS_CAN_PACK_COUNT,
   GOLD_KILL_MILESTONE,
   GRENADE_PACK_COUNT,
+  JUMP_GRAVITY,
   MAP_CONFIG,
   MEGA_POWERUP_POINTS,
   MODES,
   MSG,
+  NORMAL_JUMP_VELOCITY,
   POWERUP_DROP_CONFIG,
   RPG_SPEND_UNLOCK,
   SHIELD_VEST_COST,
@@ -50,7 +55,7 @@ export class XenobreakGame {
     this.audio = new SoundEngine();
     this.net = new NetworkClient();
 
-    this.mode = 'menu'; // 'menu' | 'playing' | 'paused' | 'armory' | 'gameover'
+    this.mode = 'menu'; // 'menu' | 'playing' | 'paused' | 'challenges' | 'armory' | 'gameover'
     this._pauseReturnMode = 'playing';
     this.isMultiplayer = false;
     this.mpMode = MODES.COOP;
@@ -96,6 +101,7 @@ export class XenobreakGame {
     this.audio.setVoiceCallback((info) => this._showBattleComms(info));
     this._initPWA();
     this._bindNetworkEvents();
+    this._renderMenuUpdates();
     this._renderArmoryGrid();
     this._refreshHUD();
 
@@ -241,6 +247,8 @@ export class XenobreakGame {
       dashCombo: 0,
       dashTiltDir: 1,
       lastDownTapAt: 0,
+      doubleJumpUsed: false,
+      doubleJumpAnim: 0,
       regenDelay: 0,
       score: 500,
       totalScore: 500,
@@ -387,17 +395,19 @@ export class XenobreakGame {
       const code = e.code;
       this.keys[code] = true;
 
-      if (this.mode === 'playing' || this.mode === 'armory' || this.mode === 'paused') {
+      if (this.mode === 'playing' || this.mode === 'armory' || this.mode === 'paused' || this.mode === 'challenges') {
         if (code === 'Escape' || code === 'KeyP') {
           e.preventDefault();
           if (this.mode === 'armory') {
             this.toggleArmory(false);
+          } else if (this.mode === 'challenges') {
+            this.closeChallengesMenu();
           } else {
             this.togglePause();
           }
           return;
         }
-        if (this.mode !== 'paused' && (code === 'KeyB' || code === 'Tab')) {
+        if (this.mode !== 'paused' && this.mode !== 'challenges' && (code === 'KeyB' || code === 'Tab')) {
           e.preventDefault();
           this.toggleArmory();
           return;
@@ -444,11 +454,8 @@ export class XenobreakGame {
       }
       if (code === 'Space') {
         e.preventDefault();
-        if (this.player.grounded) {
-          this.player.vy = 7.4;
-          this.player.grounded = false;
-          this.player.sliding = 0;
-          this.audio.playJump();
+        if (!e.repeat) {
+          this._performJump();
         }
       }
     });
@@ -609,6 +616,21 @@ export class XenobreakGame {
       this.togglePause(true);
     });
     document.getElementById('btn-pause-resume')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playUiTick();
+      this.togglePause(false);
+    });
+    document.getElementById('btn-pause-challenges')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playUiTick();
+      this.openChallengesMenu();
+    });
+    document.getElementById('btn-challenges-back')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playUiTick();
+      this.closeChallengesMenu();
+    });
+    document.getElementById('btn-challenges-resume')?.addEventListener('click', () => {
       this.audio.unlock();
       this.audio.playUiTick();
       this.togglePause(false);
@@ -1046,12 +1068,7 @@ export class XenobreakGame {
     };
 
     bindTap('tb-jump', () => {
-      if (this.player.grounded) {
-        this.player.vy = 7.4;
-        this.player.grounded = false;
-        this.player.sliding = 0;
-        this.audio.playJump();
-      }
+      this._performJump();
     });
     bindTap('tb-slide', () => {
       if (this._checkDownArrowDoubleTap()) return;
@@ -1189,6 +1206,9 @@ export class XenobreakGame {
           if (ev.id === 'cryo_grenade') {
             this.player.iceGrenades = 3;
             this._showMedal('CRYO ICE GRENADE UNLOCKED', 'PRESS [Q] TO FREEZE ENEMIES FOR 3 SECONDS!', '#38bdf8');
+          } else if (ev.id === 'double_jump') {
+            this.player.doubleJumpUsed = false;
+            this._showMedal('DOUBLE JUMP ACQUIRED', 'PRESS JUMP IN MID-AIR FOR 2X HEIGHT & REDDISH-PURPLE AURA!', '#b8256e');
           }
           if (ev.maxHp) { this.player.maxHp = ev.maxHp; this.player.hp = ev.maxHp; }
         }
@@ -1289,12 +1309,27 @@ export class XenobreakGame {
     }
   }
 
+  _renderMenuUpdates() {
+    const listEl = document.getElementById('home-updates-list');
+    if (!listEl) return;
+    listEl.innerHTML = GAME_UPDATES.map((item) => `
+      <li class="update-item">
+        <div class="update-item-head">
+          <span class="update-tag">${item.tag}</span>
+          <span class="update-title">${item.title}</span>
+        </div>
+        <div class="update-detail">${item.detail}</div>
+      </li>
+    `).join('');
+  }
+
   _showOverlay(which) {
     document.getElementById('menu-overlay')?.classList.toggle('hidden', which !== 'menu');
     document.getElementById('pause-overlay')?.classList.toggle('hidden', which !== 'paused');
+    document.getElementById('challenges-overlay')?.classList.toggle('hidden', which !== 'challenges');
     document.getElementById('armory-overlay')?.classList.toggle('hidden', which !== 'armory');
     document.getElementById('gameover-overlay')?.classList.toggle('hidden', which !== 'gameover');
-    const hideHud = which === 'menu' || (which === 'paused' && this._pauseReturnMode === 'menu');
+    const hideHud = which === 'menu' || ((which === 'paused' || which === 'challenges') && this._pauseReturnMode === 'menu');
     document.getElementById('hud-overlay')?.classList.toggle('hidden', hideHud);
   }
 
@@ -1315,12 +1350,15 @@ export class XenobreakGame {
       const titleEl = document.getElementById('pause-title');
       const resumeBtn = document.getElementById('btn-pause-resume');
       const menuBtn = document.getElementById('btn-pause-menu');
+      const challengesBtn = document.getElementById('btn-pause-challenges');
       const isFromMenu = this._pauseReturnMode === 'menu';
       if (titleEl) titleEl.textContent = isFromMenu ? 'SETTINGS' : 'PAUSED';
       if (resumeBtn) resumeBtn.textContent = isFromMenu ? 'BACK TO MENU' : 'RESUME';
       if (menuBtn) menuBtn.classList.toggle('hidden', isFromMenu);
+      if (challengesBtn) challengesBtn.classList.toggle('hidden', isFromMenu);
 
       this._syncSettingsUI();
+      this._refreshChallengeHUD();
       this._showOverlay('paused');
     } else {
       const target = this._pauseReturnMode === 'menu' ? 'menu' : 'playing';
@@ -1332,8 +1370,22 @@ export class XenobreakGame {
     }
   }
 
+  openChallengesMenu() {
+    if (this.mode !== 'paused' || this._pauseReturnMode === 'menu') return;
+    this.mode = 'challenges';
+    this._refreshChallengeHUD();
+    this._showOverlay('challenges');
+  }
+
+  closeChallengesMenu() {
+    if (this.mode !== 'challenges') return;
+    this.mode = 'paused';
+    this._refreshChallengeHUD();
+    this._showOverlay('paused');
+  }
+
   toggleArmory(forceState = null) {
-    if (this.mode === 'menu' || this.mode === 'gameover' || this.mode === 'paused') return;
+    if (this.mode === 'menu' || this.mode === 'gameover' || this.mode === 'paused' || this.mode === 'challenges') return;
     const open = forceState !== null ? forceState : this.mode !== 'armory';
     if (open) {
       this.mode = 'armory';
@@ -1578,6 +1630,33 @@ export class XenobreakGame {
     this.screenShake = Math.max(this.screenShake, 0.28);
     this.audio.playDashWhoosh(p.dashCombo >= 2);
     return true;
+  }
+
+  _performJump() {
+    const p = this.player;
+    if (p.grounded) {
+      p.vy = NORMAL_JUMP_VELOCITY;
+      p.grounded = false;
+      p.doubleJumpUsed = false;
+      p.sliding = 0;
+      this.audio.playJump();
+      return true;
+    }
+    if (this.upgrades.double_jump && !p.doubleJumpUsed) {
+      // Double Jump: launches at DOUBLE_JUMP_VELOCITY (2x normal jump height) with reddish-purple aura burst!
+      p.vy = DOUBLE_JUMP_VELOCITY;
+      p.doubleJumpUsed = true;
+      p.doubleJumpAnim = DOUBLE_JUMP_AURA_DURATION;
+      p.sliding = 0;
+      p.crouching = false;
+      this.screenShake = Math.max(this.screenShake, 0.22);
+      this.renderer.setDynamicLight(p.x, p.y + 0.85, p.z, [0.76, 0.12, 0.46], 11.0);
+      this.renderer.spawnSparks(p.x, p.y + 0.22, p.z, [0.64, 0.12, 0.58], 14);
+      this.renderer.spawnSparks(p.x, p.y + 0.36, p.z, [0.88, 0.14, 0.32], 10);
+      this.audio.playDoubleJump();
+      return true;
+    }
+    return false;
   }
 
   _triggerCrouchOrSlide() {
@@ -2241,11 +2320,6 @@ export class XenobreakGame {
         offsetX: 0,
         offsetY: -22,
       });
-      const hudCard = document.getElementById('challenge-hud');
-      if (hudCard) {
-        hudCard.classList.add('challenge-flash');
-        setTimeout(() => hudCard.classList.remove('challenge-flash'), 650);
-      }
 
       // Advance to next eligible challenge (skip cryo challenge until unlocked)
       let nextIdx = this.challengeIndex + 1;
@@ -2295,21 +2369,66 @@ export class XenobreakGame {
   _refreshChallengeHUD() {
     const ch = this.activeChallenge;
     if (!ch) return;
+    const romanTier = ch.tier > 1 ? ` T${ch.tier}` : '';
     const titleEl = document.getElementById('challenge-title');
+    const descEl = document.getElementById('challenge-desc');
     const countEl = document.getElementById('challenge-count');
     const rewardEl = document.getElementById('challenge-reward');
     const fillEl = document.getElementById('challenge-fill');
     const goldEl = document.getElementById('gold-milestone-count');
-    if (titleEl) titleEl.textContent = ch.tier > 1 ? `${ch.title} II` : ch.title;
+    const goldFillEl = document.getElementById('gold-milestone-fill');
+    const completedBadge = document.getElementById('challenges-completed-badge');
+    const pauseBadge = document.getElementById('pause-challenges-badge');
+
+    if (titleEl) titleEl.textContent = `${ch.title}${romanTier}`;
+    if (descEl) descEl.textContent = ch.desc || '';
     if (countEl) countEl.textContent = `${this.challengeProgress}/${ch.target}`;
     if (rewardEl) rewardEl.textContent = `+${ch.reward} PTS`;
+    if (pauseBadge) pauseBadge.textContent = `${ch.title} · ${this.challengeProgress}/${ch.target}`;
+    if (completedBadge) completedBadge.textContent = `COMPLETED: ${this.challengesCompleted}`;
+
     if (fillEl) {
       const pct = Math.max(0, Math.min(100, (this.challengeProgress / Math.max(1, ch.target)) * 100));
       fillEl.style.width = `${pct}%`;
     }
+    const nextTarget = (Math.floor(this.player.kills / GOLD_KILL_MILESTONE) + 1) * GOLD_KILL_MILESTONE;
+    const prevTarget = nextTarget - GOLD_KILL_MILESTONE;
     if (goldEl) {
-      const nextTarget = (Math.floor(this.player.kills / GOLD_KILL_MILESTONE) + 1) * GOLD_KILL_MILESTONE;
       goldEl.textContent = `${this.player.kills} / ${nextTarget}`;
+    }
+    if (goldFillEl) {
+      const goldPct = Math.max(0, Math.min(100, ((this.player.kills - prevTarget) / GOLD_KILL_MILESTONE) * 100));
+      goldFillEl.style.width = `${goldPct}%`;
+    }
+
+    const rosterEl = document.getElementById('challenges-roster');
+    if (rosterEl) {
+      rosterEl.innerHTML = CHALLENGES.map((base, idx) => {
+        const scaled = this._buildChallenge(idx, this.challengeTier);
+        const isActive = idx === this.challengeIndex;
+        const isLocked = Boolean(base.requiresCryo && !this.upgrades.cryo_grenade);
+        const isDone = idx < this.challengeIndex && !isLocked;
+        const statusText = isActive
+          ? `${this.challengeProgress}/${scaled.target}`
+          : isDone
+          ? 'DONE'
+          : isLocked
+          ? 'NEEDS CRYO'
+          : `0/${scaled.target}`;
+        const cls = isActive ? 'is-active' : isDone ? 'is-done' : isLocked ? 'is-locked' : '';
+        return `
+          <div class="challenge-roster-item ${cls}">
+            <div>
+              <div class="challenge-roster-name">${scaled.title}${this.challengeTier > 1 ? ` T${this.challengeTier}` : ''}</div>
+              <div class="challenge-roster-desc">${scaled.desc}</div>
+            </div>
+            <div class="challenge-roster-meta">
+              <span class="challenge-roster-status">${statusText}</span>
+              <span class="challenge-roster-reward">+${scaled.reward} PTS</span>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
   }
 
@@ -2690,6 +2809,8 @@ export class XenobreakGame {
           this.player.dashCharges = DOUBLE_DASH_CHARGES;
           this.player.dashMaxCharges = DOUBLE_DASH_CHARGES;
           this.player.dashRechargeTimer = 0;
+        } else if (id === 'double_jump') {
+          this.player.doubleJumpUsed = false;
         }
         this._showMedal(`${upg.name} ACQUIRED`, upg.desc, upg.color);
       }
@@ -2716,6 +2837,7 @@ export class XenobreakGame {
       shield_vest: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L4 5v6c0 5.5 3.4 9.5 8 11 4.6-1.5 8-5.5 8-11V5l-8-3z"/><path d="M8 10h8M9 14h6"/></svg>',
       cryo_grenade: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="3.34" y1="7" x2="20.66" y2="17"/><line x1="20.66" y1="7" x2="3.34" y2="17"/></svg>',
       double_dash: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 12 4 7"/><polyline points="12 17 18 12 12 7"/><line x1="19" y1="12" x2="22" y2="12"/></svg>',
+      double_jump: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12 12 5 19 12" stroke="#f43f5e"/><polyline points="5 19 12 12 19 19" stroke="#9333ea"/><line x1="12" y1="10" x2="12" y2="21" stroke="#c026d3" stroke-width="1.8" opacity="0.85"/></svg>',
     };
     return icons[id] || '';
   }
@@ -2786,10 +2908,18 @@ export class XenobreakGame {
           : needsShieldRefill
           ? `REFILL ${cost} PTS`
           : `${cost.toLocaleString()} PTS`;
+        const iconHtml = u.doubleJumpTheme
+          ? `<span class="double-jump-icon-badge" aria-hidden="true">${this._getPerkSvg(u.id)}</span>`
+          : this._getPerkSvg(u.id);
+        const themeClass = u.pinkTheme
+          ? 'shop-card-pink'
+          : u.doubleJumpTheme
+          ? 'shop-card-double-jump'
+          : '';
         return `
-          <button class="shop-card ${u.pinkTheme ? 'shop-card-pink' : ''} ${maxed ? 'maxed' : ''} ${(missingReq || (!maxed && !canAfford)) ? 'locked' : ''}" data-kind="upgrade" data-id="${u.id}">
+          <button class="shop-card ${themeClass} ${maxed ? 'maxed' : ''} ${(missingReq || (!maxed && !canAfford)) ? 'locked' : ''}" data-kind="upgrade" data-id="${u.id}">
             <div class="shop-top">
-              <span class="shop-tag perk-tag-inline" style="color:${u.color}">${this._getPerkSvg(u.id)} ${tagText}</span>
+              <span class="shop-tag perk-tag-inline" style="color:${u.color}">${iconHtml} ${tagText}</span>
               <span class="shop-price">${priceText}</span>
             </div>
             <div class="shop-name">${title}</div>
@@ -2841,6 +2971,7 @@ export class XenobreakGame {
     }
     document.getElementById('tb-cryo')?.classList.toggle('hidden', !this.upgrades.cryo_grenade);
     document.getElementById('tb-slide')?.classList.toggle('dash-unlocked', Boolean(this.upgrades.double_dash));
+    document.getElementById('tb-jump')?.classList.toggle('double-jump-unlocked', Boolean(this.upgrades.double_jump));
 
     // 5-Tier Ballistic Shield Vest HUD
     const shieldTier = this.player.shieldTier || 0;
@@ -2942,8 +3073,9 @@ export class XenobreakGame {
 
     const staminMult = this.upgrades.stamin_up ? 1.25 : 1.0;
 
-    // Double Dash charge regeneration & visual animation decay
+    // Double Dash & Double Jump visual animation decay
     if (p.dashAnim > 0) p.dashAnim = Math.max(0, p.dashAnim - dt);
+    if (p.doubleJumpAnim > 0) p.doubleJumpAnim = Math.max(0, p.doubleJumpAnim - dt);
     if (this.upgrades.double_dash && (p.dashCharges || 0) < (p.dashMaxCharges || DOUBLE_DASH_CHARGES)) {
       p.dashRechargeTimer -= dt;
       if (p.dashRechargeTimer <= 0) {
@@ -2974,8 +3106,8 @@ export class XenobreakGame {
       p.vz += (dirZ * targetSpd - p.vz) * Math.min(1, dt * accel);
     }
 
-    // Gravity & Vertical physics (walkable ramps + jumpable crates!)
-    p.vy -= 19.5 * dt;
+    // Gravity & Vertical physics (walkable ramps + jumpable crates + double jump!)
+    p.vy -= JUMP_GRAVITY * dt;
     const nextX = p.x + p.vx * dt;
     const nextZ = p.z + p.vz * dt;
     const col = resolveHorizontalCollision(nextX, p.y, nextZ, 0.44, 0.58);
@@ -2988,6 +3120,7 @@ export class XenobreakGame {
       p.y = floorY;
       p.vy = 0;
       p.grounded = true;
+      p.doubleJumpUsed = false;
     } else {
       p.grounded = false;
     }
@@ -2996,6 +3129,7 @@ export class XenobreakGame {
     const targetEye = p.dashing > 0 ? 1.44 : p.sliding > 0 ? 0.92 : p.crouching ? 1.08 : 1.62;
     p.eyeHeight += (targetEye - p.eyeHeight) * Math.min(1, dt * 15);
     document.getElementById('tb-slide')?.classList.toggle('dashing', p.dashing > 0);
+    document.getElementById('tb-jump')?.classList.toggle('double-jumping', p.doubleJumpAnim > 0.05);
 
     // Weapon bob & footsteps
     const horizSpd = Math.hypot(p.vx, p.vz);
@@ -3073,7 +3207,8 @@ export class XenobreakGame {
     // Update Camera with FOV kick, ADS zoom, strafe roll & screen shake
     const wep = WEAPONS[this.weaponId];
     const dashFovBoost = p.dashAnim > 0 ? Math.min(1, p.dashAnim / 0.30) * (p.dashCombo >= 2 ? 22 : 16) : 0;
-    const baseFov = (this.sprinting ? 82 : p.sliding > 0 ? 85 : 74) + dashFovBoost;
+    const jumpFovBoost = p.doubleJumpAnim > 0 ? Math.min(1, p.doubleJumpAnim / 0.55) * 10 : 0;
+    const baseFov = (this.sprinting ? 82 : p.sliding > 0 ? 85 : 74) + dashFovBoost + jumpFovBoost;
     const targetFov = baseFov + (wep.adsZoom - baseFov) * this.adsBlend;
     this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * (p.dashing > 0 ? 22 : 12));
 
@@ -4084,7 +4219,7 @@ export class XenobreakGame {
       this.camera.pitch = 0.03 - this.menuParallaxY * 0.025;
       this.camera.roll = Math.sin(t * 0.4) * 0.012;
       this.camera.fov = wide ? 48 : 54;
-    } else if (this.mode !== 'paused') {
+    } else if (this.mode !== 'paused' && this.mode !== 'challenges') {
       this.renderer.updateEffects(dt);
     }
 
@@ -4126,6 +4261,8 @@ export class XenobreakGame {
       dashing: this.player.dashing || 0,
       dashCharges: this.player.dashCharges || 0,
       hasDoubleDash: Boolean(this.upgrades.double_dash),
+      doubleJumpAnim: this.player.doubleJumpAnim || 0,
+      hasDoubleJump: Boolean(this.upgrades.double_jump),
       swayX: this.swayX,
       swayY: this.swayY,
       currentSpread: this.currentSpread,

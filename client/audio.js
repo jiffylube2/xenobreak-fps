@@ -1795,6 +1795,16 @@ export class SoundEngine {
     this._noise(0.09, 'lowpass', 620, 220, 0.26, 0, 1.0, false, 0.15);
   }
 
+  playDoubleJump() {
+    this.unlock();
+    if (!this.ctx) return;
+    // Deep kinetic lift thump + rushing upward air burst + reddish-purple aura harmonic shimmer
+    this._tone('sine', 95, 290, 0.24, 0.56, 0, 0.004, false, 0.24);
+    this._noise(0.28, 'bandpass', 480, 2950, 0.54, 0, 1.5, false, 0.28);
+    this._tone('triangle', 260, 620, 0.26, 0.32, 0.02, 0.005, false, 0.36);
+    this._tone('sine', 520, 1080, 0.34, 0.26, 0.05, 0.006, false, 0.44);
+  }
+
   playFootstep(sprinting = false) {
     this.unlock();
     if (!this.ctx) return;
@@ -2071,6 +2081,15 @@ export class SoundEngine {
         this._tone('triangle', 523.25, 783.99, 0.22, 0.40, 0.08, 0.004, false, 0.44);
         this._tone('sine', 783.99, 1046.5, 0.28, 0.38, 0.20, 0.004, false, 0.48);
         this._tone('sine', 1046.5, 1567.98, 0.34, 0.32, 0.28, 0.005, false, 0.52);
+        break;
+
+      case 'upgrade_double_jump':
+        // Deep purple-red Double Jump unlock: twin rising kinetic lifts + arcane crimson-violet chord
+        this._tone('sine', 110, 260, 0.20, 0.58, 0, 0.004, false, 0.28);
+        this._tone('sine', 220, 520, 0.26, 0.50, 0.12, 0.004, false, 0.34);
+        this._noise(0.28, 'bandpass', 620, 3400, 0.46, 0.06, 1.6, false, 0.30);
+        this._tone('triangle', 440, 659.25, 0.28, 0.36, 0.18, 0.004, false, 0.46);
+        this._tone('sine', 880, 1318.5, 0.38, 0.32, 0.24, 0.005, false, 0.52);
         break;
 
       case 'upgrade_ammo':

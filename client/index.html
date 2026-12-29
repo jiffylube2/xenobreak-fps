@@ -79,21 +79,6 @@
             </button>
           </div>
         </div>
-        <div id="challenge-hud" class="challenge-hud">
-          <div class="challenge-head">
-            <span class="challenge-kicker">CHALLENGE</span>
-            <span id="challenge-reward" class="challenge-reward">+450 PTS</span>
-          </div>
-          <div class="challenge-title-row">
-            <span id="challenge-title" class="challenge-title">XENO HUNTER</span>
-            <span id="challenge-count" class="challenge-count">0/25</span>
-          </div>
-          <div class="challenge-track"><div id="challenge-fill" class="challenge-fill"></div></div>
-          <div class="gold-milestone-row">
-            <span class="gold-kicker">★ GOLD FLASH</span>
-            <span id="gold-milestone-count" class="gold-count">0 / 75</span>
-          </div>
-        </div>
       </div>
 
       <div id="medal-banner" class="hidden"></div>
@@ -332,6 +317,14 @@
         </div>
       </div>
 
+      <aside id="home-updates-box" class="home-updates-box" aria-label="Game Updates">
+        <div class="updates-box-header">
+          <span class="updates-box-title">GAME UPDATES</span>
+          <span class="updates-box-live">DISPATCH</span>
+        </div>
+        <ul id="home-updates-list" class="updates-list"></ul>
+      </aside>
+
       <div class="home-scene-tag">
         <div class="scene-tag-top">OPERATIVE // SGT. VANCE</div>
         <div class="scene-tag-sub">M4A1 SOPMOD · SECTOR 09 STANDBY</div>
@@ -425,9 +418,57 @@
 
         <div class="pause-actions">
           <button id="btn-pause-resume" class="btn-primary" type="button">RESUME</button>
+          <button id="btn-pause-challenges" class="btn-challenges-open" type="button">
+            <span>★ CHALLENGES</span>
+            <span id="pause-challenges-badge" class="pause-challenges-badge">0/25</span>
+          </button>
           <div class="pause-actions-row">
             <button id="btn-settings-reset" class="btn-secondary" type="button" style="flex:1;">RESET DEFAULTS</button>
             <button id="btn-pause-menu" class="btn-secondary" type="button" style="flex:1;">MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEPARATE CHALLENGES MENU (ACCESSED WHEN PAUSED) -->
+    <section id="challenges-overlay" class="modal-overlay challenges-overlay hidden">
+      <div class="panel-card challenges-card">
+        <div class="pause-header">
+          <div>
+            <div class="brand-eyebrow" style="color:#facc15;">TACTICAL OBJECTIVES // SECTOR 09</div>
+            <h2 class="pause-title">CHALLENGES</h2>
+          </div>
+          <span id="challenges-completed-badge" class="challenges-completed-badge">COMPLETED: 0</span>
+        </div>
+
+        <div class="challenge-active-panel">
+          <div class="challenge-head">
+            <span class="challenge-kicker">ACTIVE CHALLENGE</span>
+            <span id="challenge-reward" class="challenge-reward">+450 PTS</span>
+          </div>
+          <div class="challenge-title-row">
+            <span id="challenge-title" class="challenge-title">XENO HUNTER</span>
+            <span id="challenge-count" class="challenge-count">0/25</span>
+          </div>
+          <div id="challenge-desc" class="challenge-desc">Eliminate 25 enemies</div>
+          <div class="challenge-track"><div id="challenge-fill" class="challenge-fill"></div></div>
+        </div>
+
+        <div class="gold-milestone-card">
+          <div class="gold-milestone-head">
+            <span class="gold-kicker">★ GOLD RUSH MILESTONE (+1,000 BONUS PTS EVERY 75 KILLS)</span>
+            <span id="gold-milestone-count" class="gold-count">0 / 75</span>
+          </div>
+          <div class="challenge-track"><div id="gold-milestone-fill" class="gold-fill"></div></div>
+        </div>
+
+        <div class="armory-section-title" style="margin-top:12px;">CHALLENGE ROSTER</div>
+        <div id="challenges-roster" class="challenges-roster"></div>
+
+        <div class="pause-actions" style="margin-top:14px;">
+          <div class="pause-actions-row">
+            <button id="btn-challenges-back" class="btn-secondary" type="button" style="flex:1;">← BACK TO PAUSE</button>
+            <button id="btn-challenges-resume" class="btn-primary" type="button" style="flex:1;">RESUME GAME</button>
           </div>
         </div>
       </div>

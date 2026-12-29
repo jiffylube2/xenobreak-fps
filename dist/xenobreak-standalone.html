@@ -1140,6 +1140,17 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   border-color: #93c5fd;
   color: #000000;
 }
+.tb-jump.double-jump-unlocked {
+  background: linear-gradient(145deg, #4c1070, #9b1644);
+  border-color: #c82362;
+  box-shadow: 0 0 18px rgba(156, 22, 92, 0.78), inset 0 0 10px rgba(215, 28, 72, 0.35);
+}
+.tb-jump.double-jump-unlocked.double-jumping {
+  background: linear-gradient(145deg, #7c18a8, #dc1c48);
+  border-color: #f9a8d4;
+  box-shadow: 0 0 28px rgba(204, 24, 96, 0.95);
+  transform: scale(0.92);
+}
 .tb-slide {
   right: 192px; bottom: 16px; width: 64px; height: 64px;
   background: #9333ea;
@@ -1352,6 +1363,121 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   cursor: pointer;
 }
 .home-controls-toggle:hover { color: #f1f5f9; border-color: rgba(148, 163, 184, 0.45); }
+
+/* Right-Side Main Menu Game Updates Box (Thin Blood-Red Lettering) */
+.home-updates-box {
+  position: absolute;
+  right: max(18px, var(--safe-right));
+  top: max(16px, var(--safe-top));
+  bottom: max(68px, calc(var(--safe-bottom) + 56px));
+  z-index: 2;
+  width: min(312px, 34vw);
+  max-height: min(460px, calc(100% - 84px));
+  margin: auto 0;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, rgba(11, 3, 5, 0.86), rgba(7, 2, 4, 0.92));
+  border: 1px solid rgba(153, 27, 27, 0.58);
+  border-right: 3px solid #991b1b;
+  border-radius: 9px;
+  padding: 13px 15px;
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.84), inset 0 0 22px rgba(127, 29, 29, 0.14);
+  font-family: 'Helvetica Neue', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-weight: 300;
+  color: #c81e1e;
+}
+
+.updates-box-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 8px;
+  margin-bottom: 9px;
+  border-bottom: 1px solid rgba(153, 27, 27, 0.42);
+}
+
+.updates-box-title {
+  font-size: 13px;
+  font-weight: 300;
+  letter-spacing: 0.24em;
+  color: #dc2626;
+  text-shadow: 0 0 10px rgba(185, 28, 28, 0.55);
+}
+
+.updates-box-live {
+  font-size: 9px;
+  font-weight: 300;
+  letter-spacing: 0.18em;
+  color: #b91c1c;
+  padding: 2px 6px;
+  border: 1px solid rgba(185, 28, 28, 0.55);
+  border-radius: 3px;
+  background: rgba(127, 29, 29, 0.18);
+}
+
+.updates-list {
+  list-style: none;
+  margin: 0;
+  padding: 0 3px 0 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  touch-action: pan-y;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.updates-list::-webkit-scrollbar {
+  width: 4px;
+}
+.updates-list::-webkit-scrollbar-thumb {
+  background: rgba(185, 28, 28, 0.55);
+  border-radius: 999px;
+}
+
+.update-item {
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(153, 27, 27, 0.22);
+}
+.update-item:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.update-item-head {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+  margin-bottom: 2px;
+}
+
+.update-tag {
+  font-size: 8.5px;
+  font-weight: 300;
+  letter-spacing: 0.16em;
+  color: #ef4444;
+  border: 1px solid rgba(185, 28, 28, 0.48);
+  border-radius: 3px;
+  padding: 1px 4px;
+  flex-shrink: 0;
+}
+
+.update-title {
+  font-size: 11.5px;
+  font-weight: 300;
+  letter-spacing: 0.11em;
+  color: #dc2626;
+  text-shadow: 0 0 8px rgba(153, 27, 27, 0.45);
+}
+
+.update-detail {
+  font-size: 11px;
+  font-weight: 300;
+  line-height: 1.42;
+  letter-spacing: 0.03em;
+  color: #b91c1c;
+}
 
 .home-scene-tag {
   position: absolute;
@@ -1570,6 +1696,190 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   gap: 8px;
 }
 
+.btn-challenges-open {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 6px;
+  border: 1px solid rgba(250, 204, 21, 0.58);
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.16), rgba(180, 83, 9, 0.18));
+  color: #fef08a;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.12em;
+  cursor: pointer;
+  touch-action: manipulation;
+  box-shadow: 0 0 14px rgba(250, 204, 21, 0.18);
+  transition: transform 0.1s ease, filter 0.14s ease, border-color 0.14s ease;
+}
+.btn-challenges-open:hover {
+  filter: brightness(1.12);
+  border-color: #fde047;
+  transform: translateY(-1px);
+}
+.pause-challenges-badge {
+  font-size: 11px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: #39ff14;
+  background: rgba(8, 12, 18, 0.72);
+  border: 1px solid rgba(57, 255, 20, 0.42);
+  border-radius: 4px;
+  padding: 2px 7px;
+}
+
+/* ===== SEPARATE CHALLENGES MENU (PAUSED) ===== */
+.challenges-overlay {
+  background: rgba(3, 5, 9, 0.62);
+  backdrop-filter: blur(5px);
+}
+
+.challenges-card {
+  width: min(560px, 95vw);
+  background: rgba(9, 12, 18, 0.94);
+  border: 1px solid rgba(250, 204, 21, 0.42);
+  border-top: 3px solid #facc15;
+  padding: 20px 22px;
+}
+
+.challenges-completed-badge {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  color: #fde047;
+  background: rgba(250, 204, 21, 0.12);
+  border: 1px solid rgba(250, 204, 21, 0.46);
+  border-radius: 4px;
+  padding: 4px 8px;
+}
+
+.challenge-active-panel {
+  margin-top: 14px;
+  padding: 12px 14px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.11), rgba(15, 23, 42, 0.85));
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  border-left: 3px solid #facc15;
+}
+
+.challenge-desc {
+  font-size: 12px;
+  color: #cbd5e1;
+  margin-bottom: 8px;
+}
+
+.gold-milestone-card {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(16, 20, 28, 0.84);
+  border: 1px solid rgba(251, 191, 36, 0.34);
+}
+
+.gold-milestone-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+.gold-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #eab308, #fef08a);
+  transition: width 0.2s ease;
+}
+
+.challenges-roster {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 220px;
+  overflow-y: auto;
+  padding-right: 3px;
+}
+
+.challenge-roster-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: 6px;
+  background: rgba(15, 20, 30, 0.82);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.challenge-roster-item.is-active {
+  border-color: rgba(250, 204, 21, 0.65);
+  background: rgba(250, 204, 21, 0.10);
+}
+
+.challenge-roster-item.is-done {
+  border-color: rgba(34, 197, 94, 0.45);
+  background: rgba(34, 197, 94, 0.08);
+}
+
+.challenge-roster-item.is-locked {
+  opacity: 0.55;
+}
+
+.challenge-roster-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: #f8fafc;
+  letter-spacing: 0.05em;
+}
+
+.challenge-roster-desc {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-top: 2px;
+}
+
+.challenge-roster-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
+.challenge-roster-status {
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  padding: 2px 6px;
+  border-radius: 4px;
+  color: #94a3b8;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+
+.challenge-roster-item.is-active .challenge-roster-status {
+  color: #fde047;
+  border-color: rgba(250, 204, 21, 0.55);
+  background: rgba(250, 204, 21, 0.14);
+}
+
+.challenge-roster-item.is-done .challenge-roster-status {
+  color: #4ade80;
+  border-color: rgba(74, 222, 128, 0.55);
+  background: rgba(34, 197, 94, 0.14);
+}
+
+.challenge-roster-reward {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: #facc15;
+}
+
 .panel-card {
   position: relative; z-index: 2;
   width: min(720px, 100%); max-height: 92%;
@@ -1589,7 +1899,11 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   .stat-chip { font-size: 20px; }
   .stat-score { font-size: 21px; }
   .stat-sep { font-size: 16px; }
-  .home-sidebar { width: min(296px, 84vw); padding: 14px 16px; }
+  .home-sidebar { width: min(260px, 52vw); padding: 12px 14px; }
+  .home-updates-box { width: min(215px, 40vw); padding: 10px 11px; bottom: max(14px, var(--safe-bottom)); max-height: calc(100% - 32px); }
+  .updates-box-title { font-size: 11px; letter-spacing: 0.16em; }
+  .update-title { font-size: 10px; }
+  .update-detail { font-size: 9.5px; }
   .home-scene-tag { display: none; }
 }
 
@@ -1598,11 +1912,16 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   .joy-knob { width: 48px; height: 48px; margin-left: -24px; margin-top: -24px; }
   .touch-actions-right { transform: scale(0.82); transform-origin: bottom right; }
   body.touch-active .hud-bottom-left, body.touch-active .hud-bottom-right { bottom: 6px; }
-  .home-sidebar { width: min(286px, 44vw); padding: 12px 14px; }
+  .home-sidebar { width: min(276px, 42vw); padding: 11px 13px; }
+  .home-updates-box { width: min(260px, 34vw); padding: 9px 11px; bottom: max(48px, calc(var(--safe-bottom) + 40px)); max-height: calc(100% - 62px); }
+  .updates-box-title { font-size: 11px; letter-spacing: 0.18em; }
+  .update-title { font-size: 10px; }
+  .update-detail { font-size: 9.5px; line-height: 1.32; }
   .brand-title { font-size: 28px; }
   .brand-tagline { font-size: 9.5px; }
   .home-play-btn { padding: 10px 14px; font-size: 14px; }
-  .pause-card { padding: 14px 16px; }
+  .pause-card, .challenges-card { padding: 14px 16px; }
+  .challenges-roster { max-height: 120px; }
   .settings-list { gap: 9px; margin: 10px 0 12px; }
   .setting-row { padding: 8px 11px; }
 }
@@ -1689,6 +2008,34 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
 }
 .shop-card.shop-card-pink .shop-price { color: #ff85e6; }
 .shop-card.shop-card-pink .shop-name { color: #ffe4f8; }
+.shop-card.shop-card-double-jump {
+  border-color: rgba(168, 29, 98, 0.85);
+  background: linear-gradient(135deg, rgba(76, 16, 112, 0.42), rgba(168, 22, 62, 0.28));
+  box-shadow: 0 0 18px rgba(145, 22, 88, 0.38), inset 0 0 14px rgba(190, 24, 72, 0.18);
+}
+.shop-card.shop-card-double-jump:hover, .shop-card.shop-card-double-jump:active {
+  border-color: #d92662;
+  background: linear-gradient(135deg, rgba(96, 20, 142, 0.54), rgba(196, 24, 70, 0.36));
+  box-shadow: 0 0 24px rgba(185, 26, 94, 0.55);
+}
+.shop-card.shop-card-double-jump.maxed {
+  border-color: #c82468;
+  background: linear-gradient(135deg, rgba(84, 18, 126, 0.48), rgba(178, 22, 68, 0.34));
+}
+.shop-card.shop-card-double-jump .shop-price { color: #f472b6; }
+.shop-card.shop-card-double-jump .shop-name { color: #fde2f3; }
+.double-jump-icon-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background: linear-gradient(145deg, #3b0764, #881337 62%, #b91c1c);
+  border: 1px solid rgba(217, 38, 98, 0.85);
+  box-shadow: 0 0 10px rgba(168, 24, 92, 0.65);
+  flex-shrink: 0;
+}
 .shop-card.locked { opacity: 0.55; }
 .shop-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 700; margin-bottom: 4px; }
 .shop-price { color: var(--amber); }
@@ -1762,21 +2109,6 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
                 <line x1="16" y1="5" x2="16" y2="19"/>
               </svg>
             </button>
-          </div>
-        </div>
-        <div id="challenge-hud" class="challenge-hud">
-          <div class="challenge-head">
-            <span class="challenge-kicker">CHALLENGE</span>
-            <span id="challenge-reward" class="challenge-reward">+450 PTS</span>
-          </div>
-          <div class="challenge-title-row">
-            <span id="challenge-title" class="challenge-title">XENO HUNTER</span>
-            <span id="challenge-count" class="challenge-count">0/25</span>
-          </div>
-          <div class="challenge-track"><div id="challenge-fill" class="challenge-fill"></div></div>
-          <div class="gold-milestone-row">
-            <span class="gold-kicker">★ GOLD FLASH</span>
-            <span id="gold-milestone-count" class="gold-count">0 / 75</span>
           </div>
         </div>
       </div>
@@ -2017,6 +2349,14 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
         </div>
       </div>
 
+      <aside id="home-updates-box" class="home-updates-box" aria-label="Game Updates">
+        <div class="updates-box-header">
+          <span class="updates-box-title">GAME UPDATES</span>
+          <span class="updates-box-live">DISPATCH</span>
+        </div>
+        <ul id="home-updates-list" class="updates-list"></ul>
+      </aside>
+
       <div class="home-scene-tag">
         <div class="scene-tag-top">OPERATIVE // SGT. VANCE</div>
         <div class="scene-tag-sub">M4A1 SOPMOD · SECTOR 09 STANDBY</div>
@@ -2110,9 +2450,57 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
 
         <div class="pause-actions">
           <button id="btn-pause-resume" class="btn-primary" type="button">RESUME</button>
+          <button id="btn-pause-challenges" class="btn-challenges-open" type="button">
+            <span>★ CHALLENGES</span>
+            <span id="pause-challenges-badge" class="pause-challenges-badge">0/25</span>
+          </button>
           <div class="pause-actions-row">
             <button id="btn-settings-reset" class="btn-secondary" type="button" style="flex:1;">RESET DEFAULTS</button>
             <button id="btn-pause-menu" class="btn-secondary" type="button" style="flex:1;">MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SEPARATE CHALLENGES MENU (ACCESSED WHEN PAUSED) -->
+    <section id="challenges-overlay" class="modal-overlay challenges-overlay hidden">
+      <div class="panel-card challenges-card">
+        <div class="pause-header">
+          <div>
+            <div class="brand-eyebrow" style="color:#facc15;">TACTICAL OBJECTIVES // SECTOR 09</div>
+            <h2 class="pause-title">CHALLENGES</h2>
+          </div>
+          <span id="challenges-completed-badge" class="challenges-completed-badge">COMPLETED: 0</span>
+        </div>
+
+        <div class="challenge-active-panel">
+          <div class="challenge-head">
+            <span class="challenge-kicker">ACTIVE CHALLENGE</span>
+            <span id="challenge-reward" class="challenge-reward">+450 PTS</span>
+          </div>
+          <div class="challenge-title-row">
+            <span id="challenge-title" class="challenge-title">XENO HUNTER</span>
+            <span id="challenge-count" class="challenge-count">0/25</span>
+          </div>
+          <div id="challenge-desc" class="challenge-desc">Eliminate 25 enemies</div>
+          <div class="challenge-track"><div id="challenge-fill" class="challenge-fill"></div></div>
+        </div>
+
+        <div class="gold-milestone-card">
+          <div class="gold-milestone-head">
+            <span class="gold-kicker">★ GOLD RUSH MILESTONE (+1,000 BONUS PTS EVERY 75 KILLS)</span>
+            <span id="gold-milestone-count" class="gold-count">0 / 75</span>
+          </div>
+          <div class="challenge-track"><div id="gold-milestone-fill" class="gold-fill"></div></div>
+        </div>
+
+        <div class="armory-section-title" style="margin-top:12px;">CHALLENGE ROSTER</div>
+        <div id="challenges-roster" class="challenges-roster"></div>
+
+        <div class="pause-actions" style="margin-top:14px;">
+          <div class="pause-actions-row">
+            <button id="btn-challenges-back" class="btn-secondary" type="button" style="flex:1;">← BACK TO PAUSE</button>
+            <button id="btn-challenges-resume" class="btn-primary" type="button" style="flex:1;">RESUME GAME</button>
           </div>
         </div>
       </div>
@@ -2494,6 +2882,19 @@ const UPGRADES = {
     sfx: 'upgrade_dash',
     pinkTheme: true,
   },
+  double_jump: {
+    id: 'double_jump',
+    name: 'DOUBLE JUMP',
+    short: '2X JUMP',
+    desc: 'Jump again in mid-air to leap twice the normal height with a reddish-purple aura burst',
+    baseCost: 500,
+    costScale: 1.0,
+    maxLevel: 1,
+    color: '#a81d62',
+    icon: '⇈',
+    sfx: 'upgrade_double_jump',
+    doubleJumpTheme: true,
+  },
 };
 const CRYO_FREEZE_DURATION = 3.0;
 const CRYO_BLAST_RADIUS = 9.0;
@@ -2505,6 +2906,11 @@ const GAS_CAN_PACK_COUNT = 4;
 const GRENADE_PACK_COUNT = 3;
 const RPG_SPEND_UNLOCK = 5000;
 const MEGA_POWERUP_POINTS = 3000;
+const NORMAL_JUMP_VELOCITY = 7.4;
+const JUMP_GRAVITY = 19.5;
+const DOUBLE_JUMP_HEIGHT_MULT = 2.0;
+const DOUBLE_JUMP_VELOCITY = Number((NORMAL_JUMP_VELOCITY * Math.sqrt(DOUBLE_JUMP_HEIGHT_MULT)).toFixed(2)); // 10.47 -> exact 2x normal jump height
+const DOUBLE_JUMP_AURA_DURATION = 0.82;
 const DOUBLE_DASH_CHARGES = 2;
 const DOUBLE_DASH_COOLDOWN = 2.4;
 const DOUBLE_DASH_DURATION = 0.24;
@@ -2513,6 +2919,38 @@ const DOUBLE_TAP_WINDOW_MS = 320;
 const DEFORMED_BUG_START_WAVE = 8; // Spawns after Round 7 (Round 8 and beyond)
 const DEFORMED_BUG_COUNT_PER_WAVE = 2;
 const DEFORMED_BUG_HEALTH_MULT = 1.15; // +15% more health
+const GAME_UPDATES = [
+  {
+    tag: 'NEW',
+    title: 'DOUBLE JUMP ARMORY UPGRADE',
+    detail: 'Buy Double Jump for 500 PTS — leap 2x normal height with a reddish-purple aura & deep purple-red Armory icon.',
+  },
+  {
+    tag: 'NEW',
+    title: 'PAUSED CHALLENGES MENU',
+    detail: 'Challenges moved off the gameplay HUD into a dedicated Challenges screen inside the Pause menu.',
+  },
+  {
+    tag: 'BOSS',
+    title: 'ROUND 30: HOLLOW CELESTIAL',
+    detail: 'Colossal desert scorpion solo boss (+10% over R20) with custom desert music & sharp sandy HUD.',
+  },
+  {
+    tag: 'HUD',
+    title: 'ROUND FLAMES & DISMEMBER GORE',
+    detail: 'Animated blue & orange round flames, Pinchers & The Endless Hunger (-13% size), and 6s Dismember blood splatter.',
+  },
+  {
+    tag: 'ARMORY',
+    title: 'PINK DOUBLE DASH & PINCHERS',
+    detail: 'Double-tap Down Arrow to Pink Double Dash with whoosh SFX; 2 Pinchers (+15% HP) breach on Round 8+.',
+  },
+  {
+    tag: 'ARSENAL',
+    title: 'RPG-7, 5-TIER SHIELD & CRYO',
+    detail: 'Unlock RPG-7 at 5,000 PTS spent, 3,000-pt Dismember powerup, 5-tier Shield Vest, Cryo Grenades & Gas Cans.',
+  },
+];
 
 // +50% more Max Health & Max Ammo supply drop frequency and weighting
 const POWERUP_DROP_CONFIG = {
@@ -5004,6 +5442,16 @@ class SoundEngine {
     this._noise(0.09, 'lowpass', 620, 220, 0.26, 0, 1.0, false, 0.15);
   }
 
+  playDoubleJump() {
+    this.unlock();
+    if (!this.ctx) return;
+    // Deep kinetic lift thump + rushing upward air burst + reddish-purple aura harmonic shimmer
+    this._tone('sine', 95, 290, 0.24, 0.56, 0, 0.004, false, 0.24);
+    this._noise(0.28, 'bandpass', 480, 2950, 0.54, 0, 1.5, false, 0.28);
+    this._tone('triangle', 260, 620, 0.26, 0.32, 0.02, 0.005, false, 0.36);
+    this._tone('sine', 520, 1080, 0.34, 0.26, 0.05, 0.006, false, 0.44);
+  }
+
   playFootstep(sprinting = false) {
     this.unlock();
     if (!this.ctx) return;
@@ -5280,6 +5728,15 @@ class SoundEngine {
         this._tone('triangle', 523.25, 783.99, 0.22, 0.40, 0.08, 0.004, false, 0.44);
         this._tone('sine', 783.99, 1046.5, 0.28, 0.38, 0.20, 0.004, false, 0.48);
         this._tone('sine', 1046.5, 1567.98, 0.34, 0.32, 0.28, 0.005, false, 0.52);
+        break;
+
+      case 'upgrade_double_jump':
+        // Deep purple-red Double Jump unlock: twin rising kinetic lifts + arcane crimson-violet chord
+        this._tone('sine', 110, 260, 0.20, 0.58, 0, 0.004, false, 0.28);
+        this._tone('sine', 220, 520, 0.26, 0.50, 0.12, 0.004, false, 0.34);
+        this._noise(0.28, 'bandpass', 620, 3400, 0.46, 0.06, 1.6, false, 0.30);
+        this._tone('triangle', 440, 659.25, 0.28, 0.36, 0.18, 0.004, false, 0.46);
+        this._tone('sine', 880, 1318.5, 0.38, 0.32, 0.24, 0.005, false, 0.52);
         break;
 
       case 'upgrade_ammo':
@@ -13995,6 +14452,101 @@ class GameRenderer {
       ctx.restore();
     }
 
+    // B3. Double Jump Reddish-Purple Aura of Colors Effect!
+    if (state.doubleJumpAnim > 0.01) {
+      const auraMax = 0.82;
+      const auraNorm = Math.max(0, Math.min(1, state.doubleJumpAnim / auraMax));
+      const progress = 1 - auraNorm;
+      const env = Math.min(1, progress * 5.2) * Math.pow(auraNorm, 0.68);
+      const cx = w * 0.5;
+      const cy = h * 0.5;
+      const maxR = Math.hypot(cx, cy);
+      const shimmer = 0.5 + 0.5 * Math.sin(this.time * 18.0);
+
+      ctx.save();
+      // Layered reddish-purple peripheral aura wash (deep violet -> plum-magenta -> crimson red)
+      const ag = ctx.createRadialGradient(cx, cy * 0.94, maxR * 0.24, cx, cy, maxR * 1.04);
+      ag.addColorStop(0, 'rgba(92, 16, 138, 0)');
+      ag.addColorStop(0.56, `rgba(116, 20, 146, ${(env * (0.17 + 0.06 * shimmer)).toFixed(3)})`);
+      ag.addColorStop(0.80, `rgba(182, 22, 92, ${(env * (0.34 + 0.08 * (1 - shimmer))).toFixed(3)})`);
+      ag.addColorStop(1, `rgba(214, 24, 58, ${(env * 0.54).toFixed(3)})`);
+      ctx.fillStyle = ag;
+      ctx.fillRect(0, 0, w, h);
+
+      // Rising reddish-purple color aura plumes along the bottom & side edges
+      const botAura = ctx.createLinearGradient(0, h, 0, h * 0.42);
+      botAura.addColorStop(0, `rgba(196, 20, 68, ${(env * 0.46).toFixed(3)})`);
+      botAura.addColorStop(0.45, `rgba(128, 20, 148, ${(env * 0.28).toFixed(3)})`);
+      botAura.addColorStop(1, 'rgba(72, 10, 112, 0)');
+      ctx.fillStyle = botAura;
+      ctx.fillRect(0, h * 0.42, w, h * 0.58);
+
+      // Upward-rising multi-hued reddish-purple aura ribbons around viewport edges
+      const ribbonPalette = [
+        [98, 18, 152],  // deep royal purple
+        [156, 22, 122], // reddish purple / plum
+        [204, 22, 74],  // crimson magenta
+        [224, 30, 56],  // blood crimson
+      ];
+      ctx.lineCap = 'round';
+      const ribbonCount = 26;
+      for (let i = 0; i < ribbonCount; i++) {
+        const side = i % 2 === 0 ? 0 : 1;
+        const lane = Math.floor(i / 2) / (ribbonCount * 0.5);
+        const edgeBand = 0.02 + Math.pow(lane, 1.35) * 0.24;
+        const rx = side === 0 ? w * edgeBand : w * (1 - edgeBand);
+        const rise = ((i * 0.23 + progress * 1.65) % 1);
+        const yBottom = h * (1.08 - rise * 1.05);
+        const segLen = h * (0.14 + (i % 4) * 0.045);
+        const yTop = yBottom - segLen;
+        const [cr, cg, cb] = ribbonPalette[i % ribbonPalette.length];
+        const rg = ctx.createLinearGradient(rx, yBottom, rx, yTop);
+        rg.addColorStop(0, `rgba(${cr}, ${cg}, ${cb}, 0)`);
+        rg.addColorStop(0.45, `rgba(${cr}, ${cg}, ${cb}, ${(env * 0.72).toFixed(3)})`);
+        rg.addColorStop(1, `rgba(244, 114, 182, ${(env * 0.16).toFixed(3)})`);
+        ctx.strokeStyle = rg;
+        ctx.lineWidth = 2.4 + (i % 3) * 1.4;
+        ctx.beginPath();
+        ctx.moveTo(rx, yBottom);
+        ctx.lineTo(rx + Math.sin(this.time * 12 + i) * 7, yTop);
+        ctx.stroke();
+      }
+
+      // Dual expanding vertical-lift aura rings (deep purple + reddish crimson)
+      const outerR = maxR * (0.14 + progress * 0.68);
+      const innerR = maxR * (0.08 + progress * 0.54);
+      ctx.strokeStyle = `rgba(134, 24, 168, ${(env * 0.58).toFixed(3)})`;
+      ctx.lineWidth = 5.0 * env + 1;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + h * 0.12 * auraNorm, outerR, outerR * 0.58, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      ctx.strokeStyle = `rgba(220, 30, 82, ${(env * 0.64).toFixed(3)})`;
+      ctx.lineWidth = 3.2 * env + 0.8;
+      ctx.beginPath();
+      ctx.ellipse(cx, cy + h * 0.14 * auraNorm, innerR, innerR * 0.52, 0, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Glowing reddish-purple floating aura orbs along outer frame
+      for (let i = 0; i < 16; i++) {
+        const ang = (i / 16) * Math.PI * 2 + progress * 0.9;
+        const dist = maxR * (0.46 + 0.24 * Math.sin(i * 1.9 + progress * 4));
+        const ox = cx + Math.cos(ang) * dist;
+        const oy = cy + Math.sin(ang) * dist * 0.65 - progress * h * 0.18;
+        const orbR = (10 + (i % 4) * 5) * (0.55 + 0.45 * env);
+        const [cr, cg, cb] = ribbonPalette[(i + 1) % ribbonPalette.length];
+        const og = ctx.createRadialGradient(ox, oy, 1, ox, oy, orbR);
+        og.addColorStop(0, `rgba(255, 185, 225, ${(env * 0.65).toFixed(3)})`);
+        og.addColorStop(0.45, `rgba(${cr}, ${cg}, ${cb}, ${(env * 0.52).toFixed(3)})`);
+        og.addColorStop(1, `rgba(${cr}, ${cg}, ${cb}, 0)`);
+        ctx.fillStyle = og;
+        ctx.beginPath();
+        ctx.arc(ox, oy, orbR, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     // C. Visceral Glossy Arterial Visor Blood Splatters & Oozing Crimson Drip Trails!
     for (const b of this.visorBlood) {
       const alpha = Math.min(0.92, (b.life / b.maxLife) * 1.35);
@@ -14548,7 +15100,7 @@ class XenobreakGame {
     this.audio = new SoundEngine();
     this.net = new NetworkClient();
 
-    this.mode = 'menu'; // 'menu' | 'playing' | 'paused' | 'armory' | 'gameover'
+    this.mode = 'menu'; // 'menu' | 'playing' | 'paused' | 'challenges' | 'armory' | 'gameover'
     this._pauseReturnMode = 'playing';
     this.isMultiplayer = false;
     this.mpMode = MODES.COOP;
@@ -14594,6 +15146,7 @@ class XenobreakGame {
     this.audio.setVoiceCallback((info) => this._showBattleComms(info));
     this._initPWA();
     this._bindNetworkEvents();
+    this._renderMenuUpdates();
     this._renderArmoryGrid();
     this._refreshHUD();
 
@@ -14739,6 +15292,8 @@ class XenobreakGame {
       dashCombo: 0,
       dashTiltDir: 1,
       lastDownTapAt: 0,
+      doubleJumpUsed: false,
+      doubleJumpAnim: 0,
       regenDelay: 0,
       score: 500,
       totalScore: 500,
@@ -14885,17 +15440,19 @@ class XenobreakGame {
       const code = e.code;
       this.keys[code] = true;
 
-      if (this.mode === 'playing' || this.mode === 'armory' || this.mode === 'paused') {
+      if (this.mode === 'playing' || this.mode === 'armory' || this.mode === 'paused' || this.mode === 'challenges') {
         if (code === 'Escape' || code === 'KeyP') {
           e.preventDefault();
           if (this.mode === 'armory') {
             this.toggleArmory(false);
+          } else if (this.mode === 'challenges') {
+            this.closeChallengesMenu();
           } else {
             this.togglePause();
           }
           return;
         }
-        if (this.mode !== 'paused' && (code === 'KeyB' || code === 'Tab')) {
+        if (this.mode !== 'paused' && this.mode !== 'challenges' && (code === 'KeyB' || code === 'Tab')) {
           e.preventDefault();
           this.toggleArmory();
           return;
@@ -14942,11 +15499,8 @@ class XenobreakGame {
       }
       if (code === 'Space') {
         e.preventDefault();
-        if (this.player.grounded) {
-          this.player.vy = 7.4;
-          this.player.grounded = false;
-          this.player.sliding = 0;
-          this.audio.playJump();
+        if (!e.repeat) {
+          this._performJump();
         }
       }
     });
@@ -15107,6 +15661,21 @@ class XenobreakGame {
       this.togglePause(true);
     });
     document.getElementById('btn-pause-resume')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playUiTick();
+      this.togglePause(false);
+    });
+    document.getElementById('btn-pause-challenges')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playUiTick();
+      this.openChallengesMenu();
+    });
+    document.getElementById('btn-challenges-back')?.addEventListener('click', () => {
+      this.audio.unlock();
+      this.audio.playUiTick();
+      this.closeChallengesMenu();
+    });
+    document.getElementById('btn-challenges-resume')?.addEventListener('click', () => {
       this.audio.unlock();
       this.audio.playUiTick();
       this.togglePause(false);
@@ -15544,12 +16113,7 @@ class XenobreakGame {
     };
 
     bindTap('tb-jump', () => {
-      if (this.player.grounded) {
-        this.player.vy = 7.4;
-        this.player.grounded = false;
-        this.player.sliding = 0;
-        this.audio.playJump();
-      }
+      this._performJump();
     });
     bindTap('tb-slide', () => {
       if (this._checkDownArrowDoubleTap()) return;
@@ -15687,6 +16251,9 @@ class XenobreakGame {
           if (ev.id === 'cryo_grenade') {
             this.player.iceGrenades = 3;
             this._showMedal('CRYO ICE GRENADE UNLOCKED', 'PRESS [Q] TO FREEZE ENEMIES FOR 3 SECONDS!', '#38bdf8');
+          } else if (ev.id === 'double_jump') {
+            this.player.doubleJumpUsed = false;
+            this._showMedal('DOUBLE JUMP ACQUIRED', 'PRESS JUMP IN MID-AIR FOR 2X HEIGHT & REDDISH-PURPLE AURA!', '#b8256e');
           }
           if (ev.maxHp) { this.player.maxHp = ev.maxHp; this.player.hp = ev.maxHp; }
         }
@@ -15787,12 +16354,27 @@ class XenobreakGame {
     }
   }
 
+  _renderMenuUpdates() {
+    const listEl = document.getElementById('home-updates-list');
+    if (!listEl) return;
+    listEl.innerHTML = GAME_UPDATES.map((item) => `
+      <li class="update-item">
+        <div class="update-item-head">
+          <span class="update-tag">${item.tag}</span>
+          <span class="update-title">${item.title}</span>
+        </div>
+        <div class="update-detail">${item.detail}</div>
+      </li>
+    `).join('');
+  }
+
   _showOverlay(which) {
     document.getElementById('menu-overlay')?.classList.toggle('hidden', which !== 'menu');
     document.getElementById('pause-overlay')?.classList.toggle('hidden', which !== 'paused');
+    document.getElementById('challenges-overlay')?.classList.toggle('hidden', which !== 'challenges');
     document.getElementById('armory-overlay')?.classList.toggle('hidden', which !== 'armory');
     document.getElementById('gameover-overlay')?.classList.toggle('hidden', which !== 'gameover');
-    const hideHud = which === 'menu' || (which === 'paused' && this._pauseReturnMode === 'menu');
+    const hideHud = which === 'menu' || ((which === 'paused' || which === 'challenges') && this._pauseReturnMode === 'menu');
     document.getElementById('hud-overlay')?.classList.toggle('hidden', hideHud);
   }
 
@@ -15813,12 +16395,15 @@ class XenobreakGame {
       const titleEl = document.getElementById('pause-title');
       const resumeBtn = document.getElementById('btn-pause-resume');
       const menuBtn = document.getElementById('btn-pause-menu');
+      const challengesBtn = document.getElementById('btn-pause-challenges');
       const isFromMenu = this._pauseReturnMode === 'menu';
       if (titleEl) titleEl.textContent = isFromMenu ? 'SETTINGS' : 'PAUSED';
       if (resumeBtn) resumeBtn.textContent = isFromMenu ? 'BACK TO MENU' : 'RESUME';
       if (menuBtn) menuBtn.classList.toggle('hidden', isFromMenu);
+      if (challengesBtn) challengesBtn.classList.toggle('hidden', isFromMenu);
 
       this._syncSettingsUI();
+      this._refreshChallengeHUD();
       this._showOverlay('paused');
     } else {
       const target = this._pauseReturnMode === 'menu' ? 'menu' : 'playing';
@@ -15830,8 +16415,22 @@ class XenobreakGame {
     }
   }
 
+  openChallengesMenu() {
+    if (this.mode !== 'paused' || this._pauseReturnMode === 'menu') return;
+    this.mode = 'challenges';
+    this._refreshChallengeHUD();
+    this._showOverlay('challenges');
+  }
+
+  closeChallengesMenu() {
+    if (this.mode !== 'challenges') return;
+    this.mode = 'paused';
+    this._refreshChallengeHUD();
+    this._showOverlay('paused');
+  }
+
   toggleArmory(forceState = null) {
-    if (this.mode === 'menu' || this.mode === 'gameover' || this.mode === 'paused') return;
+    if (this.mode === 'menu' || this.mode === 'gameover' || this.mode === 'paused' || this.mode === 'challenges') return;
     const open = forceState !== null ? forceState : this.mode !== 'armory';
     if (open) {
       this.mode = 'armory';
@@ -16076,6 +16675,33 @@ class XenobreakGame {
     this.screenShake = Math.max(this.screenShake, 0.28);
     this.audio.playDashWhoosh(p.dashCombo >= 2);
     return true;
+  }
+
+  _performJump() {
+    const p = this.player;
+    if (p.grounded) {
+      p.vy = NORMAL_JUMP_VELOCITY;
+      p.grounded = false;
+      p.doubleJumpUsed = false;
+      p.sliding = 0;
+      this.audio.playJump();
+      return true;
+    }
+    if (this.upgrades.double_jump && !p.doubleJumpUsed) {
+      // Double Jump: launches at DOUBLE_JUMP_VELOCITY (2x normal jump height) with reddish-purple aura burst!
+      p.vy = DOUBLE_JUMP_VELOCITY;
+      p.doubleJumpUsed = true;
+      p.doubleJumpAnim = DOUBLE_JUMP_AURA_DURATION;
+      p.sliding = 0;
+      p.crouching = false;
+      this.screenShake = Math.max(this.screenShake, 0.22);
+      this.renderer.setDynamicLight(p.x, p.y + 0.85, p.z, [0.76, 0.12, 0.46], 11.0);
+      this.renderer.spawnSparks(p.x, p.y + 0.22, p.z, [0.64, 0.12, 0.58], 14);
+      this.renderer.spawnSparks(p.x, p.y + 0.36, p.z, [0.88, 0.14, 0.32], 10);
+      this.audio.playDoubleJump();
+      return true;
+    }
+    return false;
   }
 
   _triggerCrouchOrSlide() {
@@ -16739,11 +17365,6 @@ class XenobreakGame {
         offsetX: 0,
         offsetY: -22,
       });
-      const hudCard = document.getElementById('challenge-hud');
-      if (hudCard) {
-        hudCard.classList.add('challenge-flash');
-        setTimeout(() => hudCard.classList.remove('challenge-flash'), 650);
-      }
 
       // Advance to next eligible challenge (skip cryo challenge until unlocked)
       let nextIdx = this.challengeIndex + 1;
@@ -16793,21 +17414,66 @@ class XenobreakGame {
   _refreshChallengeHUD() {
     const ch = this.activeChallenge;
     if (!ch) return;
+    const romanTier = ch.tier > 1 ? ` T${ch.tier}` : '';
     const titleEl = document.getElementById('challenge-title');
+    const descEl = document.getElementById('challenge-desc');
     const countEl = document.getElementById('challenge-count');
     const rewardEl = document.getElementById('challenge-reward');
     const fillEl = document.getElementById('challenge-fill');
     const goldEl = document.getElementById('gold-milestone-count');
-    if (titleEl) titleEl.textContent = ch.tier > 1 ? `${ch.title} II` : ch.title;
+    const goldFillEl = document.getElementById('gold-milestone-fill');
+    const completedBadge = document.getElementById('challenges-completed-badge');
+    const pauseBadge = document.getElementById('pause-challenges-badge');
+
+    if (titleEl) titleEl.textContent = `${ch.title}${romanTier}`;
+    if (descEl) descEl.textContent = ch.desc || '';
     if (countEl) countEl.textContent = `${this.challengeProgress}/${ch.target}`;
     if (rewardEl) rewardEl.textContent = `+${ch.reward} PTS`;
+    if (pauseBadge) pauseBadge.textContent = `${ch.title} · ${this.challengeProgress}/${ch.target}`;
+    if (completedBadge) completedBadge.textContent = `COMPLETED: ${this.challengesCompleted}`;
+
     if (fillEl) {
       const pct = Math.max(0, Math.min(100, (this.challengeProgress / Math.max(1, ch.target)) * 100));
       fillEl.style.width = `${pct}%`;
     }
+    const nextTarget = (Math.floor(this.player.kills / GOLD_KILL_MILESTONE) + 1) * GOLD_KILL_MILESTONE;
+    const prevTarget = nextTarget - GOLD_KILL_MILESTONE;
     if (goldEl) {
-      const nextTarget = (Math.floor(this.player.kills / GOLD_KILL_MILESTONE) + 1) * GOLD_KILL_MILESTONE;
       goldEl.textContent = `${this.player.kills} / ${nextTarget}`;
+    }
+    if (goldFillEl) {
+      const goldPct = Math.max(0, Math.min(100, ((this.player.kills - prevTarget) / GOLD_KILL_MILESTONE) * 100));
+      goldFillEl.style.width = `${goldPct}%`;
+    }
+
+    const rosterEl = document.getElementById('challenges-roster');
+    if (rosterEl) {
+      rosterEl.innerHTML = CHALLENGES.map((base, idx) => {
+        const scaled = this._buildChallenge(idx, this.challengeTier);
+        const isActive = idx === this.challengeIndex;
+        const isLocked = Boolean(base.requiresCryo && !this.upgrades.cryo_grenade);
+        const isDone = idx < this.challengeIndex && !isLocked;
+        const statusText = isActive
+          ? `${this.challengeProgress}/${scaled.target}`
+          : isDone
+          ? 'DONE'
+          : isLocked
+          ? 'NEEDS CRYO'
+          : `0/${scaled.target}`;
+        const cls = isActive ? 'is-active' : isDone ? 'is-done' : isLocked ? 'is-locked' : '';
+        return `
+          <div class="challenge-roster-item ${cls}">
+            <div>
+              <div class="challenge-roster-name">${scaled.title}${this.challengeTier > 1 ? ` T${this.challengeTier}` : ''}</div>
+              <div class="challenge-roster-desc">${scaled.desc}</div>
+            </div>
+            <div class="challenge-roster-meta">
+              <span class="challenge-roster-status">${statusText}</span>
+              <span class="challenge-roster-reward">+${scaled.reward} PTS</span>
+            </div>
+          </div>
+        `;
+      }).join('');
     }
   }
 
@@ -17188,6 +17854,8 @@ class XenobreakGame {
           this.player.dashCharges = DOUBLE_DASH_CHARGES;
           this.player.dashMaxCharges = DOUBLE_DASH_CHARGES;
           this.player.dashRechargeTimer = 0;
+        } else if (id === 'double_jump') {
+          this.player.doubleJumpUsed = false;
         }
         this._showMedal(`${upg.name} ACQUIRED`, upg.desc, upg.color);
       }
@@ -17214,6 +17882,7 @@ class XenobreakGame {
       shield_vest: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 2L4 5v6c0 5.5 3.4 9.5 8 11 4.6-1.5 8-5.5 8-11V5l-8-3z"/><path d="M8 10h8M9 14h6"/></svg>',
       cryo_grenade: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="3.34" y1="7" x2="20.66" y2="17"/><line x1="20.66" y1="7" x2="3.34" y2="17"/></svg>',
       double_dash: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 12 4 7"/><polyline points="12 17 18 12 12 7"/><line x1="19" y1="12" x2="22" y2="12"/></svg>',
+      double_jump: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12 12 5 19 12" stroke="#f43f5e"/><polyline points="5 19 12 12 19 19" stroke="#9333ea"/><line x1="12" y1="10" x2="12" y2="21" stroke="#c026d3" stroke-width="1.8" opacity="0.85"/></svg>',
     };
     return icons[id] || '';
   }
@@ -17284,10 +17953,18 @@ class XenobreakGame {
           : needsShieldRefill
           ? `REFILL ${cost} PTS`
           : `${cost.toLocaleString()} PTS`;
+        const iconHtml = u.doubleJumpTheme
+          ? `<span class="double-jump-icon-badge" aria-hidden="true">${this._getPerkSvg(u.id)}</span>`
+          : this._getPerkSvg(u.id);
+        const themeClass = u.pinkTheme
+          ? 'shop-card-pink'
+          : u.doubleJumpTheme
+          ? 'shop-card-double-jump'
+          : '';
         return `
-          <button class="shop-card ${u.pinkTheme ? 'shop-card-pink' : ''} ${maxed ? 'maxed' : ''} ${(missingReq || (!maxed && !canAfford)) ? 'locked' : ''}" data-kind="upgrade" data-id="${u.id}">
+          <button class="shop-card ${themeClass} ${maxed ? 'maxed' : ''} ${(missingReq || (!maxed && !canAfford)) ? 'locked' : ''}" data-kind="upgrade" data-id="${u.id}">
             <div class="shop-top">
-              <span class="shop-tag perk-tag-inline" style="color:${u.color}">${this._getPerkSvg(u.id)} ${tagText}</span>
+              <span class="shop-tag perk-tag-inline" style="color:${u.color}">${iconHtml} ${tagText}</span>
               <span class="shop-price">${priceText}</span>
             </div>
             <div class="shop-name">${title}</div>
@@ -17339,6 +18016,7 @@ class XenobreakGame {
     }
     document.getElementById('tb-cryo')?.classList.toggle('hidden', !this.upgrades.cryo_grenade);
     document.getElementById('tb-slide')?.classList.toggle('dash-unlocked', Boolean(this.upgrades.double_dash));
+    document.getElementById('tb-jump')?.classList.toggle('double-jump-unlocked', Boolean(this.upgrades.double_jump));
 
     // 5-Tier Ballistic Shield Vest HUD
     const shieldTier = this.player.shieldTier || 0;
@@ -17440,8 +18118,9 @@ class XenobreakGame {
 
     const staminMult = this.upgrades.stamin_up ? 1.25 : 1.0;
 
-    // Double Dash charge regeneration & visual animation decay
+    // Double Dash & Double Jump visual animation decay
     if (p.dashAnim > 0) p.dashAnim = Math.max(0, p.dashAnim - dt);
+    if (p.doubleJumpAnim > 0) p.doubleJumpAnim = Math.max(0, p.doubleJumpAnim - dt);
     if (this.upgrades.double_dash && (p.dashCharges || 0) < (p.dashMaxCharges || DOUBLE_DASH_CHARGES)) {
       p.dashRechargeTimer -= dt;
       if (p.dashRechargeTimer <= 0) {
@@ -17472,8 +18151,8 @@ class XenobreakGame {
       p.vz += (dirZ * targetSpd - p.vz) * Math.min(1, dt * accel);
     }
 
-    // Gravity & Vertical physics (walkable ramps + jumpable crates!)
-    p.vy -= 19.5 * dt;
+    // Gravity & Vertical physics (walkable ramps + jumpable crates + double jump!)
+    p.vy -= JUMP_GRAVITY * dt;
     const nextX = p.x + p.vx * dt;
     const nextZ = p.z + p.vz * dt;
     const col = resolveHorizontalCollision(nextX, p.y, nextZ, 0.44, 0.58);
@@ -17486,6 +18165,7 @@ class XenobreakGame {
       p.y = floorY;
       p.vy = 0;
       p.grounded = true;
+      p.doubleJumpUsed = false;
     } else {
       p.grounded = false;
     }
@@ -17494,6 +18174,7 @@ class XenobreakGame {
     const targetEye = p.dashing > 0 ? 1.44 : p.sliding > 0 ? 0.92 : p.crouching ? 1.08 : 1.62;
     p.eyeHeight += (targetEye - p.eyeHeight) * Math.min(1, dt * 15);
     document.getElementById('tb-slide')?.classList.toggle('dashing', p.dashing > 0);
+    document.getElementById('tb-jump')?.classList.toggle('double-jumping', p.doubleJumpAnim > 0.05);
 
     // Weapon bob & footsteps
     const horizSpd = Math.hypot(p.vx, p.vz);
@@ -17571,7 +18252,8 @@ class XenobreakGame {
     // Update Camera with FOV kick, ADS zoom, strafe roll & screen shake
     const wep = WEAPONS[this.weaponId];
     const dashFovBoost = p.dashAnim > 0 ? Math.min(1, p.dashAnim / 0.30) * (p.dashCombo >= 2 ? 22 : 16) : 0;
-    const baseFov = (this.sprinting ? 82 : p.sliding > 0 ? 85 : 74) + dashFovBoost;
+    const jumpFovBoost = p.doubleJumpAnim > 0 ? Math.min(1, p.doubleJumpAnim / 0.55) * 10 : 0;
+    const baseFov = (this.sprinting ? 82 : p.sliding > 0 ? 85 : 74) + dashFovBoost + jumpFovBoost;
     const targetFov = baseFov + (wep.adsZoom - baseFov) * this.adsBlend;
     this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * (p.dashing > 0 ? 22 : 12));
 
@@ -18582,7 +19264,7 @@ class XenobreakGame {
       this.camera.pitch = 0.03 - this.menuParallaxY * 0.025;
       this.camera.roll = Math.sin(t * 0.4) * 0.012;
       this.camera.fov = wide ? 48 : 54;
-    } else if (this.mode !== 'paused') {
+    } else if (this.mode !== 'paused' && this.mode !== 'challenges') {
       this.renderer.updateEffects(dt);
     }
 
@@ -18624,6 +19306,8 @@ class XenobreakGame {
       dashing: this.player.dashing || 0,
       dashCharges: this.player.dashCharges || 0,
       hasDoubleDash: Boolean(this.upgrades.double_dash),
+      doubleJumpAnim: this.player.doubleJumpAnim || 0,
+      hasDoubleJump: Boolean(this.upgrades.double_jump),
       swayX: this.swayX,
       swayY: this.swayY,
       currentSpread: this.currentSpread,

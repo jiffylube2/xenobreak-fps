@@ -341,6 +341,19 @@ export const UPGRADES = {
     sfx: 'upgrade_dash',
     pinkTheme: true,
   },
+  double_jump: {
+    id: 'double_jump',
+    name: 'DOUBLE JUMP',
+    short: '2X JUMP',
+    desc: 'Jump again in mid-air to leap twice the normal height with a reddish-purple aura burst',
+    baseCost: 500,
+    costScale: 1.0,
+    maxLevel: 1,
+    color: '#a81d62',
+    icon: '⇈',
+    sfx: 'upgrade_double_jump',
+    doubleJumpTheme: true,
+  },
 };
 
 export const CRYO_FREEZE_DURATION = 3.0;
@@ -353,6 +366,11 @@ export const GAS_CAN_PACK_COUNT = 4;
 export const GRENADE_PACK_COUNT = 3;
 export const RPG_SPEND_UNLOCK = 5000;
 export const MEGA_POWERUP_POINTS = 3000;
+export const NORMAL_JUMP_VELOCITY = 7.4;
+export const JUMP_GRAVITY = 19.5;
+export const DOUBLE_JUMP_HEIGHT_MULT = 2.0;
+export const DOUBLE_JUMP_VELOCITY = Number((NORMAL_JUMP_VELOCITY * Math.sqrt(DOUBLE_JUMP_HEIGHT_MULT)).toFixed(2)); // 10.47 -> exact 2x normal jump height
+export const DOUBLE_JUMP_AURA_DURATION = 0.82;
 export const DOUBLE_DASH_CHARGES = 2;
 export const DOUBLE_DASH_COOLDOWN = 2.4;
 export const DOUBLE_DASH_DURATION = 0.24;
@@ -361,6 +379,39 @@ export const DOUBLE_TAP_WINDOW_MS = 320;
 export const DEFORMED_BUG_START_WAVE = 8; // Spawns after Round 7 (Round 8 and beyond)
 export const DEFORMED_BUG_COUNT_PER_WAVE = 2;
 export const DEFORMED_BUG_HEALTH_MULT = 1.15; // +15% more health
+
+export const GAME_UPDATES = [
+  {
+    tag: 'NEW',
+    title: 'DOUBLE JUMP ARMORY UPGRADE',
+    detail: 'Buy Double Jump for 500 PTS — leap 2x normal height with a reddish-purple aura & deep purple-red Armory icon.',
+  },
+  {
+    tag: 'NEW',
+    title: 'PAUSED CHALLENGES MENU',
+    detail: 'Challenges moved off the gameplay HUD into a dedicated Challenges screen inside the Pause menu.',
+  },
+  {
+    tag: 'BOSS',
+    title: 'ROUND 30: HOLLOW CELESTIAL',
+    detail: 'Colossal desert scorpion solo boss (+10% over R20) with custom desert music & sharp sandy HUD.',
+  },
+  {
+    tag: 'HUD',
+    title: 'ROUND FLAMES & DISMEMBER GORE',
+    detail: 'Animated blue & orange round flames, Pinchers & The Endless Hunger (-13% size), and 6s Dismember blood splatter.',
+  },
+  {
+    tag: 'ARMORY',
+    title: 'PINK DOUBLE DASH & PINCHERS',
+    detail: 'Double-tap Down Arrow to Pink Double Dash with whoosh SFX; 2 Pinchers (+15% HP) breach on Round 8+.',
+  },
+  {
+    tag: 'ARSENAL',
+    title: 'RPG-7, 5-TIER SHIELD & CRYO',
+    detail: 'Unlock RPG-7 at 5,000 PTS spent, 3,000-pt Dismember powerup, 5-tier Shield Vest, Cryo Grenades & Gas Cans.',
+  },
+];
 
 // +50% more Max Health & Max Ammo supply drop frequency and weighting
 export const POWERUP_DROP_CONFIG = {
