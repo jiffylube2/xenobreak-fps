@@ -1003,7 +1003,134 @@ export class SoundEngine {
 
     // Smoothly duck background horror drone so the special boss music takes center stage
     if (this.ambientGain && this.ambientNodes) {
-      this.ambientGain.gain.setTargetAtTime(0.02, t, 0.35);
+      this.ambientGain.gain.setTargetAtTime(0.015, t, 0.45);
+    }
+
+    // Special Boss Music: "Mother of Nothing" — Distinct 30-Second Slow, Eerie, Ominous Horror Reveal Tune
+    if (theme === 'mother_of_nothing') {
+      // Slow creeping abyssal pressure swell & distant bowed-glass horror harmonic
+      this._tone('sine', 32.70, 30.87, 6.2, 0.46, 0, 1.4, false, 0.75);
+      this._tone('sine', 523.25, 493.88, 5.8, 0.14, 0.6, 2.2, false, 0.92, -0.25);
+      this._noise(4.2, 'bandpass', 240, 560, 0.24, 0, 3.8, false, 0.85);
+
+      const bus = this.ctx.createGain();
+      bus.gain.setValueAtTime(0.0001, t);
+      bus.gain.linearRampToValueAtTime(0.30, t + 3.2);
+      bus.connect(this.sfxBus);
+
+      // Slow detuned C1 / Db1 horror void drones (creates eerie ~1.9 Hz acoustic beating)
+      const voidSub = this.ctx.createOscillator();
+      voidSub.type = 'sine';
+      voidSub.frequency.value = 32.70; // C1
+
+      const voidDissonant = this.ctx.createOscillator();
+      voidDissonant.type = 'triangle';
+      voidDissonant.frequency.value = 34.65; // Db1 minor-second dread rub
+
+      const ghostBow = this.ctx.createOscillator();
+      ghostBow.type = 'sine';
+      ghostBow.frequency.value = 185.0; // Gb3 tritone shimmer
+
+      const bowLfo = this.ctx.createOscillator();
+      bowLfo.type = 'sine';
+      bowLfo.frequency.value = 0.14;
+      const bowLfoGain = this.ctx.createGain();
+      bowLfoGain.gain.value = 4.5;
+      bowLfo.connect(bowLfoGain);
+      bowLfoGain.connect(ghostBow.frequency);
+
+      const droneLP = this.ctx.createBiquadFilter();
+      droneLP.type = 'lowpass';
+      droneLP.frequency.value = 210;
+      droneLP.Q.value = 2.6;
+
+      const bowGain = this.ctx.createGain();
+      bowGain.gain.value = 0.12;
+
+      voidSub.connect(droneLP);
+      voidDissonant.connect(droneLP);
+      droneLP.connect(bus);
+      ghostBow.connect(bowGain);
+      bowGain.connect(bus);
+
+      // Eerie hollow corridor breath wind
+      const voidWind = this.ctx.createBufferSource();
+      voidWind.buffer = this.noiseBuffer;
+      voidWind.loop = true;
+      const windBP = this.ctx.createBiquadFilter();
+      windBP.type = 'bandpass';
+      windBP.frequency.value = 380;
+      windBP.Q.value = 4.8;
+      const windLfo = this.ctx.createOscillator();
+      windLfo.type = 'sine';
+      windLfo.frequency.value = 0.09;
+      const windLfoG = this.ctx.createGain();
+      windLfoG.gain.value = 190;
+      windLfo.connect(windLfoG);
+      windLfoG.connect(windBP.frequency);
+      const windGain = this.ctx.createGain();
+      windGain.gain.value = 0.18;
+      voidWind.connect(windBP);
+      windBP.connect(windGain);
+      windGain.connect(bus);
+
+      voidSub.start(t);
+      voidDissonant.start(t);
+      ghostBow.start(t);
+      bowLfo.start(t);
+      voidWind.start(t);
+      windLfo.start(t);
+
+      // Distinct 30-second slow eerie horror movement: 24 steps x 1250ms = exact 30.0 seconds
+      // C Locrian / Phrygian sparse haunted chime-box + creeping tritone cello swells + hollow slow pulse
+      const eerieLead = [
+        261.63, 0,      277.18, 0,      185.00, 0,      0,      246.94,
+        261.63, 0,      311.13, 277.18, 0,      185.00, 174.61, 0,
+        369.99, 0,      349.23, 277.18, 0,      261.63, 185.00, 0,
+      ];
+      const deepSwell = [
+        65.41, 0, 0, 0, 69.30, 0, 0, 0,
+        61.74, 0, 0, 0, 65.41, 0, 0, 0,
+        92.50, 0, 0, 0, 69.30, 0, 65.41, 0,
+      ];
+      let step = 0;
+      this.bossMusicTimer = setInterval(() => {
+        if (!this.ctx || this.ctx.state !== 'running' || this.muted || !this.bossMusicNodes) return;
+        if (typeof document !== 'undefined' && document.hidden) return;
+        const idx = step % 24;
+
+        // 1. Slow eerie distant heartbeat / abyssal thud every 2 steps (2.5s apart)
+        if (idx % 2 === 0) {
+          this._tone('sine', 54, 25, 0.58, 0.44, 0, 0.015, false, 0.55);
+          this._tone('sine', 48, 22, 0.42, 0.28, 0.34, 0.015, false, 0.52);
+        }
+
+        // 2. Haunted detuned music-box / glass-bell horror motif (long reverberant decay)
+        const leadHz = eerieLead[idx];
+        if (leadHz) {
+          const pan = Math.sin(idx * 0.65) * 0.48;
+          this._tone('sine', leadHz, leadHz * 0.992, 2.25, 0.20, 0.02, 0.04, false, 0.92, pan);
+          this._tone('triangle', leadHz * 2.004, leadHz * 1.988, 1.45, 0.075, 0.05, 0.03, false, 0.90, -pan * 0.7);
+        }
+
+        // 3. Ominous slow bowed-cello / void horn dissonant swells
+        const bassHz = deepSwell[idx];
+        if (bassHz) {
+          this._tone('sawtooth', bassHz, bassHz * 0.985, 3.6, 0.22, 0, 0.85, true, 0.80);
+          this._tone('sine', bassHz * 1.414, bassHz * 1.402, 3.2, 0.12, 0.25, 0.95, false, 0.85);
+        }
+
+        // 4. Subtle eerie wet pale-worm slither & breath whisper during climax of the 30s phrase
+        if (idx === 6 || idx === 14 || idx === 21) {
+          this._noise(1.35, 'bandpass', 1450, 480, 0.14, 0.1, 4.5, false, 0.78, (idx === 14 ? -0.4 : 0.4));
+        }
+
+        step++;
+      }, 1250);
+
+      this.bossMusicGain = bus;
+      this.bossMusicNodes = [voidSub, voidDissonant, ghostBow, bowLfo, voidWind, windLfo];
+      return;
     }
 
     // Spawn Fanfare: Sandstorm surge + resonant desert horn fifth + shimmering Hijaz celestial cascade + scorpion rattle
@@ -1742,18 +1869,43 @@ export class SoundEngine {
     this._tone('sine', 1567.98, 1567.98, 0.65, 0.34, 0.30, 0.005, false, 0.64);
   }
 
-  playShieldHit(broken = false) {
+  playShieldHit(broken = false, tierRemaining = 0, tierCracked = false) {
     this.unlock();
     if (!this.ctx) return;
     if (broken) {
-      // Dramatic ballistic shield shatter + electric discharge drop
-      this._noise(0.36, 'highpass', 3200, 900, 0.72, 0, 1.4, false, 0.5);
-      this._tone('sawtooth', 780, 140, 0.34, 0.48, 0, 0.002, true, 0.45);
-      this._tone('triangle', 1480, 420, 0.22, 0.36, 0.03, 0.002, false, 0.5);
+      // LAST TIER CRACKING & BREAKING: Louder, unmistakable unique crystalline-ceramic shatter + metallic clink-snap + shield collapse!
+      // 1. Sharp loud high-resonance metallic CLINK-SNAP at impact
+      this._tone('sine', 2960, 1820, 0.24, 0.82, 0, 0.001, false, 0.42);
+      this._tone('triangle', 4180, 2240, 0.18, 0.70, 0.004, 0.001, false, 0.46);
+      // 2. Loud multi-shard crystalline armor glass/ceramic SHATTER cascade
+      this._noise(0.56, 'highpass', 3800, 1100, 1.0, 0, 1.2, false, 0.58);
+      this._noise(0.42, 'bandpass', 5600, 1900, 0.88, 0.02, 2.2, false, 0.52);
+      const shardHz = [3620, 2890, 4480, 2340, 3180];
+      shardHz.forEach((hz, i) => {
+        this._tone('sine', hz, hz * 0.78, 0.14, 0.42, 0.025 + i * 0.032, 0.001, false, 0.50, (i % 2 ? -0.45 : 0.45));
+      });
+      // 3. Unique deep resonant power-down electric shield collapse + sub impact
+      this._tone('sawtooth', 920, 118, 0.52, 0.66, 0.01, 0.002, true, 0.54);
+      this._tone('sine', 165, 38, 0.46, 0.86, 0, 0.003, false, 0.40);
+    } else if (tierCracked) {
+      // ARMOR TIER CRACKED (stepping through tiers 5 -> 4 -> 3 -> 2 -> 1):
+      // Clear, crisp, distinct metallic-ceramic CLINK + sharp crack tuned to remaining tier!
+      const tierStep = Math.max(1, Math.min(4, tierRemaining || 1));
+      const baseClink = 1650 + tierStep * 240; // Clear descending clink pitch as tiers crack down
+      // Crisp bright metallic plate CLINK (two clean bell-like partials)
+      this._tone('sine', baseClink, baseClink * 0.96, 0.22, 0.66, 0, 0.001, false, 0.40);
+      this._tone('triangle', baseClink * 1.52, baseClink * 1.46, 0.17, 0.52, 0.003, 0.001, false, 0.44);
+      this._tone('sine', baseClink * 2.18, baseClink * 2.04, 0.11, 0.36, 0.006, 0.001, false, 0.46);
+      // Distinct ceramic plate CRACK snap immediately after the clink
+      this._noise(0.14, 'bandpass', 4200, 1750, 0.72, 0.012, 2.6, false, 0.36);
+      this._tone('triangle', 980, 440, 0.14, 0.34, 0.015, 0.002, false, 0.34);
     } else {
-      // Crisp metallic kevlar/energy plate deflect chime
-      this._noise(0.08, 'bandpass', 2400, 1200, 0.45, 0, 2.2, false, 0.3);
-      this._tone('triangle', 620, 380, 0.14, 0.34, 0, 0.002, false, 0.35);
+      // Standard armor shield deflection: clear distinct metallic CLINK ping
+      const tierStep = Math.max(1, Math.min(5, tierRemaining || 1));
+      const pingHz = 1850 + tierStep * 170;
+      this._tone('sine', pingHz, pingHz * 0.94, 0.13, 0.48, 0, 0.001, false, 0.34);
+      this._tone('triangle', pingHz * 1.58, pingHz * 1.48, 0.09, 0.34, 0.003, 0.001, false, 0.36);
+      this._noise(0.065, 'bandpass', 3200, 1600, 0.42, 0, 2.4, false, 0.28);
     }
   }
 
@@ -1909,7 +2061,41 @@ export class SoundEngine {
       return;
     }
 
-    const isBoss = ['tyrant', 'broodmother', 'hollow_celestial', 'butcher', 'leviathan', 'reaper', 'juggernaut', 'overlord'].includes(alienType);
+    // 2C. Mother of Nothing (Round 10 Pale Upright Worm Boss) — eerie hollow moans, smiling lunge shriek & wet mouth poison spit
+    if (alienType === 'mother_of_nothing') {
+      if (kind === 'ambient') {
+        this._monsterVocal(142 * v, 98 * v, 18, 42, 1.05, 0.34 * vol, 0, 0.72, pan);
+        this._noise(0.55, 'bandpass', 720, 260, 0.16 * vol, 0.08, 3.8, false, 0.65, pan || 0);
+      } else if (kind === 'lunge') {
+        // Uncanny smiling-jaw snap + rushing wet hiss + chilling high hollow horror shriek!
+        this._noise(0.10, 'highpass', 3400, 1600, 0.56 * vol, 0, 2.2, false, 0.42, pan || 0);
+        this._monsterVocal(920 * v, 210 * v, 84, 210, 0.62, 0.78 * vol, 0.02, 0.64, pan);
+        this._tone('sine', 1320 * v, 540 * v, 0.46, 0.24 * vol, 0.03, 0.01, false, 0.78, pan || 0);
+      } else if (kind === 'spit') {
+        // Wet pressurized venomous mouth-poison spit!
+        this._noise(0.24, 'bandpass', 2400, 680, 0.64 * vol, 0, 2.6, true, 0.44, pan || 0);
+        this._tone('sawtooth', 420 * v, 130 * v, 0.22, 0.34 * vol, 0.01, 0.004, true, 0.42, pan || 0);
+        this._tone('sine', 780 * v, 290 * v, 0.16, 0.22 * vol, 0.04, 0.004, false, 0.48, pan || 0);
+      } else if (kind === 'attack') {
+        this._monsterVocal(340 * v, 92 * v, 44, 110, 0.36, 0.72 * vol, 0, 0.50, pan);
+        this._noise(0.18, 'bandpass', 2100, 620, 0.46 * vol, 0, 2.0, true, 0.36, pan || 0);
+      } else if (kind === 'hurt') {
+        this.playBloodGore(false);
+        this._monsterVocal(460 * v, 190 * v, 36, 85, 0.32, 0.52 * vol, 0, 0.60, pan);
+      } else if (kind === 'death') {
+        this.playBloodGore(true);
+        this._monsterVocal(360 * v, 36 * v, 28, 72, 1.85, 0.92 * vol, 0, 0.82, pan);
+        this._tone('sine', 493.88, 65.41, 1.75, 0.32 * vol, 0.04, 0.02, false, 0.88, pan || 0);
+        this._tone('sine', 96, 22, 1.55, 0.86 * vol, 0.02, 0.005, false, 0.60, pan || 0);
+      } else if (kind === 'roar') {
+        // Slow, haunting hollow void-groan during her ominous horror reveal
+        this._monsterVocal(132 * v, 54 * v, 22, 58, 2.15, 0.76 * vol, 0.15, 0.82, pan);
+        this._tone('sine', 277.18, 185.0, 2.1, 0.20 * vol, 0.22, 0.45, false, 0.88, pan || 0);
+      }
+      return;
+    }
+
+    const isBoss = ['mother_of_nothing', 'tyrant', 'broodmother', 'hollow_celestial', 'butcher', 'leviathan', 'reaper', 'juggernaut', 'overlord'].includes(alienType);
 
     // 3. Larger Alien Horror Screams, Stalking Hisses & Predatory Lunge Shrieks
     if (kind === 'ambient') {
@@ -2157,6 +2343,11 @@ export class SoundEngine {
   playWaveStart(isBoss = false, isSilentBoss = false, bossType = null) {
     this.unlock();
     if (!this.ctx) return;
+    if (bossType === 'mother_of_nothing') {
+      this.startBossMusic('mother_of_nothing');
+      this.playAlienSound('mother_of_nothing', 'roar');
+      return;
+    }
     if (bossType === 'hollow_celestial') {
       this.startBossMusic('hollow_celestial');
       this.playAlienSound('hollow_celestial', 'roar');
@@ -2362,6 +2553,13 @@ export class SoundEngine {
         lines: [
           'Watch the floor! Flesheaters rushing low!',
           'Crawlers at your boots — stomp them out!',
+        ],
+      },
+      boss_mother_of_nothing: {
+        priority: 4, cooldown: 8000, tag: 'ROUND 10 // SOLO BOSS',
+        lines: [
+          'Wait... every other hostile just vanished. Something pale and nine feet tall is rising... Mother of Nothing!',
+          'Do not look at that smile! Mother of Nothing is alone in the hall — watch the poison spit and her lunges!',
         ],
       },
       boss_tyrant: {

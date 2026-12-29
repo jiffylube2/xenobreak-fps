@@ -449,6 +449,9 @@ export class GameRoom {
     const preSpawnedCount = (isBoss ? 1 : 0) + spawnDeformedBugs;
     this.waveRemainingToSpawn = isSoloBossRound ? 0 : Math.max(0, totalEnemies - preSpawnedCount);
     this.waveSpawnTimer = 1.0;
+    if (isSoloBossRound) {
+      this.aliens.clear();
+    }
     if (isBoss) {
       const boss = this._spawnAlien(bossType);
       if (bossSpec && bossSpec.spawnWithMinions) {
@@ -505,6 +508,7 @@ export class GameRoom {
     const startY = spec.flying
       ? spawnBaseY + (spec.hoverHeight || 2.35)
       : getFloorHeightAt(resolved.x, spawnBaseY, resolved.z, colRadius);
+    const revealDuration = spec.slowRevealDuration || 0;
     const alien = {
       id,
       type,
@@ -516,10 +520,18 @@ export class GameRoom {
       maxHp: Math.round(spec.hp * waveScale * healthMult),
       speed: spec.speed * (1 + Math.min(0.35, (this.wave - 1) * 0.03)),
       damage: spec.damage,
+      poisonDamage: spec.poisonDamage || spec.damage,
       attackRange: spec.attackRange,
+      meleeRange: spec.meleeRange || 0,
       attackCooldown: spec.attackCooldown,
       attackTimer: 0.4,
       attackAnim: 0,
+      lungeInterval: spec.lungeInterval || 0,
+      lungeDuration: spec.lungeDuration || 0.7,
+      lungeTimer: 0,
+      lungeCooldown: spec.lungeInterval || 3.5,
+      revealTimer: revealDuration,
+      revealDuration,
       radius: spec.radius,
       collisionRadius: colRadius,
       height: spec.height,
@@ -594,8 +606,14 @@ export class GameRoom {
           a.frozenTimer = Math.max(0, a.frozenTimer - dt);
           continue;
         }
+        if (a.revealTimer > 0) {
+          a.revealTimer = Math.max(0, a.revealTimer - dt);
+          continue;
+        }
         if (a.attackAnim > 0) a.attackAnim = Math.max(0, a.attackAnim - dt * 2.5);
         if (a.attackTimer > 0) a.attackTimer -= dt;
+        if (a.lungeTimer > 0) a.lungeTimer = Math.max(0, a.lungeTimer - dt);
+        if (a.lungeCooldown > 0) a.lungeCooldown = Math.max(0, a.lungeCooldown - dt);
         if (humans.length === 0) continue;
 
         let target = humans[0];
@@ -608,7 +626,14 @@ export class GameRoom {
         const dx = target.x - a.x;
         const dz = target.z - a.z;
         const dist = Math.max(0.01, Math.hypot(dx, dz));
-        const stopDist = a.ranged ? 11.0 : a.attackRange * 0.85;
+        if (a.type === 'mother_of_nothing' && a.lungeCooldown <= 0) {
+          a.lungeTimer = a.lungeDuration || 0.88;
+          a.lungeCooldown = a.lungeInterval || 3.5;
+        }
+        const stopDist = (a.type === 'mother_of_nothing' && a.lungeTimer > 0)
+          ? (a.meleeRange || 2.4) * 0.75
+          : a.ranged ? 11.0 : a.attackRange * 0.85;
+        const speedMult = (a.type === 'mother_of_nothing' && a.lungeTimer > 0) ? 2.15 : 1.0;
         const moveRadius = a.collisionRadius || a.radius;
 
         if (a.flying) {
@@ -618,8 +643,8 @@ export class GameRoom {
           const dirZ = (dz / dist) + (dx / dist) * weave;
           const dirLen = Math.max(0.01, Math.hypot(dirX, dirZ));
           if (dist > stopDist) {
-            const nx = a.x + (dirX / dirLen) * a.speed * dt;
-            const nz = a.z + (dirZ / dirLen) * a.speed * dt;
+            const nx = a.x + (dirX / dirLen) * a.speed * speedMult * dt;
+            const nz = a.z + (dirZ / dirLen) * a.speed * speedMult * dt;
             const col = resolveHorizontalCollision(nx, a.y, nz, moveRadius, 0.75);
             a.x = col.x;
             a.z = col.z;
@@ -635,8 +660,8 @@ export class GameRoom {
             const dirX = (dx / dist) - (dz / dist) * weave;
             const dirZ = (dz / dist) + (dx / dist) * weave;
             const dirLen = Math.max(0.01, Math.hypot(dirX, dirZ));
-            const nx = a.x + (dirX / dirLen) * a.speed * dt;
-            const nz = a.z + (dirZ / dirLen) * a.speed * dt;
+            const nx = a.x + (dirX / dirLen) * a.speed * speedMult * dt;
+            const nz = a.z + (dirZ / dirLen) * a.speed * speedMult * dt;
             const col = resolveHorizontalCollision(nx, a.y, nz, moveRadius, 0.75);
             a.x = col.x;
             a.z = col.z;
@@ -663,7 +688,8 @@ export class GameRoom {
         if (attackDist <= a.attackRange && a.attackTimer <= 0) {
           a.attackTimer = a.attackCooldown;
           a.attackAnim = 1.0;
-          let remDmg = a.damage;
+          const isMeleeHit = !a.ranged || (a.meleeRange && attackDist <= a.meleeRange);
+          let remDmg = isMeleeHit ? a.damage : (a.poisonDamage || a.damage);
           if ((target.shield || 0) > 0) {
             const absorbed = Math.min(target.shield, remDmg);
             target.shield -= absorbed;
@@ -728,6 +754,9 @@ export class GameRoom {
         flying: a.flying,
         crawler: a.crawler,
         frozen: (a.frozenTimer || 0) > 0,
+        lungeTimer: Number((a.lungeTimer || 0).toFixed(2)),
+        revealTimer: Number((a.revealTimer || 0).toFixed(2)),
+        revealDuration: a.revealDuration || 0,
         attackAnim: Number(a.attackAnim.toFixed(2)),
         animOffset: a.animOffset,
       });

@@ -288,6 +288,28 @@ function testWaveAndBossRules() {
   assert.equal(r8Bugs[0].hp, expectedR8Hp, 'Deformed bug HP must include +15% health bonus');
   assert.equal(r8Bugs[1].hp, expectedR8Hp);
 
+  // Boss 1 (Wave 10: Mother of Nothing): 9 ft tall slender pale legless upright worm, 3.5s smiling lunges, mouth poison spit, slow reveal, spawns ALONE
+  assert.equal(getBossForWave(10), 'mother_of_nothing');
+  const boss1 = ALIEN_TYPES.mother_of_nothing;
+  assert.equal(boss1.name, 'MOTHER OF NOTHING');
+  assert.equal(boss1.boss, true);
+  assert.equal(boss1.soloRound, true);
+  assert.equal(boss1.ranged, true);
+  assert.equal(boss1.lungeInterval, 3.5);
+  assert.equal(boss1.height, 2.75);
+  assert.equal(boss1.specialMusic, 'mother_of_nothing');
+  assert.ok(boss1.slowRevealDuration > 0, 'Expected slow horror reveal duration for Mother of Nothing');
+
+  const r10Room = new GameRoom('VOID', 'host_10', { mode: MODES.COOP });
+  r10Room._startWave(9); // populate enemies first to verify solo boss wave clears them
+  assert.ok(r10Room.aliens.size > 0 || r10Room.waveRemainingToSpawn > 0);
+  r10Room._startWave(10);
+  const r10Aliens = [...r10Room.aliens.values()];
+  assert.equal(r10Aliens.length, 1, 'Expected ONLY Mother of Nothing on Round 10');
+  assert.equal(r10Aliens[0].type, 'mother_of_nothing');
+  assert.equal(r10Aliens[0].name, 'MOTHER OF NOTHING');
+  assert.equal(r10Room.waveRemainingToSpawn, 0, 'Expected 0 remaining wave enemies on Round 10 solo boss round');
+
   // Boss 2 (Wave 20: The Endless Hunger): scaled down ~13%, 20% faster, spawns 50 flesheater spiders with her (+ 2 Pinchers on R8+)
   assert.equal(getBossForWave(20), 'broodmother');
   const boss2 = ALIEN_TYPES.broodmother;

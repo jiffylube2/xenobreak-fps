@@ -2040,6 +2040,134 @@ export class GameRenderer {
       this.entityMeshes.tyrant = upload(v);
     }
 
+    // 4B. MOTHER OF NOTHING (Round 10 Solo Boss): Single-headed 9 ft tall slender skinny upright pale worm with NO legs,
+    // eerie pale ringed skin, hollow dark eye sockets, venomous throat, and a terrifying ear-to-ear distinct SMILE when lunging!
+    {
+      const buildMotherOfNothing = (isLunging) => {
+        const v = [];
+        const pale = [0.90, 0.88, 0.84];
+        const paleHi = [0.96, 0.95, 0.92];
+        const paleRing = [0.73, 0.70, 0.67];
+        const vein = [0.58, 0.56, 0.66];
+        const socket = [0.03, 0.02, 0.04];
+        const pupil = [0.88, 0.94, 0.90];
+        const mawDark = [0.02, 0.008, 0.014];
+        const gum = [0.46, 0.06, 0.11];
+        const tooth = [0.97, 0.96, 0.90];
+        const poison = [0.46, 0.98, 0.14];
+
+        // Tapered legless worm tail coiled flat on the ground behind her base (NO legs!)
+        const tailPts = [
+          [0.0, 0.025, 0.01, 0.062],
+          [-0.035, 0.022, -0.07, 0.056],
+          [-0.062, 0.020, -0.15, 0.048],
+          [-0.025, 0.018, -0.23, 0.038],
+          [0.045, 0.015, -0.27, 0.028],
+          [0.095, 0.012, -0.24, 0.018],
+          [0.115, 0.009, -0.18, 0.009],
+        ];
+        for (let i = 0; i < tailPts.length - 1; i++) {
+          const a = tailPts[i];
+          const b = tailPts[i + 1];
+          addLimb(v, a[0], a[1], a[2], b[0], b[1], b[2], a[3], b[3], i % 2 === 0 ? pale : paleRing, 0, 10);
+        }
+
+        // Tall, slender, skinny upright worm spine (16 segmented rings rising from ground to 9 ft)
+        const lungeLean = isLunging ? 0.10 : 0.0;
+        const spinePts = [];
+        const segCount = 16;
+        for (let i = 0; i <= segCount; i++) {
+          const u = i / segCount; // 0 (floor) -> 1 (top of neck at y=0.84)
+          const sy = 0.025 + u * 0.815;
+          // Subtle eerie serpentine S-sway while standing upright
+          const sx = Math.sin(u * Math.PI * 2.15) * (0.032 * (1 - u * 0.45));
+          const sz = Math.sin(u * Math.PI * 1.35) * 0.042 + u * u * lungeLean;
+          // Slender skinny worm profile: narrow waist, slightly thicker lower trunk, thin eerie neck
+          const r = 0.064 - u * 0.024 + Math.sin(u * Math.PI) * 0.008;
+          spinePts.push([sx, sy, sz, r]);
+        }
+        for (let i = 0; i < segCount; i++) {
+          const p0 = spinePts[i];
+          const p1 = spinePts[i + 1];
+          const part = i >= 12 ? 3 : 0;
+          addLimb(v, p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], p0[3], p1[3], pale, part, 11);
+          // Pale segmented worm ring crease & translucent subcutaneous rib-like band
+          if (i % 2 === 1 && i < 14) {
+            addEllipsoid(v, p0[0], p0[1], p0[2], p0[3] * 1.09, 0.013, p0[3] * 1.09, paleRing, part, 10, 6);
+          }
+          // Subtle pale-violet dorsal vein ridge along the spine
+          if (i >= 2 && i <= 13) {
+            addLimb(v, p0[0], p0[1], p0[2] - p0[3] * 0.88, p1[0], p1[1], p1[2] - p1[3] * 0.88, 0.008, 0.007, vein, part, 6);
+          }
+          // Faint venomous throat gland pulse under the upper neck
+          if (i === 13) {
+            addEllipsoid(v, p0[0], p0[1], p0[2] + p0[3] * 0.85, 0.024, 0.030, 0.020, isLunging ? poison : [0.76, 0.84, 0.72], 3, 8, 6);
+          }
+        }
+
+        // SINGLE HEAD perched atop the upright slender pale worm body
+        const top = spinePts[segCount];
+        const hx = top[0];
+        const hy = top[1] + 0.072;
+        const hz = top[2] + (isLunging ? 0.045 : 0.018);
+
+        // Elongated pale hairless cranium & gaunt cheeks
+        addEllipsoid(v, hx, hy + 0.012, hz, 0.064, 0.084, 0.074, paleHi, 3, 14, 10);
+        addEllipsoid(v, hx, hy - 0.034, hz + 0.014, 0.052, 0.050, 0.058, pale, 3, 12, 8);
+        // Subtle sunken temples & pale ridge crest
+        addEllipsoid(v, hx, hy + 0.068, hz - 0.012, 0.044, 0.034, 0.052, paleRing, 3, 10, 6);
+
+        // Two deeply sunken hollow dark eye sockets with tiny cold pale pinprick eyes
+        for (const s of [-1, 1]) {
+          addEllipsoid(v, hx + s * 0.028, hy + 0.024, hz + 0.056, 0.016, 0.018, 0.014, socket, 3, 8, 6);
+          addEllipsoid(v, hx + s * 0.028, hy + 0.024, hz + 0.067, 0.0045, 0.0045, 0.0045, pupil, 4, 6, 4);
+        }
+
+        if (isLunging) {
+          // DISTINCT WIDE GROTESQUE SMILE WHEN LUNGING!
+          // Pitch-black crescent grin stretching ear-to-ear and curving sharply up toward the cheeks
+          const smilePts = 9;
+          for (let i = 0; i < smilePts; i++) {
+            const t = (i / (smilePts - 1)) * 2 - 1; // -1..+1
+            const mx = hx + t * 0.064;
+            const curveUp = t * t * 0.042;
+            const my = hy - 0.036 + curveUp;
+            const mz = hz + 0.064 - t * t * 0.024;
+            const openH = 0.020 * (1 - t * t * 0.45);
+            // Dark gaping smiling maw
+            addEllipsoid(v, mx, my, mz, 0.013, openH, 0.014, mawDark, 3, 7, 5);
+            // Bruised crimson stretched smile lips (top & bottom border)
+            addEllipsoid(v, mx, my + openH * 0.92, mz + 0.004, 0.012, 0.0045, 0.008, gum, 3, 6, 4);
+            addEllipsoid(v, mx, my - openH * 0.92, mz + 0.004, 0.012, 0.0045, 0.008, gum, 3, 6, 4);
+            // Gleaming ivory smile teeth along both upper and lower smile arc
+            addLimb(v, mx, my + openH * 0.85, mz + 0.008, mx, my + openH * 0.15, mz + 0.011, 0.0042, 0.0012, tooth, 4, 5);
+            addLimb(v, mx, my - openH * 0.85, mz + 0.008, mx, my - openH * 0.15, mz + 0.011, 0.0040, 0.0012, tooth, 4, 5);
+          }
+          // Glowing toxic green poison oozing from the smiling mouth corners and throat
+          addEllipsoid(v, hx, hy - 0.038, hz + 0.062, 0.020, 0.012, 0.012, poison, 4, 7, 5);
+          addEllipsoid(v, hx - 0.056, hy - 0.002, hz + 0.044, 0.009, 0.012, 0.009, poison, 4, 6, 4);
+          addEllipsoid(v, hx + 0.056, hy - 0.002, hz + 0.044, 0.009, 0.012, 0.009, poison, 4, 6, 4);
+        } else {
+          // Closed uncanny thin pale mouth slit with a subtle unsettling upturn & poison drip
+          const slitPts = 7;
+          for (let i = 0; i < slitPts; i++) {
+            const t = (i / (slitPts - 1)) * 2 - 1;
+            const mx = hx + t * 0.044;
+            const my = hy - 0.032 + t * t * 0.014;
+            const mz = hz + 0.062 - t * t * 0.015;
+            addEllipsoid(v, mx, my, mz, 0.009, 0.0038, 0.007, mawDark, 3, 6, 4);
+          }
+          // Subtle poison bead glistening at the center of the mouth
+          addEllipsoid(v, hx, hy - 0.039, hz + 0.064, 0.007, 0.010, 0.007, poison, 4, 6, 4);
+        }
+
+        return upload(v);
+      };
+
+      this.entityMeshes.mother_of_nothing = buildMotherOfNothing(false);
+      this.entityMeshes.mother_of_nothing_lunge = buildMotherOfNothing(true);
+    }
+
     // 5. XENO-MITE (crawling): Hyper-detailed 8-legged facehugger arachnid with segmented chitin carapace, veined pulsing venom sac, 6 recessed crimson eyes, pedipalps & serrated pincers
     {
       const v = [];
@@ -5497,20 +5625,33 @@ export class GameRenderer {
     for (const ent of entities) {
       if (ent.kind === 'alien') {
         const a = ent.data;
-        const mesh = this.entityMeshes[a.type] || this.entityMeshes.skitter;
         const isFrozen = (a.frozenTimer || 0) > 0 || Boolean(a.frozen);
+        const isMotherLunging = a.type === 'mother_of_nothing' && !isFrozen && (a.lungeTimer || 0) > 0;
+        const mesh = isMotherLunging
+          ? (this.entityMeshes.mother_of_nothing_lunge || this.entityMeshes.mother_of_nothing)
+          : (this.entityMeshes[a.type] || this.entityMeshes.skitter);
         const yawToCam = Math.atan2(cam.x - a.x, cam.z - a.z);
         const dist = Math.sqrt(ent.distSq);
-        const animSpeed = a.type === 'maul_unending' ? 4.4 : a.type === 'hollow_celestial' ? 10.6 : a.flying ? (a.boss ? 14 : 28) : a.crawler ? 15.3 : a.type === 'skitter' ? 11.5 : 8.2;
+        const animSpeed = a.type === 'mother_of_nothing'
+          ? (isMotherLunging ? 9.5 : 3.2)
+          : a.type === 'maul_unending' ? 4.4 : a.type === 'hollow_celestial' ? 10.6 : a.flying ? (a.boss ? 14 : 28) : a.crawler ? 15.3 : a.type === 'skitter' ? 11.5 : 8.2;
         const animPhase = isFrozen ? (a.frozenPhase !== undefined ? a.frozenPhase : (a.animOffset || 0) * 6.28) : (this.time * animSpeed + (a.animOffset || 0) * 6.28);
-        const lungeBoost = (!isFrozen && a.lungeTimer > 0) ? 0.55 : 0;
+        const lungeBoost = (!isFrozen && a.lungeTimer > 0) ? (a.type === 'mother_of_nothing' ? 0.72 : 0.55) : 0;
         const attackAmt = isFrozen ? 0 : Math.min(1.25, (a.attackAnim > 0 ? Math.min(1, a.attackAnim * 3.2) : 0) + lungeBoost);
-        const baseTwitch = a.type === 'maul_unending' ? 0.32 : a.type === 'hollow_celestial' ? 0.88 : a.type === 'skitter' || a.type === 'reaper' ? 1.15 : a.crawler ? 1.05 : a.type === 'spitter' || a.type === 'leviathan' ? 0.85 : a.boss ? 0.65 : 0.75;
+        const baseTwitch = a.type === 'mother_of_nothing' ? (isMotherLunging ? 0.95 : 0.24) : a.type === 'maul_unending' ? 0.32 : a.type === 'hollow_celestial' ? 0.88 : a.type === 'skitter' || a.type === 'reaper' ? 1.15 : a.crawler ? 1.05 : a.type === 'spitter' || a.type === 'leviathan' ? 0.85 : a.boss ? 0.65 : 0.75;
         const proxBoost = dist < 8.5 ? (1.0 - dist / 8.5) * 0.9 : 0;
         const twitch = isFrozen ? 0 : (baseTwitch + proxBoost + attackAmt * 0.8);
         const scaleY = a.height;
-        const scaleXZ = a.type === 'maul_unending' ? a.height * 1.48 : a.type === 'hollow_celestial' ? a.height * 1.38 : (a.crawler || a.flying || a.type === 'broodmother') ? a.height * 1.18 : a.height;
-        const modelMat = mat4Model(a.x, a.y, a.z, yawToCam, scaleY, scaleXZ, attackAmt * 0.38);
+        const scaleXZ = a.type === 'mother_of_nothing'
+          ? a.height * 0.78
+          : a.type === 'maul_unending' ? a.height * 1.48 : a.type === 'hollow_celestial' ? a.height * 1.38 : (a.crawler || a.flying || a.type === 'broodmother') ? a.height * 1.18 : a.height;
+        let renderY = a.y;
+        if (a.type === 'mother_of_nothing' && (a.revealTimer || 0) > 0 && (a.revealDuration || 0) > 0) {
+          const revT = 1 - Math.max(0, Math.min(1, a.revealTimer / a.revealDuration));
+          const eased = 1 - Math.pow(1 - revT, 3);
+          renderY = a.y - a.height * 0.92 * (1 - eased);
+        }
+        const modelMat = mat4Model(a.x, renderY, a.z, yawToCam, scaleY, scaleXZ, attackAmt * 0.38);
 
         this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, {
           animPhase,
@@ -5523,7 +5664,7 @@ export class GameRenderer {
         });
 
         if (a.boss || a.hp < a.maxHp || isFrozen) {
-          const sp = this._projectToScreen(a.x, a.y + a.height + 0.25, a.z, mvp);
+          const sp = this._projectToScreen(a.x, renderY + a.height + 0.25, a.z, mvp);
           if (sp) {
             const frozenSuffix = isFrozen ? '❄ FROZEN' : '';
             const label = a.boss
@@ -6345,6 +6486,81 @@ export class GameRenderer {
         ctx.fillStyle = '#fff9e6';
         ctx.fillText(hpStr, cx, by + 11.5);
         ctx.restore();
+      } else if (activeBoss.type === 'mother_of_nothing') {
+        // OMINOUS HORROR VOID-PALE BOSS HUD FOR MOTHER OF NOTHING
+        const bw = Math.min(380, w * 0.46);
+        const bh = 13;
+        const cx = w * 0.5;
+        const bx = cx - bw * 0.5;
+        const by = 54;
+        ctx.save();
+        ctx.fillStyle = 'rgba(4, 4, 7, 0.92)';
+        ctx.strokeStyle = 'rgba(226, 224, 214, 0.62)';
+        ctx.lineWidth = 1.5;
+        ctx.fillRect(bx - 12, by - 28, bw + 24, 50);
+        ctx.strokeRect(bx - 12, by - 28, bw + 24, 50);
+        // Subtle inner hairline frame
+        ctx.strokeStyle = 'rgba(118, 255, 3, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(bx - 9, by - 25, bw + 18, 44);
+
+        ctx.font = '800 13.5px Georgia, "Times New Roman", serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#edeae0';
+        ctx.shadowColor = 'rgba(118, 255, 3, 0.45)';
+        ctx.shadowBlur = 10;
+        ctx.fillText(`M O T H E R   O F   N O T H I N G`, cx, by - 10);
+        ctx.shadowBlur = 0;
+
+        ctx.fillStyle = 'rgba(14, 16, 14, 0.96)';
+        ctx.fillRect(bx, by, bw, bh);
+        const bg = ctx.createLinearGradient(bx, by, bx + bw, by);
+        bg.addColorStop(0, '#3a0a16');
+        bg.addColorStop(0.55, '#8c1d2c');
+        bg.addColorStop(0.88, '#c7d8b6');
+        bg.addColorStop(1, '#76ff03');
+        ctx.fillStyle = bg;
+        ctx.fillRect(bx, by, bw * pct, bh);
+        ctx.strokeStyle = 'rgba(232, 228, 216, 0.48)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(bx, by, bw, bh);
+
+        ctx.font = '800 10px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+        ctx.fillStyle = '#f8fafc';
+        ctx.fillText(`${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp}`, cx, by + 10.5);
+        ctx.restore();
+
+        // Ominous horror slow-reveal overlay while Mother of Nothing rises from the floor
+        if ((activeBoss.revealTimer || 0) > 0 && (activeBoss.revealDuration || 0) > 0) {
+          const revRem = activeBoss.revealTimer;
+          const revDur = activeBoss.revealDuration;
+          const revProg = 1 - Math.max(0, Math.min(1, revRem / revDur));
+          const fadeOut = revRem < 1.3 ? revRem / 1.3 : 1.0;
+          const vigA = Math.min(0.84, (0.58 + Math.sin(this.time * 1.4) * 0.08) * fadeOut);
+          ctx.save();
+          // Creeping pitch-black & pale-ash void vignette
+          const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.14, w * 0.5, h * 0.5, Math.max(w, h) * 0.68);
+          vg.addColorStop(0, 'rgba(0, 0, 0, 0)');
+          vg.addColorStop(0.65, `rgba(6, 7, 10, ${vigA * 0.55})`);
+          vg.addColorStop(1, `rgba(2, 2, 4, ${vigA})`);
+          ctx.fillStyle = vg;
+          ctx.fillRect(0, 0, w, h);
+
+          // Eerie slow-fading horror reveal caption
+          const textA = Math.min(1, revProg * 2.2) * fadeOut;
+          const jitterX = (Math.sin(this.time * 27.3) * 0.6) * (revProg > 0.45 ? 1 : 0);
+          ctx.textAlign = 'center';
+          ctx.font = '700 11px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+          ctx.fillStyle = `rgba(186, 212, 178, ${textA * 0.85})`;
+          ctx.fillText('ALL OTHER HOSTILES HAVE VANISHED', w * 0.5, h * 0.77);
+          ctx.font = '900 24px Georgia, "Times New Roman", serif';
+          ctx.fillStyle = `rgba(242, 239, 230, ${textA * 0.96})`;
+          ctx.shadowColor = `rgba(118, 255, 3, ${textA * 0.35})`;
+          ctx.shadowBlur = 18;
+          ctx.fillText('MOTHER OF NOTHING', w * 0.5 + jitterX, h * 0.825);
+          ctx.shadowBlur = 0;
+          ctx.restore();
+        }
       } else {
         const bw = Math.min(360, w * 0.44);
         const bh = 14;
@@ -6402,14 +6618,71 @@ export class GameRenderer {
       ctx.fillRect(0, 0, w, h);
     }
 
-    // Electric-cyan shield armor absorb flash when Shield Vest deflects damage
-    if (state.shieldFlash > 0) {
-      const a = Math.min(0.46, state.shieldFlash * 0.52);
-      const sg = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.26, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+    // Luminous blue screen-edge shine when armor shield cracks through the 5 tiers or shatters on the final tier!
+    const shBreak = state.shieldBreakFlash || 0;
+    const shCrack = state.shieldCrackFlash || 0;
+    const shBase = state.shieldFlash || 0;
+    const shStrength = Math.max(shBase * 0.65, shCrack * 0.92, shBreak * 1.15);
+    if (shStrength > 0.01) {
+      ctx.save();
+      const edgeDepth = Math.min(w, h) * (shBreak > 0.05 ? 0.16 : 0.11);
+      const alpha = Math.min(0.86, shStrength * 0.72);
+      const brightRim = Math.min(0.95, shStrength * 0.88);
+
+      // 1. Soft luminous electric-blue radial edge aura
+      const sg = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.28, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
       sg.addColorStop(0, 'rgba(56, 189, 248, 0)');
-      sg.addColorStop(1, `rgba(56, 189, 248, ${a})`);
+      sg.addColorStop(0.68, `rgba(14, 165, 233, ${alpha * 0.28})`);
+      sg.addColorStop(1, `rgba(56, 189, 248, ${alpha})`);
       ctx.fillStyle = sg;
       ctx.fillRect(0, 0, w, h);
+
+      // 2. Crisp 4-sided luminous blue edge shine strips framing the entire viewport
+      const drawEdgeShine = (x0, y0, x1, y1, rx, ry, rw, rh) => {
+        const g = ctx.createLinearGradient(x0, y0, x1, y1);
+        g.addColorStop(0, `rgba(186, 240, 255, ${brightRim})`);
+        g.addColorStop(0.22, `rgba(56, 189, 248, ${alpha * 0.85})`);
+        g.addColorStop(0.65, `rgba(2, 132, 199, ${alpha * 0.30})`);
+        g.addColorStop(1, 'rgba(2, 132, 199, 0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(rx, ry, rw, rh);
+      };
+      drawEdgeShine(0, 0, 0, edgeDepth, 0, 0, w, edgeDepth);
+      drawEdgeShine(0, h, 0, h - edgeDepth, 0, h - edgeDepth, w, edgeDepth);
+      drawEdgeShine(0, 0, edgeDepth, 0, 0, 0, edgeDepth, h);
+      drawEdgeShine(w, 0, w - edgeDepth, 0, w - edgeDepth, 0, edgeDepth, h);
+
+      // 3. Sharp glowing crystalline blue perimeter hairline + corner fracture glints on tier crack / final break
+      ctx.strokeStyle = `rgba(186, 242, 255, ${Math.min(1, brightRim)})`;
+      ctx.lineWidth = shBreak > 0.05 ? 4.5 : 2.5;
+      ctx.shadowColor = 'rgba(56, 189, 248, 0.95)';
+      ctx.shadowBlur = shBreak > 0.05 ? 24 : 14;
+      ctx.strokeRect(2, 2, w - 4, h - 4);
+      ctx.shadowBlur = 0;
+
+      if (shBreak > 0.05 || shCrack > 0.05) {
+        const crackA = Math.min(0.95, Math.max(shBreak, shCrack * 0.72));
+        ctx.strokeStyle = `rgba(214, 246, 255, ${crackA})`;
+        ctx.lineWidth = shBreak > 0.05 ? 2.2 : 1.4;
+        const corners = [
+          [0, 0, 1, 1],
+          [w, 0, -1, 1],
+          [0, h, 1, -1],
+          [w, h, -1, -1],
+        ];
+        const span = Math.min(w, h) * (shBreak > 0.05 ? 0.17 : 0.10);
+        for (const [cx0, cy0, sx, sy] of corners) {
+          ctx.beginPath();
+          ctx.moveTo(cx0, cy0);
+          ctx.lineTo(cx0 + sx * span * 0.45, cy0 + sy * span * 0.26);
+          ctx.lineTo(cx0 + sx * span * 0.75, cy0 + sy * span * 0.62);
+          ctx.lineTo(cx0 + sx * span, cy0 + sy * span * 0.55);
+          ctx.moveTo(cx0 + sx * span * 0.45, cy0 + sy * span * 0.26);
+          ctx.lineTo(cx0 + sx * span * 0.30, cy0 + sy * span * 0.78);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
     }
 
     // Blinding white-gold nuclear shockwave flash on NUKE BOMB! pickup

@@ -382,6 +382,16 @@ export const DEFORMED_BUG_HEALTH_MULT = 1.15; // +15% more health
 
 export const GAME_UPDATES = [
   {
+    tag: 'BOSS',
+    title: 'ROUND 10: MOTHER OF NOTHING',
+    detail: '9-ft pale legless worm solo boss with 30s eerie slow reveal, smiling 3.5s lunges & mouth poison spit.',
+  },
+  {
+    tag: 'NEW',
+    title: 'ARMOR CLINK SFX & BLUE EDGE SHINE',
+    detail: 'Distinct clink SFX as 5 shield tiers crack, louder unique break sound & luminous blue screen-edge shine.',
+  },
+  {
     tag: 'NEW',
     title: 'DOUBLE JUMP ARMORY UPGRADE',
     detail: 'Buy Double Jump for 500 PTS — leap 2x normal height with a reddish-purple aura & deep purple-red Armory icon.',
@@ -395,16 +405,6 @@ export const GAME_UPDATES = [
     tag: 'BOSS',
     title: 'ROUND 30: HOLLOW CELESTIAL',
     detail: 'Colossal desert scorpion solo boss (+10% over R20) with custom desert music & sharp sandy HUD.',
-  },
-  {
-    tag: 'HUD',
-    title: 'ROUND FLAMES & DISMEMBER GORE',
-    detail: 'Animated blue & orange round flames, Pinchers & The Endless Hunger (-13% size), and 6s Dismember blood splatter.',
-  },
-  {
-    tag: 'ARMORY',
-    title: 'PINK DOUBLE DASH & PINCHERS',
-    detail: 'Double-tap Down Arrow to Pink Double Dash with whoosh SFX; 2 Pinchers (+15% HP) breach on Round 8+.',
   },
   {
     tag: 'ARSENAL',
@@ -438,7 +438,7 @@ export const CHALLENGES = [
 
 // Killstreaks & UAV removed — replaced by Nightmare Boss Gauntlet every 10 rounds + Level 55 Final Boss: Maul the Unending
 export const BOSS_ROSTER = [
-  'tyrant',
+  'mother_of_nothing',
   'broodmother',
   'hollow_celestial',
   'leviathan',
@@ -594,7 +594,36 @@ export const ALIEN_TYPES = {
   },
 
   // ===== 7 UNIQUE HORROR BOSSES (EVERY 10 ROUNDS) =====
-  // Boss 1 (Wave 10): Towering 4-armed horned demon-alien with furnace chest maw
+  // Boss 1 (Wave 10): MOTHER OF NOTHING — Single-headed 9 ft tall slender pale legless upright worm, smiling 3.5s lunges, mouth poison spit, 30s eerie slow reveal, spawns completely alone
+  mother_of_nothing: {
+    id: 'mother_of_nothing',
+    name: 'MOTHER OF NOTHING',
+    bossTitle: 'BOSS I // THE PALE SERPENT OF THE VOID',
+    hp: 860,
+    speed: 3.1,
+    damage: 34,
+    poisonDamage: 18,
+    attackRange: 20.0,
+    meleeRange: 3.1,
+    attackCooldown: 2.35,
+    lungeInterval: 3.5,
+    lungeDuration: 0.88,
+    radius: 0.72,
+    collisionRadius: 0.65,
+    height: 2.75, // 9 ft tall (2.743m)
+    score: 900,
+    bloodColor: '#5c1428',
+    ichorColor: '#76ff03',
+    headRatio: 0.84,
+    boss: true,
+    ranged: true,
+    burstCount: 1,
+    soloRound: true,
+    specialMusic: 'mother_of_nothing',
+    slowRevealDuration: 6.5,
+    scale: 1.55,
+  },
+  // Legacy Boss 1 definition kept for compatibility
   tyrant: {
     id: 'tyrant',
     name: 'APEX XENO-TYRANT',

@@ -334,6 +334,8 @@ export class XenobreakGame {
     this.maxAmmoFlash = 0;
     this.healthFlash = 0;
     this.shieldFlash = 0;
+    this.shieldCrackFlash = 0;
+    this.shieldBreakFlash = 0;
     this.nukeFlash = 0;
     this.dismemberTimer = 0;
     this.dismemberSeed = 0;
@@ -1120,7 +1122,20 @@ export class XenobreakGame {
         if (p.id === this.net.playerId) {
           this.player.hp = p.hp;
           this.player.maxHp = p.maxHp;
-          if (p.shield !== undefined) this.player.shield = p.shield;
+          if (p.shield !== undefined) {
+            const prevSh = this.player.shield || 0;
+            this.player.shield = p.shield;
+            if (p.shield < prevSh) {
+              const prevTierIdx = Math.ceil(prevSh / SHIELD_VEST_PER_TIER);
+              const newTierIdx = Math.ceil(Math.max(0, p.shield) / SHIELD_VEST_PER_TIER);
+              const broken = p.shield <= 0;
+              const tierCracked = !broken && newTierIdx < prevTierIdx;
+              this.shieldFlash = 1.0;
+              if (broken) this.shieldBreakFlash = 1.0;
+              else if (tierCracked) this.shieldCrackFlash = 0.92;
+              this.audio.playShieldHit(broken, newTierIdx, tierCracked);
+            }
+          }
           if (p.maxShield !== undefined) this.player.maxShield = p.maxShield;
           if (p.shieldTier !== undefined) this.player.shieldTier = p.shieldTier;
           this.player.score = p.score;
@@ -1137,7 +1152,10 @@ export class XenobreakGame {
         ...a,
         hitFlash: oldFlash.get(a.id) || 0,
       }));
-      if (this.audio.activeBossMusic === 'hollow_celestial' && !this.aliens.some((a) => a.type === 'hollow_celestial' && a.hp > 0)) {
+      if (
+        (this.audio.activeBossMusic === 'hollow_celestial' && !this.aliens.some((a) => a.type === 'hollow_celestial' && a.hp > 0)) ||
+        (this.audio.activeBossMusic === 'mother_of_nothing' && !this.aliens.some((a) => a.type === 'mother_of_nothing' && a.hp > 0))
+      ) {
         this.audio.stopBossMusic();
       }
     });
@@ -1408,25 +1426,30 @@ export class XenobreakGame {
     const el = document.getElementById('round-banner-anim');
     if (!el) return;
     const isSandy = Boolean(isBoss && bossSpec?.sandySharpHud);
+    const isVoidMother = Boolean(isBoss && bossSpec?.id === 'mother_of_nothing');
     const kickerEl = document.getElementById('round-anim-kicker');
     const titleEl = document.getElementById('round-anim-title');
     const subEl = document.getElementById('round-anim-sub');
     if (kickerEl) {
-      kickerEl.textContent = isSandy
+      kickerEl.textContent = isVoidMother
+        ? 'ALL OTHER HOSTILES VANISHED · SOLO BOSS'
+        : isSandy
         ? 'SOLO BOSS DUEL · SANDS AWAKEN'
         : isBoss
         ? 'WARNING · APEX BOSS INCOMING'
         : (waveNum > 1 ? 'NEXT ROUND ENGAGED' : 'MISSION START');
     }
     if (titleEl) {
-      titleEl.textContent = isSandy
-        ? (bossSpec?.name || 'HOLLOW CELESTIAL')
+      titleEl.textContent = (isSandy || isVoidMother)
+        ? (bossSpec?.name || 'MOTHER OF NOTHING')
         : isBoss
         ? `BOSS ROUND ${waveNum}`
         : `ROUND ${waveNum}`;
     }
     if (subEl) {
-      subEl.textContent = isSandy
+      subEl.textContent = isVoidMother
+        ? `ROUND ${waveNum} · SHE RISES ALONE FROM THE VOID`
+        : isSandy
         ? `ROUND ${waveNum} · ${bossSpec?.bossTitle || 'DESERT SCORPION SOVEREIGN'} · STANDS ALONE`
         : isBoss
         ? `${bossSpec?.name || 'APEX XENO'} — ${bossSpec?.bossTitle || 'SURVIVE THE ONSLAUGHT'}`
@@ -1434,6 +1457,7 @@ export class XenobreakGame {
     }
     el.classList.toggle('boss-round', Boolean(isBoss));
     el.classList.toggle('sandy-boss', isSandy);
+    el.classList.toggle('void-boss', isVoidMother);
     el.classList.remove('hidden');
     el.style.animation = 'none';
     const flare = el.querySelector('.round-anim-flare');
@@ -1441,7 +1465,7 @@ export class XenobreakGame {
     void el.offsetWidth;
     el.style.animation = '';
     if (flare) flare.style.animation = '';
-    this._roundAnimTimer = 2.55;
+    this._roundAnimTimer = isVoidMother ? 4.6 : 2.55;
   }
 
   _startSoloWave(waveNum) {
@@ -1466,6 +1490,10 @@ export class XenobreakGame {
     this.waveSpawnTimer = 0.9;
     this.waveDropsSpawned = 0;
     this.waveKills = 0;
+    if (isSoloBossRound) {
+      // Clear all other enemies so ONLY the solo boss remains
+      this.aliens = [];
+    }
     if (isBoss) {
       const boss = this._spawnSoloAlien(bossType);
       if (bossSpec && bossSpec.spawnWithMinions) {
@@ -1492,7 +1520,7 @@ export class XenobreakGame {
         : spawnDeformedBugs > 0
         ? 'WARNING: 2 PINCHERS (+15% HP) BREACHED THE ARENA!'
         : 'HOSTILE BREACH DETECTED — BUY WEAPONS ON WALLS OR ARMORY',
-      isBoss ? (bossSpec?.sandySharpHud ? '#e8b954' : '#ff1744') : '#39ff14'
+      isBoss ? (bossSpec?.sandySharpHud ? '#e8b954' : bossType === 'mother_of_nothing' ? '#d9ead3' : '#ff1744') : '#39ff14'
     );
   }
 
@@ -1527,6 +1555,7 @@ export class XenobreakGame {
     const spawnY = spec.flying
       ? spawnBaseY + hoverHeight
       : getFloorHeightAt(resolved.x, spawnBaseY, resolved.z, colRadius);
+    const revealDuration = spec.slowRevealDuration || 0;
     const alien = {
       id: 'solo_' + this.nextAlienId++,
       type,
@@ -1545,13 +1574,18 @@ export class XenobreakGame {
       maxHp: Math.round(spec.hp * scale * healthMult),
       speed: spec.speed * (1 + Math.min(0.4, (this.wave - 1) * 0.025)),
       damage: spec.damage,
+      poisonDamage: spec.poisonDamage || spec.damage,
       attackRange: spec.attackRange,
       meleeRange: spec.meleeRange || 0,
       attackCooldown: spec.attackCooldown,
       attackTimer: 0.6,
       attackAnim: 0,
+      lungeInterval: spec.lungeInterval || 0,
+      lungeDuration: spec.lungeDuration || 0.68,
       lungeTimer: 0,
-      lungeCooldown: 1.4 + Math.random() * 2.2,
+      lungeCooldown: spec.lungeInterval || (1.4 + Math.random() * 2.2),
+      revealTimer: revealDuration,
+      revealDuration,
       summonCooldown: 5.0,
       burstCount: spec.burstCount || 1,
       summonsMites: Boolean(spec.summonsMites),
@@ -2280,7 +2314,7 @@ export class XenobreakGame {
         this.spawnPowerupDrop(alien.x, alien.y, alien.z);
       }
 
-      if (alien.type === 'hollow_celestial') {
+      if (alien.type === 'hollow_celestial' || alien.type === 'mother_of_nothing') {
         this.audio.stopBossMusic();
       }
       this.aliens = this.aliens.filter((a) => a.id !== alien.id);
@@ -3319,6 +3353,10 @@ export class XenobreakGame {
         }
         continue;
       }
+      if (a.revealTimer > 0) {
+        a.revealTimer = Math.max(0, a.revealTimer - dt);
+        continue;
+      }
       if (a.attackAnim > 0) a.attackAnim = Math.max(0, a.attackAnim - dt * 2.5);
       if (a.attackTimer > 0) a.attackTimer -= dt;
       if (a.lungeTimer > 0) a.lungeTimer = Math.max(0, a.lungeTimer - dt);
@@ -3336,12 +3374,22 @@ export class XenobreakGame {
       const dx = this.player.x - a.x;
       const dz = this.player.z - a.z;
       const dist = Math.max(0.01, Math.hypot(dx, dz));
-      const stopDist = a.ranged ? 11.5 : a.attackRange * 0.8;
       const moveRadius = a.collisionRadius || a.radius;
       const t = this.renderer.time;
 
-      // Predatory ambush lunge! Melee monsters suddenly screech & burst-charge straight at your face!
-      if (!a.ranged && !a.crawler && dist < 8.8 && dist > a.attackRange * 1.1 && a.lungeCooldown <= 0) {
+      // Mother of Nothing: lunges every 3.5 seconds with her distinct grotesque smile!
+      if (a.type === 'mother_of_nothing' && a.lungeCooldown <= 0) {
+        a.lungeTimer = a.lungeDuration || 0.88;
+        a.lungeCooldown = a.lungeInterval || 3.5;
+        const spatial = this._getSpatialAudio(a.x, a.z);
+        this.audio.playAlienSound('mother_of_nothing', 'lunge', spatial);
+        if (dist < 10.5 && this.horrorStingerCooldown <= 0) {
+          this.audio.playHorrorStinger(Math.min(1.0, (11.0 - dist) / 6.5), spatial.pan);
+          this.jumpscareFlash = Math.max(this.jumpscareFlash, 0.52);
+          this.horrorStingerCooldown = 3.2;
+        }
+      } else if (!a.ranged && !a.crawler && dist < 8.8 && dist > a.attackRange * 1.1 && a.lungeCooldown <= 0) {
+        // Predatory ambush lunge! Melee monsters suddenly screech & burst-charge straight at your face!
         a.lungeTimer = a.boss ? 0.68 : 0.52;
         a.lungeCooldown = (a.type === 'reaper' ? 2.2 : a.boss ? 3.2 : 2.5) + Math.random() * 2.0;
         const spatial = this._getSpatialAudio(a.x, a.z);
@@ -3353,7 +3401,12 @@ export class XenobreakGame {
         }
       }
 
-      const speedMult = a.lungeTimer > 0 ? (a.type === 'reaper' ? 1.92 : a.boss ? 1.68 : 1.85) : 1.0;
+      const stopDist = (a.type === 'mother_of_nothing' && a.lungeTimer > 0)
+        ? (a.meleeRange || 2.6) * 0.72
+        : a.ranged ? 11.5 : a.attackRange * 0.8;
+      const speedMult = a.lungeTimer > 0
+        ? (a.type === 'mother_of_nothing' ? 2.15 : a.type === 'reaper' ? 1.92 : a.boss ? 1.68 : 1.85)
+        : 1.0;
 
       if (a.flying) {
         // Plasma Wasps & Boss VII Void Overlord swoop & weave through 3D airspace
@@ -3429,14 +3482,16 @@ export class XenobreakGame {
           const burst = a.burstCount || 1;
           const baseYaw = Math.atan2(dx, dz);
           const spawnY = Math.min(
-            a.y + a.height * (a.type === 'hollow_celestial' ? 0.86 : a.type === 'broodmother' ? 0.46 : 0.62),
+            a.y + a.height * (a.type === 'mother_of_nothing' ? 0.86 : a.type === 'hollow_celestial' ? 0.86 : a.type === 'broodmother' ? 0.46 : 0.62),
             (MAP_CONFIG.wallHeight || 8.4) - 0.6
           );
           const dy = (this.player.y + 1.15) - spawnY;
           const horiz = Math.max(0.1, dist);
           const pitch = Math.atan2(dy, horiz);
-          const projSpd = a.type === 'hollow_celestial' ? 14.1 : a.boss ? 12.8 : 11.4;
-          const projCol = a.type === 'hollow_celestial'
+          const projSpd = a.type === 'mother_of_nothing' ? 14.5 : a.type === 'hollow_celestial' ? 14.1 : a.boss ? 12.8 : 11.4;
+          const projCol = a.type === 'mother_of_nothing'
+            ? [0.46, 1.0, 0.14, 1.0]
+            : a.type === 'hollow_celestial'
             ? [1.0, 0.80, 0.28, 1.0]
             : a.type === 'overlord'
             ? [1.0, 0.22, 0.82, 1.0]
@@ -3453,8 +3508,8 @@ export class XenobreakGame {
               vx: Math.sin(ang) * cp * projSpd,
               vy: Math.sin(pitch) * projSpd,
               vz: Math.cos(ang) * cp * projSpd,
-              damage: a.damage,
-              size: a.boss ? 0.92 : 0.65,
+              damage: a.type === 'mother_of_nothing' ? (a.poisonDamage || 18) : a.damage,
+              size: a.type === 'mother_of_nothing' ? 0.88 : a.boss ? 0.92 : 0.65,
               color: projCol,
               life: 3.6,
             });
@@ -3483,12 +3538,22 @@ export class XenobreakGame {
     let remDmg = amount;
     let shieldAbsorbed = false;
     if ((this.player.shield || 0) > 0) {
+      const prevShield = this.player.shield;
       const absorbed = Math.min(this.player.shield, remDmg);
       this.player.shield = Math.max(0, this.player.shield - absorbed);
       remDmg -= absorbed;
       shieldAbsorbed = true;
+      const prevTierIdx = Math.ceil(prevShield / SHIELD_VEST_PER_TIER);
+      const newTierIdx = Math.ceil(this.player.shield / SHIELD_VEST_PER_TIER);
+      const broken = this.player.shield <= 0;
+      const tierCracked = !broken && newTierIdx < prevTierIdx;
       this.shieldFlash = 1.0;
-      this.audio.playShieldHit(this.player.shield <= 0);
+      if (broken) {
+        this.shieldBreakFlash = 1.0;
+      } else if (tierCracked) {
+        this.shieldCrackFlash = 0.92;
+      }
+      this.audio.playShieldHit(broken, newTierIdx, tierCracked);
     }
 
     if (remDmg > 0) {
@@ -4082,6 +4147,8 @@ export class XenobreakGame {
     if (this.nukeFlash > 0) this.nukeFlash = Math.max(0, this.nukeFlash - dt * 0.95);
     if (this.dismemberTimer > 0) this.dismemberTimer = Math.max(0, this.dismemberTimer - dt);
     if (this.shieldFlash > 0) this.shieldFlash = Math.max(0, this.shieldFlash - dt * 2.2);
+    if (this.shieldCrackFlash > 0) this.shieldCrackFlash = Math.max(0, this.shieldCrackFlash - dt * 1.6);
+    if (this.shieldBreakFlash > 0) this.shieldBreakFlash = Math.max(0, this.shieldBreakFlash - dt * 0.92);
     if (this.goldMilestoneFlash > 0) this.goldMilestoneFlash = Math.max(0, this.goldMilestoneFlash - dt);
     if (this._roundAnimTimer > 0) {
       this._roundAnimTimer -= dt;
@@ -4241,6 +4308,8 @@ export class XenobreakGame {
       dismemberTimer: this.dismemberTimer,
       dismemberSeed: this.dismemberSeed,
       shieldFlash: this.shieldFlash,
+      shieldCrackFlash: this.shieldCrackFlash,
+      shieldBreakFlash: this.shieldBreakFlash,
       goldMilestoneFlash: this.goldMilestoneFlash,
       goldMilestoneKills: this.goldMilestoneKills,
       weaponId: this.weaponId,
