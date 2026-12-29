@@ -74,7 +74,15 @@ export class SoundEngine {
         comp.release.value = 0.105;
 
         const makeup = this.ctx.createGain();
-        makeup.gain.value = 1.36;
+        makeup.gain.value = 1.24;
+
+        // Transparent brickwall output limiter to eliminate digital clipping/crackling during heavy combat
+        const limiter = this.ctx.createDynamicsCompressor();
+        limiter.threshold.value = -1.5;
+        limiter.knee.value = 2.0;
+        limiter.ratio.value = 18.0;
+        limiter.attack.value = 0.001;
+        limiter.release.value = 0.055;
 
         this.master = this.ctx.createGain();
         this.master.gain.value = this.muted ? 0 : this.volume;
@@ -84,7 +92,8 @@ export class SoundEngine {
         highShelf.connect(warmSat);
         warmSat.connect(comp);
         comp.connect(makeup);
-        makeup.connect(this.master);
+        makeup.connect(limiter);
+        limiter.connect(this.master);
         this.master.connect(this.ctx.destination);
 
         // Parallel Stereo Concrete/Steel Arena Convolver Reverb for rich cinematic space & ballistic tails
@@ -108,8 +117,19 @@ export class SoundEngine {
         this._getGunBank('pulse_rifle');
         this._ensureShellBanks();
       }
-      if (this.ctx && this.ctx.state === 'suspended') {
+      if (this.ctx && (this.ctx.state === 'suspended' || this.ctx.state === 'interrupted')) {
         this.ctx.resume().catch(() => {});
+      }
+      // iOS Safari hardware audio unlock pulse (plays 1 silent sample once per gesture if needed)
+      if (this.ctx && !this._iosPrimed) {
+        this._iosPrimed = true;
+        try {
+          const silentBuf = this.ctx.createBuffer(1, 1, this.ctx.sampleRate || 44100);
+          const s = this.ctx.createBufferSource();
+          s.buffer = silentBuf;
+          s.connect(this.ctx.destination);
+          s.start(0);
+        } catch {}
       }
     } catch {
       // Audio unavailable or blocked; keep gameplay running silently
@@ -146,7 +166,7 @@ export class SoundEngine {
   }
 
   playUiTick() {
-    if (this.muted || this.volume <= 0.005 || !this.ctx || !this.sfxBus) return;
+    if (this.muted || this.volume <= 0.005 || !this.ctx || !this.sfxBus || this.ctx.state !== 'running') return;
     try {
       const now = this.ctx.currentTime;
       const osc = this.ctx.createOscillator();
@@ -158,6 +178,10 @@ export class SoundEngine {
       g.gain.exponentialRampToValueAtTime(0.0001, now + 0.04);
       osc.connect(g);
       g.connect(this.sfxBus);
+      osc.onended = () => {
+        try { osc.disconnect(); } catch {}
+        try { g.disconnect(); } catch {}
+      };
       osc.start(now);
       osc.stop(now + 0.045);
     } catch {}
@@ -760,7 +784,7 @@ export class SoundEngine {
 
   // Play a pre-synthesized AudioBuffer with pitch micro-variation, stereo pan, reverb send, & voice cleanup
   _playBuffer(buffer, gainVal = 1.0, delay = 0, playbackRate = 1.0, reverbAmt = 0.2, pan = 0, highpassHz = 0, lowpassHz = 0, priority = false) {
-    if (!this.ctx || !buffer) return;
+    if (this.muted || this.volume <= 0.005 || !this.ctx || this.ctx.state !== 'running' || !buffer) return;
     if (!priority && this._activeVoices >= 42) return;
     if (priority && this._activeVoices >= 54) return;
     const t = this.ctx.currentTime + Math.max(0, Number(delay) || 0);
@@ -798,7 +822,7 @@ export class SoundEngine {
 
   // Realistic inharmonic gunmetal click/clack modal burst (for reloads, bolt locks, dry fire, pump action)
   _metalClick(baseHz = 1200, duration = 0.045, gainPeak = 0.35, delay = 0, reverb = 0.16, pan = 0.06) {
-    if (!this.ctx || this._activeVoices >= 44) return;
+    if (this.muted || this.volume <= 0.005 || !this.ctx || this.ctx.state !== 'running' || this._activeVoices >= 44) return;
     const t = this.ctx.currentTime + Math.max(0, Number(delay) || 0);
     const dur = Math.max(0.015, Number(duration) || 0.04);
     const peak = Math.max(0.001, Number(gainPeak) || 0.25);
@@ -856,7 +880,7 @@ export class SoundEngine {
   _bindVoiceCleanup(srcNode, nodes) {
     this._activeVoices++;
     let cleaned = false;
-    srcNode.onended = () => {
+    const cleanup = () => {
       if (cleaned) return;
       cleaned = true;
       this._activeVoices = Math.max(0, this._activeVoices - 1);
@@ -864,6 +888,9 @@ export class SoundEngine {
         try { n.disconnect(); } catch {}
       }
     };
+    srcNode.onended = cleanup;
+    // Failsafe timer prevents stuck voice counts if Safari/WebKit drops onended during backgrounding
+    setTimeout(cleanup, 6500);
   }
 
   // Scary dark-fantasy horror background music: ominous sub-bass organ drone,
@@ -1316,7 +1343,7 @@ export class SoundEngine {
   }
 
   _noise(duration, filterType, freqStart, freqEnd, gainPeak, delay = 0, q = 1.0, distort = false, reverb = 0.22, pan = 0) {
-    if (!this.ctx || !this.noiseBuffer || this._activeVoices >= 42) return;
+    if (this.muted || this.volume <= 0.005 || !this.ctx || this.ctx.state !== 'running' || !this.noiseBuffer || this._activeVoices >= 42) return;
     const dur = Math.max(0.015, Number(duration) || 0.05);
     const peak = Math.max(0.001, Number(gainPeak) || 0.001);
     const t = this.ctx.currentTime + Math.max(0, Number(delay) || 0);
@@ -1359,7 +1386,7 @@ export class SoundEngine {
   }
 
   _tone(type, fStart, fEnd, duration, gainPeak, delay = 0, attack = 0.004, distort = false, reverb = 0.2, pan = 0) {
-    if (!this.ctx || this._activeVoices >= 42) return;
+    if (this.muted || this.volume <= 0.005 || !this.ctx || this.ctx.state !== 'running' || this._activeVoices >= 42) return;
     const dur = Math.max(0.015, Number(duration) || 0.05);
     const peak = Math.max(0.001, Number(gainPeak) || 0.001);
     const att = Math.min(Math.max(0.001, Number(attack) || 0.004), dur * 0.45);
@@ -1396,7 +1423,7 @@ export class SoundEngine {
 
   // Disturbing FM-modulated monstrous vocal shriek/growl with stereo room reverb & directional panning
   _monsterVocal(carrierStart, carrierEnd, modFreq, modDepth, duration, gainPeak, delay = 0, reverb = 0.35, pan = null) {
-    if (!this.ctx || this._activeVoices >= 42) return;
+    if (this.muted || this.volume <= 0.005 || !this.ctx || this.ctx.state !== 'running' || this._activeVoices >= 42) return;
     const dur = Math.max(0.04, Number(duration) || 0.2);
     const peak = Math.max(0.001, Number(gainPeak) || 0.001);
     const t = this.ctx.currentTime + Math.max(0, Number(delay) || 0);
@@ -1443,7 +1470,7 @@ export class SoundEngine {
 
   // High-frequency buzzing alien wasp wing flutter (AM-modulated buzz)
   _insectBuzz(freqStart, freqEnd, flutterHz, duration, gainPeak, delay = 0) {
-    if (!this.ctx || this._activeVoices >= 42) return;
+    if (this.muted || this.volume <= 0.005 || !this.ctx || this.ctx.state !== 'running' || this._activeVoices >= 42) return;
     const dur = Math.max(0.04, Number(duration) || 0.2);
     const peak = Math.max(0.001, Number(gainPeak) || 0.001);
     const t = this.ctx.currentTime + Math.max(0, Number(delay) || 0);
@@ -1521,6 +1548,32 @@ export class SoundEngine {
       this._metalClick(460, 0.045, 0.32, 0.004, 0.22, 0.06);
       if (oc > 0) {
         this._tone('sawtooth', 180 * (1 + oc * 0.06), 46, 0.18, 0.24, 0.005, 0.004, true, 0.26, 0);
+      }
+      return;
+    }
+    if (weaponId === 'deagle_akimbo') {
+      // DUAL AKIMBO DESERT EAGLES (.50 AE): Thunderous hand-cannon muzzle blast + chest-rattling sub slam + steel slide clack!
+      const oc = Math.max(0, Number(overclockLevel) || 0);
+      const jitter = 0.94 + Math.random() * 0.12;
+      const pan = (Math.random() - 0.5) * 0.24;
+      // 1) Massive .50 AE sub-bass muzzle pressure cannon thump
+      this._tone('sine', 142 * jitter, 28, 0.24, 1.05, 0, 0.0015, true, 0.44, pan);
+      this._tone('triangle', 265 * jitter, 52, 0.15, 0.68, 0, 0.0015, true, 0.36, pan);
+      // 2) Explosive supersonic crack & blazing propellant blast tail
+      this._noise(0.085, 'highpass', 1850 * jitter, 620, 0.96, 0, 1.1, true, 0.42, pan);
+      this._noise(0.36, 'bandpass', 1380 * jitter, 210, 0.92, 0.004, 0.85, true, 0.52, pan);
+      this._noise(0.46, 'lowpass', 520, 95, 0.72, 0.014, 0.7, true, 0.48, pan);
+      // 3) Heavy reciprocating steel Desert Eagle slide snap & lockback ring
+      this._metalClick(1120 * jitter, 0.048, 0.46, 0.018, 0.24, pan * 0.8);
+      this._metalClick(1680 * jitter, 0.036, 0.34, 0.056, 0.22, pan * 0.8);
+      if (oc > 0) {
+        this._tone('sawtooth', 220 * (1 + oc * 0.05), 55, 0.14, 0.28, 0.003, 0.002, true, 0.30, pan);
+      }
+      // 4) Heavy .50 AE brass shell casing clinking onto concrete
+      const shells = this._ensureShellBanks();
+      if (shells) {
+        const sBuf = shells.brass[Math.floor(Math.random() * shells.brass.length)];
+        this._playBuffer(sBuf, 0.24, 0.30 + Math.random() * 0.12, 0.74 + Math.random() * 0.10, 0.24, pan + 0.32);
       }
       return;
     }
@@ -1980,7 +2033,17 @@ export class SoundEngine {
     const v = 0.82 + Math.random() * 0.38; // Organic pitch/formant variation per scream
     const variant = Math.floor(Math.random() * 3);
     const pan = typeof opts.pan === 'number' ? Math.max(-0.95, Math.min(0.95, opts.pan)) : null;
-    const vol = typeof opts.vol === 'number' ? Math.max(0.18, Math.min(1.25, opts.vol)) : 1.0;
+    const pistolBoost = Boolean(opts.pistolScream);
+    const baseVol = typeof opts.vol === 'number' ? Math.max(0.18, Math.min(1.25, opts.vol)) : 1.0;
+    const vol = pistolBoost ? Math.min(1.88, baseVol * 1.68) : baseVol;
+
+    // Extra loud visceral agony shriek layer whenever Dual Desert Eagles hit or kill an enemy!
+    if (pistolBoost && (kind === 'hurt' || kind === 'death')) {
+      const dur = kind === 'death' ? 0.72 : 0.34;
+      this._monsterVocal(1480 * v, 310 * v, 155, 360, dur, Math.min(1.15, 0.78 * vol), 0, 0.54, pan);
+      this._tone('sawtooth', 1820 * v, 440 * v, dur * 0.82, Math.min(0.85, 0.52 * vol), 0.01, 0.003, true, 0.48, pan || 0);
+      this._noise(dur * 0.58, 'bandpass', 2900 * v, 860, Math.min(0.75, 0.46 * vol), 0.015, 2.0, true, 0.40, pan || 0);
+    }
 
     // 1. Flying Plasma Wasp — piercing banshee insect shrieks
     if (alienType === 'wasp') {
@@ -2350,6 +2413,14 @@ export class SoundEngine {
         this._noise(0.28, 'bandpass', 620, 3400, 0.46, 0.06, 1.6, false, 0.30);
         this._tone('triangle', 440, 659.25, 0.28, 0.36, 0.18, 0.004, false, 0.46);
         this._tone('sine', 880, 1318.5, 0.38, 0.32, 0.24, 0.005, false, 0.52);
+        break;
+
+      case 'upgrade_immunity':
+        // Dark-green Aegis Immunity 5s shield activation: resonant emerald sub-barrier + harmonic shimmer
+        this._tone('sine', 92, 184, 0.32, 0.66, 0, 0.006, false, 0.36);
+        this._tone('triangle', 329.63, 493.88, 0.36, 0.42, 0.05, 0.006, false, 0.48);
+        this._tone('sine', 659.25, 987.77, 0.44, 0.34, 0.14, 0.006, false, 0.56);
+        this._noise(0.26, 'bandpass', 920, 2800, 0.32, 0.03, 2.2, false, 0.36);
         break;
 
       case 'upgrade_ammo':
@@ -2934,10 +3005,12 @@ export class SoundEngine {
         utt.onend = () => {
           this._voiceActiveUntil = Math.min(this._voiceActiveUntil, performance.now() + 250);
           this._voiceCurrentPriority = 0;
+          this.unlock();
           this.playRadioChirp('close', false);
         };
         utt.onerror = () => {
           this._voiceCurrentPriority = 0;
+          this.unlock();
         };
         synth.speak(utt);
       }

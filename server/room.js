@@ -103,7 +103,7 @@ export class GameRoom {
       streak: 0,
       weaponId: 'pulse_rifle',
       unlockedWeapons: { pulse_rifle: true },
-      overclock: { pulse_rifle: 0, shotgun: 0, smg: 0, railgun: 0, rpg: 0 },
+      overclock: { pulse_rifle: 0, shotgun: 0, smg: 0, rpg: 0, deagle_akimbo: 0 },
       upgrades: {},
       uavUntil: 0,
       overdriveUntil: 0,

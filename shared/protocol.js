@@ -119,39 +119,12 @@ export const WEAPONS = {
     adsZoom: 58,
     sfx: 'smg',
   },
-  railgun: {
-    id: 'railgun',
-    slot: 4,
-    name: 'M82A1 .50 CAL',
-    category: 'ANTI-MATERIEL SNIPER RIFLE',
-    cost: 1350,
-    unlockedByDefault: false,
-    damage: 125,
-    headshotMult: 2.6,
-    fireRate: 0.78,
-    magSize: 6,
-    maxReserve: 36,
-    reloadTime: 2.1,
-    pellets: 1,
-    spreadHip: 0.035,
-    spreadAds: 0.001,
-    recoilPitch: 0.085,
-    recoilKick: 0.48,
-    range: 110,
-    auto: false,
-    piercing: true,
-    color: '#ffca28',
-    muzzleColor: [1.0, 0.80, 0.24],
-    adsZoom: 38,
-    sfx: 'railgun',
-  },
   rpg: {
     id: 'rpg',
-    slot: 5,
+    slot: 4,
     name: 'RPG-7 GRENADE LAUNCHER',
     category: 'HEAVY EXPLOSIVE LAUNCHER',
-    cost: 0,
-    unlockSpendRequired: 5000,
+    cost: 500,
     unlockedByDefault: false,
     damage: 340,
     headshotMult: 1.25,
@@ -174,9 +147,37 @@ export const WEAPONS = {
     adsZoom: 56,
     sfx: 'rpg',
   },
+  deagle_akimbo: {
+    id: 'deagle_akimbo',
+    slot: 5,
+    name: 'DUAL DESERT EAGLES',
+    category: 'AKIMBO .50 AE SKULL PISTOLS',
+    cost: 950,
+    unlockedByDefault: false,
+    damage: 78,
+    headshotMult: 2.35,
+    fireRate: 0.21,
+    magSize: 14,
+    maxReserve: 98,
+    reloadTime: 1.75,
+    pellets: 1,
+    spreadHip: 0.016,
+    spreadAds: 0.005,
+    recoilPitch: 0.048,
+    recoilKick: 0.34,
+    range: 120,
+    knockback: 1.35,
+    akimbo: true,
+    loudScream: true,
+    auto: false,
+    color: '#cbd5e1',
+    muzzleColor: [1.0, 0.78, 0.26],
+    adsZoom: 58,
+    sfx: 'deagle_akimbo',
+  },
 };
 
-export const WEAPON_ORDER = ['pulse_rifle', 'shotgun', 'smg', 'railgun', 'rpg'];
+export const WEAPON_ORDER = ['pulse_rifle', 'shotgun', 'smg', 'rpg', 'deagle_akimbo'];
 
 export const UPGRADES = {
   overclock: {
@@ -354,8 +355,24 @@ export const UPGRADES = {
     sfx: 'upgrade_double_jump',
     doubleJumpTheme: true,
   },
+  immunity_shield: {
+    id: 'immunity_shield',
+    name: 'AEGIS IMMUNITY',
+    short: 'IMMUNITY',
+    desc: 'Unlocks a dark green tactical immunity icon on bottom-right controls ([T]) granting 5 seconds of full damage immunity',
+    baseCost: 650,
+    costScale: 1.0,
+    maxLevel: 1,
+    color: '#15803d',
+    icon: '🛡',
+    sfx: 'upgrade_immunity',
+    immunityTheme: true,
+  },
 };
 
+export const IMMUNITY_DURATION = 5.0;
+export const IMMUNITY_COOLDOWN = 18.0;
+export const IMMUNITY_COST = 650;
 export const CRYO_FREEZE_DURATION = 3.0;
 export const CRYO_BLAST_RADIUS = 9.0;
 export const GOLD_KILL_MILESTONE = 75;
@@ -878,13 +895,13 @@ export const MAP_CONFIG = {
       label: 'EAST MORGUE WING WALL',
     },
     {
-      id: 'railgun',
+      id: 'rpg',
       x: 0,
       y: 4.10,
       z: -47.32,
       normal: [0, 0, 1],
       floorY: 2.4,
-      ammoCost: 400,
+      ammoCost: 350,
       label: 'NORTH OVERWATCH WALL',
     },
   ],
@@ -905,7 +922,7 @@ export const MAP_CONFIG = {
     { x: -48.0, z: 0, w: 1, d: 97, y0: 0, y1: 8.4, tex: 'wall', tint: [0.68, 0.67, 0.68] },
     { x: 48.0, z: 0, w: 1, d: 97, y0: 0, y1: 8.4, tex: 'wall', tint: [0.66, 0.69, 0.70] },
 
-    // Elevated North Steel Overwatch Deck (flush to North wall for sniper wall-buy)
+    // Elevated North Steel Overwatch Deck (flush to North wall for RPG-7 wall-buy)
     { x: 0, z: -39.05, w: 35.0, d: 16.9, y0: 0, y1: 2.4, tex: 'platform', tint: [0.70, 0.72, 0.76] },
     { x: -9.5, z: -31.0, w: 7.2, d: 0.7, y0: 2.4, y1: 3.5, tex: 'crate', tint: [0.74, 0.72, 0.66] },
     { x: 9.5, z: -31.0, w: 7.2, d: 0.7, y0: 2.4, y1: 3.5, tex: 'crate', tint: [0.74, 0.72, 0.66] },

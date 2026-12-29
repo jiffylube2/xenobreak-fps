@@ -20,6 +20,8 @@ import {
   GAS_CAN_PACK_COUNT,
   GOLD_KILL_MILESTONE,
   GRENADE_PACK_COUNT,
+  IMMUNITY_COOLDOWN,
+  IMMUNITY_DURATION,
   JUMP_GRAVITY,
   MAP_CONFIG,
   MEGA_POWERUP_POINTS,
@@ -27,7 +29,6 @@ import {
   MSG,
   NORMAL_JUMP_VELOCITY,
   POWERUP_DROP_CONFIG,
-  RPG_SPEND_UNLOCK,
   SHIELD_VEST_COST,
   SHIELD_VEST_MAX_TIER,
   SHIELD_VEST_PER_TIER,
@@ -270,8 +271,14 @@ export class XenobreakGame {
 
     this.camera = { x: 0, y: 1.62, z: MAP_CONFIG.playerSpawn.z, yaw: 0, pitch: 0, roll: 0, fov: 74 };
     this.weaponId = 'pulse_rifle';
-    this.unlockedWeapons = { pulse_rifle: true, shotgun: false, smg: false, railgun: false, rpg: false };
-    this.weaponOverclock = { pulse_rifle: 0, shotgun: 0, smg: 0, railgun: 0, rpg: 0 };
+    this.unlockedWeapons = { pulse_rifle: true, shotgun: false, smg: false, rpg: false, deagle_akimbo: false };
+    this.weaponOverclock = { pulse_rifle: 0, shotgun: 0, smg: 0, rpg: 0, deagle_akimbo: 0 };
+    this.akimboSide = 0;
+    this.immunityTimer = 0;
+    this.immunityCooldown = 0;
+    if (this.renderer && typeof this.renderer.randomizeWallBloodGashes === 'function') {
+      this.renderer.randomizeWallBloodGashes();
+    }
     this._megaPowerupsSpawned = 0;
     this.ammo = {};
     for (const id of WEAPON_ORDER) {
@@ -372,6 +379,8 @@ export class XenobreakGame {
     document.getElementById('intermission-pill')?.classList.add('hidden');
     document.getElementById('round-banner-anim')?.classList.add('hidden');
     document.getElementById('tb-cryo')?.classList.add('hidden');
+    document.getElementById('tb-immunity')?.classList.add('hidden');
+    document.getElementById('hud-immunity-btn')?.classList.add('hidden');
 
     if (this.renderer) {
       this.renderer.bloodDecals = [];
@@ -424,12 +433,16 @@ export class XenobreakGame {
       if (code === 'Digit1') this.switchWeapon('pulse_rifle');
       if (code === 'Digit2') this.switchWeapon('shotgun');
       if (code === 'Digit3') this.switchWeapon('smg');
-      if (code === 'Digit4') this.switchWeapon('railgun');
-      if (code === 'Digit5') this.switchWeapon('rpg');
+      if (code === 'Digit4') this.switchWeapon('rpg');
+      if (code === 'Digit5') this.switchWeapon('deagle_akimbo');
       if (code === 'KeyV') this.performMelee();
       if (code === 'KeyG') this.throwGrenade();
       if (code === 'KeyF') this.throwGasCan();
       if (code === 'KeyQ') this.throwIceGrenade();
+      if (code === 'KeyT' && !e.repeat) {
+        this.triggerImmunity();
+        return;
+      }
       if (code === 'KeyX' && !e.repeat) {
         this.callSpark(true);
         return;
@@ -1127,6 +1140,8 @@ export class XenobreakGame {
     bindTap('tb-frag', () => this.throwGrenade());
     bindTap('tb-gas', () => this.throwGasCan());
     bindTap('tb-cryo', () => this.throwIceGrenade());
+    bindTap('tb-immunity', () => this.triggerImmunity());
+    document.getElementById('hud-immunity-btn')?.addEventListener('click', () => this.triggerImmunity());
     bindTap('tb-swap', () => this.cycleWeapon());
   }
 
@@ -1803,17 +1818,6 @@ export class XenobreakGame {
     const spent = Math.max(0, Number(amount) || 0);
     if (spent <= 0) return;
     this.player.pointsSpent = (this.player.pointsSpent || 0) + spent;
-    if (!this.unlockedWeapons.rpg && this.player.pointsSpent >= RPG_SPEND_UNLOCK) {
-      this.unlockedWeapons.rpg = true;
-      this.audio.playUpgradeSfx('weapon_unlock');
-      this.audio.playBattleVoice('weapon_buy');
-      this._showMedal(
-        'RPG-7 GRENADE LAUNCHER UNLOCKED!',
-        `${RPG_SPEND_UNLOCK.toLocaleString()} PTS SPENT · EQUIP IN ARMORY OR PRESS [5]`,
-        WEAPONS.rpg.color
-      );
-      this._renderArmoryGrid();
-    }
   }
 
   _awardPoints(pts, dropPos = null) {
@@ -2091,6 +2095,9 @@ export class XenobreakGame {
     }
 
     slot.mag -= 1;
+    if (wep.akimbo) {
+      this.akimboSide = this.akimboSide ? 0 : 1;
+    }
     const oc = this.weaponOverclock[this.weaponId] || 0;
     const rateMult = (1 + oc * 0.15) * (this.upgrades.double_tap ? 1.3 : 1.0);
     this.fireTimer = wep.fireRate / rateMult;
@@ -2262,8 +2269,8 @@ export class XenobreakGame {
     alien.hp -= dmg;
     alien.hitFlash = 1.0;
 
-    // Knockback slightly on shotgun/railgun
-    const kb = wep.id === 'shotgun' ? 0.42 : wep.id === 'railgun' ? 0.55 : 0.12;
+    // Strong blast knockback for Dual Desert Eagles & Shotgun
+    const kb = wep.knockback || (wep.id === 'shotgun' ? 0.42 : 0.12);
     const col = resolveHorizontalCollision(alien.x + dx * kb, alien.y, alien.z + dz * kb, alien.collisionRadius || alien.radius);
     alien.x = col.x;
     alien.z = col.z;
@@ -2295,13 +2302,14 @@ export class XenobreakGame {
       }
     }
 
-    if (!killed && this.hurtScreamCooldown <= 0) {
-      this.audio.playAlienSound(alien.type, 'hurt');
-      this.hurtScreamCooldown = 0.24;
+    const pistolScream = Boolean(wep.loudScream || wep.id === 'deagle_akimbo');
+    if (!killed && (this.hurtScreamCooldown <= 0 || pistolScream)) {
+      this.audio.playAlienSound(alien.type, 'hurt', pistolScream ? { pistolScream: true } : {});
+      this.hurtScreamCooldown = pistolScream ? 0.12 : 0.24;
     }
 
     if (killed) {
-      this.audio.playAlienSound(alien.type, 'death');
+      this.audio.playAlienSound(alien.type, 'death', pistolScream ? { pistolScream: true } : {});
       // Dense overlapping arterial floor blood pools + 3D raised coagulating gore mounds!
       const basePool = alien.boss ? 5.2 : (headshot ? 3.4 : 2.75);
       this.renderer.addBloodDecal(alien.x, alien.y + 0.01, alien.z, [0, 1, 0], basePool, false);
@@ -2914,8 +2922,23 @@ export class XenobreakGame {
       cryo_grenade: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="12" y1="2" x2="12" y2="22"/><line x1="3.34" y1="7" x2="20.66" y2="17"/><line x1="20.66" y1="7" x2="3.34" y2="17"/></svg>',
       double_dash: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="4 17 10 12 4 7"/><polyline points="12 17 18 12 12 7"/><line x1="19" y1="12" x2="22" y2="12"/></svg>',
       double_jump: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="5 12 12 5 19 12" stroke="#f43f5e"/><polyline points="5 19 12 12 19 19" stroke="#9333ea"/><line x1="12" y1="10" x2="12" y2="21" stroke="#c026d3" stroke-width="1.8" opacity="0.85"/></svg>',
+      immunity_shield: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#86efac" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2L4 5.5v5.5c0 5 3.3 9.2 8 10.5 4.7-1.3 8-5.5 8-10.5V5.5L12 2z" fill="rgba(20,83,45,0.65)"/><path d="M12 7.5v7M8.5 11h7"/></svg>',
     };
     return icons[id] || '';
+  }
+
+  triggerImmunity() {
+    if (this.mode !== 'playing' || !this.upgrades.immunity_shield) return;
+    if (this.immunityTimer > 0) return;
+    if (this.immunityCooldown > 0) {
+      this._showMedal('IMMUNITY RECHARGING', `READY IN ${Math.ceil(this.immunityCooldown)}s`, '#15803d');
+      return;
+    }
+    this.immunityTimer = IMMUNITY_DURATION;
+    this.immunityCooldown = IMMUNITY_COOLDOWN;
+    this.audio.playUpgradeSfx('upgrade_immunity');
+    this._showMedal('AEGIS IMMUNITY ACTIVE', '5 SECONDS OF FULL DAMAGE IMMUNITY', '#22c55e');
+    this._refreshHUD();
   }
 
   _renderArmoryGrid() {
@@ -2938,7 +2961,7 @@ export class XenobreakGame {
           : isSpendUnlock
           ? `SPEND ${spent.toLocaleString()}/${w.unlockSpendRequired.toLocaleString()} PTS`
           : `${w.cost} PTS`;
-        const descExtra = w.explosive ? ` · BLAST ${w.blastRadius}M` : '';
+        const descExtra = w.explosive ? ` · BLAST ${w.blastRadius}M` : (w.akimbo ? ' · DUAL AKIMBO · HIGH BLAST' : '');
         return `
           <button class="shop-card ${equipped ? 'equipped' : ''} ${!owned && !canUnlock ? 'locked' : ''}" data-kind="weapon" data-id="${id}">
             <div class="shop-top">
@@ -2986,11 +3009,15 @@ export class XenobreakGame {
           : `${cost.toLocaleString()} PTS`;
         const iconHtml = u.doubleJumpTheme
           ? `<span class="double-jump-icon-badge" aria-hidden="true">${this._getPerkSvg(u.id)}</span>`
+          : u.immunityTheme
+          ? `<span class="immunity-icon-badge" aria-hidden="true">${this._getPerkSvg(u.id)}</span>`
           : this._getPerkSvg(u.id);
         const themeClass = u.pinkTheme
           ? 'shop-card-pink'
           : u.doubleJumpTheme
           ? 'shop-card-double-jump'
+          : u.immunityTheme
+          ? 'shop-card-immunity'
           : '';
         return `
           <button class="shop-card ${themeClass} ${maxed ? 'maxed' : ''} ${(missingReq || (!maxed && !canAfford)) ? 'locked' : ''}" data-kind="upgrade" data-id="${u.id}">
@@ -3030,6 +3057,15 @@ export class XenobreakGame {
 
     const set = (id, text) => { const e = document.getElementById(id); if (e) e.textContent = text; };
     set('hud-score', this.player.score.toLocaleString());
+    if (this._lastHudWave !== this.wave) {
+      this._lastHudWave = this.wave;
+      const brand = document.getElementById('hud-wave-brand');
+      if (brand) {
+        brand.classList.remove('wave-bump');
+        void brand.offsetWidth;
+        brand.classList.add('wave-bump');
+      }
+    }
     set('hud-wave', `R${this.wave}`);
     set('hud-kills', `${this.player.kills} K`);
     set('hud-hp-text', `${Math.ceil(this.player.hp)}`);
@@ -3048,6 +3084,27 @@ export class XenobreakGame {
     document.getElementById('tb-cryo')?.classList.toggle('hidden', !this.upgrades.cryo_grenade);
     document.getElementById('tb-slide')?.classList.toggle('dash-unlocked', Boolean(this.upgrades.double_dash));
     document.getElementById('tb-jump')?.classList.toggle('double-jump-unlocked', Boolean(this.upgrades.double_jump));
+
+    // Dark green 5s Immunity icon in bottom-right controls (both touch & desktop)
+    const hasImmunity = Boolean(this.upgrades.immunity_shield);
+    const immActive = this.immunityTimer > 0;
+    const immCd = !immActive && this.immunityCooldown > 0;
+    const tbImm = document.getElementById('tb-immunity');
+    if (tbImm) {
+      tbImm.classList.toggle('hidden', !hasImmunity);
+      tbImm.classList.toggle('immunity-active', immActive);
+      tbImm.classList.toggle('immunity-cooldown', immCd);
+      const tEl = document.getElementById('tb-immunity-timer');
+      if (tEl) tEl.textContent = immActive ? `${this.immunityTimer.toFixed(1)}s` : (immCd ? `${Math.ceil(this.immunityCooldown)}s` : '');
+    }
+    const hudImm = document.getElementById('hud-immunity-btn');
+    if (hudImm) {
+      hudImm.classList.toggle('hidden', !hasImmunity);
+      hudImm.classList.toggle('immunity-active', immActive);
+      hudImm.classList.toggle('immunity-cooldown', immCd);
+      const lEl = document.getElementById('hud-immunity-label');
+      if (lEl) lEl.textContent = immActive ? `${this.immunityTimer.toFixed(1)}s` : (immCd ? `${Math.ceil(this.immunityCooldown)}s` : '5s [T]');
+    }
 
     // 5-Tier Ballistic Shield Vest HUD
     const shieldTier = this.player.shieldTier || 0;
@@ -3844,6 +3901,11 @@ export class XenobreakGame {
   }
 
   _damageLocalPlayer(amount, srcX, srcZ, isMelee = false) {
+    if (this.immunityTimer > 0) {
+      // Full 5-second Aegis Immunity: deflect all incoming damage!
+      this.shieldFlash = Math.max(this.shieldFlash || 0, 0.35);
+      return;
+    }
     let remDmg = amount;
     let shieldAbsorbed = false;
     if ((this.player.shield || 0) > 0) {
@@ -4093,9 +4155,9 @@ export class XenobreakGame {
             if (d <= 7.2) {
               const dmg = Math.round(230 * (1 - d / 8.5));
               if (this.isMultiplayer) {
-                this.net.sendShoot('railgun', [{ targetKind: 'alien', targetId: a.id, headshot: false, hx: a.x, hy: a.y + 1, hz: a.z }]);
+                this.net.sendShoot('pulse_rifle', [{ targetKind: 'alien', targetId: a.id, headshot: false, hx: a.x, hy: a.y + 1, hz: a.z }]);
               } else {
-                const killed = this._applySoloAlienHit(a, { id: 'railgun', damage: dmg, headshotMult: 1 }, 0, false, a.x, a.y + 1, a.z, (a.x - pr.x) / Math.max(0.1, d), 0.3, (a.z - pr.z) / Math.max(0.1, d));
+                const killed = this._applySoloAlienHit(a, { id: 'pulse_rifle', damage: dmg, headshotMult: 1 }, 0, false, a.x, a.y + 1, a.z, (a.x - pr.x) / Math.max(0.1, d), 0.3, (a.z - pr.z) / Math.max(0.1, d));
                 if (killed) {
                   fragKills++;
                   this._advanceChallenge('explosive_kills', 1);
@@ -4551,6 +4613,17 @@ export class XenobreakGame {
         }
       }
 
+      if (this.immunityTimer > 0) {
+        this.immunityTimer = Math.max(0, this.immunityTimer - dt);
+        this._refreshHUD();
+      } else if (this.immunityCooldown > 0) {
+        const prevSec = Math.ceil(this.immunityCooldown);
+        this.immunityCooldown = Math.max(0, this.immunityCooldown - dt);
+        if (Math.ceil(this.immunityCooldown) !== prevSec) {
+          this._refreshHUD();
+        }
+      }
+
       // Full-auto firing while mouse is held, or continuous fire while holding mobile FIRE button
       if ((this.mouseDown && WEAPONS[this.weaponId].auto) || this.touchFiring) {
         this.tryFire();
@@ -4623,6 +4696,8 @@ export class XenobreakGame {
       goldMilestoneFlash: this.goldMilestoneFlash,
       goldMilestoneKills: this.goldMilestoneKills,
       weaponId: this.weaponId,
+      akimboSide: this.akimboSide,
+      immunityTimer: this.immunityTimer,
       unlockedWeapons: this.unlockedWeapons,
       weaponOverclock: this.weaponOverclock,
       adsBlend: this.adsBlend,
@@ -4661,5 +4736,13 @@ export class XenobreakGame {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
-  window.xenobreak = new XenobreakGame();
+  const game = new XenobreakGame();
+  window.xenobreak = game;
+  const resumeAudio = () => {
+    if (document.visibilityState === 'visible' && game.audio) {
+      game.audio.unlock();
+    }
+  };
+  document.addEventListener('visibilitychange', resumeAudio);
+  window.addEventListener('pageshow', () => game.audio?.unlock());
 });

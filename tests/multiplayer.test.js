@@ -135,12 +135,21 @@ function testWaveAndBossRules() {
   assert.equal(getBossForWave(55), 'maul_unending');
   assert.notEqual(getBossForWave(100), 'maul_unending');
 
-  // RPG-7 Grenade Launcher (5000 pts spent unlock) & 3000-pt Mega Powerup
-  assert.equal(RPG_SPEND_UNLOCK, 5000);
+  // Sniper removed, RPG-7 in its North Overwatch Wall spot for 500 pts, Dual Akimbo Desert Eagles & Immunity Shield
+  assert.equal(WEAPONS.railgun, undefined, 'Sniper (railgun) must be removed from WEAPONS');
+  assert.ok(!WEAPON_ORDER.includes('railgun'), 'Sniper must be removed from WEAPON_ORDER');
   assert.equal(MEGA_POWERUP_POINTS, 3000);
   assert.ok(WEAPON_ORDER.includes('rpg'));
-  assert.equal(WEAPONS.rpg.unlockSpendRequired, 5000);
+  assert.equal(WEAPONS.rpg.cost, 500);
   assert.equal(WEAPONS.rpg.explosive, true);
+  const rpgWallBuy = MAP_CONFIG.wallWeapons.find((w) => w.id === 'rpg');
+  assert.ok(rpgWallBuy, 'RPG-7 must be placed on the North Overwatch Wall');
+  assert.equal(rpgWallBuy.z, -47.32);
+  assert.ok(WEAPON_ORDER.includes('deagle_akimbo'), 'Dual Desert Eagles must be in WEAPON_ORDER');
+  assert.equal(WEAPONS.deagle_akimbo.akimbo, true);
+  assert.equal(WEAPONS.deagle_akimbo.loudScream, true);
+  assert.equal(UPGRADES.immunity_shield.baseCost, 650);
+  assert.equal(getUpgradeCost('immunity_shield', 0), 650);
 
   // Challenge System, 75-kill Gold Milestone & 7500-point Cryo Ice Grenade (3s freeze)
   assert.equal(GOLD_KILL_MILESTONE, 75);
@@ -149,22 +158,21 @@ function testWaveAndBossRules() {
   assert.equal(getUpgradeCost('cryo_grenade', 0), 7500);
   assert.equal(CRYO_FREEZE_DURATION, 3.0);
 
-  // Verify GameRoom Cryo Ice Grenade purchase (7500 pts) & RPG unlock after spending 5000+ pts
+  // Verify GameRoom Cryo Ice Grenade purchase (7500 pts), RPG-7 (500 pts), Dual Deagles & Immunity (650 pts)
   const cryoRoom = new GameRoom('CRYO', 'host_c', { mode: MODES.COOP });
   const fakeWs = { readyState: 1, send() {} };
   const added = cryoRoom.addPlayer(fakeWs, 'p_cryo', 'VANCE', TEAMS.HUMAN);
-  added.player.score = 7500;
-  // RPG should be locked before spending 5000 points
-  cryoRoom.handleMessage('p_cryo', { type: MSG.BUY_UPGRADE, kind: 'weapon', id: 'rpg' });
-  assert.ok(!added.player.unlockedWeapons.rpg);
-  // Buying Cryo Grenade spends 7500 points (>= 5000), unlocking RPG in Armory
+  added.player.score = 8650;
   cryoRoom.handleMessage('p_cryo', { type: MSG.BUY_UPGRADE, kind: 'upgrade', id: 'cryo_grenade' });
   assert.equal(added.player.upgrades.cryo_grenade, 1);
-  assert.equal(added.player.score, 0);
-  assert.equal(added.player.pointsSpent, 7500);
+  assert.equal(added.player.score, 1150);
   cryoRoom.handleMessage('p_cryo', { type: MSG.BUY_UPGRADE, kind: 'weapon', id: 'rpg' });
   assert.equal(added.player.unlockedWeapons.rpg, true);
   assert.equal(added.player.weaponId, 'rpg');
+  assert.equal(added.player.score, 650);
+  cryoRoom.handleMessage('p_cryo', { type: MSG.BUY_UPGRADE, kind: 'upgrade', id: 'immunity_shield' });
+  assert.equal(added.player.upgrades.immunity_shield, 1);
+  assert.equal(added.player.score, 0);
   const frozenAlien = cryoRoom._spawnAlien('mauler');
   const startX = frozenAlien.x;
   const startZ = frozenAlien.z;

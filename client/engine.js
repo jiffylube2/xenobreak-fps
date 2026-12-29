@@ -170,7 +170,7 @@ const GLSL_PBR_COMMON = `
       float br = max(0.35, brightness);
       vec3 mapped = acesFilm(hdrCol * br * 1.15);
       mapped = pow(max(mapped, vec3(0.0)), vec3(1.0 / 2.2));
-      return mapped;
+      return mapped * 0.94;
     }
     // Gamma-2 HDR packing into RGBA8 FBO (0..2.5 linear HDR range with deep shadow precision)
     return sqrt(clamp(hdrCol * 0.40, 0.0, 1.0));
@@ -904,9 +904,10 @@ const POST_COMPOSITE_FS = GLSL_PREC + GLSL_PBR_COMMON + `
     float grain = (hash12(gl_FragCoord.xy + fract(uTime * 17.3) * 197.0) - 0.5) * 0.018;
     col = clamp(col + grain * (0.45 + 0.55 * (1.0 - lum)), 0.0, 1.0);
 
-    // Linear -> sRGB gamma
+    // Linear -> sRGB gamma + 6% darker horror tint
     col = pow(max(col, vec3(0.0)), vec3(1.0 / 2.2));
     col += max(0.0, br - 1.0) * vec3(0.022);
+    col *= 0.94;
 
     gl_FragColor = vec4(clamp(col, 0.0, 1.0), 1.0);
   }
@@ -990,6 +991,8 @@ export class GameRenderer {
     this.bloodDecals = [];
     this.bloodGibs = [];
     this.bloodMounds3D = [];
+    this.wallBloodGashes = [];
+    this.randomizeWallBloodGashes();
     this.particles = [];
     this.explosionEffects = [];
     this.tracers = [];
@@ -1372,7 +1375,7 @@ export class GameRenderer {
 
   _uploadTextures() {
     const raw = createArenaTextures();
-    const repeatKeys = new Set(['wall', 'floor', 'ceiling', 'crate', 'pillar', 'platform', 'ramp']);
+    const repeatKeys = new Set(['wall', 'floor', 'ceiling', 'crate', 'pillar', 'platform', 'ramp', 'bloodFlow']);
     for (const [key, val] of Object.entries(raw)) {
       if (key === 'normalMaps' && val && typeof val === 'object') {
         for (const [nKey, nCanvas] of Object.entries(val)) {
@@ -4422,6 +4425,9 @@ export class GameRenderer {
       addBox(v, 0, 0.064, 0.02, 0.024, 0.038, 0.006, darkSteel, 0, 0.82);
       addBox(v, 0, opticY, -0.278, 0.005, 0.012, 0.005, redDot, 4, 0.0);
 
+      // Build 3D wall-buy display model for RPG-7 on North Overwatch Wall
+      this.wallWeaponMeshes.rpg = buildWallDisplay(v, 1.24, -0.10, [1.0, 0.34, 0.08]);
+
       // Gloved operator hands
       addTacticalHands(v, [0.005, -0.066, 0.042], [-0.006, -0.060, -0.152], 0);
 
@@ -4436,6 +4442,121 @@ export class GameRenderer {
         boltTravel: 0.02,
         recoilKickZ: 0.16,
         recoilPitch: 0.28,
+      });
+    }
+
+    // =========================================================================
+    // 4C. DUAL AKIMBO DESERT EAGLES (.50 AE MATTE BLACK + DETAILED 3D SKULLS)
+    // =========================================================================
+    {
+      const v = [];
+      const opticY = 0.058;
+      const muzzlePos = [0, 0.024, -0.345];
+      const obsidianBlack = [0.036, 0.040, 0.048];
+      const matteBlack = [0.055, 0.060, 0.070];
+      const carbonGrip = [0.030, 0.032, 0.038];
+      const skullBone = [0.88, 0.85, 0.79];
+      const skullShade = [0.64, 0.61, 0.57];
+      const skullSocket = [0.008, 0.008, 0.010];
+      const skullEmber = [0.95, 0.14, 0.10];
+
+      // Iconic Desert Eagle heavy triangular-profile fixed barrel + front muzzle crown
+      addBox(v, 0, 0.024, -0.185, 0.034, 0.038, 0.285, obsidianBlack, 0, 0.82);
+      // Tapered upper barrel bevels (signature Desert Eagle triangular silhouette)
+      addRotatedBox(v, -0.014, 0.043, -0.185, 0.014, 0.016, 0.280, 0, 0, 0.58, matteBlack, 0, 0.84);
+      addRotatedBox(v, 0.014, 0.043, -0.185, 0.014, 0.016, 0.280, 0, 0, -0.58, matteBlack, 0, 0.84);
+      // Top integral weaver rail & compensator ports
+      addRailTeeth(v, 0, 0.048, -0.085, -0.295, 0.018, 9, obsidianBlack, 0.86);
+      addCylinderZ(v, 0, 0.025, -0.315, -0.345, 0.0125, 0.0125, obsidianBlack, 0, 0.90, 12, true, true, 0.0038);
+      // Under-barrel gas cylinder & dust cover
+      addBox(v, 0, -0.002, -0.175, 0.032, 0.022, 0.265, matteBlack, 0, 0.78);
+
+      // Heavy reciprocating black machined Desert Eagle slide (Part 1 = blows back on each shot!)
+      addBox(v, 0, 0.026, 0.012, 0.038, 0.042, 0.168, obsidianBlack, 1, 0.86);
+      addBox(v, 0, 0.047, 0.012, 0.028, 0.009, 0.164, matteBlack, 1, 0.88);
+      // Rear angled slide serrations (both sides)
+      for (let i = 0; i < 6; i++) {
+        const sz = 0.042 + i * 0.009;
+        addRotatedBox(v, -0.0195, 0.025, sz, 0.003, 0.030, 0.004, 0.22, 0, 0, matteBlack, 1, 0.90);
+        addRotatedBox(v, 0.0195, 0.025, sz, 0.003, 0.030, 0.004, 0.22, 0, 0, matteBlack, 1, 0.90);
+      }
+      // Combat night sights (rear twin dots + front tritium blade)
+      addBox(v, -0.009, 0.054, 0.082, 0.006, 0.010, 0.012, obsidianBlack, 1, 0.84);
+      addBox(v, 0.009, 0.054, 0.082, 0.006, 0.010, 0.012, obsidianBlack, 1, 0.84);
+      addBox(v, 0, 0.054, -0.312, 0.005, 0.012, 0.016, obsidianBlack, 0, 0.84);
+      addBox(v, -0.009, 0.056, 0.089, 0.0028, 0.0028, 0.002, [0.35, 0.95, 0.45], 4, 0.0);
+      addBox(v, 0.009, 0.056, 0.089, 0.0028, 0.0028, 0.002, [0.35, 0.95, 0.45], 4, 0.0);
+      addBox(v, 0, 0.057, -0.304, 0.0032, 0.0032, 0.002, redDot, 4, 0.0);
+
+      // Detailed 3D Sculpted Skull relief helper (places an intricate raised 3D skull on any side panel!)
+      const addDetailed3DSkull = (sideSign, xFace, cy, cz, scale, partId) => {
+        const ox = sideSign * 0.0022 * scale;
+        const oxDeep = sideSign * 0.0038 * scale;
+        // Domed cranium & forehead plate
+        addBox(v, xFace + ox, cy + 0.0075 * scale, cz, 0.0048 * scale, 0.0135 * scale, 0.0185 * scale, skullBone, partId, 0.62);
+        addBox(v, xFace + ox * 0.85, cy + 0.0125 * scale, cz, 0.0042 * scale, 0.0065 * scale, 0.0145 * scale, skullBone, partId, 0.64);
+        // Sculpted brow ridge + zygomatic cheekbones
+        addBox(v, xFace + oxDeep, cy + 0.0052 * scale, cz, 0.0036 * scale, 0.0032 * scale, 0.0195 * scale, skullBone, partId, 0.66);
+        addBox(v, xFace + oxDeep, cy - 0.0025 * scale, cz - 0.0075 * scale, 0.0038 * scale, 0.0055 * scale, 0.0055 * scale, skullShade, partId, 0.58);
+        addBox(v, xFace + oxDeep, cy - 0.0025 * scale, cz + 0.0075 * scale, 0.0038 * scale, 0.0055 * scale, 0.0055 * scale, skullShade, partId, 0.58);
+        // Sunken dark eye sockets + fierce crimson/ember pinpoint pupils!
+        addBox(v, xFace + oxDeep * 1.15, cy + 0.0012 * scale, cz - 0.0048 * scale, 0.0024 * scale, 0.0052 * scale, 0.0052 * scale, skullSocket, partId, 0.15);
+        addBox(v, xFace + oxDeep * 1.15, cy + 0.0012 * scale, cz + 0.0048 * scale, 0.0024 * scale, 0.0052 * scale, 0.0052 * scale, skullSocket, partId, 0.15);
+        addBox(v, xFace + oxDeep * 1.32, cy + 0.0012 * scale, cz - 0.0048 * scale, 0.0016 * scale, 0.0019 * scale, 0.0019 * scale, skullEmber, 4, 0.0);
+        addBox(v, xFace + oxDeep * 1.32, cy + 0.0012 * scale, cz + 0.0048 * scale, 0.0016 * scale, 0.0019 * scale, 0.0019 * scale, skullEmber, 4, 0.0);
+        // Nasal cavity (inverted triangular dark slit)
+        addBox(v, xFace + oxDeep * 1.15, cy - 0.0042 * scale, cz, 0.0024 * scale, 0.0045 * scale, 0.0032 * scale, skullSocket, partId, 0.15);
+        // Maxilla & clenched 5-tooth jawbone grille!
+        addBox(v, xFace + ox, cy - 0.0095 * scale, cz, 0.0042 * scale, 0.0068 * scale, 0.0128 * scale, skullBone, partId, 0.60);
+        for (let t = -2; t <= 2; t++) {
+          addBox(v, xFace + oxDeep * 1.12, cy - 0.0112 * scale, cz + t * 0.0026 * scale, 0.0022 * scale, 0.0042 * scale, 0.0016 * scale, skullBone, partId, 0.65);
+          if (t < 2) {
+            addBox(v, xFace + oxDeep * 1.18, cy - 0.0112 * scale, cz + (t + 0.5) * 0.0026 * scale, 0.0018 * scale, 0.0040 * scale, 0.0009 * scale, skullSocket, partId, 0.12);
+          }
+        }
+        // Crossed bone filigree bars behind the skull
+        addRotatedBox(v, xFace + ox * 0.55, cy, cz, 0.0024 * scale, 0.0030 * scale, 0.032 * scale, 0.52, 0, 0, skullShade, partId, 0.56);
+        addRotatedBox(v, xFace + ox * 0.55, cy, cz, 0.0024 * scale, 0.0030 * scale, 0.032 * scale, -0.52, 0, 0, skullShade, partId, 0.56);
+      };
+
+      // Sculpt detailed 3D skulls onto BOTH sides of the black Desert Eagle barrel & slide!
+      addDetailed3DSkull(-1, -0.0172, 0.024, -0.175, 1.18, 0);
+      addDetailed3DSkull(1, 0.0172, 0.024, -0.175, 1.18, 0);
+      addDetailed3DSkull(-1, -0.0192, 0.026, -0.015, 0.96, 1);
+      addDetailed3DSkull(1, 0.0192, 0.026, -0.015, 0.96, 1);
+
+      // Lower frame, beaver-tail, skeletonized hammer, squared trigger guard & trigger
+      addBox(v, 0, -0.004, 0.010, 0.034, 0.024, 0.165, obsidianBlack, 0, 0.80);
+      addRotatedBox(v, 0, 0.014, 0.098, 0.012, 0.022, 0.016, -0.45, 0, 0, matteBlack, 0, 0.86);
+      addBox(v, 0, -0.032, -0.048, 0.016, 0.006, 0.068, obsidianBlack, 0, 0.82);
+      addBox(v, 0, -0.018, -0.080, 0.016, 0.030, 0.008, obsidianBlack, 0, 0.82);
+      addRotatedBox(v, 0, -0.018, -0.038, 0.007, 0.022, 0.008, 0.25, 0, 0, [0.35, 0.38, 0.42], 0, 0.90);
+
+      // Heavy angled Desert Eagle black grip + skull medallions on grip panels
+      addRotatedBox(v, 0, -0.068, 0.038, 0.036, 0.118, 0.056, 0.26, 0, 0, carbonGrip, 0, 0.18);
+      addDetailed3DSkull(-1, -0.0185, -0.068, 0.038, 0.86, 0);
+      addDetailed3DSkull(1, 0.0185, -0.068, 0.038, 0.86, 0);
+
+      // Extended .50 AE black steel magazine (Part 3 = drops smoothly on reload!)
+      addRotatedBox(v, 0, -0.095, 0.045, 0.028, 0.095, 0.044, 0.26, 0, 0, matteBlack, 3, 0.82);
+      addBox(v, 0, -0.132, 0.055, 0.034, 0.014, 0.052, obsidianBlack, 3, 0.78);
+
+      // Single tactical gloved hand + forearm holding the Desert Eagle
+      addRotatedBox(v, 0.002, -0.072, 0.036, 0.048, 0.066, 0.058, 0.26, 0, 0, gloveCol, 0, 0.12);
+      addRotatedBox(v, 0.014, -0.125, 0.145, 0.058, 0.060, 0.220, 0.34, 0.08, 0, sleeveCol, 0, 0.08);
+
+      // Powerful .50 AE 3D muzzle flash cone (Part 6)
+      addMuzzleFlash(v, muzzlePos[0], muzzlePos[1], muzzlePos[2], 1.48);
+
+      this.weaponMeshes.deagle_akimbo = upload(v, {
+        opticY,
+        muzzlePos,
+        hipPos: [0.22, -0.155, -0.34],
+        adsZ: -0.26,
+        boltTravel: 0.052,
+        recoilKickZ: 0.095,
+        recoilPitch: 0.30,
+        akimbo: true,
       });
     }
 
@@ -5240,6 +5361,148 @@ export class GameRenderer {
     return lateralDist <= 4.2;
   }
 
+  // Randomize 8 cut wall gashes across arena perimeter walls with ceiling-to-floor flowing dark red blood & bottomless 6 ft wide pools
+  randomizeWallBloodGashes() {
+    const candidates = [
+      // North perimeter wall (z = -47.5, normal [0, 0, 1], clear of Overwatch deck & NW/NE portals)
+      { x: -34.0, z: -47.5, nx: 0, nz: 1, jitterAxis: 'x', jitterRange: 3.2 },
+      { x: -24.5, z: -47.5, nx: 0, nz: 1, jitterAxis: 'x', jitterRange: 2.8 },
+      { x: 24.5, z: -47.5, nx: 0, nz: 1, jitterAxis: 'x', jitterRange: 2.8 },
+      { x: 34.0, z: -47.5, nx: 0, nz: 1, jitterAxis: 'x', jitterRange: 3.2 },
+      // South perimeter wall (z = 47.5, normal [0, 0, -1], clear of Armory / Shield / Spark station)
+      { x: -35.0, z: 47.5, nx: 0, nz: -1, jitterAxis: 'x', jitterRange: 3.8 },
+      { x: -21.5, z: 47.5, nx: 0, nz: -1, jitterAxis: 'x', jitterRange: 3.2 },
+      { x: 21.5, z: 47.5, nx: 0, nz: -1, jitterAxis: 'x', jitterRange: 3.2 },
+      { x: 35.0, z: 47.5, nx: 0, nz: -1, jitterAxis: 'x', jitterRange: 3.8 },
+      // West perimeter wall (x = -47.5, normal [1, 0, 0], clear of platforms & portals)
+      { x: -47.5, z: -32.0, nx: 1, nz: 0, jitterAxis: 'z', jitterRange: 3.2 },
+      { x: -47.5, z: -22.5, nx: 1, nz: 0, jitterAxis: 'z', jitterRange: 2.6 },
+      { x: -47.5, z: 18.5, nx: 1, nz: 0, jitterAxis: 'z', jitterRange: 2.6 },
+      { x: -47.5, z: 36.0, nx: 1, nz: 0, jitterAxis: 'z', jitterRange: 3.6 },
+      // East perimeter wall (x = 47.5, normal [-1, 0, 0], clear of platforms & portals)
+      { x: 47.5, z: -32.0, nx: -1, nz: 0, jitterAxis: 'z', jitterRange: 3.2 },
+      { x: 47.5, z: -22.5, nx: -1, nz: 0, jitterAxis: 'z', jitterRange: 2.6 },
+      { x: 47.5, z: 18.5, nx: -1, nz: 0, jitterAxis: 'z', jitterRange: 2.6 },
+      { x: 47.5, z: 36.0, nx: -1, nz: 0, jitterAxis: 'z', jitterRange: 3.6 },
+    ];
+
+    // Fisher-Yates shuffle to pick 8 unique randomized spots every match
+    for (let i = candidates.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = candidates[i];
+      candidates[i] = candidates[j];
+      candidates[j] = tmp;
+    }
+
+    this.wallBloodGashes = candidates.slice(0, 8).map((c, idx) => {
+      const jitter = (Math.random() - 0.5) * 2 * c.jitterRange;
+      return {
+        x: c.x + (c.jitterAxis === 'x' ? jitter : 0),
+        z: c.z + (c.jitterAxis === 'z' ? jitter : 0),
+        nx: c.nx,
+        nz: c.nz,
+        width: 1.02 + Math.random() * 0.34,
+        ceilingY: 8.4,
+        poolDiameter: 1.90, // 6 ft wide (~1.83m - 1.90 world units) bottomless dark red blood pool
+        flowSpeed: 0.72 + Math.random() * 0.32,
+        phase: idx * 1.13 + Math.random() * 3.0,
+      };
+    });
+  }
+
+  _drawWallBloodGashes(mvp, camPos, camDir) {
+    if (!this.wallBloodGashes || !this.wallBloodGashes.length) return;
+    if (!this.textures.bloodGash || !this.textures.bloodFlow || !this.textures.bloodPoolBottomless) return;
+
+    const gashVerts = [];
+    const flowVerts = [];
+    const poolVerts = [];
+
+    const pushQuad = (arr, p0, p1, p2, p3, u0, v0, u1, v1, r, g, b, a) => {
+      arr.push(
+        p0[0], p0[1], p0[2], u0, v0, r, g, b, a,
+        p1[0], p1[1], p1[2], u1, v0, r, g, b, a,
+        p2[0], p2[1], p2[2], u1, v1, r, g, b, a,
+        p0[0], p0[1], p0[2], u0, v0, r, g, b, a,
+        p2[0], p2[1], p2[2], u1, v1, r, g, b, a,
+        p3[0], p3[1], p3[2], u0, v1, r, g, b, a
+      );
+    };
+
+    for (const g of this.wallBloodGashes) {
+      // Tangent vector along wall face
+      const tx = -g.nz;
+      const tz = g.nx;
+      const hw = g.width * 0.5;
+      const yTop = g.ceilingY;
+
+      // 1. Cut jagged wall gash flush against wall from ceiling to floor
+      const gx = g.x + g.nx * 0.032;
+      const gz = g.z + g.nz * 0.032;
+      pushQuad(
+        gashVerts,
+        [gx - tx * hw, 0.01, gz - tz * hw],
+        [gx + tx * hw, 0.01, gz + tz * hw],
+        [gx + tx * hw, yTop, gz + tz * hw],
+        [gx - tx * hw, yTop, gz - tz * hw],
+        0, 1, 1, 0,
+        0.92, 0.90, 0.90, 0.98
+      );
+
+      // 2. Flowing dark red blood pouring continuously from the ceiling down the gash into the pool
+      const vScroll = -(this.time * g.flowSpeed + g.phase);
+      const vRepeat = 3.2;
+      const fx = g.x + g.nx * 0.068;
+      const fz = g.z + g.nz * 0.068;
+      const fhw = hw * 0.72;
+      pushQuad(
+        flowVerts,
+        [fx - tx * fhw, 0.02, fz - tz * fhw],
+        [fx + tx * fhw, 0.02, fz + tz * fhw],
+        [fx + tx * fhw, yTop, fz + tz * fhw],
+        [fx - tx * fhw, yTop, fz - tz * fhw],
+        0, vScroll + vRepeat, 1, vScroll,
+        0.86, 0.82, 0.82, 0.95
+      );
+      // Secondary arching dark-red blood cascade sheet falling slightly forward from the ceiling into the pool center
+      const topX = g.x + g.nx * 0.14;
+      const topZ = g.z + g.nz * 0.14;
+      const botX = g.x + g.nx * 0.62;
+      const botZ = g.z + g.nz * 0.62;
+      const chw = hw * 0.42;
+      const vScroll2 = -(this.time * (g.flowSpeed * 1.28) + g.phase * 1.7);
+      pushQuad(
+        flowVerts,
+        [botX - tx * chw, 0.02, botZ - tz * chw],
+        [botX + tx * chw, 0.02, botZ + tz * chw],
+        [topX + tx * chw, yTop, topZ + tz * chw],
+        [topX - tx * chw, yTop, topZ - tz * chw],
+        0, vScroll2 + vRepeat, 1, vScroll2,
+        0.78, 0.72, 0.72, 0.88
+      );
+
+      // 3. Bottomless 6 ft wide (1.90 world units diameter) dark red blood pool on the floor!
+      const poolPulse = 1.0 + Math.sin(this.time * 2.2 + g.phase) * 0.022;
+      const pr = (g.poolDiameter * 0.5) * poolPulse;
+      const pcx = g.x + g.nx * (pr * 0.84);
+      const pcz = g.z + g.nz * (pr * 0.84);
+      const py = 0.026;
+      pushQuad(
+        poolVerts,
+        [pcx - pr, py, pcz - pr],
+        [pcx + pr, py, pcz - pr],
+        [pcx + pr, py, pcz + pr],
+        [pcx - pr, py, pcz + pr],
+        0, 1, 1, 0,
+        0.92, 0.88, 0.88, 0.98
+      );
+    }
+
+    this._drawSpriteQuads(this.textures.bloodGash, mvp, camPos, camDir, gashVerts, { fog: 0.35 });
+    this._drawSpriteQuads(this.textures.bloodFlow, mvp, camPos, camDir, flowVerts, { fog: 0.25 });
+    this._drawSpriteQuads(this.textures.bloodPoolBottomless, mvp, camPos, camDir, poolVerts, { fog: 0.30 });
+  }
+
   _drawWallWeapons(proj, viewMat, mvp, state, screenTags) {
     const gl = this.gl;
     if (!this.weaponProg || !this.wallWeaponMeshes || !MAP_CONFIG.wallWeapons) return;
@@ -5282,7 +5545,7 @@ export class GameRenderer {
       const [nx, , nz] = ww.normal;
       // Rotate so local +X (right side of gun) points outward along wall normal
       const yaw = Math.atan2(-nz, nx);
-      const scale = ww.id === 'railgun' ? 2.15 : 2.38;
+      const scale = ww.id === 'rpg' ? 2.15 : 2.38;
       bindAndDraw(mesh, mat4Model(ww.x, ww.y, ww.z, yaw, scale, scale, 0));
 
       const sp = this._projectToScreen(ww.x + nx * 0.35, ww.y + 0.72, ww.z + nz * 0.35, mvp);
@@ -5860,6 +6123,9 @@ export class GameRenderer {
     this._drawSpriteQuads(this.textures.bloodDecal, mvp, camPos, camDir, bloodVerts1);
     this._drawSpriteQuads(this.textures.bloodDecal2, mvp, camPos, camDir, bloodVerts2);
     this._drawSpriteQuads(this.textures.ichorDecal, mvp, camPos, camDir, ichorVerts);
+
+    // 2B. Draw 8 Randomized Cut Wall Gashes with Ceiling-to-Floor Flowing Dark Red Blood & Bottomless 6ft Pools!
+    this._drawWallBloodGashes(mvp, camPos, camDir);
 
     // 3. Draw Containment Breach Portals + Flickering Crimson Core & Flying Shadows
     const flatRight = [Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)];
@@ -6471,38 +6737,93 @@ export class GameRenderer {
       ocNorm = Math.min(1, ocTier / 3);
     }
 
-    // Transform local muzzle point into view-space for real-time 3D muzzle-flash bounce lighting
-    const mp = mesh.muzzlePos;
-    const mvx = modelMat[0] * mp[0] + modelMat[4] * mp[1] + modelMat[8] * mp[2] + modelMat[12];
-    const mvy = modelMat[1] * mp[0] + modelMat[5] * mp[1] + modelMat[9] * mp[2] + modelMat[13];
-    const mvz = modelMat[2] * mp[0] + modelMat[6] * mp[1] + modelMat[10] * mp[2] + modelMat[14];
+    const drawSingleMesh = (mMat, bBack, pBack, mDrop, mFlash) => {
+      const mp = mesh.muzzlePos;
+      const mvx = mMat[0] * mp[0] + mMat[4] * mp[1] + mMat[8] * mp[2] + mMat[12];
+      const mvy = mMat[1] * mp[0] + mMat[5] * mp[1] + mMat[9] * mp[2] + mMat[13];
+      const mvz = mMat[2] * mp[0] + mMat[6] * mp[1] + mMat[10] * mp[2] + mMat[14];
 
-    gl.useProgram(this.weaponProg);
-    gl.uniformMatrix4fv(this.vmLoc.uProj, false, proj);
-    gl.uniformMatrix4fv(this.vmLoc.uModel, false, modelMat);
-    gl.uniform1f(this.vmLoc.uBoltBack, boltBack);
-    gl.uniform1f(this.vmLoc.uPumpBack, pumpBack);
-    gl.uniform1f(this.vmLoc.uMagDrop, magDrop);
-    gl.uniform1f(this.vmLoc.uFlashScale, muzzleFlash);
-    gl.uniform1f(this.vmLoc.uMuzzleFlash, muzzleFlash);
-    gl.uniform1f(this.vmLoc.uFlashSpin, this._flashSpin);
-    gl.uniform3f(this.vmLoc.uMuzzlePos, mp[0], mp[1], mp[2]);
-    gl.uniform3f(this.vmLoc.uMuzzleViewPos, mvx, mvy, mvz);
-    gl.uniform1f(this.vmLoc.uOverclock, ocNorm);
-    gl.uniform1f(this.vmLoc.uTime, this.time);
-    gl.uniform1f(this.vmLoc.uBrightness, this.brightness);
-    gl.uniform1f(this.vmLoc.uDirectToneMap, this._directToneMap);
+      gl.useProgram(this.weaponProg);
+      gl.uniformMatrix4fv(this.vmLoc.uProj, false, proj);
+      gl.uniformMatrix4fv(this.vmLoc.uModel, false, mMat);
+      gl.uniform1f(this.vmLoc.uBoltBack, bBack);
+      gl.uniform1f(this.vmLoc.uPumpBack, pBack);
+      gl.uniform1f(this.vmLoc.uMagDrop, mDrop);
+      gl.uniform1f(this.vmLoc.uFlashScale, mFlash);
+      gl.uniform1f(this.vmLoc.uMuzzleFlash, mFlash);
+      gl.uniform1f(this.vmLoc.uFlashSpin, this._flashSpin);
+      gl.uniform3f(this.vmLoc.uMuzzlePos, mp[0], mp[1], mp[2]);
+      gl.uniform3f(this.vmLoc.uMuzzleViewPos, mvx, mvy, mvz);
+      gl.uniform1f(this.vmLoc.uOverclock, ocNorm);
+      gl.uniform1f(this.vmLoc.uTime, this.time);
+      gl.uniform1f(this.vmLoc.uBrightness, this.brightness);
+      gl.uniform1f(this.vmLoc.uDirectToneMap, this._directToneMap);
 
-    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
-    const stride = 11 * 4;
-    this._setEnabledAttribs([this.vmLoc.aPos, this.vmLoc.aNorm, this.vmLoc.aColor, this.vmLoc.aPart, this.vmLoc.aMetal]);
-    if (this.vmLoc.aPos >= 0) gl.vertexAttribPointer(this.vmLoc.aPos, 3, gl.FLOAT, false, stride, 0);
-    if (this.vmLoc.aNorm >= 0) gl.vertexAttribPointer(this.vmLoc.aNorm, 3, gl.FLOAT, false, stride, 3 * 4);
-    if (this.vmLoc.aColor >= 0) gl.vertexAttribPointer(this.vmLoc.aColor, 3, gl.FLOAT, false, stride, 6 * 4);
-    if (this.vmLoc.aPart >= 0) gl.vertexAttribPointer(this.vmLoc.aPart, 1, gl.FLOAT, false, stride, 9 * 4);
-    if (this.vmLoc.aMetal >= 0) gl.vertexAttribPointer(this.vmLoc.aMetal, 1, gl.FLOAT, false, stride, 10 * 4);
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
+      const stride = 11 * 4;
+      this._setEnabledAttribs([this.vmLoc.aPos, this.vmLoc.aNorm, this.vmLoc.aColor, this.vmLoc.aPart, this.vmLoc.aMetal]);
+      if (this.vmLoc.aPos >= 0) gl.vertexAttribPointer(this.vmLoc.aPos, 3, gl.FLOAT, false, stride, 0);
+      if (this.vmLoc.aNorm >= 0) gl.vertexAttribPointer(this.vmLoc.aNorm, 3, gl.FLOAT, false, stride, 3 * 4);
+      if (this.vmLoc.aColor >= 0) gl.vertexAttribPointer(this.vmLoc.aColor, 3, gl.FLOAT, false, stride, 6 * 4);
+      if (this.vmLoc.aPart >= 0) gl.vertexAttribPointer(this.vmLoc.aPart, 1, gl.FLOAT, false, stride, 9 * 4);
+      if (this.vmLoc.aMetal >= 0) gl.vertexAttribPointer(this.vmLoc.aMetal, 1, gl.FLOAT, false, stride, 10 * 4);
 
-    gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+      gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
+    };
+
+    // Dual Akimbo Desert Eagles: render both LEFT & RIGHT 3D black skull pistols with alternating firing kick!
+    if (mesh.akimbo && !isMelee && !isGasPour && !isCigFlick) {
+      const ads = Math.max(0, Math.min(1, state.adsBlend || 0));
+      const recoil = Math.max(0, Math.min(1, state.recoilKick || 0));
+      const moveAmt = state.moveAmt || 0;
+      const walk = state.walkCycle || 0;
+      const sprintAmt = (state.sprinting && ads < 0.15 && !state.reloading) ? 1.0 : 0.0;
+      const bobScale = (1 - ads * 0.65) * moveAmt;
+      const bobX = Math.sin(walk) * 0.013 * bobScale;
+      const bobY = Math.abs(Math.cos(walk)) * 0.011 * bobScale;
+      const swayX = (state.swayX || 0) * 0.014 * (1 - ads * 0.6);
+      const swayY = (state.swayY || 0) * 0.012 * (1 - ads * 0.6);
+      const idleBreath = Math.sin(this.time * 2.1) * 0.0025;
+      const aspectScale = Math.min(1.0, Math.max(0.70, aspect / 1.15));
+      const spreadX = (0.215 - ads * 0.068) * aspectScale;
+      const activeSide = state.akimboSide ? 1 : 0; // 0 = left pistol, 1 = right pistol
+
+      for (const side of [-1, 1]) {
+        const isFiringHand = (side === -1 && activeSide === 0) || (side === 1 && activeSide === 1);
+        const handRecoil = isFiringHand ? recoil : recoil * 0.14;
+        const handFlash = isFiringHand ? muzzleFlash : 0;
+        let tx = side * spreadX + bobX + swayX;
+        let ty = mesh.hipPos[1] + ads * 0.032 - bobY + swayY + idleBreath + (side === -1 ? Math.sin(walk + 1.4) * 0.004 * bobScale : 0);
+        let tz = mesh.hipPos[2] + ads * 0.055;
+        let pitchX = -0.02 + handRecoil * mesh.recoilPitch;
+        let yawY = side * (0.11 - ads * 0.05);
+        let rollZ = side * (-0.07 + ads * 0.03) - swayX * 1.4;
+
+        if (sprintAmt > 0) {
+          ty -= 0.042;
+          tz += 0.02;
+          pitchX -= 0.22;
+          yawY += side * 0.18;
+          rollZ += side * 0.16;
+        }
+        let handBolt = Math.max(boltBack, handRecoil * mesh.boltTravel);
+        let handMag = magDrop;
+        if (state.reloading) {
+          const rp = Math.max(0, Math.min(1, state.reloadProgress || 0));
+          const tiltEnv = Math.sin(rp * Math.PI);
+          ty -= tiltEnv * 0.05;
+          pitchX += tiltEnv * 0.26;
+          rollZ += side * tiltEnv * 0.45;
+        }
+        tz += handRecoil * mesh.recoilKickZ;
+        ty += handRecoil * 0.012;
+        const mMat = mat4Viewmodel(tx, ty, tz, pitchX, yawY, rollZ);
+        drawSingleMesh(mMat, handBolt, 0, handMag, handFlash);
+      }
+      return;
+    }
+
+    drawSingleMesh(modelMat, boltBack, pumpBack, magDrop, muzzleFlash);
   }
 
   _projectToScreen(x, y, z, mvp) {
@@ -6548,7 +6869,7 @@ export class GameRenderer {
         ctx.save();
         const col = tag.color || '#39ff14';
         const pulse = 0.8 + 0.2 * Math.sin(this.time * 6.5);
-        ctx.font = '900 13.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+        ctx.font = '300 13.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
         ctx.textAlign = 'center';
         const tw = Math.max(146, ctx.measureText(tag.label).width + 24);
         const bx = tag.sx - tw * 0.5;
@@ -6565,14 +6886,14 @@ export class GameRenderer {
         ctx.fillStyle = col;
         ctx.fillText(tag.label, tag.sx, by + 16);
         ctx.shadowBlur = 0;
-        ctx.font = '900 10.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+        ctx.font = '300 10.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
         ctx.fillStyle = '#ffffff';
         ctx.fillText(tag.subLabel || 'WALL BUY [E]', tag.sx, by + 29);
         ctx.restore();
         continue;
       }
       if (tag.isPickup) {
-        ctx.font = '900 14px Georgia, serif';
+        ctx.font = '300 14px Georgia, serif';
         ctx.textAlign = 'center';
         ctx.strokeStyle = '#0c0518';
         ctx.lineWidth = 4.5;
@@ -6626,7 +6947,7 @@ export class GameRenderer {
         }
 
         if (tag.label) {
-          ctx.font = '900 12.5px Georgia, "Times New Roman", serif';
+          ctx.font = '300 12.5px Georgia, "Times New Roman", serif';
           ctx.textAlign = 'center';
           ctx.strokeStyle = '#1b1106';
           ctx.lineWidth = 4;
@@ -6648,7 +6969,7 @@ export class GameRenderer {
       ctx.fillStyle = tag.isFrozen ? '#38bdf8' : tag.isTeammate ? '#00f5ff' : tag.isBoss ? '#ff1744' : '#ff1744';
       ctx.fillRect(tag.sx - bw * 0.5, tag.sy - bh, bw * pct, bh);
       if (tag.label) {
-        ctx.font = '900 12px Georgia, serif';
+        ctx.font = '300 12px Georgia, serif';
         ctx.textAlign = 'center';
         ctx.strokeStyle = '#0c0518';
         ctx.lineWidth = 3.5;
@@ -6780,7 +7101,7 @@ export class GameRenderer {
         }
 
         // Sharp sculpted boss nameplate title with desert-gold gradient & angular chevron ornaments
-        ctx.font = '900 14.5px Georgia, "Times New Roman", serif';
+        ctx.font = '300 14.5px Georgia, "Times New Roman", serif';
         ctx.textAlign = 'center';
         const titleText = `◆ ▸ ${activeBoss.name} ◂ ◆`;
         ctx.lineWidth = 3.5;
@@ -6852,7 +7173,7 @@ export class GameRenderer {
         ctx.stroke();
 
         // Crisp high-contrast HP readout
-        ctx.font = '900 10.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+        ctx.font = '300 10.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
         ctx.strokeStyle = 'rgba(20, 11, 4, 0.95)';
         ctx.lineWidth = 3;
         const hpStr = `${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp}`;
@@ -6878,7 +7199,7 @@ export class GameRenderer {
         ctx.lineWidth = 1;
         ctx.strokeRect(bx - 9, by - 25, bw + 18, 44);
 
-        ctx.font = '800 13.5px Georgia, "Times New Roman", serif';
+        ctx.font = '300 13.5px Georgia, "Times New Roman", serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#edeae0';
         ctx.shadowColor = 'rgba(118, 255, 3, 0.45)';
@@ -6899,7 +7220,7 @@ export class GameRenderer {
         ctx.lineWidth = 1;
         ctx.strokeRect(bx, by, bw, bh);
 
-        ctx.font = '800 10px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+        ctx.font = '300 10px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
         ctx.fillStyle = '#f8fafc';
         ctx.fillText(`${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp}`, cx, by + 10.5);
         ctx.restore();
@@ -6924,10 +7245,10 @@ export class GameRenderer {
           const textA = Math.min(1, revProg * 2.2) * fadeOut;
           const jitterX = (Math.sin(this.time * 27.3) * 0.6) * (revProg > 0.45 ? 1 : 0);
           ctx.textAlign = 'center';
-          ctx.font = '700 11px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+          ctx.font = '300 11px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
           ctx.fillStyle = `rgba(186, 212, 178, ${textA * 0.85})`;
           ctx.fillText('ALL OTHER HOSTILES HAVE VANISHED', w * 0.5, h * 0.77);
-          ctx.font = '900 24px Georgia, "Times New Roman", serif';
+          ctx.font = '300 24px Georgia, "Times New Roman", serif';
           ctx.fillStyle = `rgba(242, 239, 230, ${textA * 0.96})`;
           ctx.shadowColor = `rgba(118, 255, 3, ${textA * 0.35})`;
           ctx.shadowBlur = 18;
@@ -6948,7 +7269,7 @@ export class GameRenderer {
         ctx.fill();
         ctx.stroke();
 
-        ctx.font = '900 13px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+        ctx.font = '300 13px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#ff3b4e';
         ctx.fillText(`☠ BOSS: ${activeBoss.name}`, w * 0.5, by - 9);
@@ -6965,7 +7286,7 @@ export class GameRenderer {
         ctx.lineWidth = 1;
         ctx.strokeRect(bx, by, bw, bh);
 
-        ctx.font = '800 10.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+        ctx.font = '300 10.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
         ctx.fillStyle = '#ffffff';
         ctx.fillText(`${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp}`, w * 0.5, by + 11);
         ctx.restore();
@@ -7248,7 +7569,7 @@ export class GameRenderer {
       ctx.textAlign = 'center';
       ctx.shadowColor = '#ffd700';
       ctx.shadowBlur = 24;
-      ctx.font = `900 ${Math.round(Math.min(48, Math.max(26, w * 0.036)))}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif`;
+      ctx.font = `300 ${Math.round(Math.min(48, Math.max(26, w * 0.036)))}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif`;
       const mKills = state.goldMilestoneKills || 75;
       ctx.strokeStyle = 'rgba(40, 24, 0, 0.92)';
       ctx.lineWidth = 6;
@@ -7256,11 +7577,32 @@ export class GameRenderer {
       ctx.strokeText(headline, w * 0.5, h * 0.22);
       ctx.fillStyle = strobe > 0.65 ? '#fff7b0' : '#ffd700';
       ctx.fillText(headline, w * 0.5, h * 0.22);
-      ctx.font = '900 15px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
-      ctx.lineWidth = 4;
+      ctx.font = '300 15px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+      ctx.lineWidth = 3;
       ctx.strokeText('75-KILL MILESTONE REACHED · +1,000 BONUS PTS', w * 0.5, h * 0.22 + 28);
       ctx.fillStyle = '#fde047';
       ctx.fillText('75-KILL MILESTONE REACHED · +1,000 BONUS PTS', w * 0.5, h * 0.22 + 28);
+      ctx.restore();
+    }
+
+    // Dark-green 5-second Aegis Immunity protective aura overlay
+    if (state.immunityTimer > 0) {
+      const pulse = 0.65 + 0.35 * Math.sin(this.time * 9.5);
+      const fade = Math.min(1, state.immunityTimer / 0.6);
+      const ig = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.24, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
+      ig.addColorStop(0, 'rgba(21, 128, 61, 0)');
+      ig.addColorStop(0.68, `rgba(22, 101, 52, ${0.18 * pulse * fade})`);
+      ig.addColorStop(1, `rgba(21, 128, 61, ${0.56 * pulse * fade})`);
+      ctx.fillStyle = ig;
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.font = '300 13px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+      ctx.fillStyle = `rgba(134, 239, 172, ${0.92 * fade})`;
+      ctx.shadowColor = '#15803d';
+      ctx.shadowBlur = 12;
+      ctx.fillText(`AEGIS IMMUNITY · ${state.immunityTimer.toFixed(1)}s`, w * 0.5, h * 0.14);
       ctx.restore();
     }
 
@@ -7546,7 +7888,7 @@ export class GameRenderer {
       ctx.translate(px, py);
       ctx.scale(scale, scale);
       ctx.globalAlpha = alpha;
-      ctx.font = '900 22px Georgia, serif';
+      ctx.font = '300 22px Georgia, serif';
       ctx.textAlign = 'left';
       ctx.strokeStyle = '#0c0518';
       ctx.lineWidth = 5;
@@ -7554,7 +7896,7 @@ export class GameRenderer {
       ctx.fillStyle = pop.color || '#39ff14';
       ctx.fillText(pop.pointsText, 0, 0);
 
-      ctx.font = '800 12.5px Georgia, serif';
+      ctx.font = '300 12.5px Georgia, serif';
       ctx.lineWidth = 3.5;
       ctx.strokeText(pop.label, 2, 18);
       ctx.fillStyle = '#ffffff';
@@ -7810,14 +8152,14 @@ export class GameRenderer {
     ctx.arc(bx + 12, dotY, 3.2, 0, Math.PI * 2);
     ctx.fill();
 
-    ctx.font = '800 9.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+    ctx.font = '300 9.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = cleared ? 'rgba(134, 239, 172, 0.92)' : 'rgba(226, 232, 240, 0.85)';
     ctx.fillText('ENEMIES', bx + 20, dotY + 0.5);
 
-    // Bold tabular remaining count
-    ctx.font = `900 ${Math.max(20, Math.round(bh * 0.44))}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif`;
+    // Thin tabular remaining count
+    ctx.font = `300 ${Math.max(20, Math.round(bh * 0.44))}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.shadowColor = cleared ? 'rgba(57, 255, 20, 0.6)' : 'rgba(255, 34, 51, 0.65)';

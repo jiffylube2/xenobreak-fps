@@ -305,6 +305,9 @@ export function createArenaTextures() {
     nukeBomb: createNukeBombDropHD(),
     megaPowerup: createMegaPowerupDropHD(),
     rpgRocket: createRpgRocketTexture(),
+    bloodGash: createWallBloodGashTexture(),
+    bloodFlow: createBloodFlowStreamTexture(),
+    bloodPoolBottomless: createBottomlessBloodPoolTexture(),
   };
 }
 
@@ -1458,4 +1461,166 @@ function createRpgRocketTexture() {
   ctx.beginPath(); ctx.arc(cx, cy, 14, 0, Math.PI * 2); ctx.fill();
   return canvas;
 }
+
+function createWallBloodGashTexture() {
+  const { canvas, ctx } = makeCanvas(256, 512);
+  ctx.clearRect(0, 0, 256, 512);
+
+  // Outer dark-red blood-soaked jagged concrete fracture aura
+  const aura = ctx.createLinearGradient(0, 0, 256, 0);
+  aura.addColorStop(0.0, 'rgba(30, 2, 4, 0)');
+  aura.addColorStop(0.24, 'rgba(62, 4, 9, 0.72)');
+  aura.addColorStop(0.5, 'rgba(85, 6, 12, 0.92)');
+  aura.addColorStop(0.76, 'rgba(62, 4, 9, 0.72)');
+  aura.addColorStop(1.0, 'rgba(30, 2, 4, 0)');
+  ctx.fillStyle = aura;
+  ctx.fillRect(28, 0, 200, 512);
+
+  // Jagged cut gash silhouette carved from ceiling to floor
+  const leftEdge = [];
+  const rightEdge = [];
+  const steps = 28;
+  let lx = 86;
+  let rx = 170;
+  for (let i = 0; i <= steps; i++) {
+    const y = (i / steps) * 512;
+    const taper = i === 0 ? 1.15 : i === steps ? 1.05 : 1.0;
+    const jitterL = Math.sin(i * 2.7 + 0.5) * 14 + Math.cos(i * 5.3) * 7;
+    const jitterR = Math.cos(i * 2.4 + 1.2) * 14 + Math.sin(i * 4.9) * 7;
+    leftEdge.push([Math.max(46, Math.min(112, lx + jitterL * taper)), y]);
+    rightEdge.push([Math.max(144, Math.min(210, rx + jitterR * taper)), y]);
+  }
+
+  // Torn dark rock/flesh bevel around the cut gash
+  ctx.beginPath();
+  ctx.moveTo(leftEdge[0][0] - 10, 0);
+  for (const [x, y] of leftEdge) ctx.lineTo(x - 10, y);
+  for (let i = rightEdge.length - 1; i >= 0; i--) ctx.lineTo(rightEdge[i][0] + 10, rightEdge[i][1]);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(42, 3, 7, 0.94)';
+  ctx.fill();
+
+  // Deep pitch-black recessed gash interior (looks physically cut into the wall!)
+  ctx.beginPath();
+  ctx.moveTo(leftEdge[0][0], 0);
+  for (const [x, y] of leftEdge) ctx.lineTo(x, y);
+  for (let i = rightEdge.length - 1; i >= 0; i--) ctx.lineTo(rightEdge[i][0], rightEdge[i][1]);
+  ctx.closePath();
+  const depthGrad = ctx.createLinearGradient(70, 0, 186, 0);
+  depthGrad.addColorStop(0.0, 'rgba(68, 5, 10, 0.98)');
+  depthGrad.addColorStop(0.22, 'rgba(14, 1, 2, 0.99)');
+  depthGrad.addColorStop(0.5, 'rgba(4, 0, 1, 1.0)');
+  depthGrad.addColorStop(0.78, 'rgba(14, 1, 2, 0.99)');
+  depthGrad.addColorStop(1.0, 'rgba(68, 5, 10, 0.98)');
+  ctx.fillStyle = depthGrad;
+  ctx.fill();
+
+  // Sharp hairline fracture cracks radiating out from the cut gash
+  ctx.strokeStyle = 'rgba(18, 2, 3, 0.85)';
+  ctx.lineWidth = 2.5;
+  for (let i = 2; i < steps - 1; i += 3) {
+    const [xL, yL] = leftEdge[i];
+    ctx.beginPath();
+    ctx.moveTo(xL, yL);
+    ctx.lineTo(xL - 18, yL + (i % 2 === 0 ? 12 : -10));
+    ctx.lineTo(xL - 30, yL + (i % 2 === 0 ? 22 : -18));
+    ctx.stroke();
+
+    const [xR, yR] = rightEdge[i];
+    ctx.beginPath();
+    ctx.moveTo(xR, yR);
+    ctx.lineTo(xR + 18, yR + (i % 2 === 0 ? -10 : 14));
+    ctx.lineTo(xR + 30, yR + (i % 2 === 0 ? -18 : 24));
+    ctx.stroke();
+  }
+  return canvas;
+}
+
+function createBloodFlowStreamTexture() {
+  const { canvas, ctx } = makeCanvas(256, 512);
+  ctx.clearRect(0, 0, 256, 512);
+
+  // Seamless vertical dark-red blood waterfall body
+  const body = ctx.createLinearGradient(44, 0, 212, 0);
+  body.addColorStop(0.0, 'rgba(48, 2, 6, 0.0)');
+  body.addColorStop(0.18, 'rgba(82, 4, 10, 0.86)');
+  body.addColorStop(0.5, 'rgba(116, 6, 15, 0.96)');
+  body.addColorStop(0.82, 'rgba(82, 4, 10, 0.86)');
+  body.addColorStop(1.0, 'rgba(48, 2, 6, 0.0)');
+  ctx.fillStyle = body;
+  ctx.fillRect(44, 0, 168, 512);
+
+  // Tileable vertical dark-crimson fluid streams & wet specular highlights
+  for (let s = 0; s < 18; s++) {
+    const sx = 68 + (s / 17) * 120 + Math.sin(s * 3.1) * 5;
+    const w = 4 + (s % 4) * 3.2;
+    const isHighlight = s % 4 === 1;
+    ctx.fillStyle = isHighlight ? 'rgba(162, 16, 28, 0.58)' : 'rgba(45, 2, 6, 0.74)';
+    ctx.fillRect(sx - w * 0.5, 0, w, 512);
+  }
+
+  // Flowing dark-red droplets & thick viscous streaks (wrapped seamlessly top/bottom)
+  for (let i = 0; i < 42; i++) {
+    const x = 66 + ((i * 37) % 124);
+    const y = (i * 53) % 512;
+    const h = 24 + (i % 5) * 16;
+    const w = 3 + (i % 3) * 2.5;
+    const col = i % 3 === 0 ? 'rgba(155, 14, 24, 0.72)' : 'rgba(36, 1, 5, 0.80)';
+    ctx.fillStyle = col;
+    for (const dy of [0, -512, 512]) {
+      ctx.beginPath();
+      ctx.ellipse(x, y + dy, w, h * 0.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  return canvas;
+}
+
+function createBottomlessBloodPoolTexture() {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.clearRect(0, 0, 512, 512);
+  const cx = 256, cy = 256;
+
+  // Irregular organic dark-red blood pool outer contour
+  ctx.save();
+  ctx.beginPath();
+  const pts = 64;
+  for (let i = 0; i <= pts; i++) {
+    const a = (i / pts) * Math.PI * 2;
+    const r = 224 + Math.sin(a * 5) * 11 + Math.cos(a * 9 + 1.1) * 7 + Math.sin(a * 13) * 4;
+    const px = cx + Math.cos(a) * r;
+    const py = cy + Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+
+  // Deep bottomless dark-red gradient: pitch-black crimson abyss in center -> dark blood outer rim
+  const grad = ctx.createRadialGradient(cx, cy, 12, cx, cy, 242);
+  grad.addColorStop(0.0, 'rgba(3, 0, 1, 1.0)');
+  grad.addColorStop(0.28, 'rgba(14, 1, 3, 0.99)');
+  grad.addColorStop(0.52, 'rgba(48, 3, 7, 0.97)');
+  grad.addColorStop(0.76, 'rgba(84, 5, 12, 0.94)');
+  grad.addColorStop(0.91, 'rgba(104, 8, 16, 0.84)');
+  grad.addColorStop(1.0, 'rgba(54, 3, 8, 0.0)');
+  ctx.fillStyle = grad;
+  ctx.fill();
+
+  // Subtle concentric dark-crimson liquid ripple rings around the bottomless void
+  for (const ring of [
+    { r: 78, w: 3.5, c: 'rgba(128, 10, 20, 0.34)' },
+    { r: 124, w: 3.0, c: 'rgba(145, 14, 24, 0.38)' },
+    { r: 168, w: 4.0, c: 'rgba(118, 9, 18, 0.32)' },
+    { r: 204, w: 3.0, c: 'rgba(156, 18, 28, 0.28)' },
+  ]) {
+    ctx.strokeStyle = ring.c;
+    ctx.lineWidth = ring.w;
+    ctx.beginPath();
+    ctx.arc(cx, cy, ring.r, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+  ctx.restore();
+  return canvas;
+}
+
 

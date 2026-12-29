@@ -1984,3 +1984,364 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
 .shop-desc { font-size: 11.5px; color: #94a3b8; line-height: 1.35; }
 #go-stats { display: grid; gap: 8px; margin: 18px 0; font-size: 15px; color: #cbd5e1; }
 #go-stats strong { color: var(--amber); }
+
+/* ===== DARK GREEN AEGIS IMMUNITY ARMORY CARD & SMALLER BOTTOM-RIGHT CONTROLS ICON ===== */
+.shop-card.shop-card-immunity {
+  border-color: rgba(21, 128, 61, 0.85);
+  background: linear-gradient(135deg, rgba(10, 42, 24, 0.72), rgba(20, 83, 45, 0.45));
+  box-shadow: 0 0 18px rgba(21, 128, 61, 0.34);
+}
+.shop-card.shop-card-immunity:hover, .shop-card.shop-card-immunity:active {
+  border-color: #22c55e;
+  background: linear-gradient(135deg, rgba(14, 58, 32, 0.82), rgba(22, 101, 52, 0.58));
+  box-shadow: 0 0 24px rgba(34, 197, 94, 0.48);
+}
+.shop-card.shop-card-immunity .shop-price { color: #4ade80; }
+.shop-card.shop-card-immunity .shop-name { color: #dcfce7; }
+.immunity-icon-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  background: linear-gradient(145deg, #052e16, #14532d 60%, #166534);
+  border: 1px solid rgba(34, 197, 94, 0.72);
+  box-shadow: 0 0 10px rgba(21, 128, 61, 0.65);
+  color: #86efac;
+  flex-shrink: 0;
+}
+
+/* Smaller Dark Green Immunity Icon on Bottom-Right Touch Controls */
+.tb-immunity {
+  right: 124px;
+  bottom: 96px;
+  width: 46px;
+  height: 46px;
+  background: linear-gradient(145deg, rgba(5, 46, 22, 0.92), rgba(20, 83, 45, 0.92));
+  border: 2px solid #15803d;
+  color: #86efac;
+  box-shadow: 0 0 14px rgba(21, 128, 61, 0.58), inset 0 0 8px rgba(34, 197, 94, 0.24);
+  flex-direction: column;
+  gap: 0;
+}
+.tb-immunity:active {
+  transform: scale(0.90);
+  background: linear-gradient(145deg, #14532d, #166534);
+  border-color: #4ade80;
+}
+.tb-immunity.immunity-active {
+  background: linear-gradient(145deg, #15803d, #22c55e);
+  border-color: #bbf7d0;
+  color: #ffffff;
+  box-shadow: 0 0 24px rgba(34, 197, 94, 0.95);
+  animation: immunityPulse 0.7s ease-in-out infinite alternate;
+}
+.tb-immunity.immunity-cooldown {
+  opacity: 0.52;
+  background: rgba(8, 28, 16, 0.78);
+  border-color: rgba(21, 128, 61, 0.45);
+  box-shadow: none;
+}
+.tb-immunity-timer {
+  position: absolute;
+  bottom: -6px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 9px;
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  color: #bbf7d0;
+  background: rgba(5, 24, 12, 0.92);
+  border: 1px solid rgba(21, 128, 61, 0.65);
+  border-radius: 4px;
+  padding: 0 4px;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.tb-immunity-timer:empty { display: none; }
+
+/* Smaller Dark Green Immunity Icon on Desktop Bottom-Right HUD Controls */
+.immunity-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: linear-gradient(145deg, rgba(5, 46, 22, 0.92), rgba(20, 83, 45, 0.90));
+  border: 1.5px solid #15803d;
+  color: #86efac;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 300;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  pointer-events: auto;
+  touch-action: manipulation;
+  box-shadow: 0 0 14px rgba(21, 128, 61, 0.48);
+  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.immunity-mini-btn:hover {
+  border-color: #4ade80;
+  box-shadow: 0 0 18px rgba(34, 197, 94, 0.65);
+}
+.immunity-mini-btn:active { transform: scale(0.94); }
+.immunity-mini-btn.immunity-active {
+  background: linear-gradient(145deg, #15803d, #16a34a);
+  border-color: #bbf7d0;
+  color: #ffffff;
+  box-shadow: 0 0 22px rgba(34, 197, 94, 0.9);
+  animation: immunityPulse 0.7s ease-in-out infinite alternate;
+}
+.immunity-mini-btn.immunity-cooldown {
+  opacity: 0.55;
+  box-shadow: none;
+}
+body.touch-active .immunity-mini-btn { display: none !important; }
+
+@keyframes immunityPulse {
+  from { box-shadow: 0 0 12px rgba(21, 128, 61, 0.7); }
+  to { box-shadow: 0 0 26px rgba(74, 222, 128, 0.98); }
+}
+
+/* ===== UNIQUE BRANDABLE MOTION ROUND HUD DISPLAYS (STOLEN WORLD) ===== */
+.stat-wave-brand {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 10px 2px 8px;
+  border-radius: 6px;
+  background: linear-gradient(120deg, rgba(16, 26, 22, 0.85), rgba(32, 12, 16, 0.78));
+  border: 1px solid rgba(57, 255, 20, 0.42);
+  overflow: hidden;
+  animation: swRoundBreathe 3.2s ease-in-out infinite;
+}
+.wave-orbit-ring {
+  position: relative;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(57, 255, 20, 0.82);
+  border-top-color: #ef4444;
+  flex-shrink: 0;
+  animation: swOrbitSpin 4.5s linear infinite;
+}
+.wave-scan-bar {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 22px;
+  background: linear-gradient(90deg, transparent, rgba(57, 255, 20, 0.24), transparent);
+  transform: skewX(-18deg);
+  pointer-events: none;
+  animation: swScanSweep 2.8s ease-in-out infinite;
+}
+.wave-brand-tag {
+  font-size: 9px;
+  font-weight: 300;
+  letter-spacing: 0.16em;
+  color: rgba(248, 113, 113, 0.88);
+  text-transform: uppercase;
+}
+.stat-wave-brand.wave-bump {
+  animation: swWaveBump 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes swOrbitSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes swOrbitSpinRev {
+  from { transform: translate(-50%, -50%) rotate(360deg); }
+  to { transform: translate(-50%, -50%) rotate(0deg); }
+}
+@keyframes swOrbitSpinCenter {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+@keyframes swScanSweep {
+  0% { left: -30%; opacity: 0; }
+  25% { opacity: 1; }
+  75% { opacity: 1; }
+  100% { left: 120%; opacity: 0; }
+}
+@keyframes swRoundBreathe {
+  0%, 100% { box-shadow: 0 0 8px rgba(57, 255, 20, 0.22), inset 0 0 8px rgba(220, 38, 38, 0.14); }
+  50% { box-shadow: 0 0 16px rgba(57, 255, 20, 0.45), inset 0 0 12px rgba(220, 38, 38, 0.28); }
+}
+@keyframes swWaveBump {
+  0% { transform: scale(1.24); border-color: #fde047; }
+  100% { transform: scale(1); border-color: rgba(57, 255, 20, 0.42); }
+}
+
+/* Intermission Brandable Motion HUD */
+.intermission-countdown {
+  overflow: hidden;
+  animation: interFloat 2.4s ease-in-out infinite;
+}
+.inter-motion-sweep {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, transparent 25%, rgba(250, 204, 21, 0.14) 50%, transparent 75%);
+  animation: swScanSweep 2.2s ease-in-out infinite;
+  pointer-events: none;
+}
+.inter-brand-emblem {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  width: 24px;
+  height: 24px;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+.inter-ring-outer {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 1.5px dashed rgba(250, 204, 21, 0.72);
+  animation: swOrbitSpin 5s linear infinite;
+}
+.inter-ring-inner {
+  position: absolute;
+  inset: 5px;
+  border-radius: 50%;
+  border: 1.5px solid rgba(57, 255, 20, 0.65);
+  border-left-color: transparent;
+  animation: swOrbitSpin 2.6s linear infinite reverse;
+}
+@keyframes interFloat {
+  0%, 100% { transform: translateX(-50%) translateY(0px); }
+  50% { transform: translateX(-50%) translateY(-3px); }
+}
+
+/* Round Transition Brandable Motion Emblem & Tactical Brackets */
+.round-brand-rings {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 190px;
+  height: 190px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  opacity: 0.42;
+}
+.rb-ring {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  border-radius: 50%;
+}
+.rb-ring-1 {
+  width: 176px;
+  height: 176px;
+  border: 1.5px dashed rgba(57, 255, 20, 0.7);
+  border-top-color: rgba(253, 224, 71, 0.95);
+  animation: swOrbitSpinCenter 6s linear infinite;
+}
+.rb-ring-2 {
+  width: 128px;
+  height: 128px;
+  border: 1px solid rgba(253, 224, 71, 0.55);
+  border-bottom-color: transparent;
+  animation: swOrbitSpinRev 4s linear infinite;
+}
+.round-banner-anim.boss-round .rb-ring-1 {
+  border-color: rgba(239, 68, 68, 0.85);
+  border-top-color: #fca5a5;
+}
+.round-banner-anim.boss-round .rb-ring-2 {
+  border-color: rgba(248, 113, 113, 0.65);
+  border-bottom-color: transparent;
+}
+.round-brackets {
+  position: absolute;
+  inset: 4px 12px;
+  pointer-events: none;
+  animation: swBracketsSnap 0.45s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+.rb-c {
+  position: absolute;
+  width: 18px;
+  height: 18px;
+  border-color: rgba(57, 255, 20, 0.75);
+  border-style: solid;
+  border-width: 0;
+}
+.round-banner-anim.boss-round .rb-c { border-color: rgba(239, 68, 68, 0.88); }
+.rb-c.tl { top: 0; left: 0; border-top-width: 2px; border-left-width: 2px; }
+.rb-c.tr { top: 0; right: 0; border-top-width: 2px; border-right-width: 2px; }
+.rb-c.bl { bottom: 0; left: 0; border-bottom-width: 2px; border-left-width: 2px; }
+.rb-c.br { bottom: 0; right: 0; border-bottom-width: 2px; border-right-width: 2px; }
+.round-brand-watermark {
+  position: relative;
+  font-size: 10px;
+  font-weight: 300;
+  letter-spacing: 0.36em;
+  color: rgba(148, 163, 184, 0.86);
+  margin-bottom: 3px;
+  animation: swWatermarkGlide 2.45s ease-out forwards;
+}
+@keyframes swBracketsSnap {
+  0% { inset: -14px -22px; opacity: 0; }
+  100% { inset: 4px 12px; opacity: 1; }
+}
+@keyframes swWatermarkGlide {
+  0% { letter-spacing: 0.52em; opacity: 0; }
+  20% { letter-spacing: 0.36em; opacity: 0.9; }
+  85% { letter-spacing: 0.34em; opacity: 0.85; }
+  100% { letter-spacing: 0.40em; opacity: 0; }
+}
+
+/* ===== THINNER GAMEPLAY HUD WORDING & NUMBERS FONTS ===== */
+#hud-overlay,
+#hud-overlay .stat-chip,
+#hud-overlay .stat-sep,
+#hud-overlay .stat-wave,
+#hud-overlay .hud-btn,
+#hud-overlay #hud-room-badge,
+#hud-overlay .inter-kicker,
+#hud-overlay .inter-label,
+#hud-overlay .inter-num,
+#hud-overlay .round-anim-kicker,
+#hud-overlay .round-anim-title,
+#hud-overlay .round-anim-sub,
+#hud-overlay .round-brand-watermark,
+#hud-overlay .max-ammo-kicker,
+#hud-overlay .max-ammo-title,
+#hud-overlay .max-ammo-sub,
+#hud-overlay .comms-head,
+#hud-overlay #comms-text,
+#hud-overlay .kf-line,
+#hud-overlay #wallbuy-prompt,
+#hud-overlay #shield-prompt,
+#hud-overlay #spark-prompt,
+#hud-overlay #kiosk-prompt,
+#hud-overlay .spark-call-btn,
+#hud-overlay .perk-pill,
+#hud-overlay .shield-header,
+#hud-overlay .shield-tier-tag,
+#hud-overlay .hp-header,
+#hud-overlay #hud-weapon-name,
+#hud-overlay #hud-ammo-mag,
+#hud-overlay #hud-ammo-res,
+#hud-overlay .ammo-sub,
+#hud-overlay .joy-sprint-badge,
+#hud-overlay .tb-btn,
+#hud-overlay #medal-banner,
+#hud-overlay .challenge-head,
+#hud-overlay .challenge-title,
+#hud-overlay .challenge-count,
+#hud-overlay .gold-milestone-row {
+  font-weight: 300 !important;
+}
+#hud-overlay #hud-ammo-mag,
+#hud-overlay .stat-chip,
+#hud-overlay .inter-num,
+#hud-overlay .round-anim-title {
+  font-weight: 200 !important;
+}
+
