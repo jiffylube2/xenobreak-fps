@@ -251,16 +251,17 @@ function testWaveAndBossRules() {
   assert.equal(r8Bugs[0].hp, expectedR8Hp, 'Deformed bug HP must include +15% health bonus');
   assert.equal(r8Bugs[1].hp, expectedR8Hp);
 
-  // Boss 2 (Wave 20: Broodmother): 5x bigger, 20% faster, spawns 50 flesheater spiders with her (+ 2 Deformed Bugs on R8+)
+  // Boss 2 (Wave 20: The Endless Hunger): scaled down ~13%, 20% faster, spawns 50 flesheater spiders with her (+ 2 Pinchers on R8+)
   assert.equal(getBossForWave(20), 'broodmother');
   const boss2 = ALIEN_TYPES.broodmother;
-  assert.equal(boss2.height, 12.25);
-  assert.equal(boss2.radius, 6.25);
-  assert.equal(boss2.scale, 9.25);
+  assert.equal(boss2.name, 'THE ENDLESS HUNGER');
+  assert.equal(boss2.height, 10.66);
+  assert.equal(boss2.radius, 5.44);
+  assert.equal(boss2.scale, 8.05);
   assert.equal(boss2.speed, 3.3);
   assert.deepEqual(boss2.spawnWithMinions, { type: 'flesheater_spider', count: 50 });
 
-  // Verify GameRoom spawns Broodmother + 50 flesheater spiders + 2 deformed bugs on Round 20
+  // Verify GameRoom spawns The Endless Hunger + 50 flesheater spiders + 2 deformed bugs on Round 20
   const room = new GameRoom('TEST', 'host_1', { mode: MODES.COOP });
   room._startWave(20);
   const aliens = [...room.aliens.values()];
@@ -271,7 +272,32 @@ function testWaveAndBossRules() {
   assert.equal(spiders.length, 50, 'Expected 50 flesheater spiders spawned with Broodmother');
   assert.equal(r20Bugs.length, 2, 'Expected 2 deformed bugs spawned on Round 20');
   assert.equal(room.waveRemainingToSpawn, 102, 'Expected 102 remaining enemies after Boss 2 + 2 Deformed Bugs spawn on Round 20');
-  console.log('✓ Wave scaling, Pink Double Dash, Round 8+ Deformed Bugs (+15% HP), Cryo Grenade & 5-tier Shield Vest verified');
+
+  // Boss 3 (Wave 30: Hollow Celestial): Scorpion boss, 10% stronger than Round 20 boss, special music, sandy sharp HUD, spawns ALONE
+  assert.equal(getBossForWave(30), 'hollow_celestial');
+  const boss3 = ALIEN_TYPES.hollow_celestial;
+  assert.equal(boss3.name, 'HOLLOW CELESTIAL');
+  assert.equal(boss3.boss, true);
+  assert.equal(boss3.soloRound, true);
+  assert.equal(boss3.specialMusic, 'hollow_celestial');
+  assert.equal(boss3.sandySharpHud, true);
+  assert.equal(boss3.hp, Math.round(boss2.hp * 1.1));
+  assert.equal(boss3.speed, Number((boss2.speed * 1.1).toFixed(2)));
+  assert.equal(boss3.damage, Number((boss2.damage * 1.1).toFixed(1)));
+  assert.equal(boss3.attackRange, Number((boss2.attackRange * 1.1).toFixed(1)));
+  assert.equal(boss3.attackCooldown, Number((boss2.attackCooldown / 1.1).toFixed(2)));
+  assert.equal(boss3.score, Math.round(boss2.score * 1.1));
+
+  // Verify GameRoom spawns Hollow Celestial completely ALONE on Round 30 (0 deformed bugs, 0 minions, 0 remaining wave enemies)
+  const r30Room = new GameRoom('SAND', 'host_30', { mode: MODES.COOP });
+  r30Room._startWave(30);
+  const r30Aliens = [...r30Room.aliens.values()];
+  assert.equal(r30Aliens.length, 1, 'Expected ONLY Hollow Celestial on Round 30');
+  assert.equal(r30Aliens[0].type, 'hollow_celestial');
+  assert.equal(r30Aliens[0].name, 'HOLLOW CELESTIAL');
+  assert.equal(r30Room.waveRemainingToSpawn, 0, 'Expected 0 remaining wave enemies on Round 30 solo boss round');
+
+  console.log('✓ Wave scaling, Pink Double Dash, Round 8+ Deformed Bugs (+15% HP), Round 30 Hollow Celestial (solo, +10% over R20), Cryo Grenade & 5-tier Shield Vest verified');
 }
 
 function waitForMsg(ws, predicate, timeoutMs = 4000) {

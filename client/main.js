@@ -211,6 +211,7 @@ export class XenobreakGame {
   }
 
   _resetMatchState() {
+    this.audio?.stopBossMusic?.();
     this.player = {
       x: MAP_CONFIG.playerSpawn.x,
       y: 0,
@@ -1119,6 +1120,9 @@ export class XenobreakGame {
         ...a,
         hitFlash: oldFlash.get(a.id) || 0,
       }));
+      if (this.audio.activeBossMusic === 'hollow_celestial' && !this.aliens.some((a) => a.type === 'hollow_celestial' && a.hp > 0)) {
+        this.audio.stopBossMusic();
+      }
     });
 
     this.net.on(MSG.HIT_CONFIRM, (msg) => {
@@ -1196,16 +1200,17 @@ export class XenobreakGame {
 
     this.net.on(MSG.WAVE_EVENT, (ev) => {
       this.wave = ev.wave;
-      const bType = ev.isBoss ? getBossForWave(ev.wave) : null;
-      this.audio.playWaveStart(ev.isBoss, bType === 'maul_unending');
+      const bType = ev.isBoss ? (ev.bossType || getBossForWave(ev.wave)) : null;
+      const bSpec = bType ? ALIEN_TYPES[bType] : null;
+      this.audio.playWaveStart(ev.isBoss, bType === 'maul_unending', bType);
       if (ev.isBoss) {
         this.audio.playBattleVoice(bType ? `boss_${bType}` : 'boss_tyrant');
       }
-      this._playNextRoundAnimation(ev.wave, ev.isBoss, bType ? ALIEN_TYPES[bType] : null);
+      this._playNextRoundAnimation(ev.wave, ev.isBoss, bSpec);
       this._showMedal(
         ev.isBoss ? `BOSS FIGHT — ROUND ${ev.wave}: ${ev.bossName || 'APEX BOSS'}` : `ROUND ${ev.wave}`,
         ev.isBoss ? (ev.bossTitle || 'CLASS-V NIGHTMARE DETECTED — SURVIVE!') : 'HOSTILE BREACH DETECTED!',
-        ev.isBoss ? '#ff1744' : '#39ff14'
+        ev.isBoss ? (bSpec?.sandySharpHud ? '#e8b954' : '#ff1744') : '#39ff14'
       );
     });
 
@@ -1350,21 +1355,33 @@ export class XenobreakGame {
   _playNextRoundAnimation(waveNum, isBoss = false, bossSpec = null) {
     const el = document.getElementById('round-banner-anim');
     if (!el) return;
+    const isSandy = Boolean(isBoss && bossSpec?.sandySharpHud);
     const kickerEl = document.getElementById('round-anim-kicker');
     const titleEl = document.getElementById('round-anim-title');
     const subEl = document.getElementById('round-anim-sub');
     if (kickerEl) {
-      kickerEl.textContent = isBoss ? 'WARNING · APEX BOSS INCOMING' : (waveNum > 1 ? 'NEXT ROUND ENGAGED' : 'MISSION START');
+      kickerEl.textContent = isSandy
+        ? 'SOLO BOSS DUEL · SANDS AWAKEN'
+        : isBoss
+        ? 'WARNING · APEX BOSS INCOMING'
+        : (waveNum > 1 ? 'NEXT ROUND ENGAGED' : 'MISSION START');
     }
     if (titleEl) {
-      titleEl.textContent = isBoss ? `BOSS ROUND ${waveNum}` : `ROUND ${waveNum}`;
+      titleEl.textContent = isSandy
+        ? (bossSpec?.name || 'HOLLOW CELESTIAL')
+        : isBoss
+        ? `BOSS ROUND ${waveNum}`
+        : `ROUND ${waveNum}`;
     }
     if (subEl) {
-      subEl.textContent = isBoss
+      subEl.textContent = isSandy
+        ? `ROUND ${waveNum} · ${bossSpec?.bossTitle || 'DESERT SCORPION SOVEREIGN'} · STANDS ALONE`
+        : isBoss
         ? `${bossSpec?.name || 'APEX XENO'} — ${bossSpec?.bossTitle || 'SURVIVE THE ONSLAUGHT'}`
         : `HOSTILE BREACH ACTIVE · ${getWaveEnemyCount(waveNum)} HOSTILES`;
     }
     el.classList.toggle('boss-round', Boolean(isBoss));
+    el.classList.toggle('sandy-boss', isSandy);
     el.classList.remove('hidden');
     el.style.animation = 'none';
     const flare = el.querySelector('.round-anim-flare');
@@ -1388,14 +1405,15 @@ export class XenobreakGame {
     }
     const bossType = getBossForWave(waveNum);
     const isBoss = Boolean(bossType);
-    const spawnDeformedBugs = waveNum >= DEFORMED_BUG_START_WAVE ? DEFORMED_BUG_COUNT_PER_WAVE : 0;
-    const totalEnemies = getWaveEnemyCount(waveNum);
+    const bossSpec = bossType ? ALIEN_TYPES[bossType] : null;
+    const isSoloBossRound = Boolean(bossSpec && bossSpec.soloRound);
+    const spawnDeformedBugs = (!isSoloBossRound && waveNum >= DEFORMED_BUG_START_WAVE) ? DEFORMED_BUG_COUNT_PER_WAVE : 0;
+    const totalEnemies = isSoloBossRound ? 1 : getWaveEnemyCount(waveNum);
     const preSpawnedCount = (isBoss ? 1 : 0) + spawnDeformedBugs;
-    this.waveRemaining = Math.max(0, totalEnemies - preSpawnedCount);
+    this.waveRemaining = isSoloBossRound ? 0 : Math.max(0, totalEnemies - preSpawnedCount);
     this.waveSpawnTimer = 0.9;
     this.waveDropsSpawned = 0;
     this.waveKills = 0;
-    const bossSpec = bossType ? ALIEN_TYPES[bossType] : null;
     if (isBoss) {
       const boss = this._spawnSoloAlien(bossType);
       if (bossSpec && bossSpec.spawnWithMinions) {
@@ -1410,7 +1428,7 @@ export class XenobreakGame {
         this._spawnSoloAlien('deformed_bug');
       }
     }
-    this.audio.playWaveStart(isBoss, bossType === 'maul_unending');
+    this.audio.playWaveStart(isBoss, bossType === 'maul_unending', bossType);
     if (isBoss && bossType) {
       this.audio.playBattleVoice(`boss_${bossType}`);
     }
@@ -1422,7 +1440,7 @@ export class XenobreakGame {
         : spawnDeformedBugs > 0
         ? 'WARNING: 2 PINCHERS (+15% HP) BREACHED THE ARENA!'
         : 'HOSTILE BREACH DETECTED — BUY WEAPONS ON WALLS OR ARMORY',
-      isBoss ? '#ff1744' : '#39ff14'
+      isBoss ? (bossSpec?.sandySharpHud ? '#e8b954' : '#ff1744') : '#39ff14'
     );
   }
 
@@ -1476,6 +1494,7 @@ export class XenobreakGame {
       speed: spec.speed * (1 + Math.min(0.4, (this.wave - 1) * 0.025)),
       damage: spec.damage,
       attackRange: spec.attackRange,
+      meleeRange: spec.meleeRange || 0,
       attackCooldown: spec.attackCooldown,
       attackTimer: 0.6,
       attackAnim: 0,
@@ -2182,6 +2201,9 @@ export class XenobreakGame {
         this.spawnPowerupDrop(alien.x, alien.y, alien.z);
       }
 
+      if (alien.type === 'hollow_celestial') {
+        this.audio.stopBossMusic();
+      }
       this.aliens = this.aliens.filter((a) => a.id !== alien.id);
     }
     return killed;
@@ -3116,6 +3138,7 @@ export class XenobreakGame {
         this.waveSpawnTimer = Math.max(0.22, 1.15 - this.wave * 0.04);
       }
     } else if (this.waveRemaining === 0 && this.aliens.length === 0) {
+      this.audio.stopBossMusic();
       const intermissionSec = getWaveIntermissionDuration(this.wave);
       this.betweenWaveTimer = intermissionSec;
       this.betweenWaveDuration = intermissionSec;
@@ -3141,7 +3164,7 @@ export class XenobreakGame {
         nextBoss
           ? `WARNING: BOSS FIGHT INCOMING IN ${intermissionSec}s (${ALIEN_TYPES[nextBoss].name})!`
           : `BUY WALL WEAPONS [E], SHIELD VEST OR ARMORY [B] — NEXT ROUND IN ${intermissionSec}s`,
-        nextBoss ? '#ff1744' : '#39ff14'
+        nextBoss ? (ALIEN_TYPES[nextBoss]?.sandySharpHud ? '#e8b954' : '#ff1744') : '#39ff14'
       );
     }
 
@@ -3266,19 +3289,23 @@ export class XenobreakGame {
         a.attackAnim = 1.0;
         const spatial = this._getSpatialAudio(a.x, a.z);
 
-        if (a.ranged) {
+        if (a.ranged && !(a.meleeRange && attackDist <= a.meleeRange)) {
           this.audio.playAlienSound(a.type, 'spit', spatial);
           const burst = a.burstCount || 1;
           const baseYaw = Math.atan2(dx, dz);
           const spawnY = Math.min(
-            a.y + a.height * (a.type === 'broodmother' ? 0.46 : 0.62),
-            (MAP_CONFIG.wallHeight || 8.4) - 0.8
+            a.y + a.height * (a.type === 'hollow_celestial' ? 0.86 : a.type === 'broodmother' ? 0.46 : 0.62),
+            (MAP_CONFIG.wallHeight || 8.4) - 0.6
           );
           const dy = (this.player.y + 1.15) - spawnY;
           const horiz = Math.max(0.1, dist);
           const pitch = Math.atan2(dy, horiz);
-          const projSpd = a.boss ? 12.8 : 11.4;
-          const projCol = a.type === 'overlord' ? [1.0, 0.22, 0.82, 1.0] : [1, 1, 1, 1];
+          const projSpd = a.type === 'hollow_celestial' ? 14.1 : a.boss ? 12.8 : 11.4;
+          const projCol = a.type === 'hollow_celestial'
+            ? [1.0, 0.80, 0.28, 1.0]
+            : a.type === 'overlord'
+            ? [1.0, 0.22, 0.82, 1.0]
+            : [1, 1, 1, 1];
           for (let b = 0; b < burst; b++) {
             const spreadAng = burst > 1 ? ((b / (burst - 1)) - 0.5) * 0.34 : 0;
             const ang = baseYaw + spreadAng;
@@ -3350,6 +3377,7 @@ export class XenobreakGame {
     if (this.player.hp <= 0) {
       this.player.hp = 0;
       this.mode = 'gameover';
+      this.audio.stopBossMusic();
       this.audio.playBattleVoice('kia');
       if (document.pointerLockElement) document.exitPointerLock?.();
       document.getElementById('go-stats').innerHTML = `

@@ -389,7 +389,7 @@ export const CHALLENGES = [
 export const BOSS_ROSTER = [
   'tyrant',
   'broodmother',
-  'butcher',
+  'hollow_celestial',
   'leviathan',
   'reaper',
   'juggernaut',
@@ -587,7 +587,34 @@ export const ALIEN_TYPES = {
     spawnWithMinions: { type: 'flesheater_spider', count: 50 },
     scale: 8.05, // ~13% smaller than 9.25
   },
-  // Boss 3 (Wave 30): Stitched corpse-hulk with colossal cleaver arm & bone hooks
+  // Boss 3 (Wave 30): HOLLOW CELESTIAL — Colossal desert-sandstone celestial scorpion, 10% stronger than Round 20 boss, spawns completely alone with special music & sandy sharp HUD
+  hollow_celestial: {
+    id: 'hollow_celestial',
+    name: 'HOLLOW CELESTIAL',
+    bossTitle: 'BOSS III // DESERT SCORPION SOVEREIGN',
+    hp: 1056, // +10% over Round 20 boss (960 * 1.1)
+    speed: 3.63, // +10% over Round 20 boss (3.3 * 1.1)
+    damage: 26.4, // +10% over Round 20 boss (24 * 1.1)
+    attackRange: 23.1, // +10% over Round 20 boss (21.0 * 1.1)
+    meleeRange: 4.2,
+    attackCooldown: 1.77, // 10% faster cadence than Round 20 boss (1.95 / 1.1)
+    radius: 3.2,
+    collisionRadius: 2.15,
+    height: 6.2,
+    widthRatio: 1.72,
+    score: 1045, // +10% over Round 20 boss (950 * 1.1)
+    bloodColor: '#c98a2e',
+    ichorColor: '#f6c95b',
+    headRatio: 0.56,
+    boss: true,
+    ranged: true,
+    burstCount: 3,
+    soloRound: true,
+    specialMusic: 'hollow_celestial',
+    sandySharpHud: true,
+    scale: 5.2,
+  },
+  // Legacy Butcher boss definition kept for compatibility
   butcher: {
     id: 'butcher',
     name: 'THE FLESH BUTCHER',

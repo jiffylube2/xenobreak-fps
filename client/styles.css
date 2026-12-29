@@ -547,6 +547,34 @@ body.force-landscape .menu-grid { grid-template-columns: 1fr 1fr; }
   text-shadow: 0 0 32px rgba(239, 68, 68, 0.95), 0 6px 22px rgba(0, 0, 0, 0.95);
 }
 
+.round-banner-anim.sandy-boss {
+  background: linear-gradient(135deg, rgba(46, 30, 14, 0.9), rgba(20, 13, 6, 0.92), rgba(56, 36, 15, 0.9));
+  border-top: 2px solid #f2ca74;
+  border-bottom: 2px solid #c5882a;
+  clip-path: polygon(22px 0%, calc(100% - 22px) 0%, 100% 50%, calc(100% - 22px) 100%, 22px 100%, 0% 50%);
+  box-shadow: 0 0 36px rgba(235, 184, 78, 0.35);
+}
+
+.round-banner-anim.sandy-boss .round-anim-flare {
+  background: linear-gradient(90deg, rgba(230, 180, 80, 0), rgba(255, 236, 170, 0.98), rgba(230, 180, 80, 0));
+  box-shadow: 0 0 28px rgba(242, 198, 95, 0.95);
+}
+
+.round-banner-anim.sandy-boss .round-anim-kicker {
+  color: #fde6a8;
+  letter-spacing: 0.34em;
+}
+
+.round-banner-anim.sandy-boss .round-anim-title {
+  color: #f6ca68;
+  font-family: Georgia, "Times New Roman", serif;
+  text-shadow: 0 0 28px rgba(240, 190, 84, 0.9), 0 5px 18px rgba(18, 10, 3, 0.98);
+}
+
+.round-banner-anim.sandy-boss .round-anim-sub {
+  color: #f3dfb3;
+}
+
 .round-anim-sub {
   position: relative;
   font-size: 12px;

@@ -442,12 +442,13 @@ export class GameRoom {
     this.wave = waveNum;
     const bossType = getBossForWave(waveNum);
     const isBoss = Boolean(bossType);
-    const spawnDeformedBugs = waveNum >= DEFORMED_BUG_START_WAVE ? DEFORMED_BUG_COUNT_PER_WAVE : 0;
-    const totalEnemies = getWaveEnemyCount(waveNum);
-    const preSpawnedCount = (isBoss ? 1 : 0) + spawnDeformedBugs;
-    this.waveRemainingToSpawn = Math.max(0, totalEnemies - preSpawnedCount);
-    this.waveSpawnTimer = 1.0;
     const bossSpec = bossType ? ALIEN_TYPES[bossType] : null;
+    const isSoloBossRound = Boolean(bossSpec && bossSpec.soloRound);
+    const spawnDeformedBugs = (!isSoloBossRound && waveNum >= DEFORMED_BUG_START_WAVE) ? DEFORMED_BUG_COUNT_PER_WAVE : 0;
+    const totalEnemies = isSoloBossRound ? 1 : getWaveEnemyCount(waveNum);
+    const preSpawnedCount = (isBoss ? 1 : 0) + spawnDeformedBugs;
+    this.waveRemainingToSpawn = isSoloBossRound ? 0 : Math.max(0, totalEnemies - preSpawnedCount);
+    this.waveSpawnTimer = 1.0;
     if (isBoss) {
       const boss = this._spawnAlien(bossType);
       if (bossSpec && bossSpec.spawnWithMinions) {
@@ -468,6 +469,7 @@ export class GameRoom {
       bossType,
       bossName: bossSpec ? bossSpec.name : null,
       bossTitle: bossSpec ? bossSpec.bossTitle : null,
+      soloRound: isSoloBossRound,
       deformedBugsSpawned: spawnDeformedBugs,
     });
   }

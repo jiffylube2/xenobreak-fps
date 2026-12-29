@@ -2383,7 +2383,153 @@ export class GameRenderer {
       this.entityMeshes.broodmother = upload(v);
     }
 
-    // BOSS 3 (Wave 30): THE FLESH BUTCHER — Ultra-detailed stitched slaughterhouse titan with iron-caged head, stapled torn torso, leather butcher apron, hanging meat-hooks & colossal notched steel cleaver!
+    // BOSS 3 (Wave 30): HOLLOW CELESTIAL — Colossal desert-sandstone celestial scorpion with segmented armored prosoma, hollow glowing starlit cavity, twin giant serrated pincer claws, 8 spiked scorpion legs & towering arched 5-segment metasoma tail with glowing celestial stinger!
+    {
+      const v = [];
+      const sandArmor = [0.76, 0.59, 0.35];      // Sun-bleached desert sandstone carapace
+      const duneChitin = [0.54, 0.39, 0.21];     // Weathered ochre-bronze chitin
+      const darkChitin = [0.22, 0.14, 0.08];     // Scorched obsidian-umber undersides & joints
+      const boneEdge = [0.93, 0.84, 0.62];       // Razor-sharp bleached ivory-sandstone blades/spines
+      const hollowVoid = [0.05, 0.035, 0.07];    // Hollow cosmic interior core
+      const celestialGold = [1.0, 0.78, 0.24];   // Part 4 HDR glowing celestial amber-gold
+      const celestialCore = [1.0, 0.94, 0.60];   // Part 4 HDR starlight white-gold core
+
+      // 1. Hollow Cosmic Core & Segmented Scorpion Prosoma / Mesosoma Body (low, wide, armored)
+      addEllipsoid(v, 0, 0.30, 0.02, 0.27, 0.13, 0.44, hollowVoid, 0, 12, 8);
+      // Glowing hollow celestial rift shimmering inside the hollowed ribcage cavity!
+      addEllipsoid(v, 0, 0.31, 0.05, 0.18, 0.085, 0.30, celestialGold, 4, 10, 8);
+      addEllipsoid(v, 0, 0.31, 0.10, 0.09, 0.045, 0.16, celestialCore, 4, 8, 6);
+
+      // 6 overlapping angular desert-sandstone tergite armor plates with razor keels & lateral spikes
+      for (let i = 0; i < 6; i++) {
+        const pz = 0.34 - i * 0.135;
+        const wPlate = 0.52 - Math.abs(i - 1.8) * 0.062;
+        const hPlate = 0.42 + (i < 2 ? 0.02 : -i * 0.012);
+        addRotBox(v, 0, hPlate, pz, wPlate, 0.058, 0.145, 0.14 - i * 0.03, 0, 0, i % 2 === 0 ? sandArmor : duneChitin, 0);
+        // Sharp central dorsal ridge fin + twin angled flank spines
+        addLimb(v, 0, hPlate + 0.02, pz, 0, hPlate + 0.11, pz - 0.05, 0.022, 0.004, boneEdge, 0, 5);
+        for (const s of [-1, 1]) {
+          // Hollowed rib-straps hugging the glowing cosmic core
+          addLimb(v, s * (wPlate * 0.48), hPlate - 0.01, pz, s * (wPlate * 0.32), 0.20, pz, 0.026, 0.018, darkChitin, 0, 6);
+          addLimb(v, s * (wPlate * 0.48), hPlate, pz, s * (wPlate * 0.62), hPlate + 0.05, pz - 0.04, 0.020, 0.004, boneEdge, 0, 5);
+        }
+      }
+      // Armored ventral sternum skid plate
+      addRotBox(v, 0, 0.19, 0.04, 0.34, 0.045, 0.66, 0, 0, 0, darkChitin, 0);
+
+      // 2. Angular Scorpion Prosoma Head, Twin Jagged Desert Crown Horns, 6 Celestial Eyes & Serrated Chelicerae (Part 3)
+      addRotBox(v, 0, 0.38, 0.46, 0.44, 0.13, 0.26, 0.12, 0, 0, sandArmor, 3);
+      addRotBox(v, 0, 0.45, 0.50, 0.36, 0.048, 0.18, 0.24, 0, 0, boneEdge, 3);
+      // Hollow brow slit with blazing starlight core
+      addBox(v, 0, 0.40, 0.58, 0.28, 0.038, 0.04, hollowVoid, 3);
+      for (const [ex, ey, ez, er] of [
+        [-0.068, 0.435, 0.59, 0.034], [0.068, 0.435, 0.59, 0.034],
+        [-0.145, 0.405, 0.565, 0.026], [0.145, 0.405, 0.565, 0.026],
+        [-0.205, 0.390, 0.515, 0.022], [0.205, 0.390, 0.515, 0.022],
+      ]) {
+        addEllipsoid(v, ex, ey, ez, er, er * 0.85, er * 0.85, er > 0.03 ? celestialCore : celestialGold, 4, 8, 6);
+      }
+      // Swept-back razor desert crown horns & snapping inner chelicerae pincers
+      for (const s of [-1, 1]) {
+        addLimb(v, s * 0.16, 0.46, 0.46, s * 0.29, 0.63, 0.30, 0.036, 0.006, boneEdge, 3, 6);
+        addLimb(v, s * 0.09, 0.47, 0.48, s * 0.15, 0.58, 0.38, 0.022, 0.004, duneChitin, 3, 5);
+        // Snapping inner scorpion chelicerae jaws
+        addLimb(v, s * 0.11, 0.31, 0.56, s * 0.16, 0.27, 0.72, 0.036, 0.020, darkChitin, 3, 6);
+        addLimb(v, s * 0.16, 0.27, 0.72, s * 0.04, 0.24, 0.80, 0.022, 0.005, boneEdge, 3, 6);
+        addLimb(v, s * 0.08, 0.30, 0.60, s * 0.05, 0.23, 0.71, 0.014, 0.004, celestialGold, 4, 5);
+      }
+
+      // 3. TWO MASSIVE ARTICULATED SCORPION PINCER CLAWS (PEDIPALPS) — Left = Part 1, Right = Part 2
+      for (const s of [-1, 1]) {
+        const p = s < 0 ? 1 : 2;
+        // Heavy armored shoulder & outstretched femur
+        addEllipsoid(v, s * 0.28, 0.36, 0.40, 0.085, 0.070, 0.080, darkChitin, p, 8, 6);
+        addLimb(v, s * 0.28, 0.36, 0.40, s * 0.62, 0.42, 0.56, 0.074, 0.060, duneChitin, p, 8);
+        // Spiked armored elbow (patella)
+        addEllipsoid(v, s * 0.62, 0.42, 0.56, 0.082, 0.072, 0.086, sandArmor, p, 9, 7);
+        addLimb(v, s * 0.62, 0.44, 0.56, s * 0.76, 0.52, 0.48, 0.028, 0.005, boneEdge, p, 5);
+        // Colossal faceted claw palm (manus/chela) sweeping forward
+        addLimb(v, s * 0.62, 0.42, 0.56, s * 0.56, 0.40, 0.86, 0.082, 0.105, sandArmor, p, 8);
+        addRotBox(v, s * 0.57, 0.43, 0.78, 0.16, 0.12, 0.24, 0.08, -s * 0.22, 0, duneChitin, p);
+        // Glowing celestial rift line running down the claw palm!
+        addRotBox(v, s * 0.57, 0.44, 0.79, 0.04, 0.04, 0.20, 0.08, -s * 0.22, 0, celestialGold, 4);
+        // Huge OUTER razor-sharp curved pincer blade (tarsus)
+        addLimb(v, s * 0.61, 0.40, 0.88, s * 0.64, 0.42, 1.12, 0.056, 0.032, sandArmor, p, 7);
+        addLimb(v, s * 0.64, 0.42, 1.12, s * 0.40, 0.38, 1.32, 0.032, 0.006, boneEdge, p, 7);
+        // Huge INNER serrated counter-pincer blade (fixed finger)
+        addLimb(v, s * 0.49, 0.38, 0.88, s * 0.40, 0.37, 1.09, 0.048, 0.028, darkChitin, p, 7);
+        addLimb(v, s * 0.40, 0.37, 1.09, s * 0.36, 0.36, 1.25, 0.028, 0.006, boneEdge, p, 7);
+        // Sharp inner serrated pincer teeth!
+        for (let t = 0; t < 3; t++) {
+          const tz = 0.96 + t * 0.085;
+          addLimb(v, s * 0.58, 0.40, tz, s * 0.49, 0.39, tz + 0.02, 0.016, 0.003, boneEdge, p, 5);
+          addLimb(v, s * 0.43, 0.38, tz, s * 0.50, 0.38, tz + 0.02, 0.014, 0.003, boneEdge, p, 5);
+        }
+      }
+
+      // 4. EIGHT SHARP 3-SEGMENT ARTICULATED SCORPION WALKING LEGS (4 pairs)
+      for (const leg of [
+        { z: 0.22, reach: 0.66, kneeY: 0.52, tipZ: 0.32 },
+        { z: 0.05, reach: 0.78, kneeY: 0.56, tipZ: 0.08 },
+        { z: -0.12, reach: 0.80, kneeY: 0.55, tipZ: -0.18 },
+        { z: -0.28, reach: 0.72, kneeY: 0.50, tipZ: -0.42 },
+      ]) {
+        for (const s of [-1, 1]) {
+          const p = s < 0 ? 1 : 2;
+          addEllipsoid(v, s * 0.26, 0.29, leg.z, 0.056, 0.048, 0.052, darkChitin, p, 7, 5);
+          // Upward-angled femur
+          addLimb(v, s * 0.26, 0.29, leg.z, s * leg.reach, leg.kneeY, (leg.z + leg.tipZ) * 0.5, 0.048, 0.032, duneChitin, p, 7);
+          // Sharp spiked knee joint
+          addEllipsoid(v, s * leg.reach, leg.kneeY, (leg.z + leg.tipZ) * 0.5, 0.044, 0.044, 0.044, sandArmor, p, 6, 5);
+          addLimb(v, s * leg.reach, leg.kneeY, (leg.z + leg.tipZ) * 0.5, s * (leg.reach + 0.08), leg.kneeY + 0.12, (leg.z + leg.tipZ) * 0.5, 0.020, 0.004, boneEdge, p, 5);
+          // Steep downward tibia + razor-pointed desert spear tarsus touching ground y=0
+          addLimb(v, s * leg.reach, leg.kneeY, (leg.z + leg.tipZ) * 0.5, s * (leg.reach + 0.12), 0.24, leg.tipZ, 0.032, 0.020, sandArmor, p, 7);
+          addLimb(v, s * (leg.reach + 0.12), 0.24, leg.tipZ, s * (leg.reach + 0.18), 0.0, leg.tipZ + (leg.tipZ - leg.z) * 0.25, 0.020, 0.005, boneEdge, p, 6);
+        }
+      }
+
+      // 5. ICONIC TOWERING 5-SEGMENT ARCHED SCORPION TAIL (METASOMA) & RAZOR CELESTIAL STINGER (TELSON)
+      const tailPts = [
+        { y: 0.34, z: -0.34, r: 0.145 },
+        { y: 0.48, z: -0.58, r: 0.122 },
+        { y: 0.72, z: -0.68, r: 0.105 },
+        { y: 0.94, z: -0.52, r: 0.092 },
+        { y: 1.05, z: -0.22, r: 0.082 },
+        { y: 1.03, z: 0.10, r: 0.072 },
+      ];
+      for (let i = 0; i < tailPts.length - 1; i++) {
+        const a = tailPts[i];
+        const b = tailPts[i + 1];
+        const mx = 0;
+        const my = (a.y + b.y) * 0.5;
+        const mz = (a.z + b.z) * 0.5;
+        // Core tail segment + angled sandstone armor carina + glowing celestial joint ring
+        addLimb(v, 0, a.y, a.z, 0, b.y, b.z, a.r, b.r, i % 2 === 0 ? sandArmor : duneChitin, 0, 8);
+        addRing(v, 0, b.y, b.z, b.r * 1.06, 0.018, 'z', celestialGold, 4, 12, 5);
+        // Sharp twin lateral tail spines + outer dorsal barb on each metasoma segment
+        for (const s of [-1, 1]) {
+          addLimb(v, s * a.r * 0.75, my, mz, s * (a.r * 1.45), my + 0.05, mz - 0.06, 0.020, 0.004, boneEdge, 0, 5);
+        }
+        addLimb(v, mx, my + a.r * 0.6, mz - 0.02, mx, my + a.r * 1.45, mz - 0.08, 0.022, 0.004, boneEdge, 0, 5);
+      }
+
+      // Swollen Celestial Venom Bulb (Telson) + Razor-Sharp Curved Stinger Barb (Aculeus, Part 3 snaps on strike!)
+      addEllipsoid(v, 0, 1.00, 0.24, 0.105, 0.092, 0.145, darkChitin, 3, 12, 9);
+      addEllipsoid(v, 0, 1.00, 0.24, 0.082, 0.068, 0.115, celestialGold, 4, 10, 8);
+      // Curved deadly stinger needle arcing forward and down over the head!
+      addLimb(v, 0, 0.99, 0.36, 0, 0.91, 0.52, 0.042, 0.018, boneEdge, 3, 8);
+      addLimb(v, 0, 0.91, 0.52, 0, 0.74, 0.58, 0.018, 0.003, celestialCore, 4, 7);
+
+      // Floating Sharp Celestial Sand-Halo Shards framing the towering tail apex!
+      for (const s of [-1, 1]) {
+        addTriPanel(v, [s * 0.22, 1.04, -0.26], [s * 0.42, 1.14, -0.34], [s * 0.28, 0.94, -0.14], celestialGold, 4, 0.016);
+        addTriPanel(v, [s * 0.32, 0.86, -0.54], [s * 0.52, 0.92, -0.62], [s * 0.38, 0.74, -0.44], boneEdge, 0, 0.014);
+      }
+
+      this.entityMeshes.hollow_celestial = upload(v);
+    }
+
+    // LEGACY BOSS 3: THE FLESH BUTCHER — Ultra-detailed stitched slaughterhouse titan with iron-caged head, stapled torn torso, leather butcher apron, hanging meat-hooks & colossal notched steel cleaver!
     {
       const v = [];
       const flesh = [0.47, 0.16, 0.17];
@@ -5355,15 +5501,15 @@ export class GameRenderer {
         const isFrozen = (a.frozenTimer || 0) > 0 || Boolean(a.frozen);
         const yawToCam = Math.atan2(cam.x - a.x, cam.z - a.z);
         const dist = Math.sqrt(ent.distSq);
-        const animSpeed = a.type === 'maul_unending' ? 4.4 : a.flying ? (a.boss ? 14 : 28) : a.crawler ? 15.3 : a.type === 'skitter' ? 11.5 : 8.2;
+        const animSpeed = a.type === 'maul_unending' ? 4.4 : a.type === 'hollow_celestial' ? 10.6 : a.flying ? (a.boss ? 14 : 28) : a.crawler ? 15.3 : a.type === 'skitter' ? 11.5 : 8.2;
         const animPhase = isFrozen ? (a.frozenPhase !== undefined ? a.frozenPhase : (a.animOffset || 0) * 6.28) : (this.time * animSpeed + (a.animOffset || 0) * 6.28);
         const lungeBoost = (!isFrozen && a.lungeTimer > 0) ? 0.55 : 0;
         const attackAmt = isFrozen ? 0 : Math.min(1.25, (a.attackAnim > 0 ? Math.min(1, a.attackAnim * 3.2) : 0) + lungeBoost);
-        const baseTwitch = a.type === 'maul_unending' ? 0.32 : a.type === 'skitter' || a.type === 'reaper' ? 1.15 : a.crawler ? 1.05 : a.type === 'spitter' || a.type === 'leviathan' ? 0.85 : a.boss ? 0.65 : 0.75;
+        const baseTwitch = a.type === 'maul_unending' ? 0.32 : a.type === 'hollow_celestial' ? 0.88 : a.type === 'skitter' || a.type === 'reaper' ? 1.15 : a.crawler ? 1.05 : a.type === 'spitter' || a.type === 'leviathan' ? 0.85 : a.boss ? 0.65 : 0.75;
         const proxBoost = dist < 8.5 ? (1.0 - dist / 8.5) * 0.9 : 0;
         const twitch = isFrozen ? 0 : (baseTwitch + proxBoost + attackAmt * 0.8);
         const scaleY = a.height;
-        const scaleXZ = a.type === 'maul_unending' ? a.height * 1.48 : (a.crawler || a.flying || a.type === 'broodmother') ? a.height * 1.18 : a.height;
+        const scaleXZ = a.type === 'maul_unending' ? a.height * 1.48 : a.type === 'hollow_celestial' ? a.height * 1.38 : (a.crawler || a.flying || a.type === 'broodmother') ? a.height * 1.18 : a.height;
         const modelMat = mat4Model(a.x, a.y, a.z, yawToCam, scaleY, scaleXZ, attackAmt * 0.38);
 
         this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, {
@@ -5383,7 +5529,15 @@ export class GameRenderer {
             const label = a.boss
               ? (isFrozen ? `${a.name} · ❄ FROZEN` : a.name)
               : frozenSuffix;
-            screenTags.push({ ...sp, hp: a.hp, maxHp: a.maxHp, label, isBoss: a.boss, isFrozen });
+            screenTags.push({
+              ...sp,
+              hp: a.hp,
+              maxHp: a.maxHp,
+              label,
+              isBoss: a.boss,
+              isFrozen,
+              isHollowCelestial: a.type === 'hollow_celestial',
+            });
           }
         }
       } else {
@@ -5912,6 +6066,62 @@ export class GameRenderer {
         ctx.fillText(tag.label, tag.sx, tag.sy);
         continue;
       }
+      if (tag.isHollowCelestial) {
+        const bw = 156;
+        const bh = 9;
+        const pct = Math.max(0, Math.min(1, tag.hp / Math.max(1, tag.maxHp)));
+        const x0 = tag.sx - bw * 0.5;
+        const y0 = tag.sy - bh;
+        ctx.save();
+        // Sharp chamfered desert sandstone backing bar with pointed spear tips
+        ctx.beginPath();
+        ctx.moveTo(x0 - 8, y0 + bh * 0.5);
+        ctx.lineTo(x0 - 2, y0 - 2);
+        ctx.lineTo(x0 + bw + 2, y0 - 2);
+        ctx.lineTo(x0 + bw + 8, y0 + bh * 0.5);
+        ctx.lineTo(x0 + bw + 2, y0 + bh + 2);
+        ctx.lineTo(x0 - 2, y0 + bh + 2);
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(26, 17, 9, 0.92)';
+        ctx.fill();
+        ctx.strokeStyle = tag.isFrozen ? '#38bdf8' : '#e6be6c';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        // Sharp diagonally sliced sandy-gold HP fill
+        if (pct > 0) {
+          const fw = Math.max(2, bw * pct);
+          const cut = Math.min(5, fw * 0.35);
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x0 + fw, y0);
+          ctx.lineTo(x0 + fw - cut, y0 + bh);
+          ctx.lineTo(x0, y0 + bh);
+          ctx.closePath();
+          if (tag.isFrozen) {
+            ctx.fillStyle = '#38bdf8';
+          } else {
+            const sg = ctx.createLinearGradient(x0, y0, x0 + bw, y0);
+            sg.addColorStop(0, '#8c5319');
+            sg.addColorStop(0.55, '#dfb053');
+            sg.addColorStop(1, '#fff0b8');
+            ctx.fillStyle = sg;
+          }
+          ctx.fill();
+        }
+
+        if (tag.label) {
+          ctx.font = '900 12.5px Georgia, "Times New Roman", serif';
+          ctx.textAlign = 'center';
+          ctx.strokeStyle = '#1b1106';
+          ctx.lineWidth = 4;
+          ctx.strokeText(`▸ ${tag.label} ◂`, tag.sx, y0 - 7);
+          ctx.fillStyle = tag.isFrozen ? '#7dd3fc' : '#f7d88b';
+          ctx.fillText(`▸ ${tag.label} ◂`, tag.sx, y0 - 7);
+        }
+        ctx.restore();
+        continue;
+      }
       const bw = tag.isBoss ? 140 : 58;
       const bh = tag.isBoss ? 8 : 5;
       const pct = Math.max(0, Math.min(1, tag.hp / tag.maxHp));
@@ -5936,40 +6146,240 @@ export class GameRenderer {
     // A2. Epic Top-Center Boss Fight Health Bar (active during every 10-round Boss Fight!)
     const activeBoss = (state.aliens || []).find((a) => a.boss && a.hp > 0);
     if (activeBoss) {
-      const bw = Math.min(360, w * 0.44);
-      const bh = 14;
-      const bx = (w - bw) * 0.5;
-      const by = 52;
       const pct = Math.max(0, Math.min(1, activeBoss.hp / Math.max(1, activeBoss.maxHp)));
-      ctx.save();
-      ctx.fillStyle = 'rgba(8, 3, 6, 0.88)';
-      ctx.strokeStyle = 'rgba(239, 68, 68, 0.82)';
-      ctx.lineWidth = 2;
-      this._roundRect(ctx, bx - 8, by - 26, bw + 16, 48, 7);
-      ctx.fill();
-      ctx.stroke();
+      if (activeBoss.type === 'hollow_celestial') {
+        // SANDY & SHARP ANGULAR NAMEPLATE HUD FOR HOLLOW CELESTIAL (zero rounded corners!)
+        const bw = Math.min(390, w * 0.48);
+        const bh = 15;
+        const cx = w * 0.5;
+        const bx = cx - bw * 0.5;
+        const by = 56;
+        const padX = 24;
+        const topY = by - 32;
+        const botY = by + bh + 12;
+        const midY = (topY + botY) * 0.5;
 
-      ctx.font = '900 13px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#ff3b4e';
-      ctx.fillText(`☠ BOSS: ${activeBoss.name}`, w * 0.5, by - 9);
+        ctx.save();
+        // Razor-edged faceted desert-sandstone outer silhouette with protruding spear wings & sharp top diamond peak
+        const drawSharpPlatePath = (inset = 0) => {
+          const lx = bx - padX + inset;
+          const rx = bx + bw + padX - inset;
+          const ty = topY + inset * 0.7;
+          const bty = botY - inset * 0.7;
+          const tipOut = Math.max(6, 17 - inset * 0.6);
+          const notch = Math.max(6, 12 - inset * 0.4);
+          ctx.beginPath();
+          ctx.moveTo(lx - tipOut, midY);
+          ctx.lineTo(lx + notch, ty);
+          ctx.lineTo(cx - 26, ty);
+          ctx.lineTo(cx, ty - Math.max(3, 8 - inset * 0.4));
+          ctx.lineTo(cx + 26, ty);
+          ctx.lineTo(rx - notch, ty);
+          ctx.lineTo(rx + tipOut, midY);
+          ctx.lineTo(rx - notch, bty);
+          ctx.lineTo(cx + 20, bty);
+          ctx.lineTo(cx, bty + Math.max(2, 5 - inset * 0.3));
+          ctx.lineTo(cx - 20, bty);
+          ctx.lineTo(lx + notch, bty);
+          ctx.closePath();
+        };
 
-      ctx.fillStyle = 'rgba(40, 8, 12, 0.9)';
-      ctx.fillRect(bx, by, bw, bh);
-      const bg = ctx.createLinearGradient(bx, by, bx + bw, by);
-      bg.addColorStop(0, '#991b1b');
-      bg.addColorStop(0.55, '#ef4444');
-      bg.addColorStop(1, '#ff6d00');
-      ctx.fillStyle = bg;
-      ctx.fillRect(bx, by, bw * pct, bh);
-      ctx.strokeStyle = 'rgba(255, 190, 190, 0.45)';
-      ctx.lineWidth = 1;
-      ctx.strokeRect(bx, by, bw, bh);
+        // Deep sun-baked sandstone & charred desert-obsidian backdrop
+        drawSharpPlatePath(0);
+        const plateGrad = ctx.createLinearGradient(bx - padX, topY, bx + bw + padX, botY);
+        plateGrad.addColorStop(0, 'rgba(42, 27, 13, 0.95)');
+        plateGrad.addColorStop(0.28, 'rgba(26, 17, 9, 0.96)');
+        plateGrad.addColorStop(0.5, 'rgba(54, 35, 16, 0.95)');
+        plateGrad.addColorStop(0.74, 'rgba(24, 15, 8, 0.96)');
+        plateGrad.addColorStop(1, 'rgba(46, 29, 14, 0.95)');
+        ctx.fillStyle = plateGrad;
+        ctx.fill();
 
-      ctx.font = '800 10.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
-      ctx.fillStyle = '#ffffff';
-      ctx.fillText(`${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp}`, w * 0.5, by + 11);
-      ctx.restore();
+        // Clipped procedural sand-grain texture & wind-carved diagonal dune striations
+        ctx.save();
+        drawSharpPlatePath(1);
+        ctx.clip();
+        // Sweeping desert dune ridge streaks
+        ctx.strokeStyle = 'rgba(235, 195, 118, 0.13)';
+        ctx.lineWidth = 1.2;
+        for (let i = -3; i <= 14; i++) {
+          const sx = bx - padX + i * 32;
+          ctx.beginPath();
+          ctx.moveTo(sx, botY + 6);
+          ctx.lineTo(sx + 26, topY - 8);
+          ctx.stroke();
+        }
+        // Fine tactile sand grains scattered deterministically across the nameplate
+        const grainSpanW = bw + padX * 2 + 34;
+        const grainSpanH = botY - topY + 14;
+        for (let g = 0; g < 110; g++) {
+          const gx = bx - padX - 17 + ((g * 73.13 + (g % 7) * 19.7) % grainSpanW);
+          const gy = topY - 7 + ((g * 41.37 + (g % 5) * 11.3) % grainSpanH);
+          const sz = g % 3 === 0 ? 1.8 : 1.15;
+          ctx.fillStyle = g % 2 === 0 ? 'rgba(245, 214, 146, 0.22)' : 'rgba(138, 92, 38, 0.26)';
+          ctx.fillRect(gx, gy, sz, sz);
+        }
+        // Subtle sunlit diagonal desert shimmer sweeping across the plate
+        const shimmerX = bx - padX + (((this.time * 58) % (grainSpanW + 120)) - 60);
+        const shimGrad = ctx.createLinearGradient(shimmerX - 36, topY, shimmerX + 36, botY);
+        shimGrad.addColorStop(0, 'rgba(255, 236, 179, 0)');
+        shimGrad.addColorStop(0.5, 'rgba(255, 236, 179, 0.14)');
+        shimGrad.addColorStop(1, 'rgba(255, 236, 179, 0)');
+        ctx.fillStyle = shimGrad;
+        ctx.fillRect(bx - padX - 24, topY - 10, grainSpanW + 24, grainSpanH + 10);
+        ctx.restore();
+
+        // Sharp double-beveled golden sandstone border + bright top razor edge
+        drawSharpPlatePath(0);
+        const rimGrad = ctx.createLinearGradient(cx, topY - 8, cx, botY + 6);
+        rimGrad.addColorStop(0, '#fff3c4');
+        rimGrad.addColorStop(0.35, '#e6b85c');
+        rimGrad.addColorStop(0.75, '#a86f24');
+        rimGrad.addColorStop(1, '#e8c474');
+        ctx.strokeStyle = rimGrad;
+        ctx.lineWidth = 2.2;
+        ctx.lineJoin = 'miter';
+        ctx.miterLimit = 6;
+        ctx.stroke();
+
+        // Crisp recessed inner facet border
+        drawSharpPlatePath(4);
+        ctx.strokeStyle = 'rgba(245, 208, 128, 0.34)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Razor-sharp protruding scorpion-claw side spikes flanking the nameplate
+        for (const s of [-1, 1]) {
+          const edgeX = s < 0 ? bx - padX - 17 : bx + bw + padX + 17;
+          ctx.beginPath();
+          ctx.moveTo(edgeX, midY);
+          ctx.lineTo(edgeX + s * 13, midY - 6);
+          ctx.lineTo(edgeX + s * 6, midY);
+          ctx.lineTo(edgeX + s * 13, midY + 6);
+          ctx.closePath();
+          ctx.fillStyle = '#e8bf68';
+          ctx.fill();
+          ctx.strokeStyle = '#3b240c';
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        // Sharp sculpted boss nameplate title with desert-gold gradient & angular chevron ornaments
+        ctx.font = '900 14.5px Georgia, "Times New Roman", serif';
+        ctx.textAlign = 'center';
+        const titleText = `◆ ▸ ${activeBoss.name} ◂ ◆`;
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = '#140c04';
+        ctx.strokeText(titleText, cx, by - 11);
+        const titleGrad = ctx.createLinearGradient(cx, by - 25, cx, by - 8);
+        titleGrad.addColorStop(0, '#fff9df');
+        titleGrad.addColorStop(0.55, '#f0c365');
+        titleGrad.addColorStop(1, '#c98628');
+        ctx.fillStyle = titleGrad;
+        ctx.fillText(titleText, cx, by - 11);
+
+        // Razor-chamfered HP bar track (angled spear ends)
+        const cut = 8;
+        const drawBarPoly = (x, y, width, height, rightSkew = cut) => {
+          const leftCut = Math.min(cut, width * 0.4);
+          const rightCut = Math.min(rightSkew, width * 0.4);
+          ctx.beginPath();
+          ctx.moveTo(x + leftCut, y);
+          ctx.lineTo(x + width, y);
+          ctx.lineTo(x + width - rightCut, y + height);
+          ctx.lineTo(x, y + height);
+          ctx.closePath();
+        };
+
+        drawBarPoly(bx, by, bw, bh, cut);
+        ctx.fillStyle = 'rgba(18, 11, 5, 0.94)';
+        ctx.fill();
+
+        // Sharp sandy-amber to molten desert-gold HP fill
+        if (pct > 0) {
+          ctx.save();
+          drawBarPoly(bx, by, bw, bh, cut);
+          ctx.clip();
+          const fillW = Math.max(4, bw * pct);
+          ctx.beginPath();
+          ctx.moveTo(bx, by);
+          ctx.lineTo(bx + fillW + 3, by);
+          ctx.lineTo(bx + fillW - 6, by + bh);
+          ctx.lineTo(bx, by + bh);
+          ctx.closePath();
+          const bg = ctx.createLinearGradient(bx, by, bx + bw, by);
+          bg.addColorStop(0, '#784210');
+          bg.addColorStop(0.38, '#c9892b');
+          bg.addColorStop(0.76, '#f0c462');
+          bg.addColorStop(1, '#fff3c4');
+          ctx.fillStyle = bg;
+          ctx.fill();
+
+          // Sharp sunlit top bevel highlight & etched notch ticks across the sand HP bar
+          ctx.fillStyle = 'rgba(255, 248, 214, 0.32)';
+          ctx.fillRect(bx, by, fillW, 3);
+          ctx.strokeStyle = 'rgba(42, 24, 8, 0.45)';
+          ctx.lineWidth = 1;
+          for (let n = 1; n < 8; n++) {
+            const nx = bx + (bw * n) / 8;
+            ctx.beginPath();
+            ctx.moveTo(nx + 2, by);
+            ctx.lineTo(nx - 2, by + bh);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Sharp golden-sandstone HP bar outline
+        drawBarPoly(bx, by, bw, bh, cut);
+        ctx.strokeStyle = '#e7c172';
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        // Crisp high-contrast HP readout
+        ctx.font = '900 10.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+        ctx.strokeStyle = 'rgba(20, 11, 4, 0.95)';
+        ctx.lineWidth = 3;
+        const hpStr = `${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp}`;
+        ctx.strokeText(hpStr, cx, by + 11.5);
+        ctx.fillStyle = '#fff9e6';
+        ctx.fillText(hpStr, cx, by + 11.5);
+        ctx.restore();
+      } else {
+        const bw = Math.min(360, w * 0.44);
+        const bh = 14;
+        const bx = (w - bw) * 0.5;
+        const by = 52;
+        ctx.save();
+        ctx.fillStyle = 'rgba(8, 3, 6, 0.88)';
+        ctx.strokeStyle = 'rgba(239, 68, 68, 0.82)';
+        ctx.lineWidth = 2;
+        this._roundRect(ctx, bx - 8, by - 26, bw + 16, 48, 7);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '900 13px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#ff3b4e';
+        ctx.fillText(`☠ BOSS: ${activeBoss.name}`, w * 0.5, by - 9);
+
+        ctx.fillStyle = 'rgba(40, 8, 12, 0.9)';
+        ctx.fillRect(bx, by, bw, bh);
+        const bg = ctx.createLinearGradient(bx, by, bx + bw, by);
+        bg.addColorStop(0, '#991b1b');
+        bg.addColorStop(0.55, '#ef4444');
+        bg.addColorStop(1, '#ff6d00');
+        ctx.fillStyle = bg;
+        ctx.fillRect(bx, by, bw * pct, bh);
+        ctx.strokeStyle = 'rgba(255, 190, 190, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(bx, by, bw, bh);
+
+        ctx.font = '800 10.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(`${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp}`, w * 0.5, by + 11);
+        ctx.restore();
+      }
     }
 
     // Golden screen-edge flash on MAX AMMO! pickup
@@ -6538,16 +6948,31 @@ export class GameRenderer {
       ctx.fillRect(bx, by, bw, bd);
     }
 
-    // Minimalist Enemies — solid bright RED dots (zero strokes, zero rings)
-    ctx.fillStyle = '#ff2233';
+    // Minimalist Enemies — solid bright RED dots (Hollow Celestial renders as a sharp sandy-gold diamond)
     for (const a of state.aliens) {
       if (a.hp <= 0) continue;
       const mx = toMapX(a.x);
       const my = toMapY(a.z);
-      const r = a.type === 'maul_unending' ? 5.6 : a.boss ? 4.8 : 3.2;
-      ctx.beginPath();
-      ctx.arc(mx, my, r, 0, Math.PI * 2);
-      ctx.fill();
+      if (a.type === 'hollow_celestial') {
+        const dr = 6.2;
+        ctx.fillStyle = '#f3c65f';
+        ctx.beginPath();
+        ctx.moveTo(mx, my - dr);
+        ctx.lineTo(mx + dr * 0.85, my);
+        ctx.lineTo(mx, my + dr);
+        ctx.lineTo(mx - dr * 0.85, my);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#5c360c';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      } else {
+        ctx.fillStyle = '#ff2233';
+        const r = a.type === 'maul_unending' ? 5.6 : a.boss ? 4.8 : 3.2;
+        ctx.beginPath();
+        ctx.arc(mx, my, r, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     // Remote Multiplayer Players (red for alien rivals, soft white for teammates)

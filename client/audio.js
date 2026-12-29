@@ -17,6 +17,10 @@ export class SoundEngine {
     this.volume = 1.0;
     this.ambientNodes = null;
     this.ambientGain = null;
+    this.bossMusicNodes = null;
+    this.bossMusicGain = null;
+    this.bossMusicTimer = null;
+    this.activeBossMusic = null;
     this._activeVoices = 0;
     this._gunBanks = {};
     this._shellBanks = null;
@@ -949,7 +953,7 @@ export class SoundEngine {
     const eerieScale = [293.66, 311.13, 415.30, 440.0, 220.0, 233.08, 349.23, 554.37];
     let step = 0;
     this.horrorMusicTimer = setInterval(() => {
-      if (!this.ctx || this.ctx.state !== 'running' || this.muted || !this.ambientNodes) return;
+      if (!this.ctx || this.ctx.state !== 'running' || this.muted || !this.ambientNodes || this.activeBossMusic) return;
       if (typeof document !== 'undefined' && document.hidden) return;
       const note = eerieScale[(step + Math.floor(Math.random() * 2)) % eerieScale.length];
       step++;
@@ -967,6 +971,7 @@ export class SoundEngine {
   }
 
   stopAmbientHorror() {
+    this.stopBossMusic();
     if (this.horrorMusicTimer) {
       clearInterval(this.horrorMusicTimer);
       this.horrorMusicTimer = null;
@@ -983,6 +988,197 @@ export class SoundEngine {
         try { n.stop(); n.disconnect(); } catch {}
       }
     }, 350);
+  }
+
+  // Special Boss Music: "Hollow Celestial" — Ancient Desert Scorpion Sovereign
+  // Driving D Phrygian Dominant (Hijaz) percussion, sharp plucked desert oud ostinato,
+  // hollow celestial bell counter-melodies, swirling sandstorm drone & resonant brass stabs!
+  startBossMusic(theme = 'hollow_celestial') {
+    this.unlock();
+    if (!this.ctx) return;
+    if (this.activeBossMusic === theme && this.bossMusicNodes) return;
+    this.stopBossMusic();
+    this.activeBossMusic = theme;
+    const t = this.ctx.currentTime;
+
+    // Smoothly duck background horror drone so the special boss music takes center stage
+    if (this.ambientGain && this.ambientNodes) {
+      this.ambientGain.gain.setTargetAtTime(0.02, t, 0.35);
+    }
+
+    // Spawn Fanfare: Sandstorm surge + resonant desert horn fifth + shimmering Hijaz celestial cascade + scorpion rattle
+    this._noise(1.85, 'bandpass', 420, 2200, 0.44, 0, 2.4, false, 0.72);
+    this._tone('sawtooth', 73.42, 73.42, 2.2, 0.42, 0.04, 0.22, true, 0.68);
+    this._tone('sawtooth', 110.0, 110.0, 2.1, 0.34, 0.08, 0.24, true, 0.68);
+    this._tone('sine', 36.71, 36.71, 2.3, 0.52, 0, 0.15, false, 0.45);
+    const introChimes = [587.33, 554.37, 466.16, 440.0, 369.99, 311.13, 293.66];
+    introChimes.forEach((hz, idx) => {
+      this._tone('sine', hz, hz * 0.997, 1.35, 0.22, 0.18 + idx * 0.11, 0.008, false, 0.88);
+      this._tone('triangle', hz * 2.0, hz * 1.995, 0.72, 0.09, 0.19 + idx * 0.11, 0.006, false, 0.85);
+    });
+    this._bugChitter(7, 2300, 0.36, 0.032);
+
+    // Continuous Desert-Celestial Drone Bed (D1 + A1 + hollow shimmering F#3 + swirling sand wind)
+    const bus = this.ctx.createGain();
+    bus.gain.setValueAtTime(0.0001, t);
+    bus.gain.linearRampToValueAtTime(0.32, t + 1.4);
+    bus.connect(this.sfxBus);
+
+    const droneLow = this.ctx.createOscillator();
+    droneLow.type = 'sawtooth';
+    droneLow.frequency.value = 36.71; // D1
+
+    const droneFifth = this.ctx.createOscillator();
+    droneFifth.type = 'triangle';
+    droneFifth.frequency.value = 55.0; // A1
+
+    const celestialShimmer = this.ctx.createOscillator();
+    celestialShimmer.type = 'sine';
+    celestialShimmer.frequency.value = 185.0; // F#3 (Hijaz major 3rd)
+
+    const shimmerHarm = this.ctx.createOscillator();
+    shimmerHarm.type = 'sine';
+    shimmerHarm.frequency.value = 293.66; // D4
+
+    const droneLP = this.ctx.createBiquadFilter();
+    droneLP.type = 'lowpass';
+    droneLP.frequency.value = 260;
+    droneLP.Q.value = 3.2;
+
+    const droneLfo = this.ctx.createOscillator();
+    droneLfo.type = 'sine';
+    droneLfo.frequency.value = 0.26;
+    const droneLfoGain = this.ctx.createGain();
+    droneLfoGain.gain.value = 110;
+    droneLfo.connect(droneLfoGain);
+    droneLfoGain.connect(droneLP.frequency);
+
+    const shimGain = this.ctx.createGain();
+    shimGain.gain.value = 0.18;
+
+    droneLow.connect(droneLP);
+    droneFifth.connect(droneLP);
+    celestialShimmer.connect(shimGain);
+    shimmerHarm.connect(shimGain);
+    shimGain.connect(bus);
+    droneLP.connect(bus);
+
+    // Swirling desert sandstorm air bed
+    const sandWind = this.ctx.createBufferSource();
+    sandWind.buffer = this.noiseBuffer;
+    sandWind.loop = true;
+    const sandBP = this.ctx.createBiquadFilter();
+    sandBP.type = 'bandpass';
+    sandBP.frequency.value = 780;
+    sandBP.Q.value = 3.8;
+    const sandLfo = this.ctx.createOscillator();
+    sandLfo.type = 'sine';
+    sandLfo.frequency.value = 0.18;
+    const sandLfoG = this.ctx.createGain();
+    sandLfoG.gain.value = 320;
+    sandLfo.connect(sandLfoG);
+    sandLfoG.connect(sandBP.frequency);
+    const sandGain = this.ctx.createGain();
+    sandGain.gain.value = 0.16;
+    sandWind.connect(sandBP);
+    sandBP.connect(sandGain);
+    sandGain.connect(bus);
+
+    droneLow.start(t);
+    droneFifth.start(t);
+    celestialShimmer.start(t);
+    shimmerHarm.start(t);
+    droneLfo.start(t);
+    sandWind.start(t);
+    sandLfo.start(t);
+
+    // Driving 32-step D Phrygian Dominant (Hijaz) Boss Battle Sequencer (~128 BPM)
+    const bassOstinato = [
+      73.42, 73.42, 77.78, 73.42, 55.00, 58.27, 69.30, 73.42,
+      73.42, 92.50, 98.00, 92.50, 77.78, 73.42, 69.30, 58.27,
+      73.42, 73.42, 77.78, 92.50, 110.0, 92.50, 77.78, 73.42,
+      116.54, 110.0, 92.50, 77.78, 73.42, 69.30, 58.27, 69.30,
+    ];
+    const celestialLead = [
+      587.33, 0, 739.99, 622.25, 587.33, 0, 554.37, 440.00,
+      466.16, 0, 587.33, 0, 622.25, 587.33, 554.37, 0,
+      739.99, 0, 783.99, 739.99, 622.25, 587.33, 466.16, 440.00,
+      554.37, 0, 587.33, 0, 880.00, 0, 739.99, 0,
+    ];
+    const dumSteps = new Set([0, 5, 8, 10, 16, 21, 24, 26, 30]);
+    const tekSteps = new Set([3, 7, 12, 14, 19, 23, 28, 31]);
+
+    let step = 0;
+    this.bossMusicTimer = setInterval(() => {
+      if (!this.ctx || this.ctx.state !== 'running' || this.muted || !this.bossMusicNodes) return;
+      if (typeof document !== 'undefined' && document.hidden) return;
+      const idx = step % 32;
+      const barStart = idx === 0 || idx === 16;
+
+      // 1. Desert War-Drum / Darbuka Percussion
+      if (dumSteps.has(idx)) {
+        this._tone('sine', 92, 34, 0.20, barStart ? 0.56 : 0.42, 0, 0.004, false, 0.28);
+        this._noise(0.06, 'lowpass', 360, 120, 0.24, 0, 1.0, false, 0.22);
+      }
+      if (tekSteps.has(idx)) {
+        this._noise(0.045, 'bandpass', 2600, 1400, 0.22, 0, 2.8, false, 0.30, (idx % 2 ? -0.35 : 0.35));
+        this._tone('triangle', 680, 320, 0.045, 0.16, 0, 0.002, false, 0.24, (idx % 2 ? -0.35 : 0.35));
+      }
+      // Subtle scorpion chitin shaker on off-beats
+      if (idx % 2 === 1) {
+        this._noise(0.028, 'highpass', 5400, 3200, 0.10, 0, 1.5, false, 0.20, (idx % 4 === 1 ? -0.45 : 0.45));
+      }
+
+      // 2. Sharp Plucked Desert Oud / Stinger Ostinato
+      const bassHz = bassOstinato[idx];
+      if (bassHz) {
+        this._tone('sawtooth', bassHz * 2, bassHz * 1.98, 0.19, 0.24, 0, 0.004, true, 0.38);
+        this._tone('triangle', bassHz, bassHz * 0.995, 0.21, 0.28, 0, 0.004, false, 0.24);
+      }
+
+      // 3. Ethereal Hollow Celestial Chime Lead
+      const leadHz = celestialLead[idx];
+      if (leadHz) {
+        this._tone('sine', leadHz, leadHz * 0.996, 0.62, 0.18, 0.01, 0.008, false, 0.84, Math.sin(idx * 0.7) * 0.4);
+        this._tone('triangle', leadHz * 1.5, leadHz * 1.495, 0.34, 0.07, 0.02, 0.006, false, 0.80, -Math.sin(idx * 0.7) * 0.35);
+      }
+
+      // 4. Heavy Brass Power Stab on Bar Downbeats
+      if (barStart) {
+        const root = idx === 0 ? 73.42 : 58.27;
+        this._tone('sawtooth', root, root * 0.99, 0.88, 0.28, 0, 0.05, true, 0.62);
+        this._tone('sawtooth', root * 1.5, root * 1.49, 0.82, 0.20, 0.02, 0.06, true, 0.62);
+      }
+
+      step++;
+    }, 235);
+
+    this.bossMusicGain = bus;
+    this.bossMusicNodes = [droneLow, droneFifth, celestialShimmer, shimmerHarm, droneLfo, sandWind, sandLfo];
+  }
+
+  stopBossMusic() {
+    this.activeBossMusic = null;
+    if (this.bossMusicTimer) {
+      clearInterval(this.bossMusicTimer);
+      this.bossMusicTimer = null;
+    }
+    if (this.ctx && this.ambientGain && this.ambientNodes) {
+      this.ambientGain.gain.setTargetAtTime(0.22, this.ctx.currentTime, 0.45);
+    }
+    if (!this.bossMusicNodes || !this.ctx) return;
+    const t = this.ctx.currentTime;
+    if (this.bossMusicGain) {
+      this.bossMusicGain.gain.setTargetAtTime(0.0001, t, 0.25);
+    }
+    const nodes = this.bossMusicNodes;
+    this.bossMusicNodes = null;
+    this.bossMusicGain = null;
+    setTimeout(() => {
+      for (const n of nodes) {
+        try { n.stop(); n.disconnect(); } catch {}
+      }
+    }, 450);
   }
 
   playHeartbeat() {
@@ -1671,7 +1867,39 @@ export class SoundEngine {
       return;
     }
 
-    const isBoss = ['tyrant', 'broodmother', 'butcher', 'leviathan', 'reaper', 'juggernaut', 'overlord'].includes(alienType);
+    // 2B. Hollow Celestial (Round 30 Desert Scorpion Sovereign) — razor chitin clacks, hollow celestial chimes & venom hiss
+    if (alienType === 'hollow_celestial') {
+      if (kind === 'ambient') {
+        this._bugChitter(5, 1950 * v, 0.34 * vol, 0.04);
+        this._tone('sine', 293.66 * v, 277.18 * v, 0.65, 0.16 * vol, 0.04, 0.04, false, 0.72, pan || 0);
+      } else if (kind === 'lunge' || kind === 'attack') {
+        this._bugChitter(6, 2500 * v, 0.56 * vol, 0.022);
+        this._monsterVocal(210 * v, 62 * v, 58, 150, 0.48, 0.74 * vol, 0, 0.52, pan);
+        this._noise(0.24, 'bandpass', 3200, 950, 0.42 * vol, 0.02, 2.2, true, 0.38, pan || 0);
+      } else if (kind === 'spit') {
+        // Sharp scorpion stinger whip-crack + glowing celestial venom hiss!
+        this._noise(0.18, 'highpass', 3600, 1200, 0.54 * vol, 0, 2.0, true, 0.34, pan || 0);
+        this._tone('triangle', 739.99 * v, 311.13 * v, 0.24, 0.38 * vol, 0.01, 0.004, false, 0.55, pan || 0);
+        this._bugChitter(3, 2700 * v, 0.42 * vol, 0.018);
+      } else if (kind === 'hurt') {
+        this.playBloodGore(false);
+        this._bugChitter(4, 2100 * v, 0.48 * vol, 0.025);
+        this._monsterVocal(280 * v, 110 * v, 62, 130, 0.28, 0.58 * vol, 0, 0.44, pan);
+      } else if (kind === 'death') {
+        this.playBloodGore(true);
+        this._bugChitter(9, 1750 * v, 0.62 * vol, 0.028);
+        this._monsterVocal(260 * v, 28 * v, 54, 145, 1.65, 0.94 * vol, 0, 0.72, pan);
+        this._tone('sine', 587.33, 146.83, 1.55, 0.34 * vol, 0.05, 0.02, false, 0.85, pan || 0);
+        this._tone('sine', 110, 22, 1.45, 0.88 * vol, 0.02, 0.005, false, 0.55, pan || 0);
+      } else if (kind === 'roar') {
+        this._bugChitter(8, 2400 * v, 0.56 * vol, 0.026);
+        this._monsterVocal(178 * v, 42 * v, 52, 140, 1.38, 0.88 * vol, 0, 0.68, pan);
+        this._tone('sine', 739.99, 293.66, 1.25, 0.26 * vol, 0.04, 0.03, false, 0.82, pan || 0);
+      }
+      return;
+    }
+
+    const isBoss = ['tyrant', 'broodmother', 'hollow_celestial', 'butcher', 'leviathan', 'reaper', 'juggernaut', 'overlord'].includes(alienType);
 
     // 3. Larger Alien Horror Screams, Stalking Hisses & Predatory Lunge Shrieks
     if (kind === 'ambient') {
@@ -1907,9 +2135,15 @@ export class SoundEngine {
     }
   }
 
-  playWaveStart(isBoss = false, isSilentBoss = false) {
+  playWaveStart(isBoss = false, isSilentBoss = false, bossType = null) {
     this.unlock();
     if (!this.ctx) return;
+    if (bossType === 'hollow_celestial') {
+      this.startBossMusic('hollow_celestial');
+      this.playAlienSound('hollow_celestial', 'roar');
+      return;
+    }
+    this.stopBossMusic();
     if (isSilentBoss) {
       // Maul the Unending arrives in eerie, dead silence — only a faint sub-bass pressure drop
       this._tone('sine', 42, 22, 1.4, 0.32, 0, 0.25, false, 0.55);
@@ -2123,6 +2357,13 @@ export class SoundEngine {
         lines: [
           'The Endless Hunger is in the sector! Watch out for its flesheater spider swarm!',
           'The Endless Hunger just breached with flesheater spiders — burn them down!',
+        ],
+      },
+      boss_hollow_celestial: {
+        priority: 4, cooldown: 8000, tag: 'ROUND 30 // SOLO BOSS',
+        lines: [
+          'Sandstorm surge in Sector Nine! Hollow Celestial — colossal scorpion sovereign, and it is coming alone!',
+          'Contact! Hollow Celestial breached solo! Watch that overhead stinger and razor claws!',
         ],
       },
       boss_butcher: {
