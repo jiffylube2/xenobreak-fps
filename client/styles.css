@@ -856,6 +856,12 @@ body.touch-active #battle-comms-hud {
   font-weight: 700;
 }
 
+.trophy-pill {
+  background: rgba(14, 10, 18, 0.88);
+  box-shadow: 0 0 10px rgba(255, 213, 79, 0.22);
+  letter-spacing: 0.04em;
+}
+
 .perk-tag-inline { display: inline-flex; align-items: center; gap: 5px; }
 
 .shield-panel {

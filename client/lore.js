@@ -372,7 +372,7 @@ export const ENEMY_LOG_ENTRIES = [
     description:
       'A horrifying 9-foot-tall slender pale legless upright worm that drives every other alien out of Sector 09 before emerging in an eerie slow reveal. Smiles wide every 3.5 seconds to launch ferocious lunges while spitting lethal mouth poison.',
     weakness: 'Sidestep its 3.5s smiling lunge windup and unleash headshots during recovery.',
-    traits: ['SOLO ROUND', '3.5s SMILING LUNGE', 'POISON SPIT', '9FT TALL'],
+    traits: ['SOLO ROUND', '3.5s SMILING LUNGE', '9FT TALL', 'TROPHY: 1FT FANGTOOTH'],
   },
   {
     id: 'broodmother',
@@ -382,9 +382,9 @@ export const ENEMY_LOG_ENTRIES = [
     image: './art/boss_broodmother.jpg',
     accent: '#f97316',
     description:
-      'The Endless Hunger—a colossal smooth-and-hairy 10.6m spider monstrosity that stalks the arena completely solo. Fires relentless 3-round venomous acid volleys while navigating pillars with terrifying speed.',
+      'The Endless Hunger—a colossal smooth-and-hairy 9.6m spider monstrosity that stalks the arena completely solo. Fires relentless 3-round venomous acid volleys while navigating pillars with terrifying speed.',
     weakness: 'Use pillars to break 3-burst volleys and drop RPG-7 or Overclocked fire into its clustered eyes.',
-    traits: ['SOLO ROUND', '3-BURST VOLLEY', 'COLOSSAL (10.6M)', 'HAIRY 3D ARACHNID'],
+    traits: ['SOLO ROUND', '3-BURST VOLLEY', 'COLOSSAL (9.6M)', 'TROPHY: RED EYEBALL'],
   },
   {
     id: 'hollow_celestial',

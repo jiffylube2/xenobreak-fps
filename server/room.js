@@ -280,11 +280,11 @@ export class GameRoom {
     if (killed) {
       this.aliens.delete(alien.id);
       const pts = alien.score + (isHead ? 50 : 0);
-      this._awardKill(killer, alien.name, isHead, pts, alien.x, alien.y, alien.z, alien.boss);
+      this._awardKill(killer, alien.name, isHead, pts, alien.x, alien.y, alien.z, alien.boss, alien.type);
     }
   }
 
-  _awardKill(player, victimName, headshot, points, x, y, z, isBoss = false) {
+  _awardKill(player, victimName, headshot, points, x, y, z, isBoss = false, alienType = null) {
     player.kills += 1;
     player.streak += 1;
     player.score += points;
@@ -295,6 +295,7 @@ export class GameRoom {
       victimName,
       headshot,
       isBoss,
+      alienType,
       points,
       streak: player.streak,
       killerScore: player.score,

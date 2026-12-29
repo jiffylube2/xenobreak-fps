@@ -875,6 +875,12 @@ body.touch-active #battle-comms-hud {
   font-weight: 700;
 }
 
+.trophy-pill {
+  background: rgba(14, 10, 18, 0.88);
+  box-shadow: 0 0 10px rgba(255, 213, 79, 0.22);
+  letter-spacing: 0.04em;
+}
+
 .perk-tag-inline { display: inline-flex; align-items: center; gap: 5px; }
 
 .shield-panel {
@@ -4259,6 +4265,164 @@ function getBossForWave(waveNum) {
   return BOSS_ROSTER[(Math.floor(waveNum / 10) - 1) % BOSS_ROSTER.length];
 }
 
+// Unique 3D Collectible Trophy dropped by every Boss upon defeat + Boss Coin Shower config
+const BOSS_COIN_CONFIG = {
+  defaultCount: 20,
+  coinValue: 25,
+  life: 60.0,
+  magnetRadius: 4.6,
+  collectRadius: 1.95,
+};
+const BOSS_TROPHIES = {
+  mother_of_nothing: {
+    id: 'trophy_fangtooth',
+    bossId: 'mother_of_nothing',
+    roundLabel: 'ROUND 10',
+    name: 'VOID FANGTOOTH',
+    shortName: 'FANGTOOTH',
+    desc: 'Razor-sharp 1-foot curved fangtooth torn from the Mother of Nothing',
+    meshKey: 'fangtooth',
+    lengthMeters: 0.31, // ~1 foot long (12 inches = 0.3048m)
+    color: '#e6f5dc',
+    glowColor: [0.65, 1.0, 0.55],
+    bonusPoints: 350,
+    coinCount: 20,
+    coinValue: 25,
+  },
+  broodmother: {
+    id: 'trophy_red_eyeball',
+    bossId: 'broodmother',
+    roundLabel: 'ROUND 20',
+    name: 'RED EYEBALL',
+    shortName: 'RED EYE',
+    desc: 'Glistening crimson arachnid eyeball ripped from The Endless Hunger',
+    meshKey: 'red_eyeball',
+    color: '#ff2244',
+    glowColor: [1.0, 0.14, 0.22],
+    bonusPoints: 450,
+    coinCount: 22,
+    coinValue: 25,
+  },
+  hollow_celestial: {
+    id: 'trophy_stinger',
+    bossId: 'hollow_celestial',
+    roundLabel: 'ROUND 30',
+    name: 'CELESTIAL STINGER',
+    shortName: 'STINGER',
+    desc: 'Venomous golden-sandstone scorpion stinger barb of Hollow Celestial',
+    meshKey: 'stinger',
+    color: '#f5c249',
+    glowColor: [1.0, 0.76, 0.24],
+    bonusPoints: 550,
+    coinCount: 24,
+    coinValue: 25,
+  },
+  leviathan: {
+    id: 'trophy_acid_core',
+    bossId: 'leviathan',
+    roundLabel: 'ROUND 40',
+    name: 'PLAGUE ACID CORE',
+    shortName: 'ACID CORE',
+    desc: 'Pulsing radioactive necrotic core crystal from Plague Leviathan',
+    meshKey: 'acid_core',
+    color: '#84ff1a',
+    glowColor: [0.52, 1.0, 0.12],
+    bonusPoints: 650,
+    coinCount: 26,
+    coinValue: 25,
+  },
+  reaper: {
+    id: 'trophy_scythe_claw',
+    bossId: 'reaper',
+    roundLabel: 'ROUND 50',
+    name: 'REAPER SCYTHE CLAW',
+    shortName: 'SCYTHE',
+    desc: 'Razor-curved crimson-edged bone scythe torn from Nightmare Reaper',
+    meshKey: 'scythe_claw',
+    color: '#ff385c',
+    glowColor: [1.0, 0.18, 0.34],
+    bonusPoints: 750,
+    coinCount: 28,
+    coinValue: 25,
+  },
+  juggernaut: {
+    id: 'trophy_molten_horn',
+    bossId: 'juggernaut',
+    roundLabel: 'ROUND 60',
+    name: 'OBSIDIAN MOLTEN HORN',
+    shortName: 'MOLTEN HORN',
+    desc: 'Seared iron-chitin furnace horn shattered off Obsidian Juggernaut',
+    meshKey: 'molten_horn',
+    color: '#ff7b24',
+    glowColor: [1.0, 0.48, 0.12],
+    bonusPoints: 850,
+    coinCount: 30,
+    coinValue: 25,
+  },
+  overlord: {
+    id: 'trophy_void_skull',
+    bossId: 'overlord',
+    roundLabel: 'ROUND 70',
+    name: 'ABYSSAL SKULL RELIC',
+    shortName: 'VOID SKULL',
+    desc: 'Crowned triple-eyed violet skull claimed from Void Overlord',
+    meshKey: 'void_skull',
+    color: '#c084fc',
+    glowColor: [0.76, 0.36, 1.0],
+    bonusPoints: 1000,
+    coinCount: 32,
+    coinValue: 25,
+  },
+  maul_unending: {
+    id: 'trophy_maul_mandible',
+    bossId: 'maul_unending',
+    roundLabel: 'LEVEL 55',
+    name: 'MAUL CROWN MANDIBLE',
+    shortName: 'MAUL FANG',
+    desc: 'Twin-barbed apex venom mandible of Maul the Unending',
+    meshKey: 'maul_mandible',
+    color: '#d9f99d',
+    glowColor: [0.74, 1.0, 0.20],
+    bonusPoints: 1500,
+    coinCount: 40,
+    coinValue: 35,
+  },
+  // Legacy boss fallbacks
+  tyrant: {
+    id: 'trophy_tyrant_horn',
+    bossId: 'tyrant',
+    roundLabel: 'BOSS',
+    name: 'TYRANT FURNACE HORN',
+    shortName: 'TYRANT HORN',
+    desc: 'Scorched furnace horn of the Apex Xeno-Tyrant',
+    meshKey: 'molten_horn',
+    color: '#ff6a00',
+    glowColor: [1.0, 0.42, 0.08],
+    bonusPoints: 400,
+    coinCount: 20,
+    coinValue: 25,
+  },
+  butcher: {
+    id: 'trophy_butcher_blade',
+    bossId: 'butcher',
+    roundLabel: 'BOSS',
+    name: 'BUTCHER CLEAVER SHARD',
+    shortName: 'CLEAVER',
+    desc: 'Blood-soaked bone cleaver shard of The Flesh Butcher',
+    meshKey: 'scythe_claw',
+    color: '#ef4444',
+    glowColor: [0.95, 0.16, 0.20],
+    bonusPoints: 500,
+    coinCount: 22,
+    coinValue: 25,
+  },
+};
+function getBossTrophy(bossType) {
+  if (!bossType) return null;
+  return BOSS_TROPHIES[bossType] || null;
+}
+
+
 // Rounds 1-5: 25 enemies, Rounds 6-13: 35 enemies, Rounds 14-21: 30 enemies, Rounds 22-50: consistent 35 enemies, Round 51+: +10/round up to 500.
 function getWaveEnemyCount(waveNum) {
   const round = Math.max(1, Math.floor(waveNum || 1));
@@ -4459,9 +4623,9 @@ const ALIEN_TYPES = {
     damage: 24,
     attackRange: 21.0,
     attackCooldown: 1.95,
-    radius: 5.44, // ~13% smaller than 6.25
-    collisionRadius: 2.18, // ~13% smaller than 2.5, keeps boss able to navigate around pillars
-    height: 10.66, // ~13% smaller than 12.25
+    radius: 4.9, // 10% smaller than 5.44
+    collisionRadius: 1.96, // 10% smaller than 2.18, keeps boss able to navigate around pillars
+    height: 9.59, // 10% smaller than 10.66
     widthRatio: 1.55,
     score: 950,
     bloodColor: '#d90020',
@@ -4471,7 +4635,7 @@ const ALIEN_TYPES = {
     ranged: true,
     burstCount: 3,
     soloRound: true,
-    scale: 8.05, // ~13% smaller than 9.25
+    scale: 7.25, // 10% smaller than 8.05
   },
   // Boss 3 (Wave 30): HOLLOW CELESTIAL — Colossal desert-sandstone celestial scorpion, 10% stronger than Round 20 boss, spawns completely alone with special music & sandy sharp HUD
   hollow_celestial: {
@@ -7305,6 +7469,192 @@ class SoundEngine {
     this._tone('sine', 1046.5, 1046.5, 0.72, 0.5, 0.24, 0.005, false, 0.62);
     this._tone('sine', 1567.98, 1567.98, 0.65, 0.34, 0.30, 0.005, false, 0.64);
   }
+
+  // Physically modeled AudioBuffer simulating a heavy cloth/leather pouch full of metallic gold coins clinking & rattling together
+  _buildCoinBagBuffer(kind = 'drop', variant = 0) {
+    if (!this.ctx) return null;
+    const sr = this.ctx.sampleRate || 44100;
+    const isDrop = kind === 'drop';
+    const dur = isDrop ? 1.05 : 0.42;
+    const len = Math.floor(sr * dur);
+    const buf = this.ctx.createBuffer(1, len, sr);
+    const data = buf.getChannelData(0);
+    const invSr = 1 / sr;
+
+    // Deterministic seeded PRNG so each variant is crisp, repeatable, and rich
+    let seed = (isDrop ? 7193 : 3541) + variant * 997;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+
+    // Build clustered metallic coin-on-coin strikes (waves of dense jostling inside a bag + trailing settle clinks)
+    const strikes = [];
+    if (isDrop) {
+      // Wave 1 (0.00 - 0.16s): heavy sack hit & burst of coins slamming together
+      for (let i = 0; i < 16; i++) {
+        strikes.push({
+          t: i * 0.0085 + rand() * 0.014,
+          amp: 0.65 + rand() * 0.45,
+          pitch: 0.86 + rand() * 0.32,
+          decay: 0.032 + rand() * 0.028,
+          phase: rand() * Math.PI * 2,
+        });
+      }
+      // Wave 2 (0.15 - 0.46s): dense spilling cascade of coins rattling over each other
+      for (let i = 0; i < 18; i++) {
+        strikes.push({
+          t: 0.14 + i * 0.017 + rand() * 0.022,
+          amp: 0.48 + rand() * 0.42,
+          pitch: 0.84 + rand() * 0.36,
+          decay: 0.028 + rand() * 0.034,
+          phase: rand() * Math.PI * 2,
+        });
+      }
+      // Wave 3 (0.46 - 0.88s): individual coins bouncing & settling on stone floor
+      for (let i = 0; i < 10; i++) {
+        strikes.push({
+          t: 0.45 + i * 0.042 + rand() * 0.025,
+          amp: (0.42 - i * 0.03) * (0.7 + rand() * 0.45),
+          pitch: 0.88 + rand() * 0.30,
+          decay: 0.034 + rand() * 0.026,
+          phase: rand() * Math.PI * 2,
+        });
+      }
+    } else {
+      // Compact heavy coin-pouch jingle (like tossing/shaking coins inside a full coin bag)
+      for (let i = 0; i < 14; i++) {
+        const wave = i < 7 ? i * 0.011 : 0.095 + (i - 7) * 0.024;
+        strikes.push({
+          t: wave + rand() * 0.012,
+          amp: (i < 7 ? 0.78 : 0.44) * (0.7 + rand() * 0.4),
+          pitch: 0.87 + rand() * 0.32,
+          decay: 0.024 + rand() * 0.026,
+          phase: rand() * Math.PI * 2,
+        });
+      }
+    }
+
+    // Authentic stamped brass/gold coin inharmonic circular-plate modal frequencies
+    const baseModes = [
+      { f: 2840, a: 0.46, dMult: 1.15 },
+      { f: 4460, a: 0.68, dMult: 1.00 },
+      { f: 6380, a: 0.60, dMult: 0.86 },
+      { f: 8620, a: 0.42, dMult: 0.70 },
+      { f: 11140, a: 0.24, dMult: 0.52 },
+    ];
+
+    // Pre-generate gentle leather/canvas bag friction rustle + initial pouch weight thump
+    let lpState = 0;
+    let bpState = 0;
+    for (let i = 0; i < len; i++) {
+      const t = i * invSr;
+      // Soft heavy pouch thump at impact (very brief damped leather sack weight)
+      let bagBody = 0;
+      if (t < 0.085) {
+        const thumpEnv = Math.exp(-t / 0.018);
+        bagBody += Math.sin(2 * Math.PI * (128 - t * 480) * t) * thumpEnv * (isDrop ? 0.42 : 0.26);
+      }
+      // Canvas/leather coin-bag fabric rustle envelope
+      const rustleEnv = isDrop
+        ? (t < 0.38 ? Math.sin(Math.min(1, t / 0.04) * Math.PI * 0.5) * Math.exp(-Math.max(0, t - 0.06) / 0.14) : 0)
+        : (t < 0.22 ? Math.sin(Math.min(1, t / 0.025) * Math.PI * 0.5) * Math.exp(-Math.max(0, t - 0.04) / 0.075) : 0);
+      const wn = rand() * 2 - 1;
+      lpState += 0.24 * (wn - lpState);
+      bpState += 0.07 * (lpState - bpState);
+      const bagRustle = (lpState - bpState) * rustleEnv * (isDrop ? 0.55 : 0.42);
+      data[i] = bagBody + bagRustle;
+    }
+
+    // Add every metallic coin-on-coin modal ring into the sample buffer
+    for (let k = 0; k < strikes.length; k++) {
+      const st = strikes[k];
+      const startIdx = Math.max(0, Math.floor(st.t * sr));
+      const ringSamples = Math.min(len - startIdx, Math.floor((st.decay * 5.2 + 0.012) * sr));
+      for (let j = 0; j < ringSamples; j++) {
+        const dt = j * invSr;
+        // Crisp 0.9ms metal-on-metal contact tick
+        let hit = dt < 0.0009 ? (rand() * 2 - 1) * (1 - dt / 0.0009) * 0.36 : 0;
+        for (let m = 0; m < baseModes.length; m++) {
+          const md = baseModes[m];
+          const freq = md.f * st.pitch;
+          if (freq < sr * 0.45) {
+            hit += Math.sin(2 * Math.PI * freq * dt + st.phase + m * 0.9) * Math.exp(-dt / (st.decay * md.dMult)) * md.a;
+          }
+        }
+        data[startIdx + j] += hit * st.amp * 0.24;
+      }
+    }
+
+    // Normalize with clean smooth fade-out
+    let maxAbs = 0.0001;
+    for (let i = 0; i < len; i++) {
+      const a = Math.abs(data[i]);
+      if (a > maxAbs) maxAbs = a;
+    }
+    const scale = 0.92 / maxAbs;
+    const fadeLen = Math.min(Math.floor(sr * 0.025), Math.floor(len * 0.15));
+    for (let i = 0; i < len; i++) {
+      let env = scale;
+      if (i >= len - fadeLen) env *= (len - i) / fadeLen;
+      data[i] *= env;
+    }
+    return buf;
+  }
+
+  _getCoinBagBuffer(kind = 'drop', variant = 0) {
+    if (!this.ctx) return null;
+    if (!this._coinBagBuffers) this._coinBagBuffers = {};
+    const key = `${kind}_${variant}`;
+    if (!this._coinBagBuffers[key]) {
+      this._coinBagBuffers[key] = this._buildCoinBagBuffer(kind, variant);
+    }
+    return this._coinBagBuffers[key];
+  }
+
+  // Heavy bag-of-coins spill & rattle cascade when a Boss is defeated and drops gold coins
+  playCoinBagDrop() {
+    this.unlock();
+    if (!this.ctx) return;
+    const bufA = this._getCoinBagBuffer('drop', 0);
+    const bufB = this._getCoinBagBuffer('drop', 1);
+    // Stereo layered double-bag cascade so the floor erupts with heavy jingling gold coins
+    this._playBuffer(bufA, 1.05, 0.0, 0.98 + Math.random() * 0.06, 0.28, -0.24, 0, 0, true);
+    this._playBuffer(bufB, 0.88, 0.075, 1.03 + Math.random() * 0.07, 0.30, 0.28, 0, 0, true);
+    // Subtle warm low sack thump underneath
+    this._tone('sine', 135, 52, 0.14, 0.34, 0, 0.004, false, 0.22);
+  }
+
+  // Rich heavy pouch-of-coins jingle when collecting boss gold coins
+  playCoinBagPickup(combo = 1) {
+    this.unlock();
+    if (!this.ctx) return;
+    const now = performance.now();
+    if (this._lastCoinSfxTime && now - this._lastCoinSfxTime < 62) return;
+    this._lastCoinSfxTime = now;
+    const variant = Math.floor(Math.random() * 3);
+    const buf = this._getCoinBagBuffer('pickup', variant);
+    const pitchBoost = Math.min(0.18, Math.max(0, (combo - 1) * 0.016));
+    const rate = 0.96 + pitchBoost + (Math.random() - 0.5) * 0.06;
+    const pan = (Math.random() - 0.5) * 0.36;
+    this._playBuffer(buf, 0.92, 0, rate, 0.22, pan, 0, 0, true);
+  }
+
+  // Prestigious relic acquisition chime when claiming a Boss Trophy (Fangtooth, Red Eyeball, etc.)
+  playTrophyPickup() {
+    this.unlock();
+    if (!this.ctx) return;
+    // Deep weighty relic boom + shimmering metallic bronze-gold harmonic chord
+    this._tone('sine', 146.83, 55, 0.55, 0.65, 0, 0.004, false, 0.42);
+    this._tone('triangle', 440.0, 440.0, 0.32, 0.42, 0.0, 0.004, false, 0.52);
+    this._tone('triangle', 554.37, 554.37, 0.38, 0.42, 0.07, 0.004, false, 0.54);
+    this._tone('triangle', 659.25, 659.25, 0.46, 0.46, 0.14, 0.004, false, 0.56);
+    this._tone('sine', 880.0, 880.0, 0.72, 0.50, 0.21, 0.005, false, 0.62);
+    this._tone('sine', 1318.51, 1318.51, 0.68, 0.34, 0.28, 0.005, false, 0.64);
+    // Subtle metallic relic shimmer ring
+    this._metalClick(3200, 0.09, 0.32, 0.02, 0.42, 0);
+  }
+
 
   playShieldHit(broken = false, tierRemaining = 0, tierCracked = false) {
     this.unlock();
@@ -11085,6 +11435,8 @@ class GameRenderer {
     this.entityMeshes = {};
     this.weaponMeshes = {};
     this.wallWeaponMeshes = {};
+    this.trophyMeshes = {};
+    this.coinMesh = null;
     this.heroRifleMesh = null;
     this.bloodMeshes = {};
     this.bloodDecals = [];
@@ -11139,6 +11491,8 @@ class GameRenderer {
       this.entityMeshes = {};
       this.weaponMeshes = {};
       this.wallWeaponMeshes = {};
+      this.trophyMeshes = {};
+      this.coinMesh = null;
       this.heroRifleMesh = null;
       this.shieldVestHoverMesh = null;
       this.revivalBandageMesh = null;
@@ -14949,6 +15303,366 @@ class GameRenderer {
 
       this.sparkBoxMesh = upload(v, {});
     }
+
+    // =========================================================================
+    // 10. 3D BOSS TROPHY MESHES (UNIQUE RELIC FOR EVERY BOSS) + 3D GOLD COIN
+    // =========================================================================
+    const addSphere = (arr, cx, cy, cz, rx, ry, rz, col, part = 0, metal = 0.28, segs = 14, rings = 10) => {
+      const pv = (x, y, z, nx, ny, nz) => arr.push(x, y, z, nx, ny, nz, col[0], col[1], col[2], part, metal);
+      for (let r = 0; r < rings; r++) {
+        const t0 = (r / rings) * Math.PI;
+        const t1 = ((r + 1) / rings) * Math.PI;
+        const st0 = Math.sin(t0), ct0 = Math.cos(t0);
+        const st1 = Math.sin(t1), ct1 = Math.cos(t1);
+        for (let s = 0; s < segs; s++) {
+          const p0 = (s / segs) * Math.PI * 2;
+          const p1 = ((s + 1) / segs) * Math.PI * 2;
+          const sp0 = Math.sin(p0), cp0 = Math.cos(p0);
+          const sp1 = Math.sin(p1), cp1 = Math.cos(p1);
+          const pt = (st, ct, sp, cp) => {
+            const nx = st * cp;
+            const ny = ct;
+            const nz = st * sp;
+            const nLen = Math.hypot(nx / Math.max(0.001, rx), ny / Math.max(0.001, ry), nz / Math.max(0.001, rz)) || 1;
+            return [cx + nx * rx, cy + ny * ry, cz + nz * rz, (nx / rx) / nLen, (ny / ry) / nLen, (nz / rz) / nLen];
+          };
+          const a = pt(st0, ct0, sp0, cp0);
+          const b = pt(st1, ct1, sp0, cp0);
+          const c = pt(st1, ct1, sp1, cp1);
+          const d = pt(st0, ct0, sp1, cp1);
+          if (r > 0) {
+            pv(...a); pv(...b); pv(...d);
+          }
+          if (r < rings - 1) {
+            pv(...b); pv(...c); pv(...d);
+          }
+        }
+      }
+    };
+
+    // Smooth curved tapered fang/horn/stinger loft along a 3D spine with optional razor-beveled blade edge
+    const addCurvedFang = (arr, spine, colBase, colTip, part = 0, metal = 0.52, segs = 10, sharpEdge = true) => {
+      const rings = [];
+      for (let i = 0; i < spine.length; i++) {
+        const cur = spine[i];
+        const prev = spine[Math.max(0, i - 1)];
+        const next = spine[Math.min(spine.length - 1, i + 1)];
+        let tx = next.x - prev.x;
+        let ty = next.y - prev.y;
+        let tz = next.z - prev.z;
+        const tLen = Math.hypot(tx, ty, tz) || 1;
+        tx /= tLen; ty /= tLen; tz /= tLen;
+        // Local right (mostly X) and forward/inner normal orthogonal to tangent
+        let rx = 1, ry = 0, rz = 0;
+        const dotX = rx * tx + ry * ty + rz * tz;
+        rx -= dotX * tx; ry -= dotX * ty; rz -= dotX * tz;
+        const rLen = Math.hypot(rx, ry, rz) || 1;
+        rx /= rLen; ry /= rLen; rz /= rLen;
+        // Cross tangent x right -> binormal
+        const bx = ty * rz - tz * ry;
+        const by = tz * rx - tx * rz;
+        const bz = tx * ry - ty * rx;
+
+        const u = i / Math.max(1, spine.length - 1);
+        const col = [
+          colBase[0] + (colTip[0] - colBase[0]) * u,
+          colBase[1] + (colTip[1] - colBase[1]) * u,
+          colBase[2] + (colTip[2] - colBase[2]) * u,
+        ];
+        const ring = [];
+        for (let s = 0; s < segs; s++) {
+          const ang = (s / segs) * Math.PI * 2;
+          let ca = Math.cos(ang);
+          let sa = Math.sin(ang);
+          // Diamond-pinched razor edges along +B / -B for deadly sharp fang/blade silhouette
+          if (sharpEdge) {
+            ca = Math.sign(ca) * Math.pow(Math.abs(ca), 1.35);
+            sa = Math.sign(sa) * Math.pow(Math.abs(sa), 0.78);
+          }
+          const ox = rx * ca * cur.rx + bx * sa * cur.rz;
+          const oy = ry * ca * cur.rx + by * sa * cur.rz;
+          const oz = rz * ca * cur.rx + bz * sa * cur.rz;
+          const nLen = Math.hypot(ox, oy, oz) || 1;
+          ring.push([cur.x + ox, cur.y + oy, cur.z + oz, ox / nLen, oy / nLen, oz / nLen, col[0], col[1], col[2]]);
+        }
+        rings.push(ring);
+      }
+      for (let i = 0; i < rings.length - 1; i++) {
+        const r0 = rings[i];
+        const r1 = rings[i + 1];
+        for (let s = 0; s < segs; s++) {
+          const sn = (s + 1) % segs;
+          const p0 = r0[s], p1 = r0[sn], p2 = r1[sn], p3 = r1[s];
+          arr.push(p0[0], p0[1], p0[2], p0[3], p0[4], p0[5], p0[6], p0[7], p0[8], part, metal);
+          arr.push(p1[0], p1[1], p1[2], p1[3], p1[4], p1[5], p1[6], p1[7], p1[8], part, metal);
+          arr.push(p2[0], p2[1], p2[2], p2[3], p2[4], p2[5], p2[6], p2[7], p2[8], part, metal);
+          arr.push(p0[0], p0[1], p0[2], p0[3], p0[4], p0[5], p0[6], p0[7], p0[8], part, metal);
+          arr.push(p2[0], p2[1], p2[2], p2[3], p2[4], p2[5], p2[6], p2[7], p2[8], part, metal);
+          arr.push(p3[0], p3[1], p3[2], p3[3], p3[4], p3[5], p3[6], p3[7], p3[8], part, metal);
+        }
+      }
+    };
+
+    this.trophyMeshes = {};
+
+    // 10A. ROUND 10 BOSS TROPHY — 1-FOOT-LONG SHARP FANGTOOTH (Mother of Nothing)
+    // Authentic ~1 foot (0.32m) tall, wickedly curved razor-sharp pale ivory fang with bloody torn root & gleaming blade edge
+    {
+      const v = [];
+      const rootBlood = [0.46, 0.05, 0.09];
+      const boneBase = [0.84, 0.80, 0.70];
+      const razorIvory = [0.98, 0.99, 0.94];
+      const venomGlint = [0.74, 1.0, 0.62];
+
+      // Torn bloodied root base socket (~0.06m base)
+      const rootSpine = [
+        { x: 0, y: -0.165, z: -0.025, rx: 0.012, rz: 0.015 },
+        { x: 0, y: -0.145, z: -0.020, rx: 0.032, rz: 0.042 },
+        { x: 0, y: -0.115, z: -0.012, rx: 0.036, rz: 0.050 },
+      ];
+      addCurvedFang(v, rootSpine, rootBlood, boneBase, 0, 0.25, 10, false);
+
+      // Main 1-foot (~0.32m) wickedly curved, needle-sharp fangtooth blade tapering to a pinpoint!
+      const fangSpine = [
+        { x: 0, y: -0.120, z: -0.014, rx: 0.035, rz: 0.050 },
+        { x: 0, y: -0.075, z: -0.004, rx: 0.031, rz: 0.046 },
+        { x: 0, y: -0.025, z:  0.009, rx: 0.026, rz: 0.040 },
+        { x: 0, y:  0.025, z:  0.026, rx: 0.021, rz: 0.033 },
+        { x: 0, y:  0.072, z:  0.047, rx: 0.015, rz: 0.025 },
+        { x: 0, y:  0.112, z:  0.072, rx: 0.009, rz: 0.016 },
+        { x: 0, y:  0.142, z:  0.098, rx: 0.0045, rz: 0.0085 },
+        { x: 0, y:  0.162, z:  0.122, rx: 0.0012, rz: 0.0022 },
+      ];
+      addCurvedFang(v, fangSpine, boneBase, razorIvory, 0, 0.78, 12, true);
+
+      // Gleaming razor-honed inner cutting edge highlight + faint pale venom shimmer at the needle tip
+      const edgeSpine = [
+        { x: 0, y: -0.035, z:  0.034, rx: 0.003, rz: 0.007 },
+        { x: 0, y:  0.045, z:  0.058, rx: 0.0026, rz: 0.006 },
+        { x: 0, y:  0.115, z:  0.088, rx: 0.002, rz: 0.0045 },
+        { x: 0, y:  0.162, z:  0.122, rx: 0.001, rz: 0.0015 },
+      ];
+      addCurvedFang(v, edgeSpine, venomGlint, razorIvory, 4, 0.0, 6, true);
+
+      // Wet dark-blood gum tissue clots clinging around the torn socket
+      addSphere(v, -0.022, -0.128, -0.008, 0.020, 0.026, 0.022, rootBlood, 0, 0.40, 8, 6);
+      addSphere(v,  0.020, -0.132, -0.018, 0.018, 0.024, 0.020, [0.58, 0.04, 0.08], 0, 0.42, 8, 6);
+      addSphere(v,  0.0,   -0.155, -0.026, 0.016, 0.022, 0.018, [0.35, 0.02, 0.04], 0, 0.35, 8, 6);
+
+      this.trophyMeshes.fangtooth = upload(v, { worldScale: 1.0 });
+    }
+
+    // 10B. ROUND 20 BOSS TROPHY — GLOSSY RED EYEBALL (The Endless Hunger)
+    // Vivid blood-red 3D eyeball with glowing crimson iris, jet-black spider pupil, wet cornea, crimson veins & severed optic nerve
+    {
+      const v = [];
+      const redSclera = [0.84, 0.06, 0.10];
+      const deepCrimson = [0.48, 0.02, 0.05];
+      const glowRedIris = [1.0, 0.09, 0.14];
+      const brightIrisCore = [1.0, 0.32, 0.18];
+      const jetPupil = [0.02, 0.01, 0.02];
+      const nerveRed = [0.64, 0.08, 0.12];
+      const catchlight = [1.0, 0.94, 0.94];
+
+      // Main spherical red eyeball (0.34m diameter)
+      addSphere(v, 0, 0, 0, 0.172, 0.172, 0.172, redSclera, 0, 0.38, 18, 14);
+      // Darker bloodshot back hemisphere tint & bulging veins wrapping around the eyeball
+      for (let i = 0; i < 6; i++) {
+        const ang = (i / 6) * Math.PI * 2 + 0.3;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const veinSpine = [
+          { x: ca * 0.06, y: sa * 0.06, z:  0.165, rx: 0.012, rz: 0.010 },
+          { x: ca * 0.14, y: sa * 0.14, z:  0.095, rx: 0.010, rz: 0.009 },
+          { x: ca * 0.174, y: sa * 0.174, z: 0.0,   rx: 0.008, rz: 0.007 },
+          { x: ca * 0.148, y: sa * 0.148, z: -0.092, rx: 0.005, rz: 0.005 },
+        ];
+        addCurvedFang(v, veinSpine, deepCrimson, [0.72, 0.03, 0.06], 0, 0.25, 6, false);
+      }
+      // Vivid glowing crimson-red iris disc on front (-Z)
+      addCylinderZ(v, 0, 0, -0.178, -0.152, 0.086, 0.094, glowRedIris, 4, 0.0, 18, true, false);
+      // Fiery bright inner iris ring around the pupil
+      addCylinderZ(v, 0, 0, -0.181, -0.164, 0.056, 0.064, brightIrisCore, 4, 0.0, 16, true, false);
+      // Deep glossy jet-black spider pupil center
+      addCylinderZ(v, 0, 0, -0.186, -0.168, 0.038, 0.042, jetPupil, 0, 0.92, 16, true, false);
+      // Crisp bright wet specular eye catchlight dot
+      addSphere(v, 0.032, 0.036, -0.183, 0.013, 0.013, 0.008, catchlight, 4, 0.0, 8, 6);
+      // Translucent glistening wet corneal lens dome (part=5)
+      addSphere(v, 0, 0, -0.118, 0.096, 0.096, 0.078, [1.0, 0.35, 0.35], 5, 0.95, 14, 10);
+
+      // Severed bloody optic nerve stalk + 3 dangling crimson tendons trailing behind (+Z)
+      const mainNerve = [
+        { x: 0, y: 0, z: 0.145, rx: 0.046, rz: 0.046 },
+        { x: 0.015, y: -0.018, z: 0.235, rx: 0.032, rz: 0.032 },
+        { x: -0.018, y: -0.048, z: 0.320, rx: 0.018, rz: 0.018 },
+        { x: -0.032, y: -0.080, z: 0.375, rx: 0.008, rz: 0.008 },
+      ];
+      addCurvedFang(v, mainNerve, nerveRed, deepCrimson, 0, 0.28, 8, false);
+      for (const [ox, oy, oz] of [[-0.06, 0.04, 0.29], [0.07, 0.02, 0.28], [0.02, -0.07, 0.30]]) {
+        const tendril = [
+          { x: ox * 0.45, y: oy * 0.45, z: 0.16, rx: 0.014, rz: 0.014 },
+          { x: ox, y: oy - 0.02, z: oz * 0.85, rx: 0.009, rz: 0.009 },
+          { x: ox * 1.2, y: oy - 0.06, z: oz + 0.05, rx: 0.003, rz: 0.003 },
+        ];
+        addCurvedFang(v, tendril, deepCrimson, nerveRed, 0, 0.22, 6, false);
+      }
+
+      this.trophyMeshes.red_eyeball = upload(v, { worldScale: 1.0 });
+    }
+
+    // 10C. ROUND 30 BOSS TROPHY — CELESTIAL SCORPION STINGER (Hollow Celestial)
+    {
+      const v = [];
+      const sandGold = [0.88, 0.68, 0.28];
+      const darkChitin = [0.42, 0.26, 0.10];
+      const amberVenom = [1.0, 0.78, 0.18];
+      // Bulbous scorpion venom telson ampulla
+      addSphere(v, 0, -0.09, -0.03, 0.085, 0.105, 0.095, sandGold, 0, 0.68, 12, 10);
+      addSphere(v, 0, -0.14, -0.04, 0.058, 0.050, 0.058, darkChitin, 0, 0.62, 10, 8);
+      // Sweeping sharp golden-black scorpion stinger barb
+      const stingerSpine = [
+        { x: 0, y: -0.02, z: -0.02, rx: 0.042, rz: 0.048 },
+        { x: 0, y:  0.07, z:  0.01, rx: 0.028, rz: 0.034 },
+        { x: 0, y:  0.14, z:  0.065, rx: 0.016, rz: 0.020 },
+        { x: 0, y:  0.175, z: 0.135, rx: 0.007, rz: 0.009 },
+        { x: 0, y:  0.160, z: 0.188, rx: 0.0015, rz: 0.002 },
+      ];
+      addCurvedFang(v, stingerSpine, sandGold, darkChitin, 0, 0.80, 10, true);
+      // Glowing amber venom droplet at stinger tip
+      addSphere(v, 0, 0.155, 0.192, 0.018, 0.022, 0.018, amberVenom, 4, 0.0, 8, 6);
+      this.trophyMeshes.stinger = upload(v, { worldScale: 1.05 });
+    }
+
+    // 10D. ROUND 40 BOSS TROPHY — PLAGUE ACID CORE (Plague Leviathan)
+    {
+      const v = [];
+      const acidCore = [0.55, 1.0, 0.12];
+      const darkRib = [0.16, 0.20, 0.15];
+      // Pulsing glowing radioactive crystal core
+      addSphere(v, 0, 0.02, 0, 0.115, 0.145, 0.115, acidCore, 4, 0.0, 10, 8);
+      // 4 curved blackened bone ribs caging the core
+      for (let i = 0; i < 4; i++) {
+        const ang = (i / 4) * Math.PI * 2 + 0.4;
+        const ca = Math.cos(ang), sa = Math.sin(ang);
+        const rib = [
+          { x: ca * 0.05, y: -0.17, z: sa * 0.05, rx: 0.018, rz: 0.018 },
+          { x: ca * 0.16, y: -0.02, z: sa * 0.16, rx: 0.020, rz: 0.020 },
+          { x: ca * 0.13, y:  0.14, z: sa * 0.13, rx: 0.014, rz: 0.014 },
+          { x: ca * 0.05, y:  0.21, z: sa * 0.05, rx: 0.005, rz: 0.005 },
+        ];
+        addCurvedFang(v, rib, darkRib, [0.36, 0.42, 0.30], 0, 0.55, 8, true);
+      }
+      this.trophyMeshes.acid_core = upload(v, { worldScale: 1.05 });
+    }
+
+    // 10E. ROUND 50 BOSS TROPHY — REAPER SCYTHE CLAW (Nightmare Reaper)
+    {
+      const v = [];
+      const obsidian = [0.12, 0.10, 0.14];
+      const boneSteel = [0.36, 0.34, 0.40];
+      const crimsonEdge = [1.0, 0.12, 0.24];
+      const clawSpine = [
+        { x: 0, y: -0.18, z: -0.05, rx: 0.026, rz: 0.048 },
+        { x: 0, y: -0.05, z: -0.01, rx: 0.020, rz: 0.052 },
+        { x: 0, y:  0.08, z:  0.05, rx: 0.014, rz: 0.044 },
+        { x: 0, y:  0.17, z:  0.13, rx: 0.008, rz: 0.028 },
+        { x: 0, y:  0.20, z:  0.22, rx: 0.002, rz: 0.005 },
+      ];
+      addCurvedFang(v, clawSpine, obsidian, boneSteel, 0, 0.88, 10, true);
+      const edgeSpine = [
+        { x: 0, y: -0.12, z:  0.02, rx: 0.004, rz: 0.009 },
+        { x: 0, y:  0.03, z:  0.075, rx: 0.0035, rz: 0.008 },
+        { x: 0, y:  0.14, z:  0.145, rx: 0.003, rz: 0.007 },
+        { x: 0, y:  0.20, z:  0.22, rx: 0.0015, rz: 0.003 },
+      ];
+      addCurvedFang(v, edgeSpine, crimsonEdge, crimsonEdge, 4, 0.0, 6, true);
+      this.trophyMeshes.scythe_claw = upload(v, { worldScale: 1.08 });
+    }
+
+    // 10F. ROUND 60 BOSS TROPHY — OBSIDIAN MOLTEN HORN (Obsidian Juggernaut / Tyrant)
+    {
+      const v = [];
+      const ironChitin = [0.16, 0.14, 0.16];
+      const magmaGlow = [1.0, 0.42, 0.06];
+      const hornSpine = [
+        { x: 0, y: -0.16, z: -0.04, rx: 0.068, rz: 0.074 },
+        { x: 0, y: -0.04, z:  0.00, rx: 0.052, rz: 0.058 },
+        { x: 0, y:  0.08, z:  0.055, rx: 0.034, rz: 0.038 },
+        { x: 0, y:  0.17, z:  0.115, rx: 0.016, rz: 0.018 },
+        { x: 0, y:  0.23, z:  0.165, rx: 0.003, rz: 0.004 },
+      ];
+      addCurvedFang(v, hornSpine, ironChitin, [0.34, 0.24, 0.20], 0, 0.82, 10, false);
+      // Glowing molten furnace crack bands
+      for (const fy of [-0.09, -0.01, 0.07]) {
+        addRotatedBox(v, 0, fy, 0.02 + fy * 0.35, 0.105 - fy * 0.2, 0.018, 0.11 - fy * 0.2, 0.2, 0, 0, magmaGlow, 4, 0.0);
+      }
+      this.trophyMeshes.molten_horn = upload(v, { worldScale: 1.05 });
+    }
+
+    // 10G. ROUND 70 BOSS TROPHY — ABYSSAL SKULL RELIC (Void Overlord)
+    {
+      const v = [];
+      const voidBone = [0.22, 0.18, 0.30];
+      const violetGlow = [0.82, 0.28, 1.0];
+      // Miniature sculpted abyssal skull cranium + jaw
+      addSphere(v, 0, 0.04, 0, 0.135, 0.145, 0.145, voidBone, 0, 0.65, 14, 10);
+      addBox(v, 0, -0.08, -0.04, 0.13, 0.095, 0.11, [0.16, 0.13, 0.22], 0, 0.62);
+      // Triple glowing violet eyes (left, right, and third forehead eye)
+      addSphere(v, -0.048, 0.035, -0.128, 0.024, 0.020, 0.018, violetGlow, 4, 0.0, 8, 6);
+      addSphere(v,  0.048, 0.035, -0.128, 0.024, 0.020, 0.018, violetGlow, 4, 0.0, 8, 6);
+      addSphere(v,  0.0,   0.098, -0.122, 0.020, 0.024, 0.018, violetGlow, 4, 0.0, 8, 6);
+      // Twin swept crown horns
+      for (const s of [-1, 1]) {
+        const hSpine = [
+          { x: s * 0.09, y: 0.11, z: 0.01, rx: 0.024, rz: 0.024 },
+          { x: s * 0.15, y: 0.20, z: 0.04, rx: 0.014, rz: 0.014 },
+          { x: s * 0.12, y: 0.28, z: 0.07, rx: 0.003, rz: 0.003 },
+        ];
+        addCurvedFang(v, hSpine, voidBone, violetGlow, 0, 0.78, 8, true);
+      }
+      this.trophyMeshes.void_skull = upload(v, { worldScale: 1.05 });
+    }
+
+    // 10H. LEVEL 55 FINAL BOSS TROPHY — MAUL CROWN MANDIBLE (Maul the Unending)
+    {
+      const v = [];
+      const maulChitin = [0.16, 0.12, 0.20];
+      const acidGold = [0.84, 1.0, 0.22];
+      // Armored crown bridge
+      addBox(v, 0, -0.10, -0.02, 0.24, 0.08, 0.09, maulChitin, 0, 0.78);
+      addSphere(v, 0, -0.09, -0.055, 0.042, 0.042, 0.036, acidGold, 4, 0.0, 10, 8);
+      // Twin huge razor apex mandibles curving inward
+      for (const s of [-1, 1]) {
+        const mSpine = [
+          { x: s * 0.11, y: -0.08, z: -0.01, rx: 0.034, rz: 0.042 },
+          { x: s * 0.15, y:  0.04, z:  0.02, rx: 0.024, rz: 0.032 },
+          { x: s * 0.11, y:  0.15, z:  0.05, rx: 0.014, rz: 0.020 },
+          { x: s * 0.04, y:  0.22, z:  0.07, rx: 0.003, rz: 0.004 },
+        ];
+        addCurvedFang(v, mSpine, maulChitin, acidGold, 0, 0.85, 10, true);
+      }
+      this.trophyMeshes.maul_mandible = upload(v, { worldScale: 1.15 });
+    }
+
+    // 10I. 3D METALLIC GOLD COIN MESH (DROPPED IN SHOWERS WHEN ANY BOSS IS DEFEATED)
+    {
+      const v = [];
+      const goldBody = [1.0, 0.76, 0.14];
+      const goldRim = [1.0, 0.89, 0.36];
+      const goldDark = [0.76, 0.52, 0.06];
+      const goldSpark = [1.0, 0.90, 0.32];
+
+      // Main thick circular stamped gold coin disk (0.22m diameter, stands upright in XY plane so Y-spin flashes both faces!)
+      addCylinderZ(v, 0, 0, -0.015, 0.015, 0.108, 0.108, goldBody, 0, 0.96, 16, true, true);
+      // Raised milled coin outer rim bevels on front & back
+      addCylinderZ(v, 0, 0, -0.021, -0.014, 0.114, 0.114, goldRim, 0, 0.98, 16, true, false, 0.018);
+      addCylinderZ(v, 0, 0,  0.014,  0.021, 0.114, 0.114, goldRim, 0, 0.98, 16, false, true, 0.018);
+      // Recessed inner coin relief medallion & embossed gold diamond crest on both faces
+      addCylinderZ(v, 0, 0, -0.018, 0.018, 0.072, 0.072, goldDark, 0, 0.92, 12, true, true);
+      addRotatedBox(v, 0, 0, -0.020, 0.062, 0.062, 0.008, 0, 0, Math.PI * 0.25, goldSpark, 4, 0.0);
+      addRotatedBox(v, 0, 0,  0.020, 0.062, 0.062, 0.008, 0, 0, Math.PI * 0.25, goldSpark, 4, 0.0);
+
+      this.coinMesh = upload(v, {});
+    }
   }
 
   _draw3DEntity(mesh, mvp, modelMat, camPos, camDir, opts = {}) {
@@ -15774,6 +16488,43 @@ class GameRenderer {
       }
     }
 
+    // Draw dropped 3D Boss Trophies (1-ft Fangtooth, Red Eyeball, Scorpion Stinger, etc.)
+    if (!state.isMenu && state.trophies && state.trophies.length > 0 && this.trophyMeshes) {
+      for (const tr of state.trophies) {
+        const mesh = this.trophyMeshes[tr.meshKey] || this.trophyMeshes.fangtooth;
+        if (!mesh) continue;
+        const bob = tr.grounded ? Math.sin(this.time * 3.1 + tr.phase) * 0.085 : 0;
+        const hoverY = tr.y + (tr.grounded ? 0.42 : 0.22) + bob;
+        const yaw = (tr.spin || 0) + this.time * 1.65;
+        const tilt = tr.grounded ? Math.sin(this.time * 1.9 + tr.phase) * 0.14 : (tr.tilt || 0);
+        const s = mesh.worldScale || 1.0;
+        bindAndDraw(mesh, mat4Model(tr.x, hoverY, tr.z, yaw, s, s, tilt));
+
+        const sp = this._projectToScreen(tr.x, hoverY + 0.56, tr.z, mvp);
+        if (sp && sp.dist < 56.0) {
+          screenTags.push({
+            ...sp,
+            isWallBuy: true,
+            label: `🏆 ${tr.name}`,
+            subLabel: `BOSS TROPHY · +${tr.bonusPoints || 350} PTS`,
+            color: tr.color || '#ffd54f',
+          });
+        }
+      }
+    }
+
+    // Draw dropped spinning 3D Gold Coins from defeated Bosses
+    if (!state.isMenu && state.coins && state.coins.length > 0 && this.coinMesh) {
+      for (const c of state.coins) {
+        const bob = c.grounded ? Math.sin(this.time * 5.2 + c.phase) * 0.04 : 0;
+        const coinY = c.y + 0.14 + bob;
+        const yaw = (c.spin || 0) + this.time * (c.spinSpeed || 5.4);
+        const pitch = c.grounded ? Math.sin(this.time * 3.4 + c.phase) * 0.16 : (c.tumble || 0);
+        const sc = c.scale || 1.0;
+        bindAndDraw(this.coinMesh, mat4Model(c.x, coinY, c.z, yaw, sc, sc, pitch));
+      }
+    }
+
   }
 
   _drawProtectiveWall(mvp, camPos, camDir, state) {
@@ -16449,6 +17200,30 @@ class GameRenderer {
       this._drawSpriteQuads(this.textures.nukeBomb, mvp, camPos, camDir, nukeVerts, { fog: 0.14 });
       this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, megaGlowVerts, { fog: 0.05 });
       this._drawSpriteQuads(this.textures.megaPowerup, mvp, camPos, camDir, megaVerts, { fog: 0.06 });
+    }
+
+    // 5B. Pulsing HDR aura beacons for dropped 3D Boss Trophies & Gold Coins
+    if (!state.isMenu && ((state.trophies && state.trophies.length > 0) || (state.coins && state.coins.length > 0))) {
+      const lootGlowVerts = [];
+      if (state.trophies) {
+        for (const tr of state.trophies) {
+          const gc = tr.glowColor || [1.0, 0.82, 0.25];
+          const p = 0.85 + 0.2 * Math.sin(this.time * 5.2 + (tr.phase || 0));
+          const bob = tr.grounded ? Math.sin(this.time * 3.1 + (tr.phase || 0)) * 0.085 : 0;
+          const hy = tr.y + (tr.grounded ? 0.34 : 0.18) + bob;
+          this._pushBillboard(lootGlowVerts, tr.x, hy - 0.18, tr.z, 1.35 * p, 1.35 * p, flatRight, worldUp, [gc[0], gc[1], gc[2], 0.44]);
+          this._pushBillboard(lootGlowVerts, tr.x, hy - 0.06, tr.z, 0.72 * p, 0.72 * p, flatRight, worldUp, [1.0, 0.96, 0.82, 0.34]);
+        }
+      }
+      if (state.coins) {
+        for (const c of state.coins) {
+          const sparkle = 0.78 + 0.28 * Math.sin(this.time * 9.0 + (c.phase || 0));
+          this._pushBillboard(lootGlowVerts, c.x, c.y + 0.04, c.z, 0.42 * sparkle, 0.42 * sparkle, flatRight, worldUp, [1.0, 0.82, 0.18, 0.36]);
+        }
+      }
+      if (lootGlowVerts.length > 0) {
+        this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, lootGlowVerts, { fog: 0.08 });
+      }
     }
 
     // 6. Bullet Tracers
@@ -18080,6 +18855,36 @@ class GameRenderer {
       ctx.fill();
     }
 
+    // Dropped Boss Gold Coins (tiny bright gold pips)
+    if (state.coins && state.coins.length > 0) {
+      ctx.fillStyle = '#facc15';
+      for (const c of state.coins) {
+        ctx.beginPath();
+        ctx.arc(toMapX(c.x), toMapY(c.z), 1.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    // Dropped Boss Trophies (glowing diamond relic icon)
+    if (state.trophies && state.trophies.length > 0) {
+      for (const tr of state.trophies) {
+        const tx = toMapX(tr.x);
+        const ty = toMapY(tr.z);
+        const dr = 4.6;
+        ctx.fillStyle = tr.color || '#ffd54f';
+        ctx.beginPath();
+        ctx.moveTo(tx, ty - dr);
+        ctx.lineTo(tx + dr, ty);
+        ctx.lineTo(tx, ty + dr);
+        ctx.lineTo(tx - dr, ty);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#090b10';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+      }
+    }
+
     // Soldier Vance — solid bright YELLOW directional marker (zero lines/strokes)
     const px = toMapX(state.player.x);
     const py = toMapY(state.player.z);
@@ -18516,7 +19321,7 @@ const ENEMY_LOG_ENTRIES = [
     description:
       'A horrifying 9-foot-tall slender pale legless upright worm that drives every other alien out of Sector 09 before emerging in an eerie slow reveal. Smiles wide every 3.5 seconds to launch ferocious lunges while spitting lethal mouth poison.',
     weakness: 'Sidestep its 3.5s smiling lunge windup and unleash headshots during recovery.',
-    traits: ['SOLO ROUND', '3.5s SMILING LUNGE', 'POISON SPIT', '9FT TALL'],
+    traits: ['SOLO ROUND', '3.5s SMILING LUNGE', '9FT TALL', 'TROPHY: 1FT FANGTOOTH'],
   },
   {
     id: 'broodmother',
@@ -18526,9 +19331,9 @@ const ENEMY_LOG_ENTRIES = [
     image: './art/boss_broodmother.jpg',
     accent: '#f97316',
     description:
-      'The Endless Hunger—a colossal smooth-and-hairy 10.6m spider monstrosity that stalks the arena completely solo. Fires relentless 3-round venomous acid volleys while navigating pillars with terrifying speed.',
+      'The Endless Hunger—a colossal smooth-and-hairy 9.6m spider monstrosity that stalks the arena completely solo. Fires relentless 3-round venomous acid volleys while navigating pillars with terrifying speed.',
     weakness: 'Use pillars to break 3-burst volleys and drop RPG-7 or Overclocked fire into its clustered eyes.',
-    traits: ['SOLO ROUND', '3-BURST VOLLEY', 'COLOSSAL (10.6M)', 'HAIRY 3D ARACHNID'],
+    traits: ['SOLO ROUND', '3-BURST VOLLEY', 'COLOSSAL (9.6M)', 'TROPHY: RED EYEBALL'],
   },
   {
     id: 'hollow_celestial',
@@ -19016,6 +19821,7 @@ class XenobreakGame {
       iceGrenades: 0,
       eyeHeight: 1.62,
       footstepTimer: 0,
+      coins: 0,
     };
 
     this.camera = { x: 0, y: 1.62, z: MAP_CONFIG.playerSpawn.z, yaw: 0, pitch: 0, roll: 0, fov: 74 };
@@ -19085,6 +19891,11 @@ class XenobreakGame {
     this.remotePlayers = [];
     this.projectiles = [];
     this.pickups = [];
+    this.trophies = [];
+    this.coins = [];
+    this.collectedTrophies = [];
+    this._coinCombo = 0;
+    this._coinComboTimer = 0;
     this.scorePopups = [];
     this.killFeed = [];
     this.medalBanner = null;
@@ -20019,6 +20830,10 @@ class XenobreakGame {
       const isMe = ev.killerId === this.net.playerId;
       const hs = ev.headshot ? ' [HEADSHOT]' : '';
       this._pushKillFeed(`${ev.killerName} ☠ ${ev.victimName}${hs}`, isMe ? '#ffe600' : '#00f5ff');
+      if (ev.isBoss) {
+        const bType = ev.alienType || getBossForWave(this.wave) || 'mother_of_nothing';
+        this.spawnBossDefeatDrops(bType, ev.x || 0, ev.y || 0, ev.z || 0);
+      }
       if (isMe) {
         this._registerKillFeedback(ev.victimName, ev.points, ev.headshot, ev.isBoss, ev.x, ev.z);
         this._advanceChallenge('kills', 1);
@@ -21032,6 +21847,137 @@ class XenobreakGame {
     this.spawnPowerupDrop(x, y, z, 'max_ammo');
   }
 
+  // Drop unique 3D Boss Trophy + bouncing fountain of 3D Gold Coins + bag-of-coins SFX when ANY boss is defeated
+  spawnBossDefeatDrops(bossType, x, y, z) {
+    const trophySpec = getBossTrophy(bossType) || BOSS_TROPHIES.mother_of_nothing;
+    const baseY = Math.max(0, Number(y) || 0);
+
+    // 1. Spawn the unique 3D Boss Trophy slightly offset from powerups so it sits cleanly in view
+    const offsetAng = Math.random() * Math.PI * 2;
+    const safeT = resolveHorizontalCollision(x + Math.cos(offsetAng) * 1.15, baseY, z + Math.sin(offsetAng) * 1.15, 0.45);
+    const floorT = getFloorHeightAt(safeT.x, baseY + 0.5, safeT.z, 0.45);
+    this.trophies.push({
+      id: trophySpec.id,
+      bossId: trophySpec.bossId,
+      name: trophySpec.name,
+      shortName: trophySpec.shortName,
+      desc: trophySpec.desc,
+      meshKey: trophySpec.meshKey,
+      color: trophySpec.color,
+      glowColor: trophySpec.glowColor,
+      bonusPoints: trophySpec.bonusPoints || 350,
+      x: safeT.x,
+      y: Math.max(floorT, baseY) + 0.45,
+      z: safeT.z,
+      vx: Math.cos(offsetAng) * 1.35,
+      vy: 5.2,
+      vz: Math.sin(offsetAng) * 1.35,
+      grounded: false,
+      bounces: 0,
+      life: 180.0,
+      phase: Math.random() * Math.PI * 2,
+      spin: Math.random() * Math.PI * 2,
+      tilt: 0.22,
+    });
+    if (this.renderer) {
+      this.renderer.spawnSparks(safeT.x, floorT + 0.65, safeT.z, trophySpec.glowColor || [1.0, 0.85, 0.3], 22);
+    }
+
+    // 2. Erupt a generous fountain shower of spinning 3D Gold Coins + play heavy bag-of-coins spill SFX!
+    const coinCount = trophySpec.coinCount || BOSS_COIN_CONFIG.defaultCount;
+    const coinVal = trophySpec.coinValue || BOSS_COIN_CONFIG.coinValue;
+    for (let i = 0; i < coinCount; i++) {
+      const ang = (i / coinCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.42;
+      const spd = 2.0 + Math.random() * 4.8;
+      const safeC = resolveHorizontalCollision(x + Math.cos(ang) * 0.45, baseY, z + Math.sin(ang) * 0.45, 0.24);
+      const floorC = getFloorHeightAt(safeC.x, baseY + 0.5, safeC.z, 0.24);
+      this.coins.push({
+        x: safeC.x,
+        y: Math.max(floorC, baseY) + 0.55 + Math.random() * 0.45,
+        z: safeC.z,
+        vx: Math.cos(ang) * spd,
+        vy: 4.4 + Math.random() * 4.2,
+        vz: Math.sin(ang) * spd,
+        value: coinVal,
+        age: 0,
+        life: BOSS_COIN_CONFIG.life,
+        grounded: false,
+        bounces: 0,
+        phase: Math.random() * Math.PI * 2,
+        spin: Math.random() * Math.PI * 2,
+        spinSpeed: 5.0 + Math.random() * 6.0,
+        tumble: (Math.random() - 0.5) * 1.1,
+        scale: 0.92 + Math.random() * 0.22,
+      });
+    }
+    if (this.renderer) {
+      this.renderer.spawnSparks(x, baseY + 1.1, z, [1.0, 0.82, 0.20], 26);
+    }
+    this.audio.playCoinBagDrop();
+  }
+
+  collectBossTrophy(tr) {
+    if (!tr) return;
+    this.audio.playTrophyPickup();
+    const bonus = tr.bonusPoints || 350;
+    this._awardPoints(bonus, { x: tr.x, y: tr.y, z: tr.z });
+
+    const existing = this.collectedTrophies.find((item) => item.id === tr.id);
+    if (existing) {
+      existing.count = (existing.count || 1) + 1;
+    } else {
+      this.collectedTrophies.push({
+        id: tr.id,
+        bossId: tr.bossId,
+        name: tr.name,
+        shortName: tr.shortName,
+        meshKey: tr.meshKey,
+        color: tr.color,
+        count: 1,
+      });
+    }
+
+    if (this.renderer) {
+      this.renderer.spawnSparks(tr.x, tr.y + 0.5, tr.z, tr.glowColor || [1.0, 0.85, 0.25], 28);
+    }
+    this._showPowerupBanner('BOSS TROPHY CLAIMED', tr.name, `${tr.desc} · +${bonus} PTS`, tr.color || '#ffd54f');
+    this._showMedal(`🏆 ${tr.name}`, `BOSS TROPHY CLAIMED · +${bonus} PTS`, tr.color || '#ffd54f');
+    this.scorePopups.push({
+      pointsText: `+${bonus} 🏆`,
+      label: tr.name,
+      color: tr.color || '#ffd54f',
+      life: 2.2,
+      maxLife: 2.2,
+      offsetX: 0,
+      offsetY: -18,
+    });
+    this._refreshHUD();
+  }
+
+  _getTrophySvg(meshKey) {
+    const s = 'viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+    switch (meshKey) {
+      case 'fangtooth':
+        return `<svg ${s}><path d="M7 20C7.5 13.5 10.5 7.5 17.5 3.5C15.5 9.5 14 14.5 12 20L9.5 18.2Z" fill="currentColor" fill-opacity="0.28"/></svg>`;
+      case 'red_eyeball':
+        return `<svg ${s}><circle cx="12" cy="12" r="8" fill="currentColor" fill-opacity="0.26"/><circle cx="12" cy="12" r="3.4" fill="currentColor"/><circle cx="13.2" cy="10.6" r="1" fill="#ffffff" stroke="none"/></svg>`;
+      case 'stinger':
+        return `<svg ${s}><path d="M6 19C6 12 11 7 18.5 5C16.5 9.5 13.5 13 11 17.5"/><circle cx="8" cy="17.5" r="2.8" fill="currentColor" fill-opacity="0.32"/></svg>`;
+      case 'acid_core':
+        return `<svg ${s}><polygon points="12 3 19 9 16 20 8 20 5 9" fill="currentColor" fill-opacity="0.28"/></svg>`;
+      case 'scythe_claw':
+        return `<svg ${s}><path d="M6 20C7 11 12 5 20 4C16 8.5 13.5 13 12 20Z" fill="currentColor" fill-opacity="0.28"/></svg>`;
+      case 'molten_horn':
+        return `<svg ${s}><path d="M6 20C6 12 11 7 19 4C15.5 10 14 15 13 20Z" fill="currentColor" fill-opacity="0.28"/></svg>`;
+      case 'void_skull':
+        return `<svg ${s}><circle cx="12" cy="11" r="6.5" fill="currentColor" fill-opacity="0.22"/><circle cx="9.6" cy="11" r="1.2" fill="currentColor"/><circle cx="14.4" cy="11" r="1.2" fill="currentColor"/><circle cx="12" cy="8.2" r="1" fill="currentColor"/></svg>`;
+      case 'maul_mandible':
+        return `<svg ${s}><path d="M6 19C5 12 7 7 11 4"/><path d="M18 19C19 12 17 7 13 4"/><line x1="6" y1="18" x2="18" y2="18"/></svg>`;
+      default:
+        return `<svg ${s}><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/></svg>`;
+    }
+  }
+
   _showPowerupBanner(kicker, title, sub, accentColor = '#eab308') {
     this.maxAmmoPopupTimer = 2.6;
     const el = document.getElementById('max-ammo-popup');
@@ -21102,6 +22048,12 @@ class XenobreakGame {
           this.audio.playAlienSound(a.type, 'death');
           screamCount++;
         }
+        if (a.boss) {
+          this.spawnBossDefeatDrops(a.type, a.x, a.y, a.z);
+          if (a.type === 'hollow_celestial' || a.type === 'mother_of_nothing') {
+            this.audio.stopBossMusic();
+          }
+        }
         this.player.kills += 1;
         this._advanceChallenge('kills', 1);
         if (a.type === 'wasp') this._advanceChallenge('wasp_kills', 1);
@@ -21154,6 +22106,12 @@ class XenobreakGame {
         if (screamCount < 4) {
           this.audio.playAlienSound(a.type, 'death');
           screamCount++;
+        }
+        if (a.boss) {
+          this.spawnBossDefeatDrops(a.type, a.x, a.y, a.z);
+          if (a.type === 'hollow_celestial' || a.type === 'mother_of_nothing') {
+            this.audio.stopBossMusic();
+          }
         }
         this.player.kills += 1;
         this._advanceChallenge('kills', 1);
@@ -21475,6 +22433,9 @@ class XenobreakGame {
         (remainingAfterKill <= 0 || (this.waveKills >= 10 && Math.random() < POWERUP_DROP_CONFIG.secondDropChance));
       if (alien.boss || firstDropTrigger || secondDropTrigger) {
         this.spawnPowerupDrop(alien.x, alien.y, alien.z);
+      }
+      if (alien.boss) {
+        this.spawnBossDefeatDrops(alien.type, alien.x, alien.y, alien.z);
       }
 
       if (alien.type === 'hollow_celestial' || alien.type === 'mother_of_nothing') {
@@ -22281,7 +23242,7 @@ class XenobreakGame {
         : 'linear-gradient(90deg, #15803d, #22c55e, #4ade80)';
     }
 
-    // Compact mature SVG perk pills (dirty-checked so 60Hz HP regen never thrashes DOM/layout)
+    // Compact mature SVG perk pills + Boss Trophy badges (dirty-checked so 60Hz HP regen never thrashes DOM/layout)
     const perkRow = document.getElementById('hud-perks');
     if (perkRow) {
       const badges = [];
@@ -22289,6 +23250,9 @@ class XenobreakGame {
         if (!lvl || !UPGRADES[id]) continue;
         const u = UPGRADES[id];
         badges.push(`<span class="perk-pill" style="border-color:${u.color};color:${u.color}" title="${u.name}">${this._getPerkSvg(id)}${lvl > 1 ? `<span>${lvl}</span>` : ''}</span>`);
+      }
+      for (const tr of this.collectedTrophies || []) {
+        badges.push(`<span class="perk-pill trophy-pill" style="border-color:${tr.color};color:${tr.color}" title="BOSS TROPHY: ${tr.name}">${this._getTrophySvg(tr.meshKey)}<span>${tr.shortName}${tr.count > 1 ? ` ×${tr.count}` : ''}</span></span>`);
       }
       const nextHtml = badges.join('');
       if (nextHtml !== this._lastPerksHtml) {
@@ -22864,9 +23828,11 @@ class XenobreakGame {
       this.audio.stopBossMusic();
       this.audio.playBattleVoice('kia');
       if (document.pointerLockElement) document.exitPointerLock?.();
+      const trophyCount = (this.collectedTrophies || []).reduce((sum, t) => sum + (t.count || 1), 0);
       document.getElementById('go-stats').innerHTML = `
         <div>ROUND REACHED: <strong>${this.wave}</strong></div>
         <div>ALIENS SLAIN: <strong>${this.player.kills}</strong> (${this.player.headshots} HEADSHOTS)</div>
+        <div>BOSS TROPHIES: <strong>${trophyCount}</strong> · GOLD COINS: <strong>${this.player.coins || 0}</strong></div>
         <div>CHALLENGES COMPLETED: <strong>${this.challengesCompleted}</strong></div>
         <div>TOTAL SCORE: <strong>${this.player.totalScore.toLocaleString()}</strong></div>
       `;
@@ -23526,6 +24492,120 @@ class XenobreakGame {
         }
       }
 
+      // Update dropped 3D Boss Trophies (pop arc, bounce, hover & walk-over claim)
+      for (let i = this.trophies.length - 1; i >= 0; i--) {
+        const tr = this.trophies[i];
+        tr.life -= dt;
+        if (tr.life <= 0) {
+          this.trophies.splice(i, 1);
+          continue;
+        }
+        if (!tr.grounded) {
+          tr.vy -= 18.5 * dt;
+          const nextX = tr.x + tr.vx * dt;
+          const nextZ = tr.z + tr.vz * dt;
+          const col = resolveHorizontalCollision(nextX, tr.y, nextZ, 0.36);
+          tr.x = col.x;
+          tr.z = col.z;
+          tr.y += tr.vy * dt;
+          tr.tilt += dt * 4.2;
+          const floorY = getFloorHeightAt(tr.x, tr.y + 0.4, tr.z, 0.36);
+          if (tr.y <= floorY) {
+            tr.y = floorY;
+            if (Math.abs(tr.vy) > 1.8 && tr.bounces < 2) {
+              tr.vy = -tr.vy * 0.42;
+              tr.vx *= 0.55;
+              tr.vz *= 0.55;
+              tr.bounces += 1;
+            } else {
+              tr.vy = 0;
+              tr.vx = 0;
+              tr.vz = 0;
+              tr.grounded = true;
+            }
+          }
+        }
+        const dist = Math.hypot(this.player.x - tr.x, this.player.z - tr.z);
+        if (dist <= 2.35 && Math.abs(this.player.y - tr.y) <= 2.1) {
+          this.trophies.splice(i, 1);
+          this.collectBossTrophy(tr);
+        }
+      }
+
+      // Update dropped 3D Boss Gold Coins (fountain physics, bounces, magnetic pull & bag-of-coins pickup SFX)
+      if (this._coinComboTimer > 0) {
+        this._coinComboTimer = Math.max(0, this._coinComboTimer - dt);
+        if (this._coinComboTimer <= 0) this._coinCombo = 0;
+      }
+      let coinsCollectedThisFrame = 0;
+      let coinPointsThisFrame = 0;
+      for (let i = this.coins.length - 1; i >= 0; i--) {
+        const c = this.coins[i];
+        c.age += dt;
+        c.life -= dt;
+        if (c.life <= 0) {
+          this.coins.splice(i, 1);
+          continue;
+        }
+        if (!c.grounded) {
+          c.vy -= 19.5 * dt;
+          const nextX = c.x + c.vx * dt;
+          const nextZ = c.z + c.vz * dt;
+          const col = resolveHorizontalCollision(nextX, c.y, nextZ, 0.20);
+          c.x = col.x;
+          c.z = col.z;
+          c.y += c.vy * dt;
+          c.tumble += dt * 7.5;
+          const floorY = getFloorHeightAt(c.x, c.y + 0.35, c.z, 0.20);
+          if (c.y <= floorY) {
+            c.y = floorY;
+            if (Math.abs(c.vy) > 1.35 && c.bounces < 3) {
+              c.vy = -c.vy * 0.48;
+              c.vx *= 0.66;
+              c.vz *= 0.66;
+              c.bounces += 1;
+            } else {
+              c.vy = 0;
+              c.vx = 0;
+              c.vz = 0;
+              c.grounded = true;
+            }
+          }
+        }
+        const dx = this.player.x - c.x;
+        const dz = this.player.z - c.z;
+        const dist = Math.hypot(dx, dz);
+        // Smooth magnetic pull once the coin burst has fanned out
+        if (c.age >= 0.28 && dist > 0.05 && dist <= BOSS_COIN_CONFIG.magnetRadius && Math.abs(this.player.y - c.y) <= 2.6) {
+          const pull = (1 - dist / BOSS_COIN_CONFIG.magnetRadius) * 14.0 + 4.5;
+          c.x += (dx / dist) * pull * dt;
+          c.z += (dz / dist) * pull * dt;
+          c.y += (this.player.y + 0.55 - c.y) * Math.min(1, dt * 7.0);
+        }
+        if (c.age >= 0.22 && dist <= BOSS_COIN_CONFIG.collectRadius && Math.abs(this.player.y - c.y) <= 2.2) {
+          this.coins.splice(i, 1);
+          coinsCollectedThisFrame += 1;
+          coinPointsThisFrame += c.value || BOSS_COIN_CONFIG.coinValue;
+        }
+      }
+      if (coinsCollectedThisFrame > 0) {
+        this.player.coins = (this.player.coins || 0) + coinsCollectedThisFrame;
+        this._coinCombo = (this._coinCombo || 0) + coinsCollectedThisFrame;
+        this._coinComboTimer = 0.9;
+        this._awardPoints(coinPointsThisFrame);
+        this.audio.playCoinBagPickup(this._coinCombo);
+        this.scorePopups.push({
+          pointsText: `+${coinPointsThisFrame} 🪙`,
+          label: coinsCollectedThisFrame > 1 ? `${coinsCollectedThisFrame} BOSS COINS` : 'BOSS GOLD COIN',
+          color: '#facc15',
+          life: 1.15,
+          maxLife: 1.15,
+          offsetX: (Math.random() - 0.5) * 44,
+          offsetY: -8 - Math.random() * 14,
+        });
+        this._refreshHUD();
+      }
+
       if (this.immunityTimer > 0) {
         const prevTenth = Math.ceil(this.immunityTimer * 2);
         this.immunityTimer = Math.max(0, this.immunityTimer - dt);
@@ -23600,6 +24680,8 @@ class XenobreakGame {
       fireZones: this.fireZones,
       freezeZones: this.freezeZones,
       pickups: this.pickups,
+      trophies: this.trophies,
+      coins: this.coins,
       maxAmmoFlash: this.maxAmmoFlash,
       healthFlash: this.healthFlash,
       nukeFlash: this.nukeFlash,

@@ -2322,6 +2322,192 @@ export class SoundEngine {
     this._tone('sine', 1567.98, 1567.98, 0.65, 0.34, 0.30, 0.005, false, 0.64);
   }
 
+  // Physically modeled AudioBuffer simulating a heavy cloth/leather pouch full of metallic gold coins clinking & rattling together
+  _buildCoinBagBuffer(kind = 'drop', variant = 0) {
+    if (!this.ctx) return null;
+    const sr = this.ctx.sampleRate || 44100;
+    const isDrop = kind === 'drop';
+    const dur = isDrop ? 1.05 : 0.42;
+    const len = Math.floor(sr * dur);
+    const buf = this.ctx.createBuffer(1, len, sr);
+    const data = buf.getChannelData(0);
+    const invSr = 1 / sr;
+
+    // Deterministic seeded PRNG so each variant is crisp, repeatable, and rich
+    let seed = (isDrop ? 7193 : 3541) + variant * 997;
+    const rand = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+
+    // Build clustered metallic coin-on-coin strikes (waves of dense jostling inside a bag + trailing settle clinks)
+    const strikes = [];
+    if (isDrop) {
+      // Wave 1 (0.00 - 0.16s): heavy sack hit & burst of coins slamming together
+      for (let i = 0; i < 16; i++) {
+        strikes.push({
+          t: i * 0.0085 + rand() * 0.014,
+          amp: 0.65 + rand() * 0.45,
+          pitch: 0.86 + rand() * 0.32,
+          decay: 0.032 + rand() * 0.028,
+          phase: rand() * Math.PI * 2,
+        });
+      }
+      // Wave 2 (0.15 - 0.46s): dense spilling cascade of coins rattling over each other
+      for (let i = 0; i < 18; i++) {
+        strikes.push({
+          t: 0.14 + i * 0.017 + rand() * 0.022,
+          amp: 0.48 + rand() * 0.42,
+          pitch: 0.84 + rand() * 0.36,
+          decay: 0.028 + rand() * 0.034,
+          phase: rand() * Math.PI * 2,
+        });
+      }
+      // Wave 3 (0.46 - 0.88s): individual coins bouncing & settling on stone floor
+      for (let i = 0; i < 10; i++) {
+        strikes.push({
+          t: 0.45 + i * 0.042 + rand() * 0.025,
+          amp: (0.42 - i * 0.03) * (0.7 + rand() * 0.45),
+          pitch: 0.88 + rand() * 0.30,
+          decay: 0.034 + rand() * 0.026,
+          phase: rand() * Math.PI * 2,
+        });
+      }
+    } else {
+      // Compact heavy coin-pouch jingle (like tossing/shaking coins inside a full coin bag)
+      for (let i = 0; i < 14; i++) {
+        const wave = i < 7 ? i * 0.011 : 0.095 + (i - 7) * 0.024;
+        strikes.push({
+          t: wave + rand() * 0.012,
+          amp: (i < 7 ? 0.78 : 0.44) * (0.7 + rand() * 0.4),
+          pitch: 0.87 + rand() * 0.32,
+          decay: 0.024 + rand() * 0.026,
+          phase: rand() * Math.PI * 2,
+        });
+      }
+    }
+
+    // Authentic stamped brass/gold coin inharmonic circular-plate modal frequencies
+    const baseModes = [
+      { f: 2840, a: 0.46, dMult: 1.15 },
+      { f: 4460, a: 0.68, dMult: 1.00 },
+      { f: 6380, a: 0.60, dMult: 0.86 },
+      { f: 8620, a: 0.42, dMult: 0.70 },
+      { f: 11140, a: 0.24, dMult: 0.52 },
+    ];
+
+    // Pre-generate gentle leather/canvas bag friction rustle + initial pouch weight thump
+    let lpState = 0;
+    let bpState = 0;
+    for (let i = 0; i < len; i++) {
+      const t = i * invSr;
+      // Soft heavy pouch thump at impact (very brief damped leather sack weight)
+      let bagBody = 0;
+      if (t < 0.085) {
+        const thumpEnv = Math.exp(-t / 0.018);
+        bagBody += Math.sin(2 * Math.PI * (128 - t * 480) * t) * thumpEnv * (isDrop ? 0.42 : 0.26);
+      }
+      // Canvas/leather coin-bag fabric rustle envelope
+      const rustleEnv = isDrop
+        ? (t < 0.38 ? Math.sin(Math.min(1, t / 0.04) * Math.PI * 0.5) * Math.exp(-Math.max(0, t - 0.06) / 0.14) : 0)
+        : (t < 0.22 ? Math.sin(Math.min(1, t / 0.025) * Math.PI * 0.5) * Math.exp(-Math.max(0, t - 0.04) / 0.075) : 0);
+      const wn = rand() * 2 - 1;
+      lpState += 0.24 * (wn - lpState);
+      bpState += 0.07 * (lpState - bpState);
+      const bagRustle = (lpState - bpState) * rustleEnv * (isDrop ? 0.55 : 0.42);
+      data[i] = bagBody + bagRustle;
+    }
+
+    // Add every metallic coin-on-coin modal ring into the sample buffer
+    for (let k = 0; k < strikes.length; k++) {
+      const st = strikes[k];
+      const startIdx = Math.max(0, Math.floor(st.t * sr));
+      const ringSamples = Math.min(len - startIdx, Math.floor((st.decay * 5.2 + 0.012) * sr));
+      for (let j = 0; j < ringSamples; j++) {
+        const dt = j * invSr;
+        // Crisp 0.9ms metal-on-metal contact tick
+        let hit = dt < 0.0009 ? (rand() * 2 - 1) * (1 - dt / 0.0009) * 0.36 : 0;
+        for (let m = 0; m < baseModes.length; m++) {
+          const md = baseModes[m];
+          const freq = md.f * st.pitch;
+          if (freq < sr * 0.45) {
+            hit += Math.sin(2 * Math.PI * freq * dt + st.phase + m * 0.9) * Math.exp(-dt / (st.decay * md.dMult)) * md.a;
+          }
+        }
+        data[startIdx + j] += hit * st.amp * 0.24;
+      }
+    }
+
+    // Normalize with clean smooth fade-out
+    let maxAbs = 0.0001;
+    for (let i = 0; i < len; i++) {
+      const a = Math.abs(data[i]);
+      if (a > maxAbs) maxAbs = a;
+    }
+    const scale = 0.92 / maxAbs;
+    const fadeLen = Math.min(Math.floor(sr * 0.025), Math.floor(len * 0.15));
+    for (let i = 0; i < len; i++) {
+      let env = scale;
+      if (i >= len - fadeLen) env *= (len - i) / fadeLen;
+      data[i] *= env;
+    }
+    return buf;
+  }
+
+  _getCoinBagBuffer(kind = 'drop', variant = 0) {
+    if (!this.ctx) return null;
+    if (!this._coinBagBuffers) this._coinBagBuffers = {};
+    const key = `${kind}_${variant}`;
+    if (!this._coinBagBuffers[key]) {
+      this._coinBagBuffers[key] = this._buildCoinBagBuffer(kind, variant);
+    }
+    return this._coinBagBuffers[key];
+  }
+
+  // Heavy bag-of-coins spill & rattle cascade when a Boss is defeated and drops gold coins
+  playCoinBagDrop() {
+    this.unlock();
+    if (!this.ctx) return;
+    const bufA = this._getCoinBagBuffer('drop', 0);
+    const bufB = this._getCoinBagBuffer('drop', 1);
+    // Stereo layered double-bag cascade so the floor erupts with heavy jingling gold coins
+    this._playBuffer(bufA, 1.05, 0.0, 0.98 + Math.random() * 0.06, 0.28, -0.24, 0, 0, true);
+    this._playBuffer(bufB, 0.88, 0.075, 1.03 + Math.random() * 0.07, 0.30, 0.28, 0, 0, true);
+    // Subtle warm low sack thump underneath
+    this._tone('sine', 135, 52, 0.14, 0.34, 0, 0.004, false, 0.22);
+  }
+
+  // Rich heavy pouch-of-coins jingle when collecting boss gold coins
+  playCoinBagPickup(combo = 1) {
+    this.unlock();
+    if (!this.ctx) return;
+    const now = performance.now();
+    if (this._lastCoinSfxTime && now - this._lastCoinSfxTime < 62) return;
+    this._lastCoinSfxTime = now;
+    const variant = Math.floor(Math.random() * 3);
+    const buf = this._getCoinBagBuffer('pickup', variant);
+    const pitchBoost = Math.min(0.18, Math.max(0, (combo - 1) * 0.016));
+    const rate = 0.96 + pitchBoost + (Math.random() - 0.5) * 0.06;
+    const pan = (Math.random() - 0.5) * 0.36;
+    this._playBuffer(buf, 0.92, 0, rate, 0.22, pan, 0, 0, true);
+  }
+
+  // Prestigious relic acquisition chime when claiming a Boss Trophy (Fangtooth, Red Eyeball, etc.)
+  playTrophyPickup() {
+    this.unlock();
+    if (!this.ctx) return;
+    // Deep weighty relic boom + shimmering metallic bronze-gold harmonic chord
+    this._tone('sine', 146.83, 55, 0.55, 0.65, 0, 0.004, false, 0.42);
+    this._tone('triangle', 440.0, 440.0, 0.32, 0.42, 0.0, 0.004, false, 0.52);
+    this._tone('triangle', 554.37, 554.37, 0.38, 0.42, 0.07, 0.004, false, 0.54);
+    this._tone('triangle', 659.25, 659.25, 0.46, 0.46, 0.14, 0.004, false, 0.56);
+    this._tone('sine', 880.0, 880.0, 0.72, 0.50, 0.21, 0.005, false, 0.62);
+    this._tone('sine', 1318.51, 1318.51, 0.68, 0.34, 0.28, 0.005, false, 0.64);
+    // Subtle metallic relic shimmer ring
+    this._metalClick(3200, 0.09, 0.32, 0.02, 0.42, 0);
+  }
+
+
   playShieldHit(broken = false, tierRemaining = 0, tierCracked = false) {
     this.unlock();
     if (!this.ctx) return;

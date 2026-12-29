@@ -500,6 +500,166 @@ export function getBossForWave(waveNum) {
   return BOSS_ROSTER[(Math.floor(waveNum / 10) - 1) % BOSS_ROSTER.length];
 }
 
+// Unique 3D Collectible Trophy dropped by every Boss upon defeat + Boss Coin Shower config
+export const BOSS_COIN_CONFIG = {
+  defaultCount: 20,
+  coinValue: 25,
+  life: 60.0,
+  magnetRadius: 4.6,
+  collectRadius: 1.95,
+};
+
+export const BOSS_TROPHIES = {
+  mother_of_nothing: {
+    id: 'trophy_fangtooth',
+    bossId: 'mother_of_nothing',
+    roundLabel: 'ROUND 10',
+    name: 'VOID FANGTOOTH',
+    shortName: 'FANGTOOTH',
+    desc: 'Razor-sharp 1-foot curved fangtooth torn from the Mother of Nothing',
+    meshKey: 'fangtooth',
+    lengthMeters: 0.31, // ~1 foot long (12 inches = 0.3048m)
+    color: '#e6f5dc',
+    glowColor: [0.65, 1.0, 0.55],
+    bonusPoints: 350,
+    coinCount: 20,
+    coinValue: 25,
+  },
+  broodmother: {
+    id: 'trophy_red_eyeball',
+    bossId: 'broodmother',
+    roundLabel: 'ROUND 20',
+    name: 'RED EYEBALL',
+    shortName: 'RED EYE',
+    desc: 'Glistening crimson arachnid eyeball ripped from The Endless Hunger',
+    meshKey: 'red_eyeball',
+    color: '#ff2244',
+    glowColor: [1.0, 0.14, 0.22],
+    bonusPoints: 450,
+    coinCount: 22,
+    coinValue: 25,
+  },
+  hollow_celestial: {
+    id: 'trophy_stinger',
+    bossId: 'hollow_celestial',
+    roundLabel: 'ROUND 30',
+    name: 'CELESTIAL STINGER',
+    shortName: 'STINGER',
+    desc: 'Venomous golden-sandstone scorpion stinger barb of Hollow Celestial',
+    meshKey: 'stinger',
+    color: '#f5c249',
+    glowColor: [1.0, 0.76, 0.24],
+    bonusPoints: 550,
+    coinCount: 24,
+    coinValue: 25,
+  },
+  leviathan: {
+    id: 'trophy_acid_core',
+    bossId: 'leviathan',
+    roundLabel: 'ROUND 40',
+    name: 'PLAGUE ACID CORE',
+    shortName: 'ACID CORE',
+    desc: 'Pulsing radioactive necrotic core crystal from Plague Leviathan',
+    meshKey: 'acid_core',
+    color: '#84ff1a',
+    glowColor: [0.52, 1.0, 0.12],
+    bonusPoints: 650,
+    coinCount: 26,
+    coinValue: 25,
+  },
+  reaper: {
+    id: 'trophy_scythe_claw',
+    bossId: 'reaper',
+    roundLabel: 'ROUND 50',
+    name: 'REAPER SCYTHE CLAW',
+    shortName: 'SCYTHE',
+    desc: 'Razor-curved crimson-edged bone scythe torn from Nightmare Reaper',
+    meshKey: 'scythe_claw',
+    color: '#ff385c',
+    glowColor: [1.0, 0.18, 0.34],
+    bonusPoints: 750,
+    coinCount: 28,
+    coinValue: 25,
+  },
+  juggernaut: {
+    id: 'trophy_molten_horn',
+    bossId: 'juggernaut',
+    roundLabel: 'ROUND 60',
+    name: 'OBSIDIAN MOLTEN HORN',
+    shortName: 'MOLTEN HORN',
+    desc: 'Seared iron-chitin furnace horn shattered off Obsidian Juggernaut',
+    meshKey: 'molten_horn',
+    color: '#ff7b24',
+    glowColor: [1.0, 0.48, 0.12],
+    bonusPoints: 850,
+    coinCount: 30,
+    coinValue: 25,
+  },
+  overlord: {
+    id: 'trophy_void_skull',
+    bossId: 'overlord',
+    roundLabel: 'ROUND 70',
+    name: 'ABYSSAL SKULL RELIC',
+    shortName: 'VOID SKULL',
+    desc: 'Crowned triple-eyed violet skull claimed from Void Overlord',
+    meshKey: 'void_skull',
+    color: '#c084fc',
+    glowColor: [0.76, 0.36, 1.0],
+    bonusPoints: 1000,
+    coinCount: 32,
+    coinValue: 25,
+  },
+  maul_unending: {
+    id: 'trophy_maul_mandible',
+    bossId: 'maul_unending',
+    roundLabel: 'LEVEL 55',
+    name: 'MAUL CROWN MANDIBLE',
+    shortName: 'MAUL FANG',
+    desc: 'Twin-barbed apex venom mandible of Maul the Unending',
+    meshKey: 'maul_mandible',
+    color: '#d9f99d',
+    glowColor: [0.74, 1.0, 0.20],
+    bonusPoints: 1500,
+    coinCount: 40,
+    coinValue: 35,
+  },
+  // Legacy boss fallbacks
+  tyrant: {
+    id: 'trophy_tyrant_horn',
+    bossId: 'tyrant',
+    roundLabel: 'BOSS',
+    name: 'TYRANT FURNACE HORN',
+    shortName: 'TYRANT HORN',
+    desc: 'Scorched furnace horn of the Apex Xeno-Tyrant',
+    meshKey: 'molten_horn',
+    color: '#ff6a00',
+    glowColor: [1.0, 0.42, 0.08],
+    bonusPoints: 400,
+    coinCount: 20,
+    coinValue: 25,
+  },
+  butcher: {
+    id: 'trophy_butcher_blade',
+    bossId: 'butcher',
+    roundLabel: 'BOSS',
+    name: 'BUTCHER CLEAVER SHARD',
+    shortName: 'CLEAVER',
+    desc: 'Blood-soaked bone cleaver shard of The Flesh Butcher',
+    meshKey: 'scythe_claw',
+    color: '#ef4444',
+    glowColor: [0.95, 0.16, 0.20],
+    bonusPoints: 500,
+    coinCount: 22,
+    coinValue: 25,
+  },
+};
+
+export function getBossTrophy(bossType) {
+  if (!bossType) return null;
+  return BOSS_TROPHIES[bossType] || null;
+}
+
+
 // Rounds 1-5: 25 enemies, Rounds 6-13: 35 enemies, Rounds 14-21: 30 enemies, Rounds 22-50: consistent 35 enemies, Round 51+: +10/round up to 500.
 export function getWaveEnemyCount(waveNum) {
   const round = Math.max(1, Math.floor(waveNum || 1));
@@ -701,9 +861,9 @@ export const ALIEN_TYPES = {
     damage: 24,
     attackRange: 21.0,
     attackCooldown: 1.95,
-    radius: 5.44, // ~13% smaller than 6.25
-    collisionRadius: 2.18, // ~13% smaller than 2.5, keeps boss able to navigate around pillars
-    height: 10.66, // ~13% smaller than 12.25
+    radius: 4.9, // 10% smaller than 5.44
+    collisionRadius: 1.96, // 10% smaller than 2.18, keeps boss able to navigate around pillars
+    height: 9.59, // 10% smaller than 10.66
     widthRatio: 1.55,
     score: 950,
     bloodColor: '#d90020',
@@ -713,7 +873,7 @@ export const ALIEN_TYPES = {
     ranged: true,
     burstCount: 3,
     soloRound: true,
-    scale: 8.05, // ~13% smaller than 9.25
+    scale: 7.25, // 10% smaller than 8.05
   },
   // Boss 3 (Wave 30): HOLLOW CELESTIAL — Colossal desert-sandstone celestial scorpion, 10% stronger than Round 20 boss, spawns completely alone with special music & sandy sharp HUD
   hollow_celestial: {

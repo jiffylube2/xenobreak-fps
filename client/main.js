@@ -4,6 +4,8 @@
 
 import {
   ALIEN_TYPES,
+  BOSS_COIN_CONFIG,
+  BOSS_TROPHIES,
   CHALLENGES,
   CRYO_BLAST_RADIUS,
   CRYO_FREEZE_DURATION,
@@ -39,6 +41,7 @@ import {
   WEAPONS,
   WEAPON_ORDER,
   getBossForWave,
+  getBossTrophy,
   getFloorHeightAt,
   getUpgradeCost,
   getWaveEnemyCount,
@@ -291,6 +294,7 @@ export class XenobreakGame {
       iceGrenades: 0,
       eyeHeight: 1.62,
       footstepTimer: 0,
+      coins: 0,
     };
 
     this.camera = { x: 0, y: 1.62, z: MAP_CONFIG.playerSpawn.z, yaw: 0, pitch: 0, roll: 0, fov: 74 };
@@ -360,6 +364,11 @@ export class XenobreakGame {
     this.remotePlayers = [];
     this.projectiles = [];
     this.pickups = [];
+    this.trophies = [];
+    this.coins = [];
+    this.collectedTrophies = [];
+    this._coinCombo = 0;
+    this._coinComboTimer = 0;
     this.scorePopups = [];
     this.killFeed = [];
     this.medalBanner = null;
@@ -1294,6 +1303,10 @@ export class XenobreakGame {
       const isMe = ev.killerId === this.net.playerId;
       const hs = ev.headshot ? ' [HEADSHOT]' : '';
       this._pushKillFeed(`${ev.killerName} ☠ ${ev.victimName}${hs}`, isMe ? '#ffe600' : '#00f5ff');
+      if (ev.isBoss) {
+        const bType = ev.alienType || getBossForWave(this.wave) || 'mother_of_nothing';
+        this.spawnBossDefeatDrops(bType, ev.x || 0, ev.y || 0, ev.z || 0);
+      }
       if (isMe) {
         this._registerKillFeedback(ev.victimName, ev.points, ev.headshot, ev.isBoss, ev.x, ev.z);
         this._advanceChallenge('kills', 1);
@@ -2307,6 +2320,137 @@ export class XenobreakGame {
     this.spawnPowerupDrop(x, y, z, 'max_ammo');
   }
 
+  // Drop unique 3D Boss Trophy + bouncing fountain of 3D Gold Coins + bag-of-coins SFX when ANY boss is defeated
+  spawnBossDefeatDrops(bossType, x, y, z) {
+    const trophySpec = getBossTrophy(bossType) || BOSS_TROPHIES.mother_of_nothing;
+    const baseY = Math.max(0, Number(y) || 0);
+
+    // 1. Spawn the unique 3D Boss Trophy slightly offset from powerups so it sits cleanly in view
+    const offsetAng = Math.random() * Math.PI * 2;
+    const safeT = resolveHorizontalCollision(x + Math.cos(offsetAng) * 1.15, baseY, z + Math.sin(offsetAng) * 1.15, 0.45);
+    const floorT = getFloorHeightAt(safeT.x, baseY + 0.5, safeT.z, 0.45);
+    this.trophies.push({
+      id: trophySpec.id,
+      bossId: trophySpec.bossId,
+      name: trophySpec.name,
+      shortName: trophySpec.shortName,
+      desc: trophySpec.desc,
+      meshKey: trophySpec.meshKey,
+      color: trophySpec.color,
+      glowColor: trophySpec.glowColor,
+      bonusPoints: trophySpec.bonusPoints || 350,
+      x: safeT.x,
+      y: Math.max(floorT, baseY) + 0.45,
+      z: safeT.z,
+      vx: Math.cos(offsetAng) * 1.35,
+      vy: 5.2,
+      vz: Math.sin(offsetAng) * 1.35,
+      grounded: false,
+      bounces: 0,
+      life: 180.0,
+      phase: Math.random() * Math.PI * 2,
+      spin: Math.random() * Math.PI * 2,
+      tilt: 0.22,
+    });
+    if (this.renderer) {
+      this.renderer.spawnSparks(safeT.x, floorT + 0.65, safeT.z, trophySpec.glowColor || [1.0, 0.85, 0.3], 22);
+    }
+
+    // 2. Erupt a generous fountain shower of spinning 3D Gold Coins + play heavy bag-of-coins spill SFX!
+    const coinCount = trophySpec.coinCount || BOSS_COIN_CONFIG.defaultCount;
+    const coinVal = trophySpec.coinValue || BOSS_COIN_CONFIG.coinValue;
+    for (let i = 0; i < coinCount; i++) {
+      const ang = (i / coinCount) * Math.PI * 2 + (Math.random() - 0.5) * 0.42;
+      const spd = 2.0 + Math.random() * 4.8;
+      const safeC = resolveHorizontalCollision(x + Math.cos(ang) * 0.45, baseY, z + Math.sin(ang) * 0.45, 0.24);
+      const floorC = getFloorHeightAt(safeC.x, baseY + 0.5, safeC.z, 0.24);
+      this.coins.push({
+        x: safeC.x,
+        y: Math.max(floorC, baseY) + 0.55 + Math.random() * 0.45,
+        z: safeC.z,
+        vx: Math.cos(ang) * spd,
+        vy: 4.4 + Math.random() * 4.2,
+        vz: Math.sin(ang) * spd,
+        value: coinVal,
+        age: 0,
+        life: BOSS_COIN_CONFIG.life,
+        grounded: false,
+        bounces: 0,
+        phase: Math.random() * Math.PI * 2,
+        spin: Math.random() * Math.PI * 2,
+        spinSpeed: 5.0 + Math.random() * 6.0,
+        tumble: (Math.random() - 0.5) * 1.1,
+        scale: 0.92 + Math.random() * 0.22,
+      });
+    }
+    if (this.renderer) {
+      this.renderer.spawnSparks(x, baseY + 1.1, z, [1.0, 0.82, 0.20], 26);
+    }
+    this.audio.playCoinBagDrop();
+  }
+
+  collectBossTrophy(tr) {
+    if (!tr) return;
+    this.audio.playTrophyPickup();
+    const bonus = tr.bonusPoints || 350;
+    this._awardPoints(bonus, { x: tr.x, y: tr.y, z: tr.z });
+
+    const existing = this.collectedTrophies.find((item) => item.id === tr.id);
+    if (existing) {
+      existing.count = (existing.count || 1) + 1;
+    } else {
+      this.collectedTrophies.push({
+        id: tr.id,
+        bossId: tr.bossId,
+        name: tr.name,
+        shortName: tr.shortName,
+        meshKey: tr.meshKey,
+        color: tr.color,
+        count: 1,
+      });
+    }
+
+    if (this.renderer) {
+      this.renderer.spawnSparks(tr.x, tr.y + 0.5, tr.z, tr.glowColor || [1.0, 0.85, 0.25], 28);
+    }
+    this._showPowerupBanner('BOSS TROPHY CLAIMED', tr.name, `${tr.desc} · +${bonus} PTS`, tr.color || '#ffd54f');
+    this._showMedal(`🏆 ${tr.name}`, `BOSS TROPHY CLAIMED · +${bonus} PTS`, tr.color || '#ffd54f');
+    this.scorePopups.push({
+      pointsText: `+${bonus} 🏆`,
+      label: tr.name,
+      color: tr.color || '#ffd54f',
+      life: 2.2,
+      maxLife: 2.2,
+      offsetX: 0,
+      offsetY: -18,
+    });
+    this._refreshHUD();
+  }
+
+  _getTrophySvg(meshKey) {
+    const s = 'viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"';
+    switch (meshKey) {
+      case 'fangtooth':
+        return `<svg ${s}><path d="M7 20C7.5 13.5 10.5 7.5 17.5 3.5C15.5 9.5 14 14.5 12 20L9.5 18.2Z" fill="currentColor" fill-opacity="0.28"/></svg>`;
+      case 'red_eyeball':
+        return `<svg ${s}><circle cx="12" cy="12" r="8" fill="currentColor" fill-opacity="0.26"/><circle cx="12" cy="12" r="3.4" fill="currentColor"/><circle cx="13.2" cy="10.6" r="1" fill="#ffffff" stroke="none"/></svg>`;
+      case 'stinger':
+        return `<svg ${s}><path d="M6 19C6 12 11 7 18.5 5C16.5 9.5 13.5 13 11 17.5"/><circle cx="8" cy="17.5" r="2.8" fill="currentColor" fill-opacity="0.32"/></svg>`;
+      case 'acid_core':
+        return `<svg ${s}><polygon points="12 3 19 9 16 20 8 20 5 9" fill="currentColor" fill-opacity="0.28"/></svg>`;
+      case 'scythe_claw':
+        return `<svg ${s}><path d="M6 20C7 11 12 5 20 4C16 8.5 13.5 13 12 20Z" fill="currentColor" fill-opacity="0.28"/></svg>`;
+      case 'molten_horn':
+        return `<svg ${s}><path d="M6 20C6 12 11 7 19 4C15.5 10 14 15 13 20Z" fill="currentColor" fill-opacity="0.28"/></svg>`;
+      case 'void_skull':
+        return `<svg ${s}><circle cx="12" cy="11" r="6.5" fill="currentColor" fill-opacity="0.22"/><circle cx="9.6" cy="11" r="1.2" fill="currentColor"/><circle cx="14.4" cy="11" r="1.2" fill="currentColor"/><circle cx="12" cy="8.2" r="1" fill="currentColor"/></svg>`;
+      case 'maul_mandible':
+        return `<svg ${s}><path d="M6 19C5 12 7 7 11 4"/><path d="M18 19C19 12 17 7 13 4"/><line x1="6" y1="18" x2="18" y2="18"/></svg>`;
+      default:
+        return `<svg ${s}><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0V4z"/></svg>`;
+    }
+  }
+
   _showPowerupBanner(kicker, title, sub, accentColor = '#eab308') {
     this.maxAmmoPopupTimer = 2.6;
     const el = document.getElementById('max-ammo-popup');
@@ -2377,6 +2521,12 @@ export class XenobreakGame {
           this.audio.playAlienSound(a.type, 'death');
           screamCount++;
         }
+        if (a.boss) {
+          this.spawnBossDefeatDrops(a.type, a.x, a.y, a.z);
+          if (a.type === 'hollow_celestial' || a.type === 'mother_of_nothing') {
+            this.audio.stopBossMusic();
+          }
+        }
         this.player.kills += 1;
         this._advanceChallenge('kills', 1);
         if (a.type === 'wasp') this._advanceChallenge('wasp_kills', 1);
@@ -2429,6 +2579,12 @@ export class XenobreakGame {
         if (screamCount < 4) {
           this.audio.playAlienSound(a.type, 'death');
           screamCount++;
+        }
+        if (a.boss) {
+          this.spawnBossDefeatDrops(a.type, a.x, a.y, a.z);
+          if (a.type === 'hollow_celestial' || a.type === 'mother_of_nothing') {
+            this.audio.stopBossMusic();
+          }
         }
         this.player.kills += 1;
         this._advanceChallenge('kills', 1);
@@ -2750,6 +2906,9 @@ export class XenobreakGame {
         (remainingAfterKill <= 0 || (this.waveKills >= 10 && Math.random() < POWERUP_DROP_CONFIG.secondDropChance));
       if (alien.boss || firstDropTrigger || secondDropTrigger) {
         this.spawnPowerupDrop(alien.x, alien.y, alien.z);
+      }
+      if (alien.boss) {
+        this.spawnBossDefeatDrops(alien.type, alien.x, alien.y, alien.z);
       }
 
       if (alien.type === 'hollow_celestial' || alien.type === 'mother_of_nothing') {
@@ -3556,7 +3715,7 @@ export class XenobreakGame {
         : 'linear-gradient(90deg, #15803d, #22c55e, #4ade80)';
     }
 
-    // Compact mature SVG perk pills (dirty-checked so 60Hz HP regen never thrashes DOM/layout)
+    // Compact mature SVG perk pills + Boss Trophy badges (dirty-checked so 60Hz HP regen never thrashes DOM/layout)
     const perkRow = document.getElementById('hud-perks');
     if (perkRow) {
       const badges = [];
@@ -3564,6 +3723,9 @@ export class XenobreakGame {
         if (!lvl || !UPGRADES[id]) continue;
         const u = UPGRADES[id];
         badges.push(`<span class="perk-pill" style="border-color:${u.color};color:${u.color}" title="${u.name}">${this._getPerkSvg(id)}${lvl > 1 ? `<span>${lvl}</span>` : ''}</span>`);
+      }
+      for (const tr of this.collectedTrophies || []) {
+        badges.push(`<span class="perk-pill trophy-pill" style="border-color:${tr.color};color:${tr.color}" title="BOSS TROPHY: ${tr.name}">${this._getTrophySvg(tr.meshKey)}<span>${tr.shortName}${tr.count > 1 ? ` ×${tr.count}` : ''}</span></span>`);
       }
       const nextHtml = badges.join('');
       if (nextHtml !== this._lastPerksHtml) {
@@ -4139,9 +4301,11 @@ export class XenobreakGame {
       this.audio.stopBossMusic();
       this.audio.playBattleVoice('kia');
       if (document.pointerLockElement) document.exitPointerLock?.();
+      const trophyCount = (this.collectedTrophies || []).reduce((sum, t) => sum + (t.count || 1), 0);
       document.getElementById('go-stats').innerHTML = `
         <div>ROUND REACHED: <strong>${this.wave}</strong></div>
         <div>ALIENS SLAIN: <strong>${this.player.kills}</strong> (${this.player.headshots} HEADSHOTS)</div>
+        <div>BOSS TROPHIES: <strong>${trophyCount}</strong> · GOLD COINS: <strong>${this.player.coins || 0}</strong></div>
         <div>CHALLENGES COMPLETED: <strong>${this.challengesCompleted}</strong></div>
         <div>TOTAL SCORE: <strong>${this.player.totalScore.toLocaleString()}</strong></div>
       `;
@@ -4801,6 +4965,120 @@ export class XenobreakGame {
         }
       }
 
+      // Update dropped 3D Boss Trophies (pop arc, bounce, hover & walk-over claim)
+      for (let i = this.trophies.length - 1; i >= 0; i--) {
+        const tr = this.trophies[i];
+        tr.life -= dt;
+        if (tr.life <= 0) {
+          this.trophies.splice(i, 1);
+          continue;
+        }
+        if (!tr.grounded) {
+          tr.vy -= 18.5 * dt;
+          const nextX = tr.x + tr.vx * dt;
+          const nextZ = tr.z + tr.vz * dt;
+          const col = resolveHorizontalCollision(nextX, tr.y, nextZ, 0.36);
+          tr.x = col.x;
+          tr.z = col.z;
+          tr.y += tr.vy * dt;
+          tr.tilt += dt * 4.2;
+          const floorY = getFloorHeightAt(tr.x, tr.y + 0.4, tr.z, 0.36);
+          if (tr.y <= floorY) {
+            tr.y = floorY;
+            if (Math.abs(tr.vy) > 1.8 && tr.bounces < 2) {
+              tr.vy = -tr.vy * 0.42;
+              tr.vx *= 0.55;
+              tr.vz *= 0.55;
+              tr.bounces += 1;
+            } else {
+              tr.vy = 0;
+              tr.vx = 0;
+              tr.vz = 0;
+              tr.grounded = true;
+            }
+          }
+        }
+        const dist = Math.hypot(this.player.x - tr.x, this.player.z - tr.z);
+        if (dist <= 2.35 && Math.abs(this.player.y - tr.y) <= 2.1) {
+          this.trophies.splice(i, 1);
+          this.collectBossTrophy(tr);
+        }
+      }
+
+      // Update dropped 3D Boss Gold Coins (fountain physics, bounces, magnetic pull & bag-of-coins pickup SFX)
+      if (this._coinComboTimer > 0) {
+        this._coinComboTimer = Math.max(0, this._coinComboTimer - dt);
+        if (this._coinComboTimer <= 0) this._coinCombo = 0;
+      }
+      let coinsCollectedThisFrame = 0;
+      let coinPointsThisFrame = 0;
+      for (let i = this.coins.length - 1; i >= 0; i--) {
+        const c = this.coins[i];
+        c.age += dt;
+        c.life -= dt;
+        if (c.life <= 0) {
+          this.coins.splice(i, 1);
+          continue;
+        }
+        if (!c.grounded) {
+          c.vy -= 19.5 * dt;
+          const nextX = c.x + c.vx * dt;
+          const nextZ = c.z + c.vz * dt;
+          const col = resolveHorizontalCollision(nextX, c.y, nextZ, 0.20);
+          c.x = col.x;
+          c.z = col.z;
+          c.y += c.vy * dt;
+          c.tumble += dt * 7.5;
+          const floorY = getFloorHeightAt(c.x, c.y + 0.35, c.z, 0.20);
+          if (c.y <= floorY) {
+            c.y = floorY;
+            if (Math.abs(c.vy) > 1.35 && c.bounces < 3) {
+              c.vy = -c.vy * 0.48;
+              c.vx *= 0.66;
+              c.vz *= 0.66;
+              c.bounces += 1;
+            } else {
+              c.vy = 0;
+              c.vx = 0;
+              c.vz = 0;
+              c.grounded = true;
+            }
+          }
+        }
+        const dx = this.player.x - c.x;
+        const dz = this.player.z - c.z;
+        const dist = Math.hypot(dx, dz);
+        // Smooth magnetic pull once the coin burst has fanned out
+        if (c.age >= 0.28 && dist > 0.05 && dist <= BOSS_COIN_CONFIG.magnetRadius && Math.abs(this.player.y - c.y) <= 2.6) {
+          const pull = (1 - dist / BOSS_COIN_CONFIG.magnetRadius) * 14.0 + 4.5;
+          c.x += (dx / dist) * pull * dt;
+          c.z += (dz / dist) * pull * dt;
+          c.y += (this.player.y + 0.55 - c.y) * Math.min(1, dt * 7.0);
+        }
+        if (c.age >= 0.22 && dist <= BOSS_COIN_CONFIG.collectRadius && Math.abs(this.player.y - c.y) <= 2.2) {
+          this.coins.splice(i, 1);
+          coinsCollectedThisFrame += 1;
+          coinPointsThisFrame += c.value || BOSS_COIN_CONFIG.coinValue;
+        }
+      }
+      if (coinsCollectedThisFrame > 0) {
+        this.player.coins = (this.player.coins || 0) + coinsCollectedThisFrame;
+        this._coinCombo = (this._coinCombo || 0) + coinsCollectedThisFrame;
+        this._coinComboTimer = 0.9;
+        this._awardPoints(coinPointsThisFrame);
+        this.audio.playCoinBagPickup(this._coinCombo);
+        this.scorePopups.push({
+          pointsText: `+${coinPointsThisFrame} 🪙`,
+          label: coinsCollectedThisFrame > 1 ? `${coinsCollectedThisFrame} BOSS COINS` : 'BOSS GOLD COIN',
+          color: '#facc15',
+          life: 1.15,
+          maxLife: 1.15,
+          offsetX: (Math.random() - 0.5) * 44,
+          offsetY: -8 - Math.random() * 14,
+        });
+        this._refreshHUD();
+      }
+
       if (this.immunityTimer > 0) {
         const prevTenth = Math.ceil(this.immunityTimer * 2);
         this.immunityTimer = Math.max(0, this.immunityTimer - dt);
@@ -4875,6 +5153,8 @@ export class XenobreakGame {
       fireZones: this.fireZones,
       freezeZones: this.freezeZones,
       pickups: this.pickups,
+      trophies: this.trophies,
+      coins: this.coins,
       maxAmmoFlash: this.maxAmmoFlash,
       healthFlash: this.healthFlash,
       nukeFlash: this.nukeFlash,

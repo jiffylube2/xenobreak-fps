@@ -322,13 +322,14 @@ function testWaveAndBossRules() {
   assert.equal(r10Aliens[0].name, 'MOTHER OF NOTHING');
   assert.equal(r10Room.waveRemainingToSpawn, 0, 'Expected 0 remaining wave enemies on Round 10 solo boss round');
 
-  // Boss 2 (Wave 20: The Endless Hunger): smooth & hairy colossal spider boss, fights completely SOLO (50 flesheater spiders removed!)
+  // Boss 2 (Wave 20: The Endless Hunger): smooth & hairy colossal spider boss (scaled down 10%), fights completely SOLO
   assert.equal(getBossForWave(20), 'broodmother');
   const boss2 = ALIEN_TYPES.broodmother;
   assert.equal(boss2.name, 'THE ENDLESS HUNGER');
-  assert.equal(boss2.height, 10.66);
-  assert.equal(boss2.radius, 5.44);
-  assert.equal(boss2.scale, 8.05);
+  assert.equal(boss2.height, 9.59);
+  assert.equal(boss2.radius, 4.9);
+  assert.equal(boss2.collisionRadius, 1.96);
+  assert.equal(boss2.scale, 7.25);
   assert.equal(boss2.speed, 3.3);
   assert.equal(boss2.soloRound, true, 'Round 20 boss must fight completely solo');
   assert.equal(boss2.spawnWithMinions, undefined, 'Round 20 boss must not spawn 50 flesheater spiders');
