@@ -852,17 +852,29 @@ function createArterialBloodDecalHD(variant = 0) {
   let seed = variant === 0 ? 1337 : 7919;
   const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-  const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, 224);
-  g.addColorStop(0, 'rgba(52, 0, 5, 0.99)');
-  g.addColorStop(0.28, 'rgba(134, 2, 13, 0.98)');
-  g.addColorStop(0.62, 'rgba(188, 6, 18, 0.94)');
-  g.addColorStop(0.86, 'rgba(122, 0, 12, 0.72)');
-  g.addColorStop(1, 'rgba(60, 0, 8, 0)');
+  // Soft translucent wet stain halo soaking into concrete/metal floor
+  const halo = ctx.createRadialGradient(cx, cy, 42, cx, cy, 242);
+  halo.addColorStop(0, 'rgba(72, 2, 7, 0.56)');
+  halo.addColorStop(0.55, 'rgba(108, 4, 11, 0.34)');
+  halo.addColorStop(0.85, 'rgba(62, 2, 6, 0.14)');
+  halo.addColorStop(1, 'rgba(35, 0, 4, 0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 242, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Main organic pooled arterial blood body (deep venous core -> rich oxygenated crimson edge)
+  const g = ctx.createRadialGradient(cx - 10, cy - 10, 8, cx, cy, 212);
+  g.addColorStop(0, 'rgba(26, 0, 3, 0.99)');
+  g.addColorStop(0.26, 'rgba(78, 1, 8, 0.99)');
+  g.addColorStop(0.58, 'rgba(148, 4, 14, 0.96)');
+  g.addColorStop(0.84, 'rgba(112, 2, 10, 0.82)');
+  g.addColorStop(1, 'rgba(48, 0, 6, 0)');
   ctx.fillStyle = g;
   ctx.beginPath();
-  for (let i = 0; i < 56; i++) {
-    const a = (i / 56) * Math.PI * 2;
-    const r = 112 + Math.sin(i * 3.7 + variant * 1.8) * 48 + Math.cos(i * 6.3) * 34 + rand() * 28;
+  for (let i = 0; i < 72; i++) {
+    const a = (i / 72) * Math.PI * 2;
+    const r = 104 + Math.sin(i * 3.7 + variant * 1.8) * 44 + Math.cos(i * 7.1) * 28 + rand() * 24;
     const x = cx + Math.cos(a) * r;
     const y = cy + Math.sin(a) * r;
     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
@@ -870,49 +882,83 @@ function createArterialBloodDecalHD(variant = 0) {
   ctx.closePath();
   ctx.fill();
 
-  for (let i = 0; i < 42; i++) {
+  // Forensic high-velocity arterial cast-off streaks with tapered wet comet tips
+  for (let i = 0; i < 56; i++) {
     const a = rand() * Math.PI * 2;
-    const len = 118 + rand() * 136;
-    ctx.strokeStyle = rand() > 0.35 ? 'rgba(170, 4, 16, 0.96)' : 'rgba(66, 0, 8, 0.95)';
-    ctx.lineWidth = 3.2 + rand() * 12;
+    const startR = 36 + rand() * 34;
+    const len = 110 + rand() * 140;
+    const w = 2.0 + rand() * 9.5;
+    const sx = cx + Math.cos(a) * startR;
+    const sy = cy + Math.sin(a) * startR;
+    const ex = cx + Math.cos(a) * len;
+    const ey = cy + Math.sin(a) * len;
+    const streakGrad = ctx.createLinearGradient(sx, sy, ex, ey);
+    streakGrad.addColorStop(0, rand() > 0.4 ? 'rgba(64, 0, 6, 0.96)' : 'rgba(138, 3, 12, 0.95)');
+    streakGrad.addColorStop(0.65, 'rgba(156, 4, 15, 0.90)');
+    streakGrad.addColorStop(1, 'rgba(95, 2, 9, 0.25)');
+    ctx.strokeStyle = streakGrad;
+    ctx.lineWidth = w;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * 46, cy + Math.sin(a) * 46);
-    const midA = a + (rand() - 0.5) * 0.24;
+    ctx.moveTo(sx, sy);
+    const midA = a + (rand() - 0.5) * 0.22;
     ctx.quadraticCurveTo(
-      cx + Math.cos(midA) * (len * 0.55),
-      cy + Math.sin(midA) * (len * 0.55),
-      cx + Math.cos(a) * len,
-      cy + Math.sin(a) * len
+      cx + Math.cos(midA) * (len * 0.56),
+      cy + Math.sin(midA) * (len * 0.56),
+      ex,
+      ey
     );
     ctx.stroke();
-  }
 
-  for (let i = 0; i < 28; i++) {
-    const a = rand() * Math.PI * 2;
-    const d = rand() * 105;
-    const r = 6 + rand() * 18;
-    ctx.fillStyle = rand() > 0.4 ? 'rgba(38, 0, 5, 0.94)' : 'rgba(92, 2, 11, 0.90)';
+    // Terminal tear-drop bead at the end of cast-off streak
+    ctx.fillStyle = 'rgba(128, 3, 12, 0.92)';
     ctx.beginPath();
-    ctx.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * 1.3, r * 0.78, rand() * Math.PI, 0, Math.PI * 2);
+    ctx.ellipse(ex, ey, w * 0.85, w * 0.46, a, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  for (let i = 0; i < 120; i++) {
+  // Thick dark coagulated blood clots & glossy pooling pockets inside core
+  for (let i = 0; i < 36; i++) {
     const a = rand() * Math.PI * 2;
-    const d = 92 + rand() * 160;
-    const r = 2 + rand() * 14;
-    ctx.fillStyle = rand() > 0.45 ? 'rgba(200, 8, 22, 0.95)' : 'rgba(80, 0, 10, 0.92)';
+    const d = rand() * 98;
+    const r = 5 + rand() * 17;
+    const px = cx + Math.cos(a) * d;
+    const py = cy + Math.sin(a) * d;
+    ctx.fillStyle = rand() > 0.35 ? 'rgba(24, 0, 3, 0.95)' : 'rgba(72, 1, 8, 0.92)';
     ctx.beginPath();
-    ctx.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * 1.7, r * 0.65, a, 0, Math.PI * 2);
+    ctx.ellipse(px, py, r * 1.35, r * 0.78, rand() * Math.PI, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Wet meniscus specular glints
-  ctx.fillStyle = 'rgba(255, 205, 205, 0.48)';
-  ctx.beginPath(); ctx.ellipse(cx - 32, cy - 34, 44, 13, -0.45, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(255, 170, 175, 0.36)';
-  ctx.beginPath(); ctx.ellipse(cx + 42, cy + 28, 26, 8, 0.55, 0, Math.PI * 2); ctx.fill();
+  // Realistic directional satellite droplets & fine perimeter aerosol spatter
+  for (let i = 0; i < 190; i++) {
+    const a = rand() * Math.PI * 2;
+    const d = 88 + rand() * 164;
+    const r = 1.4 + rand() * 10.5;
+    const px = cx + Math.cos(a) * d;
+    const py = cy + Math.sin(a) * d;
+    ctx.fillStyle = rand() > 0.42 ? 'rgba(154, 4, 15, 0.94)' : 'rgba(56, 0, 6, 0.92)';
+    ctx.beginPath();
+    ctx.ellipse(px, py, r * (1.25 + rand() * 0.95), r * 0.58, a, 0, Math.PI * 2);
+    ctx.fill();
+    // Wet specular pinpoint glint on larger droplets
+    if (r > 5.8) {
+      ctx.fillStyle = 'rgba(255, 224, 226, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(px - r * 0.25, py - r * 0.2, r * 0.42, r * 0.18, a - 0.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Crisp wet liquid meniscus specular highlights across pooled surface
+  ctx.fillStyle = 'rgba(255, 222, 225, 0.52)';
+  ctx.beginPath(); ctx.ellipse(cx - 34, cy - 36, 46, 11, -0.45, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255, 238, 240, 0.62)';
+  ctx.beginPath(); ctx.ellipse(cx - 42, cy - 40, 18, 4.5, -0.45, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255, 190, 196, 0.38)';
+  ctx.beginPath(); ctx.ellipse(cx + 40, cy + 26, 28, 7.5, 0.52, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255, 210, 214, 0.34)';
+  ctx.beginPath(); ctx.ellipse(cx + 16, cy - 58, 20, 5.5, 0.18, 0, Math.PI * 2); ctx.fill();
   return canvas;
 }
 

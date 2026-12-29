@@ -1728,15 +1728,36 @@ export class SoundEngine {
     }
   }
 
-  // Juicy wet arterial splatter, meaty crunch & carapace pop
+  // Extra-wet splashy arterial splatter, liquid squelch, droplet pops & meaty gore burst
   playBloodGore(heavy = false) {
     this.unlock();
     if (!this.ctx) return;
-    this._noise(heavy ? 0.3 : 0.16, 'bandpass', 1100, 190, heavy ? 0.78 : 0.48, 0, 1.5, true, 0.28);
-    this._noise(heavy ? 0.24 : 0.12, 'bandpass', 2900, 740, heavy ? 0.48 : 0.3, 0.012, 2.3, false, 0.24);
+    const jitter = 0.88 + Math.random() * 0.24;
+
+    // 1. Resonant wet liquid squelch sweep (high-Q downward fluid filter sweep)
+    this._noise(heavy ? 0.28 : 0.16, 'bandpass', 1850 * jitter, 240, heavy ? 0.82 : 0.56, 0, 3.8, true, 0.26);
+    this._noise(heavy ? 0.24 : 0.14, 'bandpass', 3600 * jitter, 680, heavy ? 0.62 : 0.42, 0.008, 3.4, false, 0.24);
+
+    // 2. Crisp wet splash spray burst (high-frequency liquid splatter hiss + staggered splash bounces)
+    this._noise(heavy ? 0.22 : 0.12, 'highpass', 4200 * jitter, 1850, heavy ? 0.46 : 0.30, 0.004, 1.8, false, 0.28);
+    this._noise(heavy ? 0.18 : 0.10, 'bandpass', 2600 * jitter, 980, heavy ? 0.44 : 0.28, 0.032, 2.6, false, 0.26);
+
+    // 3. Authentic liquid splash droplet "bloop-splat" pops (rapid upward-chirping bubble harmonics!)
+    const dropCount = heavy ? 6 : 3;
+    for (let i = 0; i < dropCount; i++) {
+      const delay = 0.012 + i * (heavy ? 0.028 : 0.024) + Math.random() * 0.016;
+      const f0 = (260 + Math.random() * 340) * jitter;
+      const f1 = f0 * (2.2 + Math.random() * 0.85);
+      const dur = 0.024 + Math.random() * 0.022;
+      const vol = (heavy ? 0.32 : 0.22) * (1 - i * 0.10);
+      this._tone('sine', f0, f1, dur, vol, delay, 0.001, false, 0.22, (Math.random() - 0.5) * 0.5);
+    }
+
+    // 4. Heavy arterial gush + secondary wet floor splash tail on kills/headshots/melee
     if (heavy) {
-      this._tone('sawtooth', 185, 38, 0.16, 0.52, 0.004, 0.002, true, 0.26);
-      this._noise(0.36, 'lowpass', 680, 160, 0.42, 0.045, 1.1, false, 0.32);
+      this._tone('sawtooth', 168 * jitter, 36, 0.17, 0.50, 0.004, 0.002, true, 0.26);
+      this._noise(0.38, 'bandpass', 1420 * jitter, 310, 0.58, 0.048, 2.9, false, 0.34);
+      this._noise(0.30, 'highpass', 3400, 1450, 0.34, 0.085, 1.6, false, 0.32);
     }
   }
 
@@ -2331,10 +2352,11 @@ export class SoundEngine {
     this._noise(0.32, 'bandpass', 3600, 1400, 0.32 * g, 0.01, 4.5, true, 0.55, pan);
   }
 
-  // Wet ripping flesh tear + razor bone-claw scrape when a monster slashes the player
+  // Wet ripping flesh tear + splashy arterial splatter + razor bone-claw scrape when a monster slashes the player
   playClawSlash() {
     this.unlock();
     if (!this.ctx) return;
+    this.playBloodGore(false);
     this._noise(0.16, 'bandpass', 2400, 520, 0.78, 0, 1.4, true, 0.28, 0);
     this._noise(0.12, 'highpass', 3800, 1600, 0.56, 0.02, 2.2, true, 0.25, 0.15);
     this._tone('sawtooth', 620, 120, 0.15, 0.44, 0, 0.002, true, 0.24, -0.15);

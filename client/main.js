@@ -2949,6 +2949,13 @@ export class XenobreakGame {
 
     if (wepGrid) {
       const spent = this.player.pointsSpent || 0;
+      const weaponDescriptions = {
+        pulse_rifle: 'Full-auto tactical assault rifle engineered for steady mid-range precision.',
+        shotgun: 'Heavy 12-gauge pump-action scattergun that shreds hostiles up close.',
+        smg: 'High-RPM .45 ACP submachine gun with rapid reload and tight handling.',
+        rpg: 'Shoulder-fired explosive rocket launcher that clears swarms in one blast.',
+        deagle_akimbo: 'Dual matte-black .50 AE skull hand cannons with massive stopping power.',
+      };
       wepGrid.innerHTML = WEAPON_ORDER.map((id) => {
         const w = WEAPONS[id];
         const owned = this.unlockedWeapons[id];
@@ -2961,15 +2968,17 @@ export class XenobreakGame {
           : isSpendUnlock
           ? `SPEND ${spent.toLocaleString()}/${w.unlockSpendRequired.toLocaleString()} PTS`
           : `${w.cost} PTS`;
-        const descExtra = w.explosive ? ` · BLAST ${w.blastRadius}M` : (w.akimbo ? ' · DUAL AKIMBO · HIGH BLAST' : '');
+        const descText = weaponDescriptions[id] || w.category;
+        const descExtra = w.explosive ? ` · BLAST ${w.blastRadius}M` : (w.akimbo ? ' · DUAL AKIMBO' : '');
         return `
           <button class="shop-card ${equipped ? 'equipped' : ''} ${!owned && !canUnlock ? 'locked' : ''}" data-kind="weapon" data-id="${id}">
             <div class="shop-top">
-              <span class="shop-tag" style="color:${w.color}">${w.category}</span>
+              <span class="shop-tag">${w.category}</span>
               <span class="shop-price">${priceLabel}</span>
             </div>
             <div class="shop-name">${w.name} ${oc > 0 ? `<span class="oc-stars">MK.${oc}</span>` : ''}</div>
-            <div class="shop-desc">DMG ${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''}${descExtra} · MAG ${this._getWeaponMagSize(id)} · [${w.slot}]</div>
+            <div class="shop-desc">${descText}</div>
+            <div class="shop-stats">DMG ${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''}${descExtra} · MAG ${this._getWeaponMagSize(id)} · [${w.slot}]</div>
           </button>
         `;
       }).join('');
@@ -3276,11 +3285,11 @@ export class XenobreakGame {
       }
     }
 
-    // CoD Health Regeneration (4s delay after taking damage)
+    // CoD Health Regeneration (4s delay after taking damage; 25% slower regen rate)
     if (!this.isMultiplayer && p.hp < p.maxHp) {
       p.regenDelay -= dt;
       if (p.regenDelay <= 0) {
-        const rate = this.upgrades.jugger_core ? 32 : 20;
+        const rate = (this.upgrades.jugger_core ? 32 : 20) * 0.75; // 24 / 15 HP/s
         p.hp = Math.min(p.maxHp, p.hp + rate * dt);
         this._refreshHUD();
       }

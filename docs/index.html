@@ -1232,20 +1232,52 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
 }
 
 .brand-title {
+  position: relative;
+  display: inline-block;
   font-family: 'Grenze Gotisch', Georgia, 'Times New Roman', serif;
-  font-size: clamp(32px, 3.8vw, 44px);
+  font-size: clamp(36px, 4.26vw, 49.5px);
   font-weight: 900;
-  letter-spacing: 0.06em;
-  line-height: 0.98;
-  background: linear-gradient(180deg, #f8fafc 0%, #e7dede 46%, #dc2626 82%, #7f0a14 100%);
+  letter-spacing: 0.065em;
+  line-height: 0.96;
+  padding-bottom: 8px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: geometricPrecision;
+  background: linear-gradient(
+    180deg,
+    #ffffff 0%,
+    #f1f5f9 22%,
+    #cbd5e1 42%,
+    #ef4444 64%,
+    #b91c1c 84%,
+    #52060d 100%
+  );
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  filter: drop-shadow(0 3px 10px rgba(0, 0, 0, 0.96)) drop-shadow(0 0 18px rgba(185, 28, 28, 0.52));
+  -webkit-text-stroke: 0.65px rgba(255, 255, 255, 0.28);
+  filter:
+    drop-shadow(0 1px 0 rgba(18, 4, 6, 0.98))
+    drop-shadow(0 3px 2px rgba(0, 0, 0, 0.96))
+    drop-shadow(0 8px 18px rgba(0, 0, 0, 0.92))
+    drop-shadow(0 0 22px rgba(220, 38, 38, 0.58));
+}
+
+.brand-title::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(239, 68, 68, 0.95) 0%, rgba(248, 250, 252, 0.85) 38%, rgba(185, 28, 28, 0.65) 75%, rgba(185, 28, 28, 0) 100%);
+  box-shadow: 0 0 10px rgba(220, 38, 38, 0.7);
 }
 
 .brand-tagline {
-  margin-top: 6px;
+  margin-top: 4px;
+  min-height: 12px;
   font-size: 10.5px;
   font-weight: 800;
   letter-spacing: 0.14em;
@@ -1438,14 +1470,16 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
 
 .home-scene-tag {
   position: absolute;
-  right: max(18px, var(--safe-right));
-  bottom: max(14px, var(--safe-bottom));
-  text-align: right;
+  left: 50%;
+  right: auto;
+  bottom: max(16px, var(--safe-bottom));
+  transform: translateX(-50%);
+  text-align: center;
   pointer-events: none;
   z-index: 2;
-  padding: 6px 11px;
-  border-right: 2px solid var(--neon-green);
-  background: linear-gradient(270deg, rgba(6, 9, 13, 0.76), rgba(6, 9, 13, 0.0));
+  padding: 6px 18px;
+  border-bottom: 2px solid var(--neon-green);
+  background: linear-gradient(90deg, rgba(6, 9, 13, 0.0), rgba(6, 9, 13, 0.72) 22%, rgba(6, 9, 13, 0.72) 78%, rgba(6, 9, 13, 0.0));
 }
 
 .scene-tag-top {
@@ -1456,12 +1490,12 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
 }
 
 .scene-tag-sub {
-  margin-top: 2px;
-  font-size: 10px;
+  margin-top: 0;
+  font-size: 11.5px;
   font-weight: 800;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.22em;
   color: var(--neon-green);
-  text-shadow: 0 0 8px rgba(57, 255, 20, 0.55);
+  text-shadow: 0 0 10px rgba(57, 255, 20, 0.6);
 }
 
 /* ===== PAUSE & SETTINGS OVERLAY ===== */
@@ -1861,9 +1895,9 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   .updates-box-title { font-size: 11px; letter-spacing: 0.16em; }
   .update-title { font-size: 10px; }
   .update-detail { font-size: 9.5px; }
-  .home-scene-tag { padding: 4px 8px; right: max(10px, var(--safe-right)); bottom: max(8px, var(--safe-bottom)); }
+  .home-scene-tag { padding: 4px 12px; left: 50%; right: auto; bottom: max(10px, var(--safe-bottom)); transform: translateX(-50%); }
   .scene-tag-top { font-size: 9px; letter-spacing: 0.12em; }
-  .scene-tag-sub { font-size: 8.5px; letter-spacing: 0.10em; }
+  .scene-tag-sub { font-size: 10px; letter-spacing: 0.18em; }
 }
 
 @media (max-height: 460px) {
@@ -1876,7 +1910,7 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
   .updates-box-title { font-size: 11px; letter-spacing: 0.18em; }
   .update-title { font-size: 10px; }
   .update-detail { font-size: 9.5px; line-height: 1.32; }
-  .brand-title { font-size: 28px; }
+  .brand-title { font-size: 31.5px; }
   .brand-tagline { font-size: 9.5px; }
   .home-play-btn { padding: 10px 14px; font-size: 14px; }
   .pause-card, .challenges-card { padding: 14px 16px; }
@@ -2001,6 +2035,36 @@ body.touch-active #hud-ammo-mag { font-size: 20px; }
 .shop-name { font-size: 13.5px; font-weight: 800; margin-bottom: 4px; }
 .oc-stars { color: #f87171; }
 .shop-desc { font-size: 11.5px; color: #94a3b8; line-height: 1.35; }
+.shop-stats { font-size: 10.5px; color: #ffffff; font-weight: 300; margin-top: 4px; letter-spacing: 0.05em; opacity: 0.9; }
+
+/* Armory Weapons Section: white thin descriptive wording + bright red weapon names */
+#armory-weapons .shop-card {
+  font-family: 'Helvetica Neue', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+#armory-weapons .shop-top,
+#armory-weapons .shop-tag,
+#armory-weapons .shop-price,
+#armory-weapons .shop-desc,
+#armory-weapons .shop-stats {
+  color: #ffffff;
+  font-weight: 300;
+  letter-spacing: 0.05em;
+}
+#armory-weapons .shop-desc {
+  font-size: 11.5px;
+  line-height: 1.38;
+}
+#armory-weapons .shop-name {
+  color: #ff2424;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-shadow: 0 0 10px rgba(255, 36, 36, 0.55);
+}
+#armory-weapons .oc-stars {
+  color: #ffffff;
+  font-weight: 300;
+}
 #go-stats { display: grid; gap: 8px; margin: 18px 0; font-size: 15px; color: #cbd5e1; }
 #go-stats strong { color: var(--amber); }
 
@@ -2614,7 +2678,7 @@ body.touch-active .immunity-mini-btn { display: none !important; }
       <div class="home-sidebar">
         <div class="home-header">
           <h1 class="brand-title">STOLEN WORLD</h1>
-          <div class="brand-tagline">LIGHT ONE UP. THEY'RE RIGHT BEHIND YOU.</div>
+          <div class="brand-tagline" aria-hidden="true"></div>
         </div>
 
         <div id="ios-install-tip" class="ios-tip hidden">
@@ -2686,17 +2750,8 @@ body.touch-active .immunity-mini-btn { display: none !important; }
         </div>
       </div>
 
-      <aside id="home-updates-box" class="home-updates-box" aria-label="Game Updates">
-        <div class="updates-box-header">
-          <span class="updates-box-title">GAME UPDATES</span>
-          <span class="updates-box-live">DISPATCH</span>
-        </div>
-        <ul id="home-updates-list" class="updates-list"></ul>
-      </aside>
-
       <div class="home-scene-tag">
-        <div class="scene-tag-top">SPECIES EXTINCT // SGT. VANCE</div>
-        <div class="scene-tag-sub">BIO-LAB 9 · POPULATION: 0</div>
+        <div class="scene-tag-sub">BIO-LAB 9</div>
       </div>
     </section>
 
@@ -5777,15 +5832,36 @@ class SoundEngine {
     }
   }
 
-  // Juicy wet arterial splatter, meaty crunch & carapace pop
+  // Extra-wet splashy arterial splatter, liquid squelch, droplet pops & meaty gore burst
   playBloodGore(heavy = false) {
     this.unlock();
     if (!this.ctx) return;
-    this._noise(heavy ? 0.3 : 0.16, 'bandpass', 1100, 190, heavy ? 0.78 : 0.48, 0, 1.5, true, 0.28);
-    this._noise(heavy ? 0.24 : 0.12, 'bandpass', 2900, 740, heavy ? 0.48 : 0.3, 0.012, 2.3, false, 0.24);
+    const jitter = 0.88 + Math.random() * 0.24;
+
+    // 1. Resonant wet liquid squelch sweep (high-Q downward fluid filter sweep)
+    this._noise(heavy ? 0.28 : 0.16, 'bandpass', 1850 * jitter, 240, heavy ? 0.82 : 0.56, 0, 3.8, true, 0.26);
+    this._noise(heavy ? 0.24 : 0.14, 'bandpass', 3600 * jitter, 680, heavy ? 0.62 : 0.42, 0.008, 3.4, false, 0.24);
+
+    // 2. Crisp wet splash spray burst (high-frequency liquid splatter hiss + staggered splash bounces)
+    this._noise(heavy ? 0.22 : 0.12, 'highpass', 4200 * jitter, 1850, heavy ? 0.46 : 0.30, 0.004, 1.8, false, 0.28);
+    this._noise(heavy ? 0.18 : 0.10, 'bandpass', 2600 * jitter, 980, heavy ? 0.44 : 0.28, 0.032, 2.6, false, 0.26);
+
+    // 3. Authentic liquid splash droplet "bloop-splat" pops (rapid upward-chirping bubble harmonics!)
+    const dropCount = heavy ? 6 : 3;
+    for (let i = 0; i < dropCount; i++) {
+      const delay = 0.012 + i * (heavy ? 0.028 : 0.024) + Math.random() * 0.016;
+      const f0 = (260 + Math.random() * 340) * jitter;
+      const f1 = f0 * (2.2 + Math.random() * 0.85);
+      const dur = 0.024 + Math.random() * 0.022;
+      const vol = (heavy ? 0.32 : 0.22) * (1 - i * 0.10);
+      this._tone('sine', f0, f1, dur, vol, delay, 0.001, false, 0.22, (Math.random() - 0.5) * 0.5);
+    }
+
+    // 4. Heavy arterial gush + secondary wet floor splash tail on kills/headshots/melee
     if (heavy) {
-      this._tone('sawtooth', 185, 38, 0.16, 0.52, 0.004, 0.002, true, 0.26);
-      this._noise(0.36, 'lowpass', 680, 160, 0.42, 0.045, 1.1, false, 0.32);
+      this._tone('sawtooth', 168 * jitter, 36, 0.17, 0.50, 0.004, 0.002, true, 0.26);
+      this._noise(0.38, 'bandpass', 1420 * jitter, 310, 0.58, 0.048, 2.9, false, 0.34);
+      this._noise(0.30, 'highpass', 3400, 1450, 0.34, 0.085, 1.6, false, 0.32);
     }
   }
 
@@ -6380,10 +6456,11 @@ class SoundEngine {
     this._noise(0.32, 'bandpass', 3600, 1400, 0.32 * g, 0.01, 4.5, true, 0.55, pan);
   }
 
-  // Wet ripping flesh tear + razor bone-claw scrape when a monster slashes the player
+  // Wet ripping flesh tear + splashy arterial splatter + razor bone-claw scrape when a monster slashes the player
   playClawSlash() {
     this.unlock();
     if (!this.ctx) return;
+    this.playBloodGore(false);
     this._noise(0.16, 'bandpass', 2400, 520, 0.78, 0, 1.4, true, 0.28, 0);
     this._noise(0.12, 'highpass', 3800, 1600, 0.56, 0.02, 2.2, true, 0.25, 0.15);
     this._tone('sawtooth', 620, 120, 0.15, 0.44, 0, 0.002, true, 0.24, -0.15);
@@ -7924,17 +8001,29 @@ function createArterialBloodDecalHD(variant = 0) {
   let seed = variant === 0 ? 1337 : 7919;
   const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-  const g = ctx.createRadialGradient(cx, cy, 10, cx, cy, 224);
-  g.addColorStop(0, 'rgba(52, 0, 5, 0.99)');
-  g.addColorStop(0.28, 'rgba(134, 2, 13, 0.98)');
-  g.addColorStop(0.62, 'rgba(188, 6, 18, 0.94)');
-  g.addColorStop(0.86, 'rgba(122, 0, 12, 0.72)');
-  g.addColorStop(1, 'rgba(60, 0, 8, 0)');
+  // Soft translucent wet stain halo soaking into concrete/metal floor
+  const halo = ctx.createRadialGradient(cx, cy, 42, cx, cy, 242);
+  halo.addColorStop(0, 'rgba(72, 2, 7, 0.56)');
+  halo.addColorStop(0.55, 'rgba(108, 4, 11, 0.34)');
+  halo.addColorStop(0.85, 'rgba(62, 2, 6, 0.14)');
+  halo.addColorStop(1, 'rgba(35, 0, 4, 0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 242, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Main organic pooled arterial blood body (deep venous core -> rich oxygenated crimson edge)
+  const g = ctx.createRadialGradient(cx - 10, cy - 10, 8, cx, cy, 212);
+  g.addColorStop(0, 'rgba(26, 0, 3, 0.99)');
+  g.addColorStop(0.26, 'rgba(78, 1, 8, 0.99)');
+  g.addColorStop(0.58, 'rgba(148, 4, 14, 0.96)');
+  g.addColorStop(0.84, 'rgba(112, 2, 10, 0.82)');
+  g.addColorStop(1, 'rgba(48, 0, 6, 0)');
   ctx.fillStyle = g;
   ctx.beginPath();
-  for (let i = 0; i < 56; i++) {
-    const a = (i / 56) * Math.PI * 2;
-    const r = 112 + Math.sin(i * 3.7 + variant * 1.8) * 48 + Math.cos(i * 6.3) * 34 + rand() * 28;
+  for (let i = 0; i < 72; i++) {
+    const a = (i / 72) * Math.PI * 2;
+    const r = 104 + Math.sin(i * 3.7 + variant * 1.8) * 44 + Math.cos(i * 7.1) * 28 + rand() * 24;
     const x = cx + Math.cos(a) * r;
     const y = cy + Math.sin(a) * r;
     if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
@@ -7942,49 +8031,83 @@ function createArterialBloodDecalHD(variant = 0) {
   ctx.closePath();
   ctx.fill();
 
-  for (let i = 0; i < 42; i++) {
+  // Forensic high-velocity arterial cast-off streaks with tapered wet comet tips
+  for (let i = 0; i < 56; i++) {
     const a = rand() * Math.PI * 2;
-    const len = 118 + rand() * 136;
-    ctx.strokeStyle = rand() > 0.35 ? 'rgba(170, 4, 16, 0.96)' : 'rgba(66, 0, 8, 0.95)';
-    ctx.lineWidth = 3.2 + rand() * 12;
+    const startR = 36 + rand() * 34;
+    const len = 110 + rand() * 140;
+    const w = 2.0 + rand() * 9.5;
+    const sx = cx + Math.cos(a) * startR;
+    const sy = cy + Math.sin(a) * startR;
+    const ex = cx + Math.cos(a) * len;
+    const ey = cy + Math.sin(a) * len;
+    const streakGrad = ctx.createLinearGradient(sx, sy, ex, ey);
+    streakGrad.addColorStop(0, rand() > 0.4 ? 'rgba(64, 0, 6, 0.96)' : 'rgba(138, 3, 12, 0.95)');
+    streakGrad.addColorStop(0.65, 'rgba(156, 4, 15, 0.90)');
+    streakGrad.addColorStop(1, 'rgba(95, 2, 9, 0.25)');
+    ctx.strokeStyle = streakGrad;
+    ctx.lineWidth = w;
     ctx.lineCap = 'round';
     ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * 46, cy + Math.sin(a) * 46);
-    const midA = a + (rand() - 0.5) * 0.24;
+    ctx.moveTo(sx, sy);
+    const midA = a + (rand() - 0.5) * 0.22;
     ctx.quadraticCurveTo(
-      cx + Math.cos(midA) * (len * 0.55),
-      cy + Math.sin(midA) * (len * 0.55),
-      cx + Math.cos(a) * len,
-      cy + Math.sin(a) * len
+      cx + Math.cos(midA) * (len * 0.56),
+      cy + Math.sin(midA) * (len * 0.56),
+      ex,
+      ey
     );
     ctx.stroke();
-  }
 
-  for (let i = 0; i < 28; i++) {
-    const a = rand() * Math.PI * 2;
-    const d = rand() * 105;
-    const r = 6 + rand() * 18;
-    ctx.fillStyle = rand() > 0.4 ? 'rgba(38, 0, 5, 0.94)' : 'rgba(92, 2, 11, 0.90)';
+    // Terminal tear-drop bead at the end of cast-off streak
+    ctx.fillStyle = 'rgba(128, 3, 12, 0.92)';
     ctx.beginPath();
-    ctx.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * 1.3, r * 0.78, rand() * Math.PI, 0, Math.PI * 2);
+    ctx.ellipse(ex, ey, w * 0.85, w * 0.46, a, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  for (let i = 0; i < 120; i++) {
+  // Thick dark coagulated blood clots & glossy pooling pockets inside core
+  for (let i = 0; i < 36; i++) {
     const a = rand() * Math.PI * 2;
-    const d = 92 + rand() * 160;
-    const r = 2 + rand() * 14;
-    ctx.fillStyle = rand() > 0.45 ? 'rgba(200, 8, 22, 0.95)' : 'rgba(80, 0, 10, 0.92)';
+    const d = rand() * 98;
+    const r = 5 + rand() * 17;
+    const px = cx + Math.cos(a) * d;
+    const py = cy + Math.sin(a) * d;
+    ctx.fillStyle = rand() > 0.35 ? 'rgba(24, 0, 3, 0.95)' : 'rgba(72, 1, 8, 0.92)';
     ctx.beginPath();
-    ctx.ellipse(cx + Math.cos(a) * d, cy + Math.sin(a) * d, r * 1.7, r * 0.65, a, 0, Math.PI * 2);
+    ctx.ellipse(px, py, r * 1.35, r * 0.78, rand() * Math.PI, 0, Math.PI * 2);
     ctx.fill();
   }
 
-  // Wet meniscus specular glints
-  ctx.fillStyle = 'rgba(255, 205, 205, 0.48)';
-  ctx.beginPath(); ctx.ellipse(cx - 32, cy - 34, 44, 13, -0.45, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(255, 170, 175, 0.36)';
-  ctx.beginPath(); ctx.ellipse(cx + 42, cy + 28, 26, 8, 0.55, 0, Math.PI * 2); ctx.fill();
+  // Realistic directional satellite droplets & fine perimeter aerosol spatter
+  for (let i = 0; i < 190; i++) {
+    const a = rand() * Math.PI * 2;
+    const d = 88 + rand() * 164;
+    const r = 1.4 + rand() * 10.5;
+    const px = cx + Math.cos(a) * d;
+    const py = cy + Math.sin(a) * d;
+    ctx.fillStyle = rand() > 0.42 ? 'rgba(154, 4, 15, 0.94)' : 'rgba(56, 0, 6, 0.92)';
+    ctx.beginPath();
+    ctx.ellipse(px, py, r * (1.25 + rand() * 0.95), r * 0.58, a, 0, Math.PI * 2);
+    ctx.fill();
+    // Wet specular pinpoint glint on larger droplets
+    if (r > 5.8) {
+      ctx.fillStyle = 'rgba(255, 224, 226, 0.42)';
+      ctx.beginPath();
+      ctx.ellipse(px - r * 0.25, py - r * 0.2, r * 0.42, r * 0.18, a - 0.3, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Crisp wet liquid meniscus specular highlights across pooled surface
+  ctx.fillStyle = 'rgba(255, 222, 225, 0.52)';
+  ctx.beginPath(); ctx.ellipse(cx - 34, cy - 36, 46, 11, -0.45, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255, 238, 240, 0.62)';
+  ctx.beginPath(); ctx.ellipse(cx - 42, cy - 40, 18, 4.5, -0.45, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255, 190, 196, 0.38)';
+  ctx.beginPath(); ctx.ellipse(cx + 40, cy + 26, 28, 7.5, 0.52, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255, 210, 214, 0.34)';
+  ctx.beginPath(); ctx.ellipse(cx + 16, cy - 58, 20, 5.5, 0.18, 0, Math.PI * 2); ctx.fill();
   return canvas;
 }
 
@@ -11158,7 +11281,7 @@ class GameRenderer {
       }
 
       // 2. Astronaut Life-Support Backpack (PLSS) with Dual Thruster Nozzles & Glowing Power Cores
-      addRotBox(v, 0, 0.77, -0.02, 0.36, 0.18, 0.42, suitWhite, 0, 0);
+      addBox(v, 0, 0.77, -0.02, 0.36, 0.18, 0.42, suitWhite, 0);
       addBox(v, 0, 0.86, -0.02, 0.28, 0.05, 0.34, suitArmor, 0);
       addBox(v, 0, 0.80, -0.24, 0.24, 0.10, 0.04, nasaOrange, 0);
       for (const s of [-1, 1]) {
@@ -13237,6 +13360,8 @@ class GameRenderer {
       addBox(v, 0, -0.132, 0.055, 0.034, 0.014, 0.052, obsidianBlack, 3, 0.78);
 
       // Single tactical gloved hand + forearm holding the Desert Eagle
+      const gloveCol = [0.095, 0.105, 0.115];
+      const sleeveCol = [0.22, 0.25, 0.19];
       addRotatedBox(v, 0.002, -0.072, 0.036, 0.048, 0.066, 0.058, 0.26, 0, 0, gloveCol, 0, 0.12);
       addRotatedBox(v, 0.014, -0.125, 0.145, 0.058, 0.060, 0.220, 0.34, 0.08, 0, sleeveCol, 0, 0.08);
 
@@ -13665,16 +13790,16 @@ class GameRenderer {
 
     // 1. TRUE 3D Gruesome Blood Globs, Clots, Torn Meat Chunks, Bloody Bones & Organs!
     const isKill = count >= 38;
-    const gibCount = Math.min(28, Math.max(5, Math.floor(count * (isHeadshot ? 0.42 : 0.30))));
+    const gibCount = Math.min(34, Math.max(7, Math.floor(count * (isHeadshot ? 0.48 : 0.36))));
     const goreTypes = isKill
-      ? ['blood_drop', 'blood_clot', 'gore_meat', 'gore_bone', 'gore_organ', 'blood_clot', 'gore_meat']
-      : ['blood_drop', 'blood_drop', 'blood_clot', 'gore_meat'];
+      ? ['blood_drop', 'blood_drop', 'blood_clot', 'gore_meat', 'gore_bone', 'gore_organ', 'blood_clot', 'gore_meat']
+      : ['blood_drop', 'blood_drop', 'blood_drop', 'blood_clot', 'gore_meat'];
 
     for (let i = 0; i < gibCount; i++) {
       const ang = Math.random() * Math.PI * 2;
       const meshKey = goreTypes[Math.floor(Math.random() * goreTypes.length)];
       const isDroplet = meshKey === 'blood_drop';
-      const spd = (isDroplet ? 3.2 + Math.random() * 7.8 : 2.0 + Math.random() * 6.2) * (isHeadshot ? 1.35 : 1.0);
+      const spd = (isDroplet ? 3.6 + Math.random() * 8.6 : 2.1 + Math.random() * 6.4) * (isHeadshot ? 1.38 : 1.0);
       const baseScale = meshKey === 'gore_organ'
         ? 0.22 + Math.random() * 0.14
         : meshKey === 'gore_bone'
@@ -13682,63 +13807,66 @@ class GameRenderer {
         : meshKey === 'gore_meat'
         ? 0.20 + Math.random() * 0.14
         : meshKey === 'blood_clot'
-        ? 0.16 + Math.random() * 0.12
-        : 0.11 + Math.random() * 0.10;
-      const isIchorGib = Boolean(ichorHex) && isDroplet && Math.random() < 0.22;
+        ? 0.15 + Math.random() * 0.12
+        : 0.09 + Math.random() * 0.11;
+      const isIchorGib = Boolean(ichorHex) && isDroplet && Math.random() < 0.20;
 
       this.bloodGibs.push({
         meshKey,
-        x: x + (Math.random() - 0.5) * 0.48,
-        y: Math.max(0.15, y + (Math.random() - 0.5) * 0.48),
-        z: z + (Math.random() - 0.5) * 0.48,
+        x: x + (Math.random() - 0.5) * 0.44,
+        y: Math.max(0.15, y + (Math.random() - 0.5) * 0.44),
+        z: z + (Math.random() - 0.5) * 0.44,
         vx: Math.cos(ang) * spd,
-        vy: (isDroplet ? 2.6 : 2.2) + Math.random() * (isHeadshot ? 7.8 : 5.4),
+        vy: (isDroplet ? 2.8 : 2.2) + Math.random() * (isHeadshot ? 8.2 : 5.8),
         vz: Math.sin(ang) * spd,
         rx: Math.random() * Math.PI * 2,
         ry: Math.random() * Math.PI * 2,
         rz: Math.random() * Math.PI * 2,
-        vrx: (Math.random() - 0.5) * 14,
-        vry: (Math.random() - 0.5) * 14,
-        vrz: (Math.random() - 0.5) * 14,
+        vrx: (Math.random() - 0.5) * 15,
+        vry: (Math.random() - 0.5) * 15,
+        vrz: (Math.random() - 0.5) * 15,
         scale: baseScale,
         settled: false,
-        life: isKill && !isDroplet ? 26.0 + Math.random() * 14.0 : 4.5 + Math.random() * 4.0,
-        leavesStain: Math.random() < 0.45,
+        life: isKill && !isDroplet ? 28.0 + Math.random() * 14.0 : 5.2 + Math.random() * 4.5,
+        leavesStain: Math.random() < 0.62,
         overrideColor: isIchorGib ? [ir, ig, ib] : null,
       });
     }
-    if (this.bloodGibs.length > 165) {
-      this.bloodGibs.splice(0, this.bloodGibs.length - 165);
+    if (this.bloodGibs.length > 210) {
+      this.bloodGibs.splice(0, this.bloodGibs.length - 210);
     }
 
-    // 2. Fine arterial blood spray mist particles complementing the 3D blood & gore models
-    const mult = isHeadshot ? 1.5 : 1.0;
-    const total = Math.min(72, Math.floor(count * 0.72 * mult));
+    // 2. Pressurized arterial jet droplets + realistic dark-crimson hemoglobin aerosol mist
+    const mult = isHeadshot ? 1.55 : 1.0;
+    const total = Math.min(92, Math.floor(count * 0.92 * mult));
+    const jetAngle = Math.random() * Math.PI * 2;
     for (let i = 0; i < total; i++) {
-      const ang = Math.random() * Math.PI * 2;
-      const isMist = i % 2 === 0;
-      const spd = (isMist ? 1.2 + Math.random() * 4.2 : 2.6 + Math.random() * 8.4) * (isHeadshot ? 1.28 : 1.0);
-      const isIchor = ichorHex && Math.random() < 0.25;
+      const isJet = i % 5 === 0;
+      const isMist = !isJet && i % 2 === 0;
+      const ang = isJet ? (jetAngle + (Math.random() - 0.5) * 0.55) : (Math.random() * Math.PI * 2);
+      const spd = (isJet ? 5.2 + Math.random() * 7.8 : isMist ? 1.0 + Math.random() * 3.8 : 2.8 + Math.random() * 8.2) * (isHeadshot ? 1.28 : 1.0);
+      const isIchor = ichorHex && Math.random() < 0.22;
+      const deepShade = 0.42 + Math.random() * 0.34;
       this.particles.push({
-        x: x + (Math.random() - 0.5) * 0.45,
-        y: y + (Math.random() - 0.5) * 0.45,
-        z: z + (Math.random() - 0.5) * 0.45,
+        x: x + (Math.random() - 0.5) * 0.42,
+        y: y + (Math.random() - 0.5) * 0.42,
+        z: z + (Math.random() - 0.5) * 0.42,
         vx: Math.cos(ang) * spd,
-        vy: (isMist ? 0.6 : 1.8) + Math.random() * (isHeadshot ? 6.8 : 4.8),
+        vy: (isJet ? 2.4 : isMist ? 0.5 : 1.8) + Math.random() * (isHeadshot ? 7.2 : 5.0),
         vz: Math.sin(ang) * spd,
-        size: isMist ? (0.38 + Math.random() * 0.44) : (0.12 + Math.random() * 0.16),
-        life: isMist ? (0.34 + Math.random() * 0.38) : (0.55 + Math.random() * 0.7),
-        maxLife: 1.2,
-        gravity: isMist ? 3.2 : 16.0,
-        r: isIchor ? ir : 0.78 + Math.random() * 0.18,
-        g: isIchor ? ig : 0.015 + Math.random() * 0.03,
-        b: isIchor ? ib : 0.03 + Math.random() * 0.05,
+        size: isMist ? (0.34 + Math.random() * 0.42) : isJet ? (0.08 + Math.random() * 0.11) : (0.10 + Math.random() * 0.14),
+        life: isMist ? (0.36 + Math.random() * 0.44) : (0.58 + Math.random() * 0.72),
+        maxLife: 1.25,
+        gravity: isMist ? 2.4 : isJet ? 18.5 : 16.5,
+        r: isIchor ? ir : deepShade,
+        g: isIchor ? ig : 0.008 + Math.random() * 0.018,
+        b: isIchor ? ib : 0.014 + Math.random() * 0.028,
         isBlood: true,
-        leavesStain: false,
+        leavesStain: isJet && Math.random() < 0.45,
       });
     }
-    if (this.particles.length > 360) {
-      this.particles.splice(0, this.particles.length - 360);
+    if (this.particles.length > 420) {
+      this.particles.splice(0, this.particles.length - 420);
     }
   }
 
@@ -16455,31 +16583,50 @@ class GameRenderer {
       ctx.restore();
     }
 
-    // C. Visceral Glossy Arterial Visor Blood Splatters & Oozing Crimson Drip Trails!
+    // C. Extra-Realistic Glossy Wet Arterial Visor Blood Splatters & Oozing Drip Trails!
     for (const b of this.visorBlood) {
-      const alpha = Math.min(0.92, (b.life / b.maxLife) * 1.35);
+      const alpha = Math.min(0.94, (b.life / b.maxLife) * 1.4);
       const px = b.x * w;
       const py = b.y * h + b.drip;
       if (b.drip > 3) {
         const trail = ctx.createLinearGradient(px, b.y * h, px, py);
-        trail.addColorStop(0, 'rgba(110, 0, 10, 0)');
-        trail.addColorStop(1, `rgba(175, 4, 18, ${alpha * 0.88})`);
+        trail.addColorStop(0, 'rgba(65, 0, 6, 0)');
+        trail.addColorStop(0.45, `rgba(118, 2, 11, ${alpha * 0.72})`);
+        trail.addColorStop(1, `rgba(160, 4, 15, ${alpha * 0.92})`);
         ctx.strokeStyle = trail;
-        ctx.lineWidth = Math.max(3, b.r * 0.28);
+        ctx.lineWidth = Math.max(2.6, b.r * 0.25);
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(px, b.y * h);
         ctx.lineTo(px, py);
         ctx.stroke();
+
+        // Subtle wet highlight thread running down the drip streak
+        ctx.strokeStyle = `rgba(255, 220, 224, ${alpha * 0.30})`;
+        ctx.lineWidth = Math.max(1, b.r * 0.06);
+        ctx.beginPath();
+        ctx.moveTo(px - b.r * 0.06, b.y * h + b.drip * 0.25);
+        ctx.lineTo(px - b.r * 0.05, py - b.r * 0.35);
+        ctx.stroke();
       }
-      const grad = ctx.createRadialGradient(px, py, 2, px, py, b.r);
-      grad.addColorStop(0, `rgba(95, 0, 10, ${alpha})`);
-      grad.addColorStop(0.55, `rgba(205, 5, 22, ${alpha * 0.94})`);
-      grad.addColorStop(1, 'rgba(65, 0, 8, 0)');
+      // Deep translucent venous-to-arterial liquid droplet with dark meniscus rim
+      const grad = ctx.createRadialGradient(px - b.r * 0.16, py - b.r * 0.18, 1.5, px, py, b.r * 1.05);
+      grad.addColorStop(0, `rgba(54, 0, 5, ${alpha * 0.96})`);
+      grad.addColorStop(0.48, `rgba(148, 3, 14, ${alpha * 0.94})`);
+      grad.addColorStop(0.84, `rgba(88, 1, 8, ${alpha * 0.86})`);
+      grad.addColorStop(1, 'rgba(40, 0, 5, 0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.ellipse(px, py, b.r * 0.8, b.r * 1.18, 0, 0, Math.PI * 2);
+      ctx.ellipse(px, py, b.r * 0.78, b.r * 1.18, 0, 0, Math.PI * 2);
       ctx.fill();
+
+      // Crisp wet glass-surface specular glint on the upper-left bulge of the droplet
+      if (b.r >= 5) {
+        ctx.fillStyle = `rgba(255, 232, 235, ${alpha * 0.54})`;
+        ctx.beginPath();
+        ctx.ellipse(px - b.r * 0.24, py - b.r * 0.30, b.r * 0.18, b.r * 0.30, -0.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     // D. Proximity Stalker Terror Vignette + Visceral Claw-Slash Gouges + Low Health Red Vignette
@@ -19940,6 +20087,13 @@ class XenobreakGame {
 
     if (wepGrid) {
       const spent = this.player.pointsSpent || 0;
+      const weaponDescriptions = {
+        pulse_rifle: 'Full-auto tactical assault rifle engineered for steady mid-range precision.',
+        shotgun: 'Heavy 12-gauge pump-action scattergun that shreds hostiles up close.',
+        smg: 'High-RPM .45 ACP submachine gun with rapid reload and tight handling.',
+        rpg: 'Shoulder-fired explosive rocket launcher that clears swarms in one blast.',
+        deagle_akimbo: 'Dual matte-black .50 AE skull hand cannons with massive stopping power.',
+      };
       wepGrid.innerHTML = WEAPON_ORDER.map((id) => {
         const w = WEAPONS[id];
         const owned = this.unlockedWeapons[id];
@@ -19952,15 +20106,17 @@ class XenobreakGame {
           : isSpendUnlock
           ? `SPEND ${spent.toLocaleString()}/${w.unlockSpendRequired.toLocaleString()} PTS`
           : `${w.cost} PTS`;
-        const descExtra = w.explosive ? ` · BLAST ${w.blastRadius}M` : (w.akimbo ? ' · DUAL AKIMBO · HIGH BLAST' : '');
+        const descText = weaponDescriptions[id] || w.category;
+        const descExtra = w.explosive ? ` · BLAST ${w.blastRadius}M` : (w.akimbo ? ' · DUAL AKIMBO' : '');
         return `
           <button class="shop-card ${equipped ? 'equipped' : ''} ${!owned && !canUnlock ? 'locked' : ''}" data-kind="weapon" data-id="${id}">
             <div class="shop-top">
-              <span class="shop-tag" style="color:${w.color}">${w.category}</span>
+              <span class="shop-tag">${w.category}</span>
               <span class="shop-price">${priceLabel}</span>
             </div>
             <div class="shop-name">${w.name} ${oc > 0 ? `<span class="oc-stars">MK.${oc}</span>` : ''}</div>
-            <div class="shop-desc">DMG ${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''}${descExtra} · MAG ${this._getWeaponMagSize(id)} · [${w.slot}]</div>
+            <div class="shop-desc">${descText}</div>
+            <div class="shop-stats">DMG ${w.damage}${w.pellets > 1 ? '×' + w.pellets : ''}${descExtra} · MAG ${this._getWeaponMagSize(id)} · [${w.slot}]</div>
           </button>
         `;
       }).join('');
@@ -20267,11 +20423,11 @@ class XenobreakGame {
       }
     }
 
-    // CoD Health Regeneration (4s delay after taking damage)
+    // CoD Health Regeneration (4s delay after taking damage; 25% slower regen rate)
     if (!this.isMultiplayer && p.hp < p.maxHp) {
       p.regenDelay -= dt;
       if (p.regenDelay <= 0) {
-        const rate = this.upgrades.jugger_core ? 32 : 20;
+        const rate = (this.upgrades.jugger_core ? 32 : 20) * 0.75; // 24 / 15 HP/s
         p.hp = Math.min(p.maxHp, p.hp + rate * dt);
         this._refreshHUD();
       }

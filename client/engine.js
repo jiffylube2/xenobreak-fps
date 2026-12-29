@@ -2463,7 +2463,7 @@ export class GameRenderer {
       }
 
       // 2. Astronaut Life-Support Backpack (PLSS) with Dual Thruster Nozzles & Glowing Power Cores
-      addRotBox(v, 0, 0.77, -0.02, 0.36, 0.18, 0.42, suitWhite, 0, 0);
+      addBox(v, 0, 0.77, -0.02, 0.36, 0.18, 0.42, suitWhite, 0);
       addBox(v, 0, 0.86, -0.02, 0.28, 0.05, 0.34, suitArmor, 0);
       addBox(v, 0, 0.80, -0.24, 0.24, 0.10, 0.04, nasaOrange, 0);
       for (const s of [-1, 1]) {
@@ -4542,6 +4542,8 @@ export class GameRenderer {
       addBox(v, 0, -0.132, 0.055, 0.034, 0.014, 0.052, obsidianBlack, 3, 0.78);
 
       // Single tactical gloved hand + forearm holding the Desert Eagle
+      const gloveCol = [0.095, 0.105, 0.115];
+      const sleeveCol = [0.22, 0.25, 0.19];
       addRotatedBox(v, 0.002, -0.072, 0.036, 0.048, 0.066, 0.058, 0.26, 0, 0, gloveCol, 0, 0.12);
       addRotatedBox(v, 0.014, -0.125, 0.145, 0.058, 0.060, 0.220, 0.34, 0.08, 0, sleeveCol, 0, 0.08);
 
@@ -4970,16 +4972,16 @@ export class GameRenderer {
 
     // 1. TRUE 3D Gruesome Blood Globs, Clots, Torn Meat Chunks, Bloody Bones & Organs!
     const isKill = count >= 38;
-    const gibCount = Math.min(28, Math.max(5, Math.floor(count * (isHeadshot ? 0.42 : 0.30))));
+    const gibCount = Math.min(34, Math.max(7, Math.floor(count * (isHeadshot ? 0.48 : 0.36))));
     const goreTypes = isKill
-      ? ['blood_drop', 'blood_clot', 'gore_meat', 'gore_bone', 'gore_organ', 'blood_clot', 'gore_meat']
-      : ['blood_drop', 'blood_drop', 'blood_clot', 'gore_meat'];
+      ? ['blood_drop', 'blood_drop', 'blood_clot', 'gore_meat', 'gore_bone', 'gore_organ', 'blood_clot', 'gore_meat']
+      : ['blood_drop', 'blood_drop', 'blood_drop', 'blood_clot', 'gore_meat'];
 
     for (let i = 0; i < gibCount; i++) {
       const ang = Math.random() * Math.PI * 2;
       const meshKey = goreTypes[Math.floor(Math.random() * goreTypes.length)];
       const isDroplet = meshKey === 'blood_drop';
-      const spd = (isDroplet ? 3.2 + Math.random() * 7.8 : 2.0 + Math.random() * 6.2) * (isHeadshot ? 1.35 : 1.0);
+      const spd = (isDroplet ? 3.6 + Math.random() * 8.6 : 2.1 + Math.random() * 6.4) * (isHeadshot ? 1.38 : 1.0);
       const baseScale = meshKey === 'gore_organ'
         ? 0.22 + Math.random() * 0.14
         : meshKey === 'gore_bone'
@@ -4987,63 +4989,66 @@ export class GameRenderer {
         : meshKey === 'gore_meat'
         ? 0.20 + Math.random() * 0.14
         : meshKey === 'blood_clot'
-        ? 0.16 + Math.random() * 0.12
-        : 0.11 + Math.random() * 0.10;
-      const isIchorGib = Boolean(ichorHex) && isDroplet && Math.random() < 0.22;
+        ? 0.15 + Math.random() * 0.12
+        : 0.09 + Math.random() * 0.11;
+      const isIchorGib = Boolean(ichorHex) && isDroplet && Math.random() < 0.20;
 
       this.bloodGibs.push({
         meshKey,
-        x: x + (Math.random() - 0.5) * 0.48,
-        y: Math.max(0.15, y + (Math.random() - 0.5) * 0.48),
-        z: z + (Math.random() - 0.5) * 0.48,
+        x: x + (Math.random() - 0.5) * 0.44,
+        y: Math.max(0.15, y + (Math.random() - 0.5) * 0.44),
+        z: z + (Math.random() - 0.5) * 0.44,
         vx: Math.cos(ang) * spd,
-        vy: (isDroplet ? 2.6 : 2.2) + Math.random() * (isHeadshot ? 7.8 : 5.4),
+        vy: (isDroplet ? 2.8 : 2.2) + Math.random() * (isHeadshot ? 8.2 : 5.8),
         vz: Math.sin(ang) * spd,
         rx: Math.random() * Math.PI * 2,
         ry: Math.random() * Math.PI * 2,
         rz: Math.random() * Math.PI * 2,
-        vrx: (Math.random() - 0.5) * 14,
-        vry: (Math.random() - 0.5) * 14,
-        vrz: (Math.random() - 0.5) * 14,
+        vrx: (Math.random() - 0.5) * 15,
+        vry: (Math.random() - 0.5) * 15,
+        vrz: (Math.random() - 0.5) * 15,
         scale: baseScale,
         settled: false,
-        life: isKill && !isDroplet ? 26.0 + Math.random() * 14.0 : 4.5 + Math.random() * 4.0,
-        leavesStain: Math.random() < 0.45,
+        life: isKill && !isDroplet ? 28.0 + Math.random() * 14.0 : 5.2 + Math.random() * 4.5,
+        leavesStain: Math.random() < 0.62,
         overrideColor: isIchorGib ? [ir, ig, ib] : null,
       });
     }
-    if (this.bloodGibs.length > 165) {
-      this.bloodGibs.splice(0, this.bloodGibs.length - 165);
+    if (this.bloodGibs.length > 210) {
+      this.bloodGibs.splice(0, this.bloodGibs.length - 210);
     }
 
-    // 2. Fine arterial blood spray mist particles complementing the 3D blood & gore models
-    const mult = isHeadshot ? 1.5 : 1.0;
-    const total = Math.min(72, Math.floor(count * 0.72 * mult));
+    // 2. Pressurized arterial jet droplets + realistic dark-crimson hemoglobin aerosol mist
+    const mult = isHeadshot ? 1.55 : 1.0;
+    const total = Math.min(92, Math.floor(count * 0.92 * mult));
+    const jetAngle = Math.random() * Math.PI * 2;
     for (let i = 0; i < total; i++) {
-      const ang = Math.random() * Math.PI * 2;
-      const isMist = i % 2 === 0;
-      const spd = (isMist ? 1.2 + Math.random() * 4.2 : 2.6 + Math.random() * 8.4) * (isHeadshot ? 1.28 : 1.0);
-      const isIchor = ichorHex && Math.random() < 0.25;
+      const isJet = i % 5 === 0;
+      const isMist = !isJet && i % 2 === 0;
+      const ang = isJet ? (jetAngle + (Math.random() - 0.5) * 0.55) : (Math.random() * Math.PI * 2);
+      const spd = (isJet ? 5.2 + Math.random() * 7.8 : isMist ? 1.0 + Math.random() * 3.8 : 2.8 + Math.random() * 8.2) * (isHeadshot ? 1.28 : 1.0);
+      const isIchor = ichorHex && Math.random() < 0.22;
+      const deepShade = 0.42 + Math.random() * 0.34;
       this.particles.push({
-        x: x + (Math.random() - 0.5) * 0.45,
-        y: y + (Math.random() - 0.5) * 0.45,
-        z: z + (Math.random() - 0.5) * 0.45,
+        x: x + (Math.random() - 0.5) * 0.42,
+        y: y + (Math.random() - 0.5) * 0.42,
+        z: z + (Math.random() - 0.5) * 0.42,
         vx: Math.cos(ang) * spd,
-        vy: (isMist ? 0.6 : 1.8) + Math.random() * (isHeadshot ? 6.8 : 4.8),
+        vy: (isJet ? 2.4 : isMist ? 0.5 : 1.8) + Math.random() * (isHeadshot ? 7.2 : 5.0),
         vz: Math.sin(ang) * spd,
-        size: isMist ? (0.38 + Math.random() * 0.44) : (0.12 + Math.random() * 0.16),
-        life: isMist ? (0.34 + Math.random() * 0.38) : (0.55 + Math.random() * 0.7),
-        maxLife: 1.2,
-        gravity: isMist ? 3.2 : 16.0,
-        r: isIchor ? ir : 0.78 + Math.random() * 0.18,
-        g: isIchor ? ig : 0.015 + Math.random() * 0.03,
-        b: isIchor ? ib : 0.03 + Math.random() * 0.05,
+        size: isMist ? (0.34 + Math.random() * 0.42) : isJet ? (0.08 + Math.random() * 0.11) : (0.10 + Math.random() * 0.14),
+        life: isMist ? (0.36 + Math.random() * 0.44) : (0.58 + Math.random() * 0.72),
+        maxLife: 1.25,
+        gravity: isMist ? 2.4 : isJet ? 18.5 : 16.5,
+        r: isIchor ? ir : deepShade,
+        g: isIchor ? ig : 0.008 + Math.random() * 0.018,
+        b: isIchor ? ib : 0.014 + Math.random() * 0.028,
         isBlood: true,
-        leavesStain: false,
+        leavesStain: isJet && Math.random() < 0.45,
       });
     }
-    if (this.particles.length > 360) {
-      this.particles.splice(0, this.particles.length - 360);
+    if (this.particles.length > 420) {
+      this.particles.splice(0, this.particles.length - 420);
     }
   }
 
@@ -7760,31 +7765,50 @@ export class GameRenderer {
       ctx.restore();
     }
 
-    // C. Visceral Glossy Arterial Visor Blood Splatters & Oozing Crimson Drip Trails!
+    // C. Extra-Realistic Glossy Wet Arterial Visor Blood Splatters & Oozing Drip Trails!
     for (const b of this.visorBlood) {
-      const alpha = Math.min(0.92, (b.life / b.maxLife) * 1.35);
+      const alpha = Math.min(0.94, (b.life / b.maxLife) * 1.4);
       const px = b.x * w;
       const py = b.y * h + b.drip;
       if (b.drip > 3) {
         const trail = ctx.createLinearGradient(px, b.y * h, px, py);
-        trail.addColorStop(0, 'rgba(110, 0, 10, 0)');
-        trail.addColorStop(1, `rgba(175, 4, 18, ${alpha * 0.88})`);
+        trail.addColorStop(0, 'rgba(65, 0, 6, 0)');
+        trail.addColorStop(0.45, `rgba(118, 2, 11, ${alpha * 0.72})`);
+        trail.addColorStop(1, `rgba(160, 4, 15, ${alpha * 0.92})`);
         ctx.strokeStyle = trail;
-        ctx.lineWidth = Math.max(3, b.r * 0.28);
+        ctx.lineWidth = Math.max(2.6, b.r * 0.25);
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(px, b.y * h);
         ctx.lineTo(px, py);
         ctx.stroke();
+
+        // Subtle wet highlight thread running down the drip streak
+        ctx.strokeStyle = `rgba(255, 220, 224, ${alpha * 0.30})`;
+        ctx.lineWidth = Math.max(1, b.r * 0.06);
+        ctx.beginPath();
+        ctx.moveTo(px - b.r * 0.06, b.y * h + b.drip * 0.25);
+        ctx.lineTo(px - b.r * 0.05, py - b.r * 0.35);
+        ctx.stroke();
       }
-      const grad = ctx.createRadialGradient(px, py, 2, px, py, b.r);
-      grad.addColorStop(0, `rgba(95, 0, 10, ${alpha})`);
-      grad.addColorStop(0.55, `rgba(205, 5, 22, ${alpha * 0.94})`);
-      grad.addColorStop(1, 'rgba(65, 0, 8, 0)');
+      // Deep translucent venous-to-arterial liquid droplet with dark meniscus rim
+      const grad = ctx.createRadialGradient(px - b.r * 0.16, py - b.r * 0.18, 1.5, px, py, b.r * 1.05);
+      grad.addColorStop(0, `rgba(54, 0, 5, ${alpha * 0.96})`);
+      grad.addColorStop(0.48, `rgba(148, 3, 14, ${alpha * 0.94})`);
+      grad.addColorStop(0.84, `rgba(88, 1, 8, ${alpha * 0.86})`);
+      grad.addColorStop(1, 'rgba(40, 0, 5, 0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.ellipse(px, py, b.r * 0.8, b.r * 1.18, 0, 0, Math.PI * 2);
+      ctx.ellipse(px, py, b.r * 0.78, b.r * 1.18, 0, 0, Math.PI * 2);
       ctx.fill();
+
+      // Crisp wet glass-surface specular glint on the upper-left bulge of the droplet
+      if (b.r >= 5) {
+        ctx.fillStyle = `rgba(255, 232, 235, ${alpha * 0.54})`;
+        ctx.beginPath();
+        ctx.ellipse(px - b.r * 0.24, py - b.r * 0.30, b.r * 0.18, b.r * 0.30, -0.35, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
     // D. Proximity Stalker Terror Vignette + Visceral Claw-Slash Gouges + Low Health Red Vignette
