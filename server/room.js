@@ -190,7 +190,7 @@ export class GameRoom {
         );
         player.x = pos.x;
         player.z = pos.z;
-        player.y = Math.max(0, Math.min(8, Number(msg.y) || 0));
+        player.y = Math.max(-5, Math.min(8, Number(msg.y) || 0));
         player.yaw = Number(msg.yaw) || 0;
         player.pitch = Number(msg.pitch) || 0;
         if (msg.weaponId && WEAPONS[msg.weaponId]) {
@@ -495,7 +495,8 @@ export class GameRoom {
     const bossType = getBossForWave(waveNum);
     const isBoss = Boolean(bossType);
     const bossSpec = bossType ? ALIEN_TYPES[bossType] : null;
-    const isSoloBossRound = Boolean(bossSpec && bossSpec.soloRound);
+    // Every boss round has ONLY the boss (remove all other enemies from boss rounds!)
+    const isSoloBossRound = isBoss;
     const spawnDeformedBugs = (!isSoloBossRound && waveNum >= DEFORMED_BUG_START_WAVE) ? DEFORMED_BUG_COUNT_PER_WAVE : 0;
     const totalEnemies = isSoloBossRound ? 1 : getWaveEnemyCount(waveNum);
     const preSpawnedCount = (isBoss ? 1 : 0) + spawnDeformedBugs;
@@ -510,13 +511,7 @@ export class GameRoom {
       this.overlapWave = 0;
     }
     if (isBoss) {
-      const boss = this._spawnAlien(bossType);
-      if (bossSpec && bossSpec.spawnWithMinions) {
-        const { type: minionType, count: minionCount } = bossSpec.spawnWithMinions;
-        for (let i = 0; i < minionCount; i++) {
-          this._spawnAlien(minionType, boss);
-        }
-      }
+      this._spawnAlien(bossType);
     }
     if (spawnDeformedBugs > 0) {
       for (let i = 0; i < spawnDeformedBugs; i++) {
@@ -568,11 +563,11 @@ export class GameRoom {
       spawnZ = spot.z;
       spawnBaseY = spot.y || 0;
     }
-    const resolved = resolveHorizontalCollision(spawnX, spawnBaseY, spawnZ, colRadius, 0.75);
-    const startY = spec.flying
-      ? spawnBaseY + (spec.hoverHeight || 2.35)
-      : getFloorHeightAt(resolved.x, spawnBaseY, resolved.z, colRadius);
+    const resolved = resolveHorizontalCollision(spawnX, spawnBaseY, spawnZ, colRadius, 0.75, { blockUnderground: true });
+    const groundY = Math.max(0, getFloorHeightAt(resolved.x, spawnBaseY, resolved.z, colRadius));
+    const startY = spec.flying ? groundY + (spec.hoverHeight || 2.35) : groundY;
     const revealDuration = spec.slowRevealDuration || 0;
+    const emergeDuration = revealDuration > 0 ? 0 : (spec.boss ? 1.50 : 1.15);
     const alien = {
       id,
       wave: spawnWave,
@@ -581,6 +576,7 @@ export class GameRoom {
       x: resolved.x,
       y: startY,
       z: resolved.z,
+      yaw: 0,
       hp: Math.round(spec.hp * waveScale * healthMult),
       maxHp: Math.round(spec.hp * waveScale * healthMult),
       speed: spec.speed * (1 + Math.min(0.35, (spawnWave - 1) * 0.03)) * speedBoost,
@@ -597,6 +593,8 @@ export class GameRoom {
       lungeCooldown: spec.lungeInterval || 3.5,
       revealTimer: revealDuration,
       revealDuration,
+      emergeTimer: emergeDuration,
+      emergeDuration,
       radius: spec.radius,
       collisionRadius: colRadius,
       height: spec.height,
@@ -612,6 +610,40 @@ export class GameRoom {
       hopCooldown: 1.0 + Math.random() * 1.5,
       animOffset: Math.random() * 10,
     };
+
+    if (type === 'maul_unending' && spec.serpentine) {
+      const segCount = spec.segmentCount || 22;
+      const segSpacing = spec.segmentSpacing || 1.28;
+      alien.segmentSpacing = segSpacing;
+      alien.wrapDir = Math.random() < 0.5 ? 1 : -1;
+      alien.segments = [];
+      let prevX = resolved.x;
+      let prevZ = resolved.z;
+      const baseAng = Math.atan2(prevZ, prevX);
+      const orbitR = Math.max(11.0, Math.min(19.5, Math.hypot(prevX, prevZ)));
+      const dirSign = alien.wrapDir;
+      for (let si = 0; si < segCount; si++) {
+        if (si === 0) {
+          alien.segments.push({ x: prevX, y: groundY, z: prevZ, yaw: 0 });
+        } else {
+          const arcAng = baseAng + dirSign * ((si * segSpacing) / orbitR);
+          const waveR = Math.max(8.5, Math.min(21.5, orbitR + Math.sin(si * 0.48) * 1.6));
+          const tx = Math.cos(arcAng) * waveR;
+          const tz = Math.sin(arcAng) * waveR;
+          const segColR = Math.max(0.55, colRadius * (0.94 - (si / segCount) * 0.35));
+          const resS = resolveHorizontalCollision(tx, 0, tz, segColR, 0.75, { blockUnderground: true });
+          const segY = Math.max(0, getFloorHeightAt(resS.x, 0, resS.z, segColR));
+          alien.segments.push({ x: resS.x, y: segY, z: resS.z, yaw: Math.atan2(prevX - resS.x, prevZ - resS.z) });
+          prevX = resS.x;
+          prevZ = resS.z;
+        }
+      }
+      if (alien.segments.length > 1) {
+        alien.yaw = Math.atan2(alien.segments[0].x - alien.segments[1].x, alien.segments[0].z - alien.segments[1].z);
+        alien.segments[0].yaw = alien.yaw;
+      }
+    }
+
     this.aliens.set(id, alien);
     return alien;
   }
@@ -653,8 +685,7 @@ export class GameRoom {
         if (reachedOverlap) {
           const nextWave = this.wave + 1;
           const nextBoss = getBossForWave(nextWave);
-          const nextBossSpec = nextBoss ? ALIEN_TYPES[nextBoss] : null;
-          const nextIsSoloBoss = Boolean(nextBossSpec && nextBossSpec.soloRound);
+          const nextIsSoloBoss = Boolean(nextBoss);
           if (!nextIsSoloBoss && this.waveRemainingToSpawn > 0) {
             this.overlapRemainingToSpawn = (this.overlapRemainingToSpawn || 0) + this.waveRemainingToSpawn;
             this.overlapWave = this.wave;
@@ -689,6 +720,7 @@ export class GameRoom {
 
       // Move AI aliens toward nearest alive human player
       const humans = [...this.players.values()].filter((p) => p.alive && p.team === TEAMS.HUMAN);
+      const pillars = MAP_CONFIG.boxes.filter((b) => b.isPillar);
       const tSec = now * 0.001;
       for (const a of this.aliens.values()) {
         if (a.frozenTimer > 0) {
@@ -697,6 +729,10 @@ export class GameRoom {
         }
         if (a.revealTimer > 0) {
           a.revealTimer = Math.max(0, a.revealTimer - dt);
+          continue;
+        }
+        if ((a.emergeTimer || 0) > 0) {
+          a.emergeTimer = Math.max(0, a.emergeTimer - dt);
           continue;
         }
         let isShocked = false;
@@ -744,8 +780,75 @@ export class GameRoom {
         const speedMult = isShocked ? baseSpeedMult * 0.45 : baseSpeedMult;
         const moveRadius = a.collisionRadius || a.radius;
 
-        if (a.flying) {
-          // Flying Plasma Wasps swoop & weave through 3D airspace over low cover
+        if (a.type === 'maul_unending' && a.segments && a.segments.length > 0) {
+          let wrapPillar = null;
+          let bestScore = Infinity;
+          for (const pil of pillars) {
+            const dHead = Math.hypot(pil.x - a.x, pil.z - a.z);
+            const dPlayer = Math.hypot(pil.x - target.x, pil.z - target.z);
+            const score = dHead * 0.72 + dPlayer * 0.45;
+            if (dHead < 13.5 && score < bestScore) {
+              bestScore = score;
+              wrapPillar = pil;
+            }
+          }
+          let desiredYaw = Math.atan2(dx, dz);
+          if (wrapPillar && dist > a.attackRange * 1.15) {
+            const px = a.x - wrapPillar.x;
+            const pz = a.z - wrapPillar.z;
+            const pDist = Math.max(0.1, Math.hypot(px, pz));
+            const orbitR = Math.max(wrapPillar.w, wrapPillar.d) * 0.5 + 2.35;
+            const wrapDir = a.wrapDir || 1;
+            const tangX = (-pz / pDist) * wrapDir;
+            const tangZ = (px / pDist) * wrapDir;
+            const radialPull = Math.max(-0.85, Math.min(0.85, (pDist - orbitR) * 0.35));
+            const wrapBias = pDist < orbitR + 4.8 ? 0.68 : 0.36;
+            const steerX = (dx / dist) * (1 - wrapBias) + (tangX - (px / pDist) * radialPull) * wrapBias;
+            const steerZ = (dz / dist) * (1 - wrapBias) + (tangZ - (pz / pDist) * radialPull) * wrapBias;
+            desiredYaw = Math.atan2(steerX, steerZ);
+          }
+          desiredYaw += Math.sin(tSec * 2.9 + (a.animOffset || 0)) * (dist > 5.0 ? 0.42 : 0.16);
+          let yawDiff = desiredYaw - (a.yaw || 0);
+          while (yawDiff > Math.PI) yawDiff -= Math.PI * 2;
+          while (yawDiff < -Math.PI) yawDiff += Math.PI * 2;
+          a.yaw = (a.yaw || 0) + Math.max(-2.65 * dt, Math.min(2.65 * dt, yawDiff));
+          const moveSpd = a.speed * speedMult * (dist > stopDist * 0.7 ? 1.0 : 0.45);
+          const colHead = resolveHorizontalCollision(
+            a.x + Math.sin(a.yaw) * moveSpd * dt,
+            a.y,
+            a.z + Math.cos(a.yaw) * moveSpd * dt,
+            moveRadius,
+            0.75,
+            { blockUnderground: true }
+          );
+          a.x = colHead.x;
+          a.z = colHead.z;
+          a.y = Math.max(0, getFloorHeightAt(a.x, a.y, a.z, moveRadius));
+          const spacing = a.segmentSpacing || 1.28;
+          a.segments[0] = { x: a.x, y: a.y, z: a.z, yaw: a.yaw };
+          for (let si = 1; si < a.segments.length; si++) {
+            const prev = a.segments[si - 1];
+            const cur = a.segments[si];
+            const sdx = prev.x - cur.x;
+            const sdz = prev.z - cur.z;
+            const sDist = Math.hypot(sdx, sdz);
+            if (sDist > 0.001) {
+              const segColR = Math.max(0.55, moveRadius * (0.94 - (si / a.segments.length) * 0.35));
+              const resSeg = resolveHorizontalCollision(
+                prev.x - (sdx / sDist) * spacing,
+                cur.y || 0,
+                prev.z - (sdz / sDist) * spacing,
+                segColR,
+                0.75,
+                { blockUnderground: true }
+              );
+              cur.x = resSeg.x;
+              cur.z = resSeg.z;
+              cur.y = Math.max(0, getFloorHeightAt(cur.x, cur.y || 0, cur.z, segColR));
+              cur.yaw = Math.atan2(prev.x - cur.x, prev.z - cur.z);
+            }
+          }
+        } else if (a.flying) {
           const weave = Math.sin(tSec * 5.2 + a.animOffset) * 0.65;
           const dirX = (dx / dist) - (dz / dist) * weave;
           const dirZ = (dz / dist) + (dx / dist) * weave;
@@ -753,13 +856,13 @@ export class GameRoom {
           if (dist > stopDist) {
             const nx = a.x + (dirX / dirLen) * a.speed * speedMult * dt;
             const nz = a.z + (dirZ / dirLen) * a.speed * speedMult * dt;
-            const col = resolveHorizontalCollision(nx, a.y, nz, moveRadius, 0.75);
+            const col = resolveHorizontalCollision(nx, a.y, nz, moveRadius, 0.75, { blockUnderground: true });
             a.x = col.x;
             a.z = col.z;
           }
-          const floorY = getFloorHeightAt(a.x, a.y, a.z, moveRadius);
+          const floorY = Math.max(0, getFloorHeightAt(a.x, a.y, a.z, moveRadius));
           const swoopY = dist < 7.5
-            ? target.y + 1.2 + Math.sin(tSec * 7.5 + a.animOffset) * 0.38
+            ? Math.max(0.5, target.y) + 1.2 + Math.sin(tSec * 7.5 + a.animOffset) * 0.38
             : Math.max(floorY + 1.7, a.hoverHeight + Math.sin(tSec * 4.2 + a.animOffset) * 0.75);
           a.y += (Math.min(5.2, swoopY) - a.y) * Math.min(1, dt * 4.5);
         } else {
@@ -770,11 +873,11 @@ export class GameRoom {
             const dirLen = Math.max(0.01, Math.hypot(dirX, dirZ));
             const nx = a.x + (dirX / dirLen) * a.speed * speedMult * dt;
             const nz = a.z + (dirZ / dirLen) * a.speed * speedMult * dt;
-            const col = resolveHorizontalCollision(nx, a.y, nz, moveRadius, 0.75);
+            const col = resolveHorizontalCollision(nx, a.y, nz, moveRadius, 0.75, { blockUnderground: true });
             a.x = col.x;
             a.z = col.z;
           }
-          const floorY = getFloorHeightAt(a.x, a.y, a.z, moveRadius);
+          const floorY = Math.max(0, getFloorHeightAt(a.x, a.y, a.z, moveRadius));
           if (a.crawler) {
             a.hopCooldown -= dt;
             if (a.y <= floorY + 0.02 && dist < 8.5 && a.hopCooldown <= 0) {
@@ -792,7 +895,9 @@ export class GameRoom {
           }
         }
 
-        const attackDist = a.flying ? Math.hypot(dx, (target.y + 1.1) - (a.y + a.height * 0.5), dz) : dist;
+        const attackDist = a.flying
+          ? Math.hypot(dx, (target.y + 1.1) - (a.y + a.height * 0.5), dz)
+          : Math.hypot(dx, target.y - a.y, dz);
         if (attackDist <= a.attackRange && a.attackTimer <= 0) {
           a.attackTimer = a.attackCooldown;
           a.attackAnim = 1.0;
@@ -846,7 +951,7 @@ export class GameRoom {
 
     const aliensPayload = [];
     for (const a of this.aliens.values()) {
-      aliensPayload.push({
+      const entry = {
         id: a.id,
         type: a.type,
         name: a.name,
@@ -866,9 +971,20 @@ export class GameRoom {
         lungeTimer: Number((a.lungeTimer || 0).toFixed(2)),
         revealTimer: Number((a.revealTimer || 0).toFixed(2)),
         revealDuration: a.revealDuration || 0,
+        emergeTimer: Number((a.emergeTimer || 0).toFixed(2)),
+        emergeDuration: a.emergeDuration || 0,
         attackAnim: Number(a.attackAnim.toFixed(2)),
         animOffset: a.animOffset,
-      });
+      };
+      if (a.segments && a.segments.length > 0) {
+        entry.segments = a.segments.map((s) => ({
+          x: Number(s.x.toFixed(2)),
+          y: Number((s.y || 0).toFixed(2)),
+          z: Number(s.z.toFixed(2)),
+          yaw: Number((s.yaw || 0).toFixed(3)),
+        }));
+      }
+      aliensPayload.push(entry);
     }
 
     this.broadcast(MSG.WORLD_SNAPSHOT, {

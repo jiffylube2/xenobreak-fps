@@ -1,7 +1,7 @@
 // Pure WebGL 3D FPS Renderer + 2D Weapon Viewmodel & CoD HUD Canvas Overlay
 // Zero external CDN dependencies — runs seamlessly in both standalone artifacts and live multiplayer builds.
 
-import { MAP_CONFIG, WEAPONS, clampToArenaBounds } from '../shared/protocol.js';
+import { BOSS_TROPHIES, MAP_CONFIG, SCREEN_BLOOD_DISSOLVE_DURATION, WEAPONS, clampToArenaBounds, getBossTrophy } from '../shared/protocol.js';
 import { createArenaTextures } from './textures.js';
 
 export const FLOOR_BLOOD_FADE_DURATION = 3.5;
@@ -247,7 +247,7 @@ const WORLD_FS = GLSL_PREC + GLSL_PBR_COMMON + `
     float wp1 = sin(vWorldPos.x * 0.19 + cos(vWorldPos.z * 0.17) * 1.6) * cos(vWorldPos.z * 0.23 - sin(vWorldPos.x * 0.14) * 1.4);
     float wp2 = sin(vWorldPos.x * 0.47 - vWorldPos.z * 0.39 + 1.2) * cos(vWorldPos.x * 0.31 + vWorldPos.z * 0.53);
     float macroNoise = wp1 * 0.65 + wp2 * 0.35;
-    float isFloor = step(0.85, gN.y) * step(vWorldPos.y, 0.12);
+    float isFloor = step(0.85, gN.y) * (step(vWorldPos.y, 0.12) * step(-0.2, vWorldPos.y) + step(vWorldPos.y, -3.85));
     float puddleMask = smoothstep(0.18, 0.56, macroNoise) * isFloor;
 
     // Flatten concrete bump smoothly inside standing water puddles for mirror-like liquid reflections!
@@ -269,16 +269,19 @@ const WORLD_FS = GLSL_PREC + GLSL_PBR_COMMON + `
     float metallic = clamp(uMaterialMetal * (1.0 - roughness * 0.45), 0.0, 0.92);
     vec3 F0 = mix(vec3(0.045), albedo, metallic);
 
-    // Architectural contact ambient occlusion (floor-wall joints, ceiling joints & circular perimeter wall)
-    float floorAO = mix(0.46, 1.0, smoothstep(0.0, 1.05, vWorldPos.y));
-    float ceilAO = mix(0.55, 1.0, smoothstep(0.0, 0.95, 8.4 - vWorldPos.y));
-    float wallRadial = mix(0.58, 1.0, smoothstep(0.0, 2.2, 23.75 - length(vWorldPos.xz)));
-    float ao = (abs(gN.y) > 0.72 ? wallRadial : (floorAO * ceilAO));
+    // Architectural contact ambient occlusion (floor-wall joints, ceiling joints, +15% circular perimeter wall & underground vault)
+    float isUnderground = step(vWorldPos.y, -0.25);
+    float localFloorH = mix(vWorldPos.y, vWorldPos.y + 4.0, isUnderground);
+    float floorAO = mix(0.50, 1.0, smoothstep(0.0, 1.05, localFloorH));
+    float ceilAO = mix(0.58, 1.0, smoothstep(0.0, 0.95, mix(8.4 - vWorldPos.y, -0.45 - vWorldPos.y, isUnderground)));
+    float wallRadial = mix(0.58, 1.0, smoothstep(0.0, 2.4, 27.3125 - length(vWorldPos.xz)));
+    float ao = (abs(gN.y) > 0.72 ? mix(wallRadial, 0.92, isUnderground) : (floorAO * ceilAO));
     ao = mix(0.68, 1.0, ao);
 
     // Procedural dark-facility IBL ambient + wet-surface environment reflection
     float hemi = 0.5 + 0.5 * N.y;
     vec3 envDiff = mix(vec3(0.022, 0.024, 0.032), vec3(0.068, 0.078, 0.102), hemi);
+    envDiff += vec3(0.085, 0.065, 0.032) * isUnderground;
     vec3 R = reflect(-V, N);
     float envCeil = smoothstep(0.15, 0.85, R.y);
     vec3 envSpecCol = mix(vec3(0.05, 0.03, 0.04), vec3(0.28, 0.34, 0.44), envCeil);
@@ -293,28 +296,38 @@ const WORLD_FS = GLSL_PREC + GLSL_PBR_COMMON + `
     float flick1 = 0.65 + 0.35 * smoothstep(-0.2, 0.7, sin(uTime * 3.1) * sin(uTime * 11.7 + 0.8));
     vec3 toC = vec3(0.0, 6.4, 0.0) - vWorldPos;
     float dC = length(toC);
-    vec3 radC = vec3(2.85, 0.32, 0.22) * (flick1 / (1.0 + dC * dC * 0.016));
+    vec3 radC = vec3(2.85, 0.32, 0.22) * (flick1 / (1.0 + dC * dC * 0.014));
     col += evalPBRLight(N, V, toC / max(dC, 0.001), radC, albedo, roughness, metallic, F0);
 
     // 2. North Containment Emergency Beacon
     float flick2 = 0.58 + 0.42 * sin(uTime * 2.3 + 1.4);
-    vec3 toN = vec3(0.0, 6.4, -15.5) - vWorldPos;
+    vec3 toN = vec3(0.0, 6.4, -17.8) - vWorldPos;
     float dN = length(toN);
-    vec3 radN = vec3(2.25, 0.38, 0.26) * (flick2 / (1.0 + dN * dN * 0.018));
+    vec3 radN = vec3(2.25, 0.38, 0.26) * (flick2 / (1.0 + dN * dN * 0.015));
     col += evalPBRLight(N, V, toN / max(dN, 0.001), radN, albedo, roughness, metallic, F0);
 
     // 3. Warm Amber Armory Staging Lamp (South)
-    vec3 toS = vec3(0.0, 4.6, 17.2) - vWorldPos;
+    vec3 toS = vec3(0.0, 4.6, 19.8) - vWorldPos;
     float dS = length(toS);
-    vec3 radS = vec3(2.35, 1.48, 0.74) * (1.0 / (1.0 + dS * dS * 0.020));
+    vec3 radS = vec3(2.35, 1.48, 0.74) * (1.0 / (1.0 + dS * dS * 0.017));
     col += evalPBRLight(N, V, toS / max(dS, 0.001), radS, albedo, roughness, metallic, F0);
 
     // 4. Cold Subterranean Fluorescent Overhead Lamp (Mid-South Hallway / Menu Corridor)
     float flickH = 0.90 + 0.10 * sin(uTime * 19.0 + sin(uTime * 3.7) * 2.0);
-    vec3 toH = vec3(0.0, 7.6, 9.2) - vWorldPos;
+    vec3 toH = vec3(0.0, 7.6, 10.6) - vWorldPos;
     float dH = length(toH);
-    vec3 radH = vec3(1.15, 1.38, 1.65) * (flickH / (1.0 + dH * dH * 0.018));
+    vec3 radH = vec3(1.15, 1.38, 1.65) * (flickH / (1.0 + dH * dH * 0.015));
     col += evalPBRLight(N, V, toH / max(dH, 0.001), radH, albedo, roughness, metallic, F0);
+
+    // 4B. Warm Golden Gallery Lights inside Vance's Underground Trophy Vault & Stairwell
+    if (vWorldPos.y < 1.2 && vWorldPos.x > 2.5 && vWorldPos.z > 8.0) {
+      vec3 toV1 = vec3(8.5, -1.0, 18.9) - vWorldPos;
+      float dV1 = length(toV1);
+      col += evalPBRLight(N, V, toV1 / max(dV1, 0.001), vec3(2.45, 1.92, 1.10) / (1.0 + dV1 * dV1 * 0.055), albedo, roughness, metallic, F0);
+      vec3 toV2 = vec3(14.8, -1.1, 17.8) - vWorldPos;
+      float dV2 = length(toV2);
+      col += evalPBRLight(N, V, toV2 / max(dV2, 0.001), vec3(2.20, 1.65, 0.88) / (1.0 + dV2 * dV2 * 0.055), albedo, roughness, metallic, F0);
+    }
 
     // 5. High-Contrast Tactical Weapon Flashlight (Dual-ring optical beam + GGX wet reflections)
     float cosAng = dot(-V, normalize(uCamDir));
@@ -468,34 +481,41 @@ const MODEL_FS = GLSL_PREC + GLSL_PBR_COMMON + `
       return;
     }
 
-    // Part 5: Ultra-Glossy Wet Arterial 3D Blood, Clots, Organs & Bloody Bones with Clearcoat & SSS!
+    // Part 5: Silky-Smooth Mirror-Glossy Wet Arterial 3D Blood, Clots, Organs & Bloody Bones with Clearcoat & SSS!
     if (vPart > 4.5) {
-      vec3 ripple = microNormalOffset(vLocalPos, 18.0) * 0.16;
+      vec3 ripple = microNormalOffset(vLocalPos, 10.0) * 0.042;
       vec3 N = normalize(gN + ripple);
       float NdotV = max(dot(N, V), 0.0);
-      vec3 albedo = pow(max(vColor, vec3(0.005)), vec3(2.1));
-      vec3 F0 = vec3(0.055);
-      float rough = 0.09;
+      vec3 albedo = pow(max(vColor, vec3(0.005)), vec3(1.95));
+      vec3 F0 = vec3(0.088);
+      float rough = 0.035;
 
-      vec3 col = albedo * vec3(0.14, 0.06, 0.07);
+      vec3 col = albedo * vec3(0.18, 0.06, 0.075);
       vec3 keyDir = normalize(vec3(0.32, 0.90, 0.35));
-      col += evalPBRLight(N, V, keyDir, vec3(1.55, 1.35, 1.32), albedo, rough, 0.0, F0);
+      col += evalPBRLight(N, V, keyDir, vec3(1.75, 1.52, 1.48), albedo, rough, 0.0, F0);
+
+      // Sharp liquid clearcoat specular glint from overhead key light
+      vec3 Hk = normalize(keyDir + V);
+      float ccKey = distributionGGX(N, Hk, 0.048) * 0.14;
+      col += vec3(1.0, 0.92, 0.94) * ccKey;
 
       float cosAng = dot(-V, normalize(uCamDir));
       float spot = smoothstep(0.46, 0.96, cosAng) / (1.0 + dist * dist * 0.005);
-      col += evalPBRLight(N, V, V, vec3(3.1, 2.8, 2.6) * spot, albedo, rough, 0.0, F0);
+      col += evalPBRLight(N, V, V, vec3(3.4, 3.0, 2.8) * spot, albedo, rough, 0.0, F0);
+      float ccFlash = distributionGGX(N, V, 0.055) * 0.18 * spot;
+      col += vec3(1.0, 0.94, 0.96) * ccFlash;
 
       if (uFlashIntensity > 0.01) {
         vec3 toL = uFlashPos - vWorldPos;
         float d = length(toL);
-        col += evalPBRLight(N, V, toL / max(d, 0.001), uFlashColor * (uFlashIntensity * 1.9 / (1.0 + d * d * 0.036)), albedo, rough, 0.0, F0);
+        col += evalPBRLight(N, V, toL / max(d, 0.001), uFlashColor * (uFlashIntensity * 2.1 / (1.0 + d * d * 0.036)), albedo, rough, 0.0, F0);
       }
 
-      // Wet arterial subsurface rim glow
-      float rim = pow(1.0 - NdotV, 2.4);
-      col += vec3(0.62, 0.02, 0.035) * rim * (0.45 + spot * 0.9);
+      // Glossy wet arterial subsurface rim glow
+      float rim = pow(1.0 - NdotV, 2.2);
+      col += vec3(0.78, 0.04, 0.06) * rim * (0.55 + spot * 0.95);
       col = mix(col, uOverrideColor, uOverrideMix);
-      float fogB = clamp(1.0 - exp(-max(dist - 5.0, 0.0) * 0.026), 0.0, 0.84);
+      float fogB = clamp(1.0 - exp(-max(dist - 5.0, 0.0) * 0.024), 0.0, 0.84);
       col = mix(col, vec3(0.012, 0.010, 0.016), fogB);
       gl_FragColor = vec4(encodeOutput(col, uDirectToneMap, uBrightness), uAlpha);
       return;
@@ -994,6 +1014,7 @@ export class GameRenderer {
     this.bloodDecals = [];
     this.bloodGibs = [];
     this.bloodMounds3D = [];
+    this.floorBreaches = [];
     this.wallBloodGashes = [];
     this.randomizeWallBloodGashes();
     this.particles = [];
@@ -1428,8 +1449,8 @@ export class GameRenderer {
     const ceilY = MAP_CONFIG.wallHeight || 8.4;
 
     if (MAP_CONFIG.circular) {
-      // 50% Smaller Circular Horror Facility Rotunda Floor, Ceiling & Smooth Curved Perimeter Bunker Wall
-      const segs = MAP_CONFIG.perimeterSegments || 48;
+      // +15% Larger Circular Horror Facility Rotunda Floor (with exact stairwell cutout for Underground Trophy Vault), Ceiling & Smooth Curved Perimeter Bunker Wall
+      const segs = MAP_CONFIG.perimeterSegments || 52;
       const floorTile = 3.0;
       const ceilTile = 3.8;
       const wallURepeat = Math.max(12, Math.round((2 * Math.PI * hs) * 0.28));
@@ -1437,6 +1458,60 @@ export class GameRenderer {
       const floorCol = [0.78, 0.82, 0.86];
       const ceilCol = [0.64, 0.68, 0.74];
       const wallCol = [0.67, 0.69, 0.72];
+
+      const tr = MAP_CONFIG.trophyRoom;
+      const st = tr && tr.stairs;
+      if (st) {
+        // Build exact circular floor grid with razor-sharp rectangular cutout at [st.x0..st.x1] x [st.z0..st.z1]
+        const buildAxisBreaks = (b0, b1) => {
+          const vals = [-hs, hs, b0, b1];
+          const step = 3.2;
+          for (let v = -hs + step; v < hs - 0.5; v += step) {
+            if (Math.abs(v - b0) > 0.35 && Math.abs(v - b1) > 0.35) vals.push(v);
+          }
+          vals.sort((a, b) => a - b);
+          return vals;
+        };
+        const xs = buildAxisBreaks(st.x0, st.x1);
+        const zs = buildAxisBreaks(st.z0, st.z1);
+        const clampR = hs + 0.08;
+        const snapToCircle = (px, pz) => {
+          const d = Math.hypot(px, pz);
+          if (d > clampR && d > 1e-6) {
+            const k = clampR / d;
+            return [px * k, 0, pz * k];
+          }
+          return [px, 0, pz];
+        };
+        for (let ix = 0; ix < xs.length - 1; ix++) {
+          const x0 = xs[ix], x1 = xs[ix + 1];
+          const xm = (x0 + x1) * 0.5;
+          for (let iz = 0; iz < zs.length - 1; iz++) {
+            const z0 = zs[iz], z1 = zs[iz + 1];
+            const zm = (z0 + z1) * 0.5;
+            // Skip exact stairwell opening!
+            if (xm > st.x0 && xm < st.x1 && zm > st.z0 && zm < st.z1) continue;
+            // Skip cells completely outside the circular arena
+            const d00 = Math.hypot(x0, z0), d10 = Math.hypot(x1, z0);
+            const d11 = Math.hypot(x1, z1), d01 = Math.hypot(x0, z1);
+            if (d00 > clampR && d10 > clampR && d11 > clampR && d01 > clampR) continue;
+            const p00 = snapToCircle(x0, z0);
+            const p10 = snapToCircle(x1, z0);
+            const p11 = snapToCircle(x1, z1);
+            const p01 = snapToCircle(x0, z1);
+            pushQuad(
+              'floor',
+              p01, p11, p10, p00,
+              [0, 1, 0],
+              [p01[0] / floorTile, p01[2] / floorTile],
+              [p11[0] / floorTile, p11[2] / floorTile],
+              [p10[0] / floorTile, p10[2] / floorTile],
+              [p00[0] / floorTile, p00[2] / floorTile],
+              floorCol
+            );
+          }
+        }
+      }
 
       for (let i = 0; i < segs; i++) {
         const a0 = (i / segs) * Math.PI * 2;
@@ -1446,14 +1521,16 @@ export class GameRenderer {
         const x0 = c0 * hs, z0 = s0 * hs;
         const x1 = c1 * hs, z1 = s1 * hs;
 
-        // Circular floor wedge (+Y normal, seamless world-space UV tiling)
-        pushTri(
-          'floor',
-          [0, 0, 0], [x1, 0, z1], [x0, 0, z0],
-          [0, 1, 0], [0, 1, 0], [0, 1, 0],
-          [0, 0], [x1 / floorTile, z1 / floorTile], [x0 / floorTile, z0 / floorTile],
-          floorCol
-        );
+        // Circular floor wedge fallback when no stairwell cutout exists
+        if (!st) {
+          pushTri(
+            'floor',
+            [0, 0, 0], [x1, 0, z1], [x0, 0, z0],
+            [0, 1, 0], [0, 1, 0], [0, 1, 0],
+            [0, 0], [x1 / floorTile, z1 / floorTile], [x0 / floorTile, z0 / floorTile],
+            floorCol
+          );
+        }
 
         // Circular ceiling wedge (-Y normal)
         pushTri(
@@ -1483,6 +1560,96 @@ export class GameRenderer {
           [u0, wallVRepeat], [u1, 0], [u0, 0],
           wallCol
         );
+      }
+
+      // ===== UNDERGROUND ACCESSIBLE TROPHY VAULT FOR VANCE'S BOSS TROPHIES =====
+      if (tr && tr.stairs && tr.chamber) {
+        const s = tr.stairs;
+        const c = tr.chamber;
+        const vWallCol = [0.62, 0.56, 0.48];
+        const vFloorCol = [0.72, 0.66, 0.54];
+        const vCeilCol = [0.50, 0.48, 0.50];
+        const trimGold = [0.92, 0.74, 0.34];
+        const pedStone = [0.46, 0.44, 0.48];
+
+        // 1. Smooth descending ramp surface + 12 carved stair treads from (yTop=0 at z0) down to (yBottom=-4.0 at z1)
+        const dzStair = s.z1 - s.z0;
+        const dyStair = s.yTop - s.yBottom;
+        const nLen = Math.hypot(dyStair, dzStair);
+        const stairN = [0, dzStair / nLen, -dyStair / nLen];
+        pushQuad(
+          'ramp',
+          [s.x0, s.yBottom, s.z1], [s.x1, s.yBottom, s.z1], [s.x1, s.yTop, s.z0], [s.x0, s.yTop, s.z0],
+          stairN,
+          [0, 0], [1.4, 0], [1.4, 3.2], [0, 3.2],
+          [0.74, 0.68, 0.56]
+        );
+        const numSteps = 12;
+        for (let i = 0; i < numSteps; i++) {
+          const t0 = i / numSteps;
+          const t1 = (i + 1) / numSteps;
+          const zA = s.z0 + t0 * dzStair;
+          const zB = s.z0 + t1 * dzStair;
+          const yStep = s.yTop - t1 * dyStair;
+          const yPrev = s.yTop - t0 * dyStair;
+          // Step tread (+Y)
+          pushQuad('platform', [s.x0, yStep, zB], [s.x1, yStep, zB], [s.x1, yStep, zA], [s.x0, yStep, zA], [0, 1, 0], [0, 0], [1.2, 0], [1.2, 0.3], [0, 0.3], trimGold);
+          // Step riser (-Z)
+          pushQuad('wall', [s.x1, yStep, zA], [s.x0, yStep, zA], [s.x0, yPrev, zA], [s.x1, yPrev, zA], [0, 0, -1], [0, 0.25], [1.2, 0.25], [1.2, 0], [0, 0], [0.54, 0.50, 0.44]);
+        }
+
+        // 2. Stairwell shaft walls (West wall x=s.x0, East wall x=s.x1, South slab lip at z=s.z1)
+        pushQuad('wall', [s.x0, c.floorY, s.z0], [s.x0, c.floorY, c.z0], [s.x0, 0, c.z0], [s.x0, 0, s.z0], [1, 0, 0], [0, 2], [2.4, 2], [2.4, 0], [0, 0], vWallCol);
+        pushQuad('wall', [s.x1, c.floorY, c.z0], [s.x1, c.floorY, s.z0], [s.x1, 0, s.z0], [s.x1, 0, c.z0], [-1, 0, 0], [0, 2], [2.4, 2], [2.4, 0], [0, 0], vWallCol);
+        // Slab lip thickness at South end of stairwell opening (y from c.ceilY up to 0)
+        pushQuad('platform', [s.x0, c.ceilY, s.z1], [s.x1, c.ceilY, s.z1], [s.x1, 0, s.z1], [s.x0, 0, s.z1], [0, 0, -1], [0, 0.4], [1.4, 0.4], [1.4, 0], [0, 0], trimGold);
+
+        // 3. Overhead Trophy Vault Entrance Archway on main arena floor at z=s.z0
+        const pushBoxMini = (tex, bx0, bx1, by0, by1, bz0, bz1, col) => {
+          pushQuad(tex, [bx0, by0, bz1], [bx1, by0, bz1], [bx1, by1, bz1], [bx0, by1, bz1], [0, 0, 1], [0, 1], [1, 1], [1, 0], [0, 0], col);
+          pushQuad(tex, [bx1, by0, bz0], [bx0, by0, bz0], [bx0, by1, bz0], [bx1, by1, bz0], [0, 0, -1], [0, 1], [1, 1], [1, 0], [0, 0], col);
+          pushQuad(tex, [bx0, by0, bz0], [bx0, by0, bz1], [bx0, by1, bz1], [bx0, by1, bz0], [-1, 0, 0], [0, 1], [1, 1], [1, 0], [0, 0], col);
+          pushQuad(tex, [bx1, by0, bz1], [bx1, by0, bz0], [bx1, by1, bz0], [bx1, by1, bz1], [1, 0, 0], [0, 1], [1, 1], [1, 0], [0, 0], col);
+          pushQuad(tex, [bx0, by1, bz1], [bx1, by1, bz1], [bx1, by1, bz0], [bx0, by1, bz0], [0, 1, 0], [0, 0], [1, 0], [1, 1], [0, 1], col);
+          pushQuad(tex, [bx0, by0, bz0], [bx1, by0, bz0], [bx1, by0, bz1], [bx0, by0, bz1], [0, -1, 0], [0, 0], [1, 0], [1, 1], [0, 1], col);
+        };
+        pushBoxMini('pillar', s.x0 - 0.34, s.x0 - 0.04, 0, 2.85, s.z0 - 0.16, s.z0 + 0.16, trimGold);
+        pushBoxMini('pillar', s.x1 + 0.04, s.x1 + 0.34, 0, 2.85, s.z0 - 0.16, s.z0 + 0.16, trimGold);
+        pushBoxMini('platform', s.x0 - 0.34, s.x1 + 0.34, 2.55, 2.95, s.z0 - 0.22, s.z0 + 0.22, trimGold);
+
+        // 4. Underground Trophy Vault Chamber floor, ceiling & 4 enclosing gallery walls
+        const cw = c.x1 - c.x0;
+        const cd = c.z1 - c.z0;
+        const ch = c.ceilY - c.floorY;
+        // Polished chamber floor (+Y)
+        pushQuad('floor', [c.x0, c.floorY, c.z1], [c.x1, c.floorY, c.z1], [c.x1, c.floorY, c.z0], [c.x0, c.floorY, c.z0], [0, 1, 0], [0, 0], [cw / 2.2, 0], [cw / 2.2, cd / 2.2], [0, cd / 2.2], vFloorCol);
+        // Vault ceiling (-Y) covering left section & rear section (keeps stairwell landing open!)
+        pushQuad('ceiling', [c.x0, c.ceilY, c.z0], [c.x1, c.ceilY, c.z0], [c.x1, c.ceilY, c.z1], [c.x0, c.ceilY, c.z1], [0, -1, 0], [0, 0], [cw / 2.6, 0], [cw / 2.6, cd / 2.6], [0, cd / 2.6], vCeilCol);
+        // South gallery wall (z = c.z1, faces -Z)
+        pushQuad('wall', [c.x1, c.floorY, c.z1], [c.x0, c.floorY, c.z1], [c.x0, c.ceilY, c.z1], [c.x1, c.ceilY, c.z1], [0, 0, -1], [0, 1.5], [cw * 0.32, 1.5], [cw * 0.32, 0], [0, 0], vWallCol);
+        // West gallery wall (x = c.x0, faces +X)
+        pushQuad('wall', [c.x0, c.floorY, c.z0], [c.x0, c.floorY, c.z1], [c.x0, c.ceilY, c.z1], [c.x0, c.ceilY, c.z0], [1, 0, 0], [0, 1.5], [cd * 0.32, 1.5], [cd * 0.32, 0], [0, 0], vWallCol);
+        // East gallery wall (x = c.x1, faces -X)
+        pushQuad('wall', [c.x1, c.floorY, c.z1], [c.x1, c.floorY, c.z0], [c.x1, c.ceilY, c.z0], [c.x1, c.ceilY, c.z1], [-1, 0, 0], [0, 1.5], [cd * 0.32, 1.5], [cd * 0.32, 0], [0, 0], vWallCol);
+        // North gallery wall (z = c.z0, spans c.x0 -> s.x0, leaving stairwell entry s.x0..s.x1 wide open!)
+        const northWallW = Math.max(0.5, s.x0 - c.x0);
+        pushQuad('wall', [c.x0, c.floorY, c.z0], [s.x0, c.floorY, c.z0], [s.x0, c.ceilY, c.z0], [c.x0, c.ceilY, c.z0], [0, 0, 1], [0, 1.5], [northWallW * 0.32, 1.5], [northWallW * 0.32, 0], [0, 0], vWallCol);
+        // Subtle golden baseboard & crown gallery trim bars inside vault
+        pushBoxMini('platform', c.x0 + 0.05, c.x1 - 0.05, c.ceilY - 0.14, c.ceilY, c.z1 - 0.14, c.z1 - 0.02, trimGold);
+        pushBoxMini('platform', c.x0 + 0.05, s.x0, c.ceilY - 0.14, c.ceilY, c.z0 + 0.02, c.z0 + 0.14, trimGold);
+
+        // 5. Build 8 Sculpted Boss Trophy Museum Pedestals inside Vance's Underground Trophy Vault
+        for (const ped of tr.pedestals || []) {
+          const isMaul = ped.bossId === 'maul_unending';
+          const pw = isMaul ? 0.56 : 0.44;
+          const baseH = isMaul ? 1.05 : 0.92;
+          // Stepped dark obsidian base plinth
+          pushBoxMini('pillar', ped.x - pw * 1.15, ped.x + pw * 1.15, ped.y, ped.y + 0.16, ped.z - pw * 1.15, ped.z + pw * 1.15, [0.34, 0.32, 0.38]);
+          // Main column pedestal
+          pushBoxMini('pillar', ped.x - pw, ped.x + pw, ped.y + 0.16, ped.y + baseH, ped.z - pw, ped.z + pw, pedStone);
+          // Bronze-gold museum display cap plate
+          pushBoxMini('platform', ped.x - pw * 1.12, ped.x + pw * 1.12, ped.y + baseH, ped.y + baseH + 0.10, ped.z - pw * 1.12, ped.z + pw * 1.12, trimGold);
+        }
       }
     } else {
       // Fallback rectangular floor & ceiling
@@ -3333,157 +3500,107 @@ export class GameRenderer {
       this.entityMeshes.overlord = upload(v);
     }
 
-    // FINAL BOSS (Level 100): MAUL THE UNENDING — Silent, enormous bug-snake-worm hybrid so long and wide he wraps around himself in massive overlapping coils!
+    // FINAL BOSS (Level 55): MAUL THE UNENDING — Colossal, truly LONG articulated 22-segment bug-serpent leviathan that winds and wraps around arena pillars!
+    // Built as 3 articulated world-space meshes: maul_unending (head/hood), maul_segment (body link), and maul_tail (whipping barbed stinger).
     {
-      const v = [];
-      const chitinDark = [0.10, 0.08, 0.11];
-      const chitinMid = [0.19, 0.14, 0.17];
-      const wormFlesh = [0.32, 0.16, 0.15];
-      const bellyScale = [0.42, 0.36, 0.26];
-      const spineBone = [0.68, 0.62, 0.48];
+      const chitinDark = [0.09, 0.08, 0.11];
+      const chitinMid = [0.18, 0.14, 0.18];
+      const wormFlesh = [0.30, 0.14, 0.14];
+      const bellyScale = [0.44, 0.37, 0.27];
+      const spineBone = [0.72, 0.66, 0.50];
       const toxicSeam = [0.76, 1.0, 0.14];
       const eyeGlow = [1.0, 0.72, 0.08];
       const mawCrimson = [0.58, 0.04, 0.08];
 
-      // 1. ENORMOUS WRAPPING HELICAL COILS (2.55 full turns wrapping around and over himself!)
-      const totalSegs = 46;
-      let prevPt = null;
-      for (let i = 0; i <= totalSegs; i++) {
-        const t = i / totalSegs; // 0 = thick outer base coil, 1 = rising neck base
-        const turns = 2.55;
-        const ang = t * Math.PI * 2 * turns;
-        // Wide outer wrap narrowing slightly as upper coils stack & wrap over lower coils
-        const coilRadius = (0.56 - t * 0.24) + Math.sin(t * Math.PI * 5.0) * 0.055;
-        const cx = Math.cos(ang) * coilRadius;
-        const cz = Math.sin(ang) * coilRadius;
-        const cy = 0.095 + t * 0.56 + Math.sin(ang * 2.0) * 0.028;
+      // 1. MAUL HEAD + FLARED VIPER-CHITIN HOOD + GAPING FANG MAW + TWIN COLOSSAL MANDIBLES (oriented forward along +Z)
+      const vh = [];
+      // Muscular arched neck bridge connecting cleanly to segment 1 behind (-Z)
+      addLimb(vh, 0, 0.24, -0.44, 0, 0.42, -0.14, 0.22, 0.21, chitinDark, 0, 10);
+      addLimb(vh, 0, 0.42, -0.14, 0, 0.56, 0.14, 0.21, 0.19, chitinDark, 3, 10);
+      addEllipsoid(vh, 0, 0.30, -0.26, 0.18, 0.12, 0.22, bellyScale, 0, 8, 5);
+      addEllipsoid(vh, 0, 0.50, -0.12, 0.22, 0.08, 0.24, chitinMid, 3, 8, 5);
+      // Dorsal neck spines
+      addLimb(vh, 0, 0.48, -0.34, 0, 0.70, -0.44, 0.032, 0.005, spineBone, 0, 5);
+      addLimb(vh, 0, 0.58, -0.10, 0, 0.80, -0.20, 0.030, 0.005, spineBone, 3, 5);
 
-        // Thick, wide worm-snake body girth
-        const segR = 0.145 - t * 0.025 + Math.sin(i * 1.4) * 0.014;
-        const segCol = i % 2 === 0 ? chitinDark : wormFlesh;
-        const animPart = i % 3 === 0 ? 1 : i % 3 === 1 ? 2 : 0;
-
-        // Worm-segmented body ring (wide & fleshy)
-        addEllipsoid(v, cx, cy, cz, segR * 1.24, segR * 0.92, segR * 1.24, segCol, animPart, 9, 6);
-
-        // Snake ventral belly scale plate on underside/outer belly
-        const outX = Math.cos(ang);
-        const outZ = Math.sin(ang);
-        addEllipsoid(v, cx + outX * segR * 0.35, cy - segR * 0.48, cz + outZ * segR * 0.35, segR * 0.82, segR * 0.32, segR * 0.82, bellyScale, 0, 7, 4);
-
-        // Overlapping armored bug carapace plate + toxic bioluminescent seam on top of every segment
-        addEllipsoid(v, cx, cy + segR * 0.62, cz, segR * 1.08, segR * 0.38, segR * 1.08, chitinMid, animPart, 8, 5);
-        if (i % 2 === 0) {
-          addEllipsoid(v, cx + outX * segR * 0.55, cy + segR * 0.42, cz + outZ * segR * 0.55, segR * 0.24, segR * 0.16, segR * 0.24, toxicSeam, 3, 6, 4);
-        }
-
-        // Dorsal serrated ridge spines along the coiled spine
-        addLimb(v, cx, cy + segR * 0.78, cz, cx + outX * 0.05, cy + segR * 1.38, cz + outZ * 0.05, 0.026, 0.005, spineBone, animPart, 5);
-
-        // Connect consecutive coil segments with thick muscular bridging tubes so the wrap looks continuous
-        if (prevPt) {
-          addLimb(v, prevPt[0], prevPt[1], prevPt[2], cx, cy, cz, segR * 0.92, segR * 0.88, chitinDark, 0, 7);
-        }
-        prevPt = [cx, cy, cz];
-
-        // Jointed insectoid centipede legs jutting outward along the coils!
-        if (i % 2 === 0 && i < totalSegs - 4) {
-          const legLen = 0.20 + (1 - t) * 0.10;
-          const kneeX = cx + outX * (segR + legLen * 0.62);
-          const kneeY = cy + 0.06;
-          const kneeZ = cz + outZ * (segR + legLen * 0.62);
-          const tipX = cx + outX * (segR + legLen * 1.15);
-          const tipY = Math.max(0.01, cy - 0.14);
-          const tipZ = cz + outZ * (segR + legLen * 1.15);
-          const legPart = i % 4 === 0 ? 1 : 2;
-          addLimb(v, cx + outX * segR * 0.8, cy, cz + outZ * segR * 0.8, kneeX, kneeY, kneeZ, 0.026, 0.016, chitinMid, legPart, 5);
-          addLimb(v, kneeX, kneeY, kneeZ, tipX, tipY, tipZ, 0.016, 0.004, spineBone, legPart, 5);
-        }
-      }
-
-      // 2. SECONDARY CROSS-OVER LOOP (Thick serpentine body arch visibly wrapping OVER his own outer coils!)
-      for (let k = 0; k <= 12; k++) {
-        const u = k / 12;
-        const a = -0.5 + u * Math.PI * 1.35;
-        const lx = Math.cos(a) * 0.44;
-        const lz = Math.sin(a) * 0.44;
-        const ly = 0.22 + Math.sin(u * Math.PI) * 0.34;
-        addEllipsoid(v, lx, ly, lz, 0.14, 0.11, 0.14, k % 2 === 0 ? wormFlesh : chitinDark, 0, 8, 5);
-        addEllipsoid(v, lx, ly + 0.07, lz, 0.11, 0.045, 0.11, chitinMid, 0, 7, 4);
-      }
-
-      // 3. LONG BARBED SERPENT-WORM TAIL whipping out from the base of the coils
-      let tx = 0.56, ty = 0.10, tz = 0.0;
-      for (let i = 1; i <= 9; i++) {
-        const f = i / 9;
-        const nx = 0.56 + Math.sin(f * 2.4) * 0.22 + f * 0.16;
-        const ny = 0.10 + Math.sin(f * Math.PI) * 0.18;
-        const nz = -f * 0.58;
-        addLimb(v, tx, ty, tz, nx, ny, nz, 0.11 * (1 - f * 0.72), 0.10 * (1 - f * 0.78), i % 2 === 0 ? chitinDark : wormFlesh, 2, 6);
-        tx = nx; ty = ny; tz = nz;
-      }
-      // Razor venomous tail stinger
-      addLimb(v, tx, ty, tz, tx + 0.04, ty + 0.12, tz - 0.16, 0.032, 0.004, toxicSeam, 3, 6);
-
-      // 4. TOWERING HOODED VIPER-BUG NECK RISING FROM THE CENTER OF HIS COILS
-      const neckPts = [
-        [0, 0.58, 0.02],
-        [0, 0.72, 0.08],
-        [0, 0.85, 0.16],
-        [0, 0.94, 0.24],
-      ];
-      for (let i = 0; i < neckPts.length - 1; i++) {
-        const p0 = neckPts[i], p1 = neckPts[i + 1];
-        addLimb(v, p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], 0.15 - i * 0.014, 0.14 - i * 0.015, chitinDark, 3, 9);
-        // Front snake belly scales on neck
-        addEllipsoid(v, p1[0], p1[1] - 0.03, p1[2] + 0.09, 0.11, 0.06, 0.05, bellyScale, 3, 7, 4);
-      }
-
-      // Flared Cobra-Chitin Hood Ribs on both sides of neck
+      // Flared Cobra-Chitin Hood Ribs framing the elevated serpent head
       for (const s of [-1, 1]) {
         const p = s < 0 ? 1 : 2;
-        addTriPanel(v, [s * 0.10, 0.90, 0.18], [s * 0.36, 0.84, 0.10], [s * 0.14, 0.62, 0.04], chitinMid, p, 0.024);
-        addTriPanel(v, [s * 0.12, 0.88, 0.19], [s * 0.30, 0.82, 0.12], [s * 0.16, 0.66, 0.06], mawCrimson, p, 0.014);
+        addTriPanel(vh, [s * 0.14, 0.62, 0.06], [s * 0.46, 0.56, -0.06], [s * 0.18, 0.30, -0.22], chitinMid, p, 0.028);
+        addTriPanel(vh, [s * 0.16, 0.60, 0.08], [s * 0.38, 0.54, -0.03], [s * 0.20, 0.34, -0.18], mawCrimson, p, 0.015);
         for (let r = 0; r < 3; r++) {
-          const ry = 0.88 - r * 0.08;
-          addLimb(v, s * 0.10, ry, 0.15 - r * 0.03, s * (0.34 - r * 0.04), ry - 0.04, 0.08 - r * 0.02, 0.020, 0.005, spineBone, p, 5);
+          const ry = 0.60 - r * 0.09;
+          addLimb(vh, s * 0.14, ry, 0.02 - r * 0.06, s * (0.44 - r * 0.05), ry - 0.04, -0.08 - r * 0.06, 0.022, 0.005, spineBone, p, 5);
         }
+        // Glowing bioluminescent hood vents
+        addEllipsoid(vh, s * 0.28, 0.50, 0.01, 0.036, 0.024, 0.042, toxicSeam, 4, 6, 4);
       }
 
-      // 5. HORRIFYING BUG-SNAKE-WORM HEAD (Gaping Toothed Worm Maw + Serrated Bug Mandibles + 8 Compound Eyes + Antennae!)
-      const hx = 0, hy = 0.95, hz = 0.30;
-      addEllipsoid(v, hx, hy, hz, 0.19, 0.15, 0.22, chitinDark, 3, 10, 7);
-      // Armored bug brow crest
-      addEllipsoid(v, hx, hy + 0.10, hz - 0.02, 0.17, 0.07, 0.19, chitinMid, 3, 8, 5);
+      // Elongated Predatory Bug-Serpent Skull
+      const hx = 0, hy = 0.58, hz = 0.24;
+      addEllipsoid(vh, hx, hy, hz, 0.24, 0.18, 0.32, chitinDark, 3, 10, 7);
+      addEllipsoid(vh, hx, hy + 0.12, hz - 0.04, 0.22, 0.08, 0.28, chitinMid, 3, 8, 5);
       // Gaping circular lamprey-worm mouth interior
-      addEllipsoid(v, hx, hy - 0.02, hz + 0.17, 0.12, 0.11, 0.08, mawCrimson, 3, 8, 6);
-      // Ring of 10 inward-curving worm fangs around circular maw!
+      addEllipsoid(vh, hx, hy - 0.02, hz + 0.26, 0.15, 0.14, 0.10, mawCrimson, 3, 8, 6);
+      // Ring of 10 inward-curving serrated fangs around maw
       for (let f = 0; f < 10; f++) {
         const fa = (f / 10) * Math.PI * 2;
-        const fx0 = hx + Math.cos(fa) * 0.105;
-        const fy0 = (hy - 0.02) + Math.sin(fa) * 0.095;
-        const fx1 = hx + Math.cos(fa) * 0.045;
-        const fy1 = (hy - 0.02) + Math.sin(fa) * 0.04;
-        addLimb(v, fx0, fy0, hz + 0.20, fx1, fy1, hz + 0.27, 0.014, 0.003, spineBone, 3, 5);
+        const fx0 = hx + Math.cos(fa) * 0.13;
+        const fy0 = (hy - 0.02) + Math.sin(fa) * 0.12;
+        const fx1 = hx + Math.cos(fa) * 0.055;
+        const fy1 = (hy - 0.02) + Math.sin(fa) * 0.05;
+        addLimb(vh, fx0, fy0, hz + 0.28, fx1, fy1, hz + 0.39, 0.017, 0.003, spineBone, 3, 5);
       }
-
-      // Twin colossal serrated insectoid pincer mandibles + long sensory antennae
+      // Twin colossal serrated insectoid pincer mandibles + long sweeping antennae + 8 glowing amber eyes
       for (const s of [-1, 1]) {
         const p = s < 0 ? 1 : 2;
-        // Upper & lower curved bug mandibles
-        addLimb(v, s * 0.14, hy - 0.02, hz + 0.12, s * 0.26, hy - 0.05, hz + 0.28, 0.036, 0.022, chitinMid, p, 7);
-        addLimb(v, s * 0.26, hy - 0.05, hz + 0.28, s * 0.12, hy - 0.08, hz + 0.42, 0.022, 0.005, spineBone, p, 7);
-        // Sweeping segmented insect antennae
-        addLimb(v, s * 0.08, hy + 0.11, hz + 0.08, s * 0.24, hy + 0.22, hz + 0.22, 0.014, 0.008, chitinMid, p, 5);
-        addLimb(v, s * 0.24, hy + 0.22, hz + 0.22, s * 0.36, hy + 0.16, hz + 0.36, 0.008, 0.003, toxicSeam, p, 5);
-        // 4 gleaming amber compound bug eyes per side (8 total)
-        addEllipsoid(v, s * 0.12, hy + 0.05, hz + 0.14, 0.032, 0.026, 0.028, eyeGlow, 3, 6, 4);
-        addEllipsoid(v, s * 0.15, hy + 0.02, hz + 0.11, 0.024, 0.020, 0.022, eyeGlow, 3, 6, 4);
-        addEllipsoid(v, s * 0.07, hy + 0.07, hz + 0.16, 0.022, 0.018, 0.020, eyeGlow, 3, 6, 4);
-        addEllipsoid(v, s * 0.16, hy + 0.06, hz + 0.06, 0.018, 0.016, 0.018, eyeGlow, 3, 6, 4);
+        addLimb(vh, s * 0.18, hy - 0.03, hz + 0.16, s * 0.34, hy - 0.06, hz + 0.38, 0.044, 0.026, chitinMid, p, 7);
+        addLimb(vh, s * 0.34, hy - 0.06, hz + 0.38, s * 0.15, hy - 0.09, hz + 0.56, 0.026, 0.006, spineBone, p, 7);
+        addLimb(vh, s * 0.10, hy + 0.14, hz + 0.12, s * 0.30, hy + 0.28, hz + 0.30, 0.016, 0.009, chitinMid, p, 5);
+        addLimb(vh, s * 0.30, hy + 0.28, hz + 0.30, s * 0.44, hy + 0.20, hz + 0.48, 0.009, 0.003, toxicSeam, p, 5);
+        addEllipsoid(vh, s * 0.15, hy + 0.06, hz + 0.20, 0.038, 0.030, 0.032, eyeGlow, 4, 6, 4);
+        addEllipsoid(vh, s * 0.19, hy + 0.02, hz + 0.14, 0.028, 0.024, 0.026, eyeGlow, 4, 6, 4);
+        addEllipsoid(vh, s * 0.09, hy + 0.09, hz + 0.23, 0.026, 0.022, 0.024, eyeGlow, 4, 6, 4);
+        addEllipsoid(vh, s * 0.21, hy + 0.07, hz + 0.06, 0.022, 0.018, 0.020, eyeGlow, 4, 6, 4);
       }
+      this.entityMeshes.maul_unending = upload(vh);
 
-      this.entityMeshes.maul_unending = upload(v);
+      // 2. MAUL ELONGATED ARTICULATED BODY SEGMENT (connects seamlessly front-to-back along Z, with overlapping chitin shell, spines & centipede legs!)
+      const vs = [];
+      // Core muscular elongated serpent torso capsule along Z (-0.42 -> +0.42)
+      addLimb(vs, 0, 0.22, -0.44, 0, 0.22, 0.44, 0.24, 0.24, chitinDark, 0, 10);
+      // Fleshy pulsing inter-segment ring bulge
+      addEllipsoid(vs, 0, 0.23, 0.0, 0.27, 0.22, 0.34, wormFlesh, 0, 10, 6);
+      // Overlapping armored dorsal carapace shell plate
+      addEllipsoid(vs, 0, 0.36, 0.02, 0.25, 0.10, 0.36, chitinMid, 0, 9, 5);
+      // Snake ventral belly scale plate on underside
+      addEllipsoid(vs, 0, 0.08, 0.0, 0.22, 0.07, 0.34, bellyScale, 0, 8, 4);
+      // Twin serrated dorsal bone spine fins sweeping backward
+      addLimb(vs, 0, 0.42, 0.12, 0, 0.64, -0.02, 0.032, 0.005, spineBone, 0, 5);
+      addLimb(vs, 0, 0.40, -0.14, 0, 0.58, -0.26, 0.026, 0.005, spineBone, 0, 5);
+      // Left & right glowing toxic spiracle glands + articulated centipede legs
+      for (const s of [-1, 1]) {
+        const p = s < 0 ? 1 : 2;
+        addEllipsoid(vs, s * 0.24, 0.28, 0.0, 0.042, 0.032, 0.055, toxicSeam, 4, 6, 4);
+        // Front & rear pair of jointed centipede legs per segment
+        for (const lz of [-0.14, 0.16]) {
+          addLimb(vs, s * 0.22, 0.18, lz, s * 0.44, 0.24, lz + 0.04, 0.032, 0.020, chitinMid, p, 5);
+          addLimb(vs, s * 0.44, 0.24, lz + 0.04, s * 0.56, 0.01, lz + 0.10, 0.020, 0.005, spineBone, p, 5);
+        }
+      }
+      this.entityMeshes.maul_segment = upload(vs);
+
+      // 3. MAUL LONG TAPERED VENOMOUS TAIL + RAZOR STINGER
+      const vt = [];
+      addLimb(vt, 0, 0.20, 0.42, 0, 0.16, 0.0, 0.22, 0.15, chitinDark, 0, 9);
+      addLimb(vt, 0, 0.16, 0.0, 0, 0.14, -0.44, 0.15, 0.08, wormFlesh, 2, 8);
+      addLimb(vt, 0, 0.14, -0.44, 0, 0.24, -0.82, 0.08, 0.028, chitinMid, 2, 7);
+      // Glowing curved venomous tail stinger tip
+      addLimb(vt, 0, 0.24, -0.82, 0, 0.42, -1.06, 0.036, 0.005, toxicSeam, 4, 6);
+      // Rear spines along tail ridge
+      addLimb(vt, 0, 0.28, 0.18, 0, 0.46, 0.06, 0.024, 0.004, spineBone, 0, 5);
+      addLimb(vt, 0, 0.22, -0.18, 0, 0.36, -0.30, 0.018, 0.004, spineBone, 2, 5);
+      this.entityMeshes.maul_tail = upload(vt);
     }
 
     // 8. HERO HUMAN MILITARY OPERATOR (Home Menu 3D Diorama: ultra-detailed Special Forces Sgt. Vance smoking a cigarette, gripping his 3D M4A1 SOPMOD!)
@@ -5417,37 +5534,64 @@ export class GameRenderer {
     }
   }
 
-  _draw3DEntity(mesh, mvp, modelMat, camPos, camDir, opts = {}) {
-    if (!mesh) return;
+  _begin3DEntityPass(mvp, camPos, camDir) {
     const gl = this.gl;
     gl.useProgram(this.modelProg);
     gl.uniformMatrix4fv(this.mLoc.uMVP, false, mvp);
-    gl.uniformMatrix4fv(this.mLoc.uModel, false, modelMat);
-    gl.uniform1f(this.mLoc.uAnimPhase, opts.animPhase || 0);
-    gl.uniform1f(this.mLoc.uAttack, opts.attack || 0);
-    gl.uniform1f(this.mLoc.uIsFlying, opts.isFlying ? 1.0 : 0.0);
-    gl.uniform1f(this.mLoc.uTwitch, opts.twitch || 0.0);
     gl.uniform1f(this.mLoc.uTime, this.time || 0.0);
     gl.uniform3f(this.mLoc.uCamPos, camPos[0], camPos[1], camPos[2]);
     gl.uniform3f(this.mLoc.uCamDir, camDir[0], camDir[1], camDir[2]);
     gl.uniform3f(this.mLoc.uFlashPos, this.dynamicLight.x, this.dynamicLight.y, this.dynamicLight.z);
     gl.uniform3f(this.mLoc.uFlashColor, this.dynamicLight.color[0], this.dynamicLight.color[1], this.dynamicLight.color[2]);
     gl.uniform1f(this.mLoc.uFlashIntensity, this.dynamicLight.intensity);
+    gl.uniform1f(this.mLoc.uBrightness, this.brightness);
+    gl.uniform1f(this.mLoc.uDirectToneMap, this._directToneMap);
+    this._setEnabledAttribs([this.mLoc.aPos, this.mLoc.aNorm, this.mLoc.aColor, this.mLoc.aPart]);
+    this._modelPassActive = true;
+    this._lastModelVbo = null;
+  }
+
+  _end3DEntityPass() {
+    this._modelPassActive = false;
+    this._lastModelVbo = null;
+  }
+
+  _draw3DEntity(mesh, mvp, modelMat, camPos, camDir, opts = {}) {
+    if (!mesh) return;
+    const gl = this.gl;
+    if (!this._modelPassActive) {
+      gl.useProgram(this.modelProg);
+      gl.uniformMatrix4fv(this.mLoc.uMVP, false, mvp);
+      gl.uniform1f(this.mLoc.uTime, this.time || 0.0);
+      gl.uniform3f(this.mLoc.uCamPos, camPos[0], camPos[1], camPos[2]);
+      gl.uniform3f(this.mLoc.uCamDir, camDir[0], camDir[1], camDir[2]);
+      gl.uniform3f(this.mLoc.uFlashPos, this.dynamicLight.x, this.dynamicLight.y, this.dynamicLight.z);
+      gl.uniform3f(this.mLoc.uFlashColor, this.dynamicLight.color[0], this.dynamicLight.color[1], this.dynamicLight.color[2]);
+      gl.uniform1f(this.mLoc.uFlashIntensity, this.dynamicLight.intensity);
+      gl.uniform1f(this.mLoc.uBrightness, this.brightness);
+      gl.uniform1f(this.mLoc.uDirectToneMap, this._directToneMap);
+      this._setEnabledAttribs([this.mLoc.aPos, this.mLoc.aNorm, this.mLoc.aColor, this.mLoc.aPart]);
+    }
+    gl.uniformMatrix4fv(this.mLoc.uModel, false, modelMat);
+    gl.uniform1f(this.mLoc.uAnimPhase, opts.animPhase || 0);
+    gl.uniform1f(this.mLoc.uAttack, opts.attack || 0);
+    gl.uniform1f(this.mLoc.uIsFlying, opts.isFlying ? 1.0 : 0.0);
+    gl.uniform1f(this.mLoc.uTwitch, opts.twitch || 0.0);
     gl.uniform1f(this.mLoc.uFlashWhite, opts.flashWhite || 0.0);
     const oc = opts.overrideColor || [1.0, 0.25, 0.2];
     gl.uniform3f(this.mLoc.uOverrideColor, oc[0], oc[1], oc[2]);
     gl.uniform1f(this.mLoc.uOverrideMix, opts.overrideMix || 0.0);
-    gl.uniform1f(this.mLoc.uBrightness, this.brightness);
-    gl.uniform1f(this.mLoc.uDirectToneMap, this._directToneMap);
     gl.uniform1f(this.mLoc.uAlpha, opts.alpha !== undefined ? opts.alpha : 1.0);
 
-    gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
-    const stride = 10 * 4;
-    this._setEnabledAttribs([this.mLoc.aPos, this.mLoc.aNorm, this.mLoc.aColor, this.mLoc.aPart]);
-    if (this.mLoc.aPos >= 0) gl.vertexAttribPointer(this.mLoc.aPos, 3, gl.FLOAT, false, stride, 0);
-    if (this.mLoc.aNorm >= 0) gl.vertexAttribPointer(this.mLoc.aNorm, 3, gl.FLOAT, false, stride, 3 * 4);
-    if (this.mLoc.aColor >= 0) gl.vertexAttribPointer(this.mLoc.aColor, 3, gl.FLOAT, false, stride, 6 * 4);
-    if (this.mLoc.aPart >= 0) gl.vertexAttribPointer(this.mLoc.aPart, 1, gl.FLOAT, false, stride, 9 * 4);
+    if (!this._modelPassActive || this._lastModelVbo !== mesh.vbo) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, mesh.vbo);
+      const stride = 10 * 4;
+      if (this.mLoc.aPos >= 0) gl.vertexAttribPointer(this.mLoc.aPos, 3, gl.FLOAT, false, stride, 0);
+      if (this.mLoc.aNorm >= 0) gl.vertexAttribPointer(this.mLoc.aNorm, 3, gl.FLOAT, false, stride, 3 * 4);
+      if (this.mLoc.aColor >= 0) gl.vertexAttribPointer(this.mLoc.aColor, 3, gl.FLOAT, false, stride, 6 * 4);
+      if (this.mLoc.aPart >= 0) gl.vertexAttribPointer(this.mLoc.aPart, 1, gl.FLOAT, false, stride, 9 * 4);
+      if (this._modelPassActive) this._lastModelVbo = mesh.vbo;
+    }
 
     gl.drawArrays(gl.TRIANGLES, 0, mesh.count);
   }
@@ -5871,22 +6015,39 @@ export class GameRenderer {
     this.tracers.push({ x0, y0, z0, x1, y1, z1, color, life: 0.09, maxLife: 0.09 });
   }
 
+  addFloorBreach(x, y, z, radius = 1.6) {
+    if (!this.floorBreaches) this.floorBreaches = [];
+    this.floorBreaches.push({
+      x,
+      y: y || 0,
+      z,
+      radius,
+      rot: Math.random() * Math.PI * 2,
+      life: 6.5,
+      maxLife: 6.5,
+    });
+    if (this.floorBreaches.length > 36) {
+      this.floorBreaches.splice(0, this.floorBreaches.length - 36);
+    }
+  }
+
   addVisorBloodSplatter(intensity = 1.0) {
-    const drops = Math.floor(14 + intensity * 14);
+    const drops = Math.floor(11 + intensity * 12);
+    const dur = SCREEN_BLOOD_DISSOLVE_DURATION;
     for (let i = 0; i < drops; i++) {
       const edge = Math.random() < 0.58;
       const x = edge ? (Math.random() < 0.5 ? Math.random() * 0.32 : 0.68 + Math.random() * 0.32) : (0.12 + Math.random() * 0.76);
       const y = edge ? Math.random() : (Math.random() < 0.5 ? Math.random() * 0.30 : 0.70 + Math.random() * 0.30);
       this.visorBlood.push({
         x, y,
-        r: 12 + Math.random() * 48,
-        life: 3.0 + Math.random() * 2.5,
-        maxLife: 5.5,
+        r: 11 + Math.random() * 40,
+        life: dur,
+        maxLife: dur,
         drip: 0,
-        dripSpeed: 14 + Math.random() * 32,
+        dripSpeed: 18 + Math.random() * 34,
       });
     }
-    if (this.visorBlood.length > 74) this.visorBlood.splice(0, this.visorBlood.length - 74);
+    if (this.visorBlood.length > 56) this.visorBlood.splice(0, this.visorBlood.length - 56);
   }
 
   ejectShell(color = '#d4a64a') {
@@ -5906,6 +6067,14 @@ export class GameRenderer {
     this.time += dt;
     this.dynamicLight.intensity = Math.max(0, this.dynamicLight.intensity - dt * 16);
     if (this.shotgunPumpTimer > 0) this.shotgunPumpTimer = Math.max(0, this.shotgunPumpTimer - dt);
+
+    // Decay floor burrow cracks where enemies crawled up out of the floor
+    if (this.floorBreaches && this.floorBreaches.length > 0) {
+      for (let i = this.floorBreaches.length - 1; i >= 0; i--) {
+        this.floorBreaches[i].life -= dt;
+        if (this.floorBreaches[i].life <= 0) this.floorBreaches.splice(i, 1);
+      }
+    }
 
     // Slowly fade out floor blood stains & 3D floor blood mounds over 3.5 seconds
     for (let i = this.bloodDecals.length - 1; i >= 0; i--) {
@@ -6043,16 +6212,14 @@ export class GameRenderer {
   // Randomize 8 cut wall gashes across circular arena perimeter wall with ceiling-to-floor flowing dark red blood & bottomless 6 ft wide pools
   randomizeWallBloodGashes() {
     const wallR = (MAP_CONFIG.radius || MAP_CONFIG.halfSize) - 0.04;
-    // Candidate angles (degrees around circular rotunda: 0=+X East, 90=+Z South, 180=-X West, -90=-Z North)
-    // Leaves North Overwatch RPG wall (-115..-65 deg) and South Armory/Shield arc (62..118 deg) unobstructed
+    // Leaves North Overwatch RPG wall (-115..-65 deg), Trophy Vault SE arc (28..58 deg), and South Armory/Shield arc (62..118 deg) unobstructed
     const candidateAnglesDeg = [
       -152, -134, -46, -28,
-      -8, 12, 30, 48,
-      132, 150, 168, 188,
-      -170, 20, 142, -38,
+      -10, 8, 22, 132,
+      150, 168, 188, -170,
+      142, -38, -162, -18,
     ];
 
-    // Fisher-Yates shuffle to pick 8 unique randomized spots every match
     for (let i = candidateAnglesDeg.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       const tmp = candidateAnglesDeg[i];
@@ -6071,7 +6238,7 @@ export class GameRenderer {
         nz: -sa,
         width: 1.02 + Math.random() * 0.34,
         ceilingY: MAP_CONFIG.wallHeight || 8.4,
-        poolDiameter: 1.90, // 6 ft wide (~1.83m - 1.90 world units) bottomless dark red blood pool
+        poolDiameter: 1.90,
         flowSpeed: 0.72 + Math.random() * 0.32,
         phase: idx * 1.13 + Math.random() * 3.0,
       };
@@ -6251,25 +6418,21 @@ export class GameRenderer {
       if (MAP_CONFIG.armoryKiosk) {
         const ak = MAP_CONFIG.armoryKiosk;
         const tx = ak.tableX ?? ak.x;
-        const tz = ak.tableZ ?? 21.1;
+        const tz = ak.tableZ ?? 24.25;
         if (this.armoryTableMesh) {
           bindAndDraw(this.armoryTableMesh, mat4Model(tx, 0, tz, 0, 1.0, 1.0, 0));
         }
         if (this.armoryWeaponMeshes) {
           const awm = this.armoryWeaponMeshes;
-          // 1. M4A1 SOPMOD rifle on left cradle
           if (awm.pulse_rifle) {
             bindAndDraw(awm.pulse_rifle, mat4Transform3D(tx - 2.42, 1.24, tz + 0.08, 0, Math.PI * 0.5 - 0.10, 0.30, 1.48));
           }
-          // 2. M880 Breacher 12-gauge shotgun on mid-left cradle
           if (awm.shotgun) {
             bindAndDraw(awm.shotgun, mat4Transform3D(tx - 1.10, 1.24, tz + 0.08, 0, Math.PI * 0.5 + 0.06, 0.32, 1.44));
           }
-          // 3. KR-9 Vector tactical SMG on center cradle
           if (awm.smg) {
             bindAndDraw(awm.smg, mat4Transform3D(tx + 0.08, 1.25, tz + 0.04, 0, Math.PI * 0.5 - 0.08, 0.32, 1.48));
           }
-          // 4. Matched pair of .50 AE Black-Skull Desert Eagles + Combat Knife on foam tray
           if (awm.deagle_akimbo) {
             bindAndDraw(awm.deagle_akimbo, mat4Transform3D(tx + 0.90, 1.11, tz - 0.14, 0, Math.PI * 0.5 - 0.34, Math.PI * 0.45, 1.65));
             bindAndDraw(awm.deagle_akimbo, mat4Transform3D(tx + 1.16, 1.11, tz + 0.14, 0, Math.PI * 0.5 + 0.36, Math.PI * 0.45, 1.65));
@@ -6277,13 +6440,11 @@ export class GameRenderer {
           if (awm.melee) {
             bindAndDraw(awm.melee, mat4Transform3D(tx + 0.98, 1.09, tz - 0.42, 0, Math.PI * 0.5 - 0.14, Math.PI * 0.48, 1.45));
           }
-          // 5. RPG-7 Rocket Launcher with PG-7V warhead on right cradle
           if (awm.rpg) {
             bindAndDraw(awm.rpg, mat4Transform3D(tx + 2.38, 1.28, tz + 0.06, 0, Math.PI * 0.5 + 0.08, 0.28, 1.32));
           }
         }
 
-        // Draw Clear 3D Revival Bandage (square white pad with red '+' cross) hovering cleanly above the Armory Table
         if (this.revivalBandageMesh) {
           const revBob = Math.sin(this.time * 2.8 + 0.9) * 0.08;
           const revYaw = this.time * 1.15;
@@ -6333,7 +6494,75 @@ export class GameRenderer {
       }
     }
 
-    // Draw dropped 3D Boss Trophies (1-ft Fangtooth, Red Eyeball, Scorpion Stinger, etc.)
+    // Draw Vance's Underground Trophy Vault 3D Mounted Boss Trophies + Entrance Marker
+    if (!state.isMenu && MAP_CONFIG.trophyRoom) {
+      const trRoom = MAP_CONFIG.trophyRoom;
+      const st = trRoom.stairs;
+      const collectedList = state.collectedTrophies || [];
+      const collectedByBoss = new Map();
+      for (const ct of collectedList) {
+        collectedByBoss.set(ct.bossId, ct);
+      }
+
+      // Main floor stairwell entrance marker
+      const pY = state.player ? (state.player.y || 0) : 0;
+      if (pY > -2.0) {
+        const entX = (st.x0 + st.x1) * 0.5;
+        const esp = this._projectToScreen(entX, 2.85, st.z0, mvp);
+        if (esp && esp.dist < 38.0) {
+          screenTags.push({
+            ...esp,
+            isWallBuy: true,
+            label: `▼ VANCE'S TROPHY VAULT`,
+            subLabel: `${collectedByBoss.size} / ${(trRoom.pedestals || []).length} BOSS TROPHIES MOUNTED`,
+            color: '#facc15',
+          });
+        }
+      }
+
+      // Mounted 3D Trophies spinning on their underground pedestals + ability plaques
+      const floorY = trRoom.chamber.floorY;
+      for (let pi = 0; pi < (trRoom.pedestals || []).length; pi++) {
+        const ped = trRoom.pedestals[pi];
+        const owned = collectedByBoss.get(ped.bossId);
+        const spec = owned || BOSS_TROPHIES[ped.bossId] || getBossTrophy(ped.bossId);
+        const topY = floorY + 1.08;
+        if (owned && this.trophyMeshes) {
+          const mesh = this.trophyMeshes[owned.meshKey] || this.trophyMeshes.fangtooth;
+          if (mesh) {
+            const bob = Math.sin(this.time * 2.4 + pi * 0.9) * 0.055;
+            const yaw = this.time * 1.15 + pi * 0.7;
+            const s = (mesh.worldScale || 1.0) * 1.12;
+            bindAndDraw(mesh, mat4Model(ped.x, topY + 0.34 + bob, ped.z, yaw, s, s, 0.06));
+          }
+        }
+        // Display pedestal plaques when Vance enters the stairwell or underground trophy vault
+        if (pY < -0.5) {
+          const psp = this._projectToScreen(ped.x, topY + (owned ? 0.96 : 0.42), ped.z, mvp);
+          if (psp && psp.dist < 11.5) {
+            if (owned) {
+              screenTags.push({
+                ...psp,
+                isWallBuy: true,
+                label: `🏆 ${owned.name} · ${owned.abilityName || 'ACTIVE'}`,
+                subLabel: owned.abilityDesc || 'BOSS TROPHY POWER ACTIVE',
+                color: owned.color || '#facc15',
+              });
+            } else {
+              screenTags.push({
+                ...psp,
+                isWallBuy: true,
+                label: `🔒 ${ped.label || (spec && spec.name) || 'BOSS TROPHY'}`,
+                subLabel: spec && spec.abilityName ? `UNLOCKS: ${spec.abilityName}` : 'DEFEAT BOSS TO CLAIM',
+                color: '#94a3b8',
+              });
+            }
+          }
+        }
+      }
+    }
+
+    // Draw dropped 3D Boss Trophies (each unlocks a permanent Physical Ability + mounts in Vance's Trophy Vault!)
     if (!state.isMenu && state.trophies && state.trophies.length > 0 && this.trophyMeshes) {
       for (const tr of state.trophies) {
         const mesh = this.trophyMeshes[tr.meshKey] || this.trophyMeshes.fangtooth;
@@ -6351,7 +6580,9 @@ export class GameRenderer {
             ...sp,
             isWallBuy: true,
             label: `🏆 ${tr.name}`,
-            subLabel: `BOSS TROPHY · +${tr.bonusPoints || 350} PTS`,
+            subLabel: tr.abilityName
+              ? `⚡ ${tr.abilityName} · +${tr.bonusPoints || 350} PTS`
+              : `BOSS TROPHY · +${tr.bonusPoints || 350} PTS`,
             color: tr.color || '#ffd54f',
           });
         }
@@ -6469,15 +6700,21 @@ export class GameRenderer {
     const hw = w * 0.5;
     const rx = right[0] * hw, ry = right[1] * hw, rz = right[2] * hw;
     const ux = up[0] * h, uy = up[1] * h, uz = up[2] * h;
+    const r = col[0], g = col[1], b = col[2], a = col[3];
 
-    const bl = [x - rx, y - ry, z - rz];
-    const br = [x + rx, y + ry, z + rz];
-    const tr = [x + rx + ux, y + ry + uy, z + rz + uz];
-    const tl = [x - rx + ux, y - ry + uy, z - rz + uz];
+    const blx = x - rx, bly = y - ry, blz = z - rz;
+    const brx = x + rx, bry = y + ry, brz = z + rz;
+    const trx = brx + ux, try_ = bry + uy, trz = brz + uz;
+    const tlx = blx + ux, tly = bly + uy, tlz = blz + uz;
 
-    const v = (p, u, vv) => arr.push(p[0], p[1], p[2], u, vv, col[0], col[1], col[2], col[3]);
-    v(bl, 0, 1); v(br, 1, 1); v(tr, 1, 0);
-    v(bl, 0, 1); v(tr, 1, 0); v(tl, 0, 0);
+    arr.push(
+      blx, bly, blz, 0, 1, r, g, b, a,
+      brx, bry, brz, 1, 1, r, g, b, a,
+      trx, try_, trz, 1, 0, r, g, b, a,
+      blx, bly, blz, 0, 1, r, g, b, a,
+      trx, try_, trz, 1, 0, r, g, b, a,
+      tlx, tly, tlz, 0, 0, r, g, b, a
+    );
   }
 
   updateMenuDiorama(dt) {
@@ -6485,7 +6722,7 @@ export class GameRenderer {
     const pulse = 0.5 + 0.5 * Math.sin(this.time * 1.4);
     this.dynamicLight.x = 0.0;
     this.dynamicLight.y = 4.2;
-    this.dynamicLight.z = 14.0;
+    this.dynamicLight.z = 16.0;
     this.dynamicLight.color = [0.85, 0.14, 0.10];
     this.dynamicLight.intensity = 0.28 + pulse * 0.22;
   }
@@ -6500,12 +6737,13 @@ export class GameRenderer {
     const t = this.time;
     const flick1 = 0.65 + 0.35 * Math.sin(t * 3.1) * Math.sin(t * 11.7 + 0.8);
 
-    // Overhead volumetric emergency beacon glow halos beneath the ceiling girders
+    // Overhead volumetric emergency beacon glow halos (scaled +15% + golden Trophy Vault beacons)
     const beacons = [
-      { x: 0, y: 7.0, z: 0.0, s: 3.6, col: [1.0, 0.16, 0.10, 0.26 * flick1] },
-      { x: 0, y: 7.0, z: -15.5, s: 3.2, col: [0.95, 0.20, 0.14, 0.20] },
-      { x: 0, y: 7.5, z: 9.2, s: 3.0, col: [0.68, 0.84, 1.0, 0.18] },
-      { x: 0, y: 5.2, z: 17.2, s: 2.6, col: [1.0, 0.72, 0.34, 0.22] },
+      { x: 0, y: 7.0, z: 0.0, s: 3.8, col: [1.0, 0.16, 0.10, 0.26 * flick1] },
+      { x: 0, y: 7.0, z: -17.8, s: 3.4, col: [0.95, 0.20, 0.14, 0.20] },
+      { x: 0, y: 7.5, z: 10.6, s: 3.2, col: [0.68, 0.84, 1.0, 0.18] },
+      { x: 0, y: 5.2, z: 19.8, s: 2.8, col: [1.0, 0.72, 0.34, 0.22] },
+      { x: 10.6, y: -0.9, z: 18.9, s: 2.8, col: [1.0, 0.80, 0.32, 0.24] },
     ];
     for (const b of beacons) {
       this._pushBillboard(dustVerts, b.x, b.y - b.s * 0.5, b.z, b.s, b.s, viewData.right, viewData.up, b.col);
@@ -6712,21 +6950,41 @@ export class GameRenderer {
     // 2C. Draw Smooth Protective Perimeter Containment Wall
     this._drawProtectiveWall(mvp, camPos, camDir, state);
 
-    // 3. Draw Containment Breach Portals + Flickering Crimson Core & Flying Shadows
+    // 3. Draw Cracked Floor Breach Burrow Fissures (enemies crawl up through the floor — red portals removed!)
     const flatRight = [Math.cos(cam.yaw), 0, -Math.sin(cam.yaw)];
     const worldUp = [0, 1, 0];
-    const portalVerts = [];
-    for (let i = 0; i < MAP_CONFIG.spawnPortals.length; i++) {
-      const sp = MAP_CONFIG.spawnPortals[i];
-      const pulse = 3.0 + Math.sin(this.time * 3.8 + i) * 0.25;
-      this._pushBillboard(portalVerts, sp.x, sp.y + 0.15, sp.z, pulse, pulse, flatRight, worldUp, [1, 1, 1, 0.9]);
+    if (this.floorBreaches && this.floorBreaches.length > 0 && this.textures.floorBreach) {
+      const breachVerts = [];
+      for (const br of this.floorBreaches) {
+        const lifeT = Math.max(0, Math.min(1, br.life / Math.max(0.1, br.maxLife)));
+        const openT = Math.min(1, (br.maxLife - br.life) / 0.25);
+        const alpha = (lifeT < 0.35 ? lifeT / 0.35 : 1.0) * 0.94;
+        const r = br.radius * (0.45 + 0.55 * openT);
+        const fy = (br.y || 0) + 0.022;
+        const c = Math.cos(br.rot || 0);
+        const s = Math.sin(br.rot || 0);
+        const x0 = br.x + (-r * c - -r * s), z0 = br.z + (-r * s + -r * c);
+        const x1 = br.x + (r * c - -r * s),  z1 = br.z + (r * s + -r * c);
+        const x2 = br.x + (r * c - r * s),   z2 = br.z + (r * s + r * c);
+        const x3 = br.x + (-r * c - r * s),  z3 = br.z + (-r * s + r * c);
+        breachVerts.push(
+          x0, fy, z0, 0, 1, 1, 1, 1, alpha,
+          x1, fy, z1, 1, 1, 1, 1, 1, alpha,
+          x2, fy, z2, 1, 0, 1, 1, 1, alpha,
+          x0, fy, z0, 0, 1, 1, 1, 1, alpha,
+          x2, fy, z2, 1, 0, 1, 1, 1, alpha,
+          x3, fy, z3, 0, 0, 1, 1, 1, alpha
+        );
+      }
+      if (breachVerts.length) {
+        this._drawSpriteQuads(this.textures.floorBreach, mvp, camPos, camDir, breachVerts, { fog: 0.45 });
+      }
     }
-    this._drawSpriteQuads(this.textures.portal, mvp, camPos, camDir, portalVerts, { fog: 0.45 });
 
     const coreVerts = [];
     const coreWave = 0.5 + 0.5 * Math.sin(this.time * 3.4);
     this._pushBillboard(coreVerts, 0, 1.1, 0.0, 1.2 + coreWave * 0.22, 6.2, flatRight, worldUp, [0.95, 0.12, 0.12, 0.20]);
-    // Wall-buy glow halos ONLY appear when standing in front of that wall-buy; Shield Station gets +25% larger electric-blue glow!
+    // Wall-buy glow halos, Shield Station glow, Armory Table light, and Vance's Underground Trophy Vault gold beacons
     if (!state.isMenu && MAP_CONFIG.wallWeapons) {
       const wallGlowVerts = [];
       for (let i = 0; i < MAP_CONFIG.wallWeapons.length; i++) {
@@ -6742,7 +7000,6 @@ export class GameRenderer {
         this._pushBillboard(wallGlowVerts, gx, gy - 1.45, gz, 3.6 * pulse, 3.0 * pulse, viewData.right, viewData.up, [ac[0], ac[1], ac[2], 0.45 * pulse]);
         this._pushBillboard(wallGlowVerts, gx, gy - 0.80, gz, 2.0 * pulse, 1.7 * pulse, viewData.right, viewData.up, [Math.min(1, ac[0] + 0.45), Math.min(1, ac[1] + 0.45), Math.min(1, ac[2] + 0.45), 0.65 * pulse]);
       }
-      // Radiant electric-blue glow halo (25% bigger) framing the hovering black detailed vest!
       if (MAP_CONFIG.shieldStation) {
         const ss = MAP_CONFIG.shieldStation;
         const ssScale = ss.scale || 1.25;
@@ -6750,14 +7007,30 @@ export class GameRenderer {
         this._pushBillboard(wallGlowVerts, ss.displayX, ss.displayY - 0.35 * ssScale, ss.displayZ - 0.35, 3.8 * ssScale * spulse, 3.5 * ssScale * spulse, viewData.right, viewData.up, [0.12, 0.72, 1.0, 0.56 * spulse]);
         this._pushBillboard(wallGlowVerts, ss.displayX, 0.05, ss.displayZ - 0.35, 1.35 * ssScale * spulse, 3.5 * ssScale, flatRight, worldUp, [0.18, 0.85, 1.0, 0.32 * spulse]);
       }
-      // Subtle warm amber work-light pools illuminating the Longish Armory Weapons Table
       if (MAP_CONFIG.armoryKiosk) {
         const ak = MAP_CONFIG.armoryKiosk;
         const tx = ak.tableX ?? ak.x;
-        const tz = ak.tableZ ?? 21.1;
+        const tz = ak.tableZ ?? 24.25;
         const apulse = 0.90 + 0.12 * Math.sin(this.time * 3.4);
         for (const ox of [-2.1, 0.0, 2.1]) {
           this._pushBillboard(wallGlowVerts, tx + ox, 0.85, tz - 0.55, 2.6 * apulse, 1.8 * apulse, viewData.right, viewData.up, [1.0, 0.68, 0.18, 0.24 * apulse]);
+        }
+      }
+      // Vance's Underground Trophy Vault entrance & collected pedestal aura halos
+      if (MAP_CONFIG.trophyRoom) {
+        const st = MAP_CONFIG.trophyRoom.stairs;
+        const entX = (st.x0 + st.x1) * 0.5;
+        const gp = 0.85 + 0.18 * Math.sin(this.time * 3.2);
+        this._pushBillboard(wallGlowVerts, entX, 1.85, st.z0, 2.8 * gp, 2.2 * gp, viewData.right, viewData.up, [1.0, 0.78, 0.22, 0.34 * gp]);
+        const collectedMap = new Map();
+        for (const ct of (state.collectedTrophies || [])) collectedMap.set(ct.bossId, ct);
+        for (const ped of (MAP_CONFIG.trophyRoom.pedestals || [])) {
+          const owned = collectedMap.get(ped.bossId);
+          if (!owned) continue;
+          const gc = owned.glowColor || [1.0, 0.82, 0.25];
+          const pp = 0.86 + 0.16 * Math.sin(this.time * 4.2 + ped.x);
+          const py = MAP_CONFIG.trophyRoom.chamber.floorY + 1.28;
+          this._pushBillboard(wallGlowVerts, ped.x, py - 0.25, ped.z, 1.35 * pp, 1.35 * pp, viewData.right, viewData.up, [gc[0], gc[1], gc[2], 0.38]);
         }
       }
       if (wallGlowVerts.length) {
@@ -6768,15 +7041,21 @@ export class GameRenderer {
       if (a.hp > 0 && a.flying) {
         const s = a.boss ? 1.15 : a.type === 'wasp' ? 1.04 : 0.52;
         const fy = 0.04;
-        const push = (p, u, v) => coreVerts.push(p[0], p[1], p[2], u, v, 0.02, 0.02, 0.03, 0.55);
-        push([a.x - s, fy, a.z - s], 0, 1); push([a.x + s, fy, a.z - s], 1, 1); push([a.x + s, fy, a.z + s], 1, 0);
-        push([a.x - s, fy, a.z - s], 0, 1); push([a.x + s, fy, a.z + s], 1, 0); push([a.x - s, fy, a.z + s], 0, 0);
+        coreVerts.push(
+          a.x - s, fy, a.z - s, 0, 1, 0.02, 0.02, 0.03, 0.55,
+          a.x + s, fy, a.z - s, 1, 1, 0.02, 0.02, 0.03, 0.55,
+          a.x + s, fy, a.z + s, 1, 0, 0.02, 0.02, 0.03, 0.55,
+          a.x - s, fy, a.z - s, 0, 1, 0.02, 0.02, 0.03, 0.55,
+          a.x + s, fy, a.z + s, 1, 0, 0.02, 0.02, 0.03, 0.55,
+          a.x - s, fy, a.z + s, 0, 0, 0.02, 0.02, 0.03, 0.55
+        );
       }
     }
     this._drawSpriteQuads(this.textures.particle, mvp, camPos, camDir, coreVerts, { fog: 0.35 });
     gl.depthMask(true);
 
-    // 3B. Draw TRUE 3D Gruesome Blood Mounds (3.5s Floor Fade), Wall Blood Drips & Flying/Settled 3D Gore Gibs, Bones & Organs!
+    // 3B. Batched TRUE 3D Glossy Blood Mounds, Wall Drips, Gore Gibs & 3D Articulated Entities
+    this._begin3DEntityPass(mvp, camPos, camDir);
     for (const m of this.bloodMounds3D) {
       if (m.isFloor) continue;
       const mesh = this.bloodMeshes[m.meshKey];
@@ -6807,7 +7086,7 @@ export class GameRenderer {
       });
     }
 
-    // 4. Draw TRUE 3D Articulated Enemy Models (including all 7 Unique Bosses) + 3D Multiplayer Teammates + SPARK Astronaut Dog Ally!
+    // 4. Draw TRUE 3D Articulated Enemy Models (including long multi-segment Maul the Unending!) + Multiplayer Teammates
     const entities = [];
     for (const a of state.aliens) {
       if (a.hp <= 0) continue;
@@ -6826,6 +7105,76 @@ export class GameRenderer {
         const a = ent.data;
         const isFrozen = (a.frozenTimer || 0) > 0 || Boolean(a.frozen);
         const isShocked = !isFrozen && ((a.shockTimer || 0) > 0 || Boolean(a.shocked));
+        const isEmerging = (a.emergeTimer || 0) > 0 && (a.emergeDuration || 0) > 0;
+        const emergeProg = isEmerging ? (1 - Math.max(0, Math.min(1, a.emergeTimer / a.emergeDuration))) : 1;
+        const emergeEase = isEmerging ? (1 - Math.pow(1 - emergeProg, 2.6)) : 1;
+        const shockJitX = isShocked ? Math.sin(this.time * 68.0 + (a.animOffset || 0) * 11.0) * 0.085 : 0;
+        const shockJitZ = isShocked ? Math.cos(this.time * 74.0 + (a.animOffset || 0) * 13.0) * 0.085 : 0;
+        const shockStrobe = isShocked ? (0.5 + 0.5 * Math.sin(this.time * 46.0 + (a.animOffset || 0) * 7.0)) : 0;
+        const flashWhite = Math.min(1, Math.max(a.hitFlash || 0, isShocked ? shockStrobe * 0.45 : 0));
+        const overrideColor = isFrozen
+          ? [0.30, 0.88, 1.0]
+          : isShocked
+          ? (shockStrobe > 0.65 ? [0.92, 0.99, 1.0] : [0.16, 0.92, 1.0])
+          : undefined;
+        const overrideMix = isFrozen ? 0.72 : isShocked ? (0.48 + shockStrobe * 0.36) : 0.0;
+
+        // Special articulated 22-segment long serpentine rendering for MAUL THE UNENDING!
+        if (a.type === 'maul_unending' && a.segments && a.segments.length > 0 && this.entityMeshes.maul_segment) {
+          const segs = a.segments;
+          const totalSegs = segs.length;
+          const attackAmt = (isFrozen || isShocked) ? 0 : Math.min(1.2, a.attackAnim > 0 ? a.attackAnim * 3.0 : 0);
+          const baseAnim = isFrozen ? (a.frozenPhase || 0) : this.time * (isShocked ? 12.0 : 5.4);
+          for (let si = totalSegs - 1; si >= 0; si--) {
+            const seg = segs[si];
+            const frac = si / Math.max(1, totalSegs - 1);
+            // Smooth staggered floor-emergence along Maul's length so he slithers up out of the cracked floor!
+            const segEmerge = isEmerging
+              ? Math.max(0, Math.min(1, (emergeProg * 1.45 - frac * 0.45)))
+              : 1;
+            const segYOff = isEmerging ? -2.4 * (1 - segEmerge) : 0;
+            const segMesh = si === 0
+              ? this.entityMeshes.maul_unending
+              : si === totalSegs - 1
+              ? (this.entityMeshes.maul_tail || this.entityMeshes.maul_segment)
+              : this.entityMeshes.maul_segment;
+            // Taper gently from massive broad fore-body down to sinuous venomous tail
+            const segScaleXZ = si === 0
+              ? 1.15
+              : si === totalSegs - 1
+              ? 0.92
+              : (1.06 - frac * 0.34);
+            const segScaleY = si === 0
+              ? 1.16
+              : si === totalSegs - 1
+              ? 0.92
+              : (1.02 - frac * 0.28);
+            const waveRise = isFrozen ? 0 : Math.sin(this.time * 4.2 - si * 0.55) * 0.09 * (1 - frac * 0.4);
+            const segYaw = seg.yaw !== undefined ? seg.yaw : Math.atan2(cam.x - seg.x, cam.z - seg.z);
+            const pitch = si === 0 ? (attackAmt * 0.34 + (isEmerging ? (1 - segEmerge) * 0.55 : 0)) : 0;
+            const modelMat = mat4Model(
+              seg.x + shockJitX,
+              (seg.y || 0) + waveRise + segYOff,
+              seg.z + shockJitZ,
+              segYaw,
+              segScaleY,
+              segScaleXZ,
+              pitch
+            );
+            this._draw3DEntity(segMesh, mvp, modelMat, camPos, camDir, {
+              animPhase: baseAnim - si * 0.62,
+              attack: si === 0 ? attackAmt : 0,
+              isFlying: false,
+              twitch: isFrozen ? 0 : isShocked ? 2.4 : (si === 0 ? 0.32 : 0.16),
+              flashWhite,
+              overrideColor,
+              overrideMix,
+            });
+          }
+          // Bosses use ONLY the one dedicated top-center boss health bar (no floating duplicate)
+          continue;
+        }
+
         const isMotherLunging = a.type === 'mother_of_nothing' && !isFrozen && !isShocked && (a.lungeTimer || 0) > 0;
         const mesh = isMotherLunging
           ? (this.entityMeshes.mother_of_nothing_lunge || this.entityMeshes.mother_of_nothing)
@@ -6836,9 +7185,10 @@ export class GameRenderer {
           ? (isMotherLunging ? 9.5 : 3.2)
           : a.type === 'broodmother' ? 7.6
           : a.type === 'maul_unending' ? 4.4 : a.type === 'hollow_celestial' ? 10.6 : a.flying ? (a.boss ? 14 : 28) : a.crawler ? 15.3 : a.type === 'skitter' ? 11.5 : 8.2;
+        const effectiveAnimSpeed = isEmerging ? animSpeed * 1.65 : animSpeed;
         const animPhase = isFrozen
           ? (a.frozenPhase !== undefined ? a.frozenPhase : (a.animOffset || 0) * 6.28)
-          : (this.time * (isShocked ? animSpeed * 2.4 : animSpeed) + (a.animOffset || 0) * 6.28);
+          : (this.time * (isShocked ? effectiveAnimSpeed * 2.4 : effectiveAnimSpeed) + (a.animOffset || 0) * 6.28);
         const lungeBoost = (!isFrozen && !isShocked && a.lungeTimer > 0) ? (a.type === 'mother_of_nothing' ? 0.72 : 0.55) : 0;
         const attackAmt = (isFrozen || isShocked) ? 0 : Math.min(1.25, (a.attackAnim > 0 ? Math.min(1, a.attackAnim * 3.2) : 0) + lungeBoost);
         const baseTwitch = a.type === 'mother_of_nothing' ? (isMotherLunging ? 0.95 : 0.24) : a.type === 'broodmother' ? 0.22 : a.type === 'maul_unending' ? 0.32 : a.type === 'hollow_celestial' ? 0.88 : a.type === 'skitter' || a.type === 'reaper' ? 1.15 : a.crawler ? 1.05 : a.type === 'spitter' || a.type === 'leviathan' ? 0.85 : a.boss ? 0.65 : 0.75;
@@ -6847,48 +7197,43 @@ export class GameRenderer {
         const scaleY = a.height;
         const scaleXZ = a.type === 'mother_of_nothing'
           ? a.height * 0.78
-          : a.type === 'maul_unending' ? a.height * 1.48 : a.type === 'hollow_celestial' ? a.height * 1.38 : (a.crawler || a.flying || a.type === 'broodmother') ? a.height * 1.18 : a.height;
+          : a.type === 'hollow_celestial' ? a.height * 1.38 : (a.crawler || a.flying || a.type === 'broodmother') ? a.height * 1.18 : a.height;
         let renderY = a.y;
+        let crawlPitch = attackAmt * 0.38;
         if (a.type === 'mother_of_nothing' && (a.revealTimer || 0) > 0 && (a.revealDuration || 0) > 0) {
           const revT = 1 - Math.max(0, Math.min(1, a.revealTimer / a.revealDuration));
           const eased = 1 - Math.pow(1 - revT, 3);
           renderY = a.y - a.height * 0.92 * (1 - eased);
+        } else if (isEmerging) {
+          // Enemies visibly crawl up out of the cracked floor instead of portals!
+          renderY = a.y - a.height * 0.94 * (1 - emergeEase);
+          crawlPitch += (1 - emergeEase) * 0.56;
         }
-        const shockJitX = isShocked ? Math.sin(this.time * 68.0 + (a.animOffset || 0) * 11.0) * 0.085 : 0;
-        const shockJitZ = isShocked ? Math.cos(this.time * 74.0 + (a.animOffset || 0) * 13.0) * 0.085 : 0;
-        const shockStrobe = isShocked ? (0.5 + 0.5 * Math.sin(this.time * 46.0 + (a.animOffset || 0) * 7.0)) : 0;
-        const modelMat = mat4Model(a.x + shockJitX, renderY, a.z + shockJitZ, yawToCam, scaleY, scaleXZ, attackAmt * 0.38);
+        const modelMat = mat4Model(a.x + shockJitX, renderY, a.z + shockJitZ, yawToCam, scaleY, scaleXZ, crawlPitch);
 
         this._draw3DEntity(mesh, mvp, modelMat, camPos, camDir, {
           animPhase,
           attack: attackAmt,
           isFlying: !!a.flying && !isFrozen,
           twitch,
-          flashWhite: Math.min(1, Math.max(a.hitFlash || 0, isShocked ? shockStrobe * 0.45 : 0)),
-          overrideColor: isFrozen
-            ? [0.30, 0.88, 1.0]
-            : isShocked
-            ? (shockStrobe > 0.65 ? [0.92, 0.99, 1.0] : [0.16, 0.92, 1.0])
-            : undefined,
-          overrideMix: isFrozen ? 0.72 : isShocked ? (0.48 + shockStrobe * 0.36) : 0.0,
+          flashWhite,
+          overrideColor,
+          overrideMix,
         });
 
-        if (a.boss || a.hp < a.maxHp || isFrozen || isShocked) {
+        // Only non-boss enemies get floating overhead health bars (bosses use the ONE dedicated boss health bar!)
+        if (!a.boss && (a.hp < a.maxHp || isFrozen || isShocked)) {
           const sp = this._projectToScreen(a.x, renderY + a.height + 0.25, a.z, mvp);
           if (sp) {
             const statusSuffix = isFrozen ? '❄ FROZEN' : isShocked ? '⚡ SHOCKED' : '';
-            const label = a.boss
-              ? (statusSuffix ? `${a.name} · ${statusSuffix}` : a.name)
-              : statusSuffix;
             screenTags.push({
               ...sp,
               hp: a.hp,
               maxHp: a.maxHp,
-              label,
-              isBoss: a.boss,
+              label: statusSuffix,
+              isBoss: false,
               isFrozen,
               isShocked,
-              isHollowCelestial: a.type === 'hollow_celestial',
             });
           }
         }
@@ -6912,6 +7257,7 @@ export class GameRenderer {
         }
       }
     }
+    this._end3DEntityPass();
 
     // 5. Projectiles (Acid Orbs, Frag Grenades, Ice Cryo Grenades, Thrown Gas Cans & Lit Cigarettes) + Poured Gas Circles, Freeze Zones & Fire Blasts!
     gl.depthMask(false);
@@ -7184,22 +7530,23 @@ export class GameRenderer {
         let drawZ = pk.z;
         let pulse;
         if (isMega) {
-          // Aggressive in-place shake + pulsing glowing orange aura!
+          // Dark-purple slow eerie hover with very gentle low-frequency tremor (much calmer than before)
           const t = this.time;
           const pOff = pk.phase || 0;
-          const shakeLat = Math.sin(t * 58.0 + pOff) * 0.15 + Math.cos(t * 91.0 + pOff * 1.7) * 0.09;
-          const shakeVert = Math.cos(t * 67.0 + pOff * 1.3) * 0.13 + Math.sin(t * 103.0 + pOff) * 0.07;
-          const shakeDepth = Math.sin(t * 73.0 + pOff * 2.1) * 0.08;
-          drawX += flatRight[0] * shakeLat + camDir[0] * shakeDepth;
-          drawY += 0.22 + shakeVert;
-          drawZ += flatRight[2] * shakeLat + camDir[2] * shakeDepth;
-          pulse = 2.30 + Math.sin(t * 18.0 + pOff) * 0.16;
+          const slowHover = Math.sin(t * 2.15 + pOff) * 0.22;
+          const gentleTremorX = Math.sin(t * 14.0 + pOff) * 0.024 + Math.cos(t * 21.0 + pOff * 1.4) * 0.012;
+          const gentleTremorY = Math.cos(t * 16.0 + pOff * 1.2) * 0.018;
+          const gentleTremorZ = Math.sin(t * 17.5 + pOff * 1.9) * 0.018;
+          drawX += flatRight[0] * gentleTremorX + camDir[0] * gentleTremorZ;
+          drawY += 0.32 + slowHover + gentleTremorY;
+          drawZ += flatRight[2] * gentleTremorX + camDir[2] * gentleTremorZ;
+          pulse = 2.25 + Math.sin(t * 3.4 + pOff) * 0.11;
 
-          const glowPulse = 0.88 + 0.16 * Math.sin(t * 14.0 + pOff);
+          const glowPulse = 0.90 + 0.12 * Math.sin(t * 3.0 + pOff);
           const outerSize = pulse * 1.85 * glowPulse;
-          const midSize = pulse * 1.38 * glowPulse;
-          this._pushBillboard(megaGlowVerts, drawX, drawY - outerSize * 0.22, drawZ, outerSize, outerSize, flatRight, worldUp, [1.0, 0.44, 0.02, 0.62 * blink]);
-          this._pushBillboard(megaGlowVerts, drawX, drawY - midSize * 0.14, drawZ, midSize, midSize, flatRight, worldUp, [1.0, 0.66, 0.08, 0.78 * blink]);
+          const midSize = pulse * 1.36 * glowPulse;
+          this._pushBillboard(megaGlowVerts, drawX, drawY - outerSize * 0.22, drawZ, outerSize, outerSize, flatRight, worldUp, [0.34, 0.06, 0.60, 0.68 * blink]);
+          this._pushBillboard(megaGlowVerts, drawX, drawY - midSize * 0.14, drawZ, midSize, midSize, flatRight, worldUp, [0.58, 0.16, 0.92, 0.76 * blink]);
           this._pushBillboard(megaVerts, drawX, drawY, drawZ, pulse, pulse, flatRight, worldUp, [1, 1, 1, blink]);
         } else {
           const bob = Math.sin(this.time * 4.8 + pk.phase) * 0.24;
@@ -7222,7 +7569,7 @@ export class GameRenderer {
             : pk.kind === 'nuke'
             ? '#ff6d00'
             : isMega
-            ? '#ff8c00'
+            ? '#c084fc'
             : '#ffd54f';
           screenTags.push({ ...sp, hp: 1, maxHp: 1, label, pickupColor: color, isPickup: true });
         }
@@ -7641,140 +7988,89 @@ export class GameRenderer {
       return;
     }
 
-    // A. Floating World-Space Health Bars, Wall-Buy Weapon Labels & Power-Up Labels
+    // A. Floating World-Space Health Bars (non-boss only), Wall-Buy Labels & Power-Up Labels (13% smaller)
     for (const tag of screenTags) {
       if (tag.isWallBuy) {
         ctx.save();
         const col = tag.color || '#39ff14';
-        const pulse = 0.8 + 0.2 * Math.sin(this.time * 6.5);
+        ctx.translate(tag.sx, tag.sy);
+        ctx.scale(0.87, 0.87);
         ctx.font = '300 13.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
         ctx.textAlign = 'center';
-        const tw = Math.max(146, ctx.measureText(tag.label).width + 24);
-        const bx = tag.sx - tw * 0.5;
-        const by = tag.sy - 32;
-        ctx.shadowColor = col;
-        ctx.shadowBlur = 16 * pulse;
+        const tw = Math.max(146, Math.max(ctx.measureText(tag.label).width, ctx.measureText(tag.subLabel || '').width * 0.82) + 26);
+        const bx = -tw * 0.5;
+        const by = -32;
         ctx.fillStyle = 'rgba(4, 8, 12, 0.88)';
         ctx.strokeStyle = col;
-        ctx.lineWidth = 2.4;
+        ctx.lineWidth = 2.2;
         this._roundRect(ctx, bx, by, tw, 36, 6);
         ctx.fill();
         ctx.stroke();
-        ctx.shadowBlur = 10;
         ctx.fillStyle = col;
-        ctx.fillText(tag.label, tag.sx, by + 16);
-        ctx.shadowBlur = 0;
+        ctx.fillText(tag.label, 0, by + 16);
         ctx.font = '300 10.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
         ctx.fillStyle = '#ffffff';
-        ctx.fillText(tag.subLabel || 'WALL BUY [E]', tag.sx, by + 29);
+        ctx.fillText(tag.subLabel || 'WALL BUY [E]', 0, by + 29);
         ctx.restore();
         continue;
       }
       if (tag.isPickup) {
-        ctx.font = '300 14px Georgia, serif';
+        ctx.font = '300 12.2px Georgia, serif';
         ctx.textAlign = 'center';
         ctx.strokeStyle = '#0c0518';
-        ctx.lineWidth = 4.5;
+        ctx.lineWidth = 3.8;
         ctx.strokeText(tag.label, tag.sx, tag.sy);
         ctx.fillStyle = tag.pickupColor || '#ffd54f';
         ctx.fillText(tag.label, tag.sx, tag.sy);
         continue;
       }
-      if (tag.isHollowCelestial) {
-        const bw = 156;
-        const bh = 9;
-        const pct = Math.max(0, Math.min(1, tag.hp / Math.max(1, tag.maxHp)));
-        const x0 = tag.sx - bw * 0.5;
-        const y0 = tag.sy - bh;
-        ctx.save();
-        // Sharp chamfered desert sandstone backing bar with pointed spear tips
-        ctx.beginPath();
-        ctx.moveTo(x0 - 8, y0 + bh * 0.5);
-        ctx.lineTo(x0 - 2, y0 - 2);
-        ctx.lineTo(x0 + bw + 2, y0 - 2);
-        ctx.lineTo(x0 + bw + 8, y0 + bh * 0.5);
-        ctx.lineTo(x0 + bw + 2, y0 + bh + 2);
-        ctx.lineTo(x0 - 2, y0 + bh + 2);
-        ctx.closePath();
-        ctx.fillStyle = 'rgba(26, 17, 9, 0.92)';
-        ctx.fill();
-        ctx.strokeStyle = tag.isFrozen ? '#38bdf8' : '#e6be6c';
-        ctx.lineWidth = 1.6;
-        ctx.stroke();
-
-        // Sharp diagonally sliced sandy-gold HP fill
-        if (pct > 0) {
-          const fw = Math.max(2, bw * pct);
-          const cut = Math.min(5, fw * 0.35);
-          ctx.beginPath();
-          ctx.moveTo(x0, y0);
-          ctx.lineTo(x0 + fw, y0);
-          ctx.lineTo(x0 + fw - cut, y0 + bh);
-          ctx.lineTo(x0, y0 + bh);
-          ctx.closePath();
-          if (tag.isFrozen) {
-            ctx.fillStyle = '#38bdf8';
-          } else {
-            const sg = ctx.createLinearGradient(x0, y0, x0 + bw, y0);
-            sg.addColorStop(0, '#8c5319');
-            sg.addColorStop(0.55, '#dfb053');
-            sg.addColorStop(1, '#fff0b8');
-            ctx.fillStyle = sg;
-          }
-          ctx.fill();
-        }
-
-        if (tag.label) {
-          ctx.font = '300 12.5px Georgia, "Times New Roman", serif';
-          ctx.textAlign = 'center';
-          ctx.strokeStyle = '#1b1106';
-          ctx.lineWidth = 4;
-          ctx.strokeText(`▸ ${tag.label} ◂`, tag.sx, y0 - 7);
-          ctx.fillStyle = tag.isFrozen ? '#7dd3fc' : '#f7d88b';
-          ctx.fillText(`▸ ${tag.label} ◂`, tag.sx, y0 - 7);
-        }
-        ctx.restore();
-        continue;
-      }
-      const bw = tag.isBoss ? 140 : 58;
-      const bh = tag.isBoss ? 8 : 5;
+      // Never draw floating boss health bars — bosses use the ONE dedicated top-center boss health bar!
+      if (tag.isBoss) continue;
+      const bw = 50;
+      const bh = 4.5;
       const pct = Math.max(0, Math.min(1, tag.hp / tag.maxHp));
       ctx.fillStyle = 'rgba(10, 4, 8, 0.88)';
-      ctx.strokeStyle = tag.isFrozen ? '#38bdf8' : tag.isShocked ? '#38f2ff' : tag.isBoss ? '#ef4444' : '#ffd54f';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = tag.isFrozen ? '#38bdf8' : tag.isShocked ? '#38f2ff' : '#ffd54f';
+      ctx.lineWidth = 1.3;
       ctx.fillRect(tag.sx - bw * 0.5 - 1, tag.sy - bh - 1, bw + 2, bh + 2);
       ctx.strokeRect(tag.sx - bw * 0.5 - 1, tag.sy - bh - 1, bw + 2, bh + 2);
-      ctx.fillStyle = tag.isFrozen ? '#38bdf8' : tag.isShocked ? '#38f2ff' : tag.isTeammate ? '#00f5ff' : tag.isBoss ? '#ff1744' : '#ff1744';
+      ctx.fillStyle = tag.isFrozen ? '#38bdf8' : tag.isShocked ? '#38f2ff' : tag.isTeammate ? '#00f5ff' : '#ff1744';
       ctx.fillRect(tag.sx - bw * 0.5, tag.sy - bh, bw * pct, bh);
       if (tag.label) {
-        ctx.font = '300 12px Georgia, serif';
+        ctx.font = '300 10.5px Georgia, serif';
         ctx.textAlign = 'center';
         ctx.strokeStyle = '#0c0518';
-        ctx.lineWidth = 3.5;
-        ctx.strokeText(tag.label, tag.sx, tag.sy - bh - 6);
+        ctx.lineWidth = 3.0;
+        ctx.strokeText(tag.label, tag.sx, tag.sy - bh - 5);
         ctx.fillStyle = tag.isFrozen ? '#7dd3fc' : tag.isShocked ? '#fef08a' : tag.isTeammate ? '#80f5ff' : '#ffd700';
-        ctx.fillText(tag.label, tag.sx, tag.sy - bh - 6);
+        ctx.fillText(tag.label, tag.sx, tag.sy - bh - 5);
       }
     }
 
-    // A2. Epic Top-Center Boss Fight Health Bar (active during every 10-round Boss Fight!)
+    // A2. ONE Dedicated Top-Center Boss Fight Health Bar (13% smaller — scaled cleanly by 0.87)
     const activeBoss = (state.aliens || []).find((a) => a.boss && a.hp > 0);
     if (activeBoss) {
       const pct = Math.max(0, Math.min(1, activeBoss.hp / Math.max(1, activeBoss.maxHp)));
+      const bossFrozen = (activeBoss.frozenTimer || 0) > 0 || Boolean(activeBoss.frozen);
+      const bossShocked = !bossFrozen && ((activeBoss.shockTimer || 0) > 0 || Boolean(activeBoss.shocked));
+      const statusBadge = bossFrozen ? ' · ❄ FROZEN' : bossShocked ? ' · ⚡ SHOCKED' : '';
+      const cx = w * 0.5;
+      ctx.save();
+      ctx.translate(cx, 48);
+      ctx.scale(0.87, 0.87);
+      ctx.translate(-cx, -48);
       if (activeBoss.type === 'hollow_celestial') {
         // SANDY & SHARP ANGULAR NAMEPLATE HUD FOR HOLLOW CELESTIAL (zero rounded corners!)
         const bw = Math.min(390, w * 0.48);
         const bh = 15;
-        const cx = w * 0.5;
         const bx = cx - bw * 0.5;
-        const by = 56;
+        const by = 52;
         const padX = 24;
         const topY = by - 32;
         const botY = by + bh + 12;
         const midY = (topY + botY) * 0.5;
 
         ctx.save();
-        // Razor-edged faceted desert-sandstone outer silhouette with protruding spear wings & sharp top diamond peak
         const drawSharpPlatePath = (inset = 0) => {
           const lx = bx - padX + inset;
           const rx = bx + bw + padX - inset;
@@ -7798,7 +8094,6 @@ export class GameRenderer {
           ctx.closePath();
         };
 
-        // Deep sun-baked sandstone & charred desert-obsidian backdrop
         drawSharpPlatePath(0);
         const plateGrad = ctx.createLinearGradient(bx - padX, topY, bx + bw + padX, botY);
         plateGrad.addColorStop(0, 'rgba(42, 27, 13, 0.95)');
@@ -7809,11 +8104,9 @@ export class GameRenderer {
         ctx.fillStyle = plateGrad;
         ctx.fill();
 
-        // Clipped procedural sand-grain texture & wind-carved diagonal dune striations
         ctx.save();
         drawSharpPlatePath(1);
         ctx.clip();
-        // Sweeping desert dune ridge streaks
         ctx.strokeStyle = 'rgba(235, 195, 118, 0.13)';
         ctx.lineWidth = 1.2;
         for (let i = -3; i <= 14; i++) {
@@ -7823,17 +8116,15 @@ export class GameRenderer {
           ctx.lineTo(sx + 26, topY - 8);
           ctx.stroke();
         }
-        // Fine tactile sand grains scattered deterministically across the nameplate
         const grainSpanW = bw + padX * 2 + 34;
         const grainSpanH = botY - topY + 14;
-        for (let g = 0; g < 110; g++) {
+        for (let g = 0; g < 60; g++) {
           const gx = bx - padX - 17 + ((g * 73.13 + (g % 7) * 19.7) % grainSpanW);
           const gy = topY - 7 + ((g * 41.37 + (g % 5) * 11.3) % grainSpanH);
           const sz = g % 3 === 0 ? 1.8 : 1.15;
           ctx.fillStyle = g % 2 === 0 ? 'rgba(245, 214, 146, 0.22)' : 'rgba(138, 92, 38, 0.26)';
           ctx.fillRect(gx, gy, sz, sz);
         }
-        // Subtle sunlit diagonal desert shimmer sweeping across the plate
         const shimmerX = bx - padX + (((this.time * 58) % (grainSpanW + 120)) - 60);
         const shimGrad = ctx.createLinearGradient(shimmerX - 36, topY, shimmerX + 36, botY);
         shimGrad.addColorStop(0, 'rgba(255, 236, 179, 0)');
@@ -7843,7 +8134,6 @@ export class GameRenderer {
         ctx.fillRect(bx - padX - 24, topY - 10, grainSpanW + 24, grainSpanH + 10);
         ctx.restore();
 
-        // Sharp double-beveled golden sandstone border + bright top razor edge
         drawSharpPlatePath(0);
         const rimGrad = ctx.createLinearGradient(cx, topY - 8, cx, botY + 6);
         rimGrad.addColorStop(0, '#fff3c4');
@@ -7856,13 +8146,11 @@ export class GameRenderer {
         ctx.miterLimit = 6;
         ctx.stroke();
 
-        // Crisp recessed inner facet border
         drawSharpPlatePath(4);
         ctx.strokeStyle = 'rgba(245, 208, 128, 0.34)';
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        // Razor-sharp protruding scorpion-claw side spikes flanking the nameplate
         for (const s of [-1, 1]) {
           const edgeX = s < 0 ? bx - padX - 17 : bx + bw + padX + 17;
           ctx.beginPath();
@@ -7878,10 +8166,9 @@ export class GameRenderer {
           ctx.stroke();
         }
 
-        // Sharp sculpted boss nameplate title with desert-gold gradient & angular chevron ornaments
         ctx.font = '300 14.5px Georgia, "Times New Roman", serif';
         ctx.textAlign = 'center';
-        const titleText = `◆ ▸ ${activeBoss.name} ◂ ◆`;
+        const titleText = `◆ ▸ ${activeBoss.name}${statusBadge} ◂ ◆`;
         ctx.lineWidth = 3.5;
         ctx.strokeStyle = '#140c04';
         ctx.strokeText(titleText, cx, by - 11);
@@ -7892,7 +8179,6 @@ export class GameRenderer {
         ctx.fillStyle = titleGrad;
         ctx.fillText(titleText, cx, by - 11);
 
-        // Razor-chamfered HP bar track (angled spear ends)
         const cut = 8;
         const drawBarPoly = (x, y, width, height, rightSkew = cut) => {
           const leftCut = Math.min(cut, width * 0.4);
@@ -7909,7 +8195,6 @@ export class GameRenderer {
         ctx.fillStyle = 'rgba(18, 11, 5, 0.94)';
         ctx.fill();
 
-        // Sharp sandy-amber to molten desert-gold HP fill
         if (pct > 0) {
           ctx.save();
           drawBarPoly(bx, by, bw, bh, cut);
@@ -7921,15 +8206,18 @@ export class GameRenderer {
           ctx.lineTo(bx + fillW - 6, by + bh);
           ctx.lineTo(bx, by + bh);
           ctx.closePath();
-          const bg = ctx.createLinearGradient(bx, by, bx + bw, by);
-          bg.addColorStop(0, '#784210');
-          bg.addColorStop(0.38, '#c9892b');
-          bg.addColorStop(0.76, '#f0c462');
-          bg.addColorStop(1, '#fff3c4');
-          ctx.fillStyle = bg;
+          if (bossFrozen) {
+            ctx.fillStyle = '#38bdf8';
+          } else {
+            const bg = ctx.createLinearGradient(bx, by, bx + bw, by);
+            bg.addColorStop(0, '#784210');
+            bg.addColorStop(0.38, '#c9892b');
+            bg.addColorStop(0.76, '#f0c462');
+            bg.addColorStop(1, '#fff3c4');
+            ctx.fillStyle = bg;
+          }
           ctx.fill();
 
-          // Sharp sunlit top bevel highlight & etched notch ticks across the sand HP bar
           ctx.fillStyle = 'rgba(255, 248, 214, 0.32)';
           ctx.fillRect(bx, by, fillW, 3);
           ctx.strokeStyle = 'rgba(42, 24, 8, 0.45)';
@@ -7944,13 +8232,11 @@ export class GameRenderer {
           ctx.restore();
         }
 
-        // Sharp golden-sandstone HP bar outline
         drawBarPoly(bx, by, bw, bh, cut);
-        ctx.strokeStyle = '#e7c172';
+        ctx.strokeStyle = bossFrozen ? '#38bdf8' : bossShocked ? '#38f2ff' : '#e7c172';
         ctx.lineWidth = 1.4;
         ctx.stroke();
 
-        // Crisp high-contrast HP readout
         ctx.font = '300 10.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
         ctx.strokeStyle = 'rgba(20, 11, 4, 0.95)';
         ctx.lineWidth = 3;
@@ -7960,19 +8246,16 @@ export class GameRenderer {
         ctx.fillText(hpStr, cx, by + 11.5);
         ctx.restore();
       } else if (activeBoss.type === 'mother_of_nothing') {
-        // OMINOUS HORROR VOID-PALE BOSS HUD FOR MOTHER OF NOTHING
         const bw = Math.min(380, w * 0.46);
         const bh = 13;
-        const cx = w * 0.5;
         const bx = cx - bw * 0.5;
-        const by = 54;
+        const by = 50;
         ctx.save();
         ctx.fillStyle = 'rgba(4, 4, 7, 0.92)';
-        ctx.strokeStyle = 'rgba(226, 224, 214, 0.62)';
+        ctx.strokeStyle = bossFrozen ? '#38bdf8' : 'rgba(226, 224, 214, 0.62)';
         ctx.lineWidth = 1.5;
         ctx.fillRect(bx - 12, by - 28, bw + 24, 50);
         ctx.strokeRect(bx - 12, by - 28, bw + 24, 50);
-        // Subtle inner hairline frame
         ctx.strokeStyle = 'rgba(118, 255, 3, 0.22)';
         ctx.lineWidth = 1;
         ctx.strokeRect(bx - 9, by - 25, bw + 18, 44);
@@ -7980,10 +8263,7 @@ export class GameRenderer {
         ctx.font = '300 13.5px Georgia, "Times New Roman", serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#edeae0';
-        ctx.shadowColor = 'rgba(118, 255, 3, 0.45)';
-        ctx.shadowBlur = 10;
-        ctx.fillText(`M O T H E R   O F   N O T H I N G`, cx, by - 10);
-        ctx.shadowBlur = 0;
+        ctx.fillText(`M O T H E R   O F   N O T H I N G${statusBadge}`, cx, by - 10);
 
         ctx.fillStyle = 'rgba(14, 16, 14, 0.96)';
         ctx.fillRect(bx, by, bw, bh);
@@ -7992,7 +8272,7 @@ export class GameRenderer {
         bg.addColorStop(0.55, '#8c1d2c');
         bg.addColorStop(0.88, '#c7d8b6');
         bg.addColorStop(1, '#76ff03');
-        ctx.fillStyle = bg;
+        ctx.fillStyle = bossFrozen ? '#38bdf8' : bg;
         ctx.fillRect(bx, by, bw * pct, bh);
         ctx.strokeStyle = 'rgba(232, 228, 216, 0.48)';
         ctx.lineWidth = 1;
@@ -8002,62 +8282,40 @@ export class GameRenderer {
         ctx.fillStyle = '#f8fafc';
         ctx.fillText(`${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp}`, cx, by + 10.5);
         ctx.restore();
-
-        // Ominous horror slow-reveal overlay while Mother of Nothing rises from the floor
-        if ((activeBoss.revealTimer || 0) > 0 && (activeBoss.revealDuration || 0) > 0) {
-          const revRem = activeBoss.revealTimer;
-          const revDur = activeBoss.revealDuration;
-          const revProg = 1 - Math.max(0, Math.min(1, revRem / revDur));
-          const fadeOut = revRem < 1.3 ? revRem / 1.3 : 1.0;
-          const vigA = Math.min(0.84, (0.58 + Math.sin(this.time * 1.4) * 0.08) * fadeOut);
-          ctx.save();
-          // Creeping pitch-black & pale-ash void vignette
-          const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.14, w * 0.5, h * 0.5, Math.max(w, h) * 0.68);
-          vg.addColorStop(0, 'rgba(0, 0, 0, 0)');
-          vg.addColorStop(0.65, `rgba(6, 7, 10, ${vigA * 0.55})`);
-          vg.addColorStop(1, `rgba(2, 2, 4, ${vigA})`);
-          ctx.fillStyle = vg;
-          ctx.fillRect(0, 0, w, h);
-
-          // Eerie slow-fading horror reveal caption
-          const textA = Math.min(1, revProg * 2.2) * fadeOut;
-          const jitterX = (Math.sin(this.time * 27.3) * 0.6) * (revProg > 0.45 ? 1 : 0);
-          ctx.textAlign = 'center';
-          ctx.font = '300 11px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
-          ctx.fillStyle = `rgba(186, 212, 178, ${textA * 0.85})`;
-          ctx.fillText('ALL OTHER HOSTILES HAVE VANISHED', w * 0.5, h * 0.77);
-          ctx.font = '300 24px Georgia, "Times New Roman", serif';
-          ctx.fillStyle = `rgba(242, 239, 230, ${textA * 0.96})`;
-          ctx.shadowColor = `rgba(118, 255, 3, ${textA * 0.35})`;
-          ctx.shadowBlur = 18;
-          ctx.fillText('MOTHER OF NOTHING', w * 0.5 + jitterX, h * 0.825);
-          ctx.shadowBlur = 0;
-          ctx.restore();
-        }
       } else {
-        const bw = Math.min(360, w * 0.44);
+        const bw = Math.min(368, w * 0.45);
         const bh = 14;
-        const bx = (w - bw) * 0.5;
-        const by = 52;
+        const bx = cx - bw * 0.5;
+        const by = 48;
+        const isMaul = activeBoss.type === 'maul_unending';
         ctx.save();
-        ctx.fillStyle = 'rgba(8, 3, 6, 0.88)';
-        ctx.strokeStyle = 'rgba(239, 68, 68, 0.82)';
+        ctx.fillStyle = 'rgba(8, 3, 6, 0.90)';
+        ctx.strokeStyle = bossFrozen ? '#38bdf8' : bossShocked ? '#38f2ff' : isMaul ? 'rgba(192, 38, 211, 0.85)' : 'rgba(239, 68, 68, 0.84)';
         ctx.lineWidth = 2;
-        this._roundRect(ctx, bx - 8, by - 26, bw + 16, 48, 7);
+        this._roundRect(ctx, bx - 10, by - 26, bw + 20, 48, 7);
         ctx.fill();
         ctx.stroke();
 
         ctx.font = '300 13px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillStyle = '#ff3b4e';
-        ctx.fillText(`☠ BOSS: ${activeBoss.name}`, w * 0.5, by - 9);
+        ctx.fillStyle = bossFrozen ? '#7dd3fc' : isMaul ? '#f0abfc' : '#ff3b4e';
+        ctx.fillText(`☠ BOSS: ${activeBoss.name}${statusBadge}`, cx, by - 9);
 
         ctx.fillStyle = 'rgba(40, 8, 12, 0.9)';
         ctx.fillRect(bx, by, bw, bh);
         const bg = ctx.createLinearGradient(bx, by, bx + bw, by);
-        bg.addColorStop(0, '#991b1b');
-        bg.addColorStop(0.55, '#ef4444');
-        bg.addColorStop(1, '#ff6d00');
+        if (bossFrozen) {
+          bg.addColorStop(0, '#0284c7');
+          bg.addColorStop(1, '#7dd3fc');
+        } else if (isMaul) {
+          bg.addColorStop(0, '#4c0519');
+          bg.addColorStop(0.55, '#be123c');
+          bg.addColorStop(1, '#c026d3');
+        } else {
+          bg.addColorStop(0, '#991b1b');
+          bg.addColorStop(0.55, '#ef4444');
+          bg.addColorStop(1, '#ff6d00');
+        }
         ctx.fillStyle = bg;
         ctx.fillRect(bx, by, bw * pct, bh);
         ctx.strokeStyle = 'rgba(255, 190, 190, 0.45)';
@@ -8066,7 +8324,35 @@ export class GameRenderer {
 
         ctx.font = '300 10.5px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
         ctx.fillStyle = '#ffffff';
-        ctx.fillText(`${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp}`, w * 0.5, by + 11);
+        ctx.fillText(`${Math.ceil(activeBoss.hp)} / ${activeBoss.maxHp}`, cx, by + 11);
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // Ominous horror slow-reveal overlay while Mother of Nothing rises from the floor (drawn unscaled over full viewport)
+      if (activeBoss.type === 'mother_of_nothing' && (activeBoss.revealTimer || 0) > 0 && (activeBoss.revealDuration || 0) > 0) {
+        const revRem = activeBoss.revealTimer;
+        const revDur = activeBoss.revealDuration;
+        const revProg = 1 - Math.max(0, Math.min(1, revRem / revDur));
+        const fadeOut = revRem < 1.3 ? revRem / 1.3 : 1.0;
+        const vigA = Math.min(0.84, (0.58 + Math.sin(this.time * 1.4) * 0.08) * fadeOut);
+        ctx.save();
+        const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.14, w * 0.5, h * 0.5, Math.max(w, h) * 0.68);
+        vg.addColorStop(0, 'rgba(0, 0, 0, 0)');
+        vg.addColorStop(0.65, `rgba(6, 7, 10, ${vigA * 0.55})`);
+        vg.addColorStop(1, `rgba(2, 2, 4, ${vigA})`);
+        ctx.fillStyle = vg;
+        ctx.fillRect(0, 0, w, h);
+
+        const textA = Math.min(1, revProg * 2.2) * fadeOut;
+        const jitterX = (Math.sin(this.time * 27.3) * 0.6) * (revProg > 0.45 ? 1 : 0);
+        ctx.textAlign = 'center';
+        ctx.font = '300 9.6px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+        ctx.fillStyle = `rgba(186, 212, 178, ${textA * 0.85})`;
+        ctx.fillText('ALL OTHER HOSTILES HAVE VANISHED', w * 0.5, h * 0.77);
+        ctx.font = '300 21px Georgia, "Times New Roman", serif';
+        ctx.fillStyle = `rgba(242, 239, 230, ${textA * 0.96})`;
+        ctx.fillText('MOTHER OF NOTHING', w * 0.5 + jitterX, h * 0.825);
         ctx.restore();
       }
     }
@@ -8087,7 +8373,6 @@ export class GameRenderer {
         const edgeDepth = Math.min(w, h) * (0.088 + 0.022 * Math.sin(t * 14.0)) * (0.72 + 0.28 * intensity);
         const aBase = Math.min(0.95, intensity * flicker);
 
-        // 1. Molten 4-sided scorching fire heat strips framing top, bottom, left, and right HUD edges
         const drawBurnStrip = (x0, y0, x1, y1, rx, ry, rw, rh) => {
           const g = ctx.createLinearGradient(x0, y0, x1, y1);
           g.addColorStop(0.0, `rgba(255, 244, 184, ${0.88 * aBase})`);
@@ -8103,9 +8388,8 @@ export class GameRenderer {
         drawBurnStrip(0, 0, edgeDepth * 1.15, 0, 0, 0, edgeDepth * 1.15, h);
         drawBurnStrip(w, 0, w - edgeDepth * 1.15, 0, w - edgeDepth * 1.15, 0, edgeDepth * 1.15, h);
 
-        // 2. Animated flickering jagged flame tongues licking inward from all 4 HUD borders
         const drawFlameEdge = (side, reachMult, fillStyle, speedMult, phaseOff) => {
-          const segs = side === 'top' || side === 'bottom' ? 38 : 24;
+          const segs = side === 'top' || side === 'bottom' ? 32 : 20;
           ctx.beginPath();
           if (side === 'top') {
             ctx.moveTo(0, 0);
@@ -8171,16 +8455,11 @@ export class GameRenderer {
           drawFlameEdge(side, 0.24, `rgba(255, 242, 178, ${0.62 * aBase})`, 1.75, 4.9);
         }
 
-        // 3. Glowing molten ember perimeter rim around the entire HUD frame
         ctx.strokeStyle = `rgba(255, 224, 128, ${Math.min(1, 0.92 * aBase)})`;
-        ctx.lineWidth = 3.2;
-        ctx.shadowColor = 'rgba(255, 92, 0, 0.96)';
-        ctx.shadowBlur = 22;
+        ctx.lineWidth = 3.0;
         ctx.strokeRect(2, 2, w - 4, h - 4);
-        ctx.shadowBlur = 0;
 
-        // 4. Drifting hot burning sparks & embers peeling inward from all 4 edges
-        const emberCount = 36;
+        const emberCount = 28;
         for (let i = 0; i < emberCount; i++) {
           const edgeIdx = i % 4;
           const speed = 0.75 + ((i * 37) % 100) / 110;
@@ -8236,7 +8515,6 @@ export class GameRenderer {
       const alpha = Math.min(0.86, shStrength * 0.72);
       const brightRim = Math.min(0.95, shStrength * 0.88);
 
-      // 1. Soft luminous electric-blue radial edge aura
       const sg = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.28, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
       sg.addColorStop(0, 'rgba(56, 189, 248, 0)');
       sg.addColorStop(0.68, `rgba(14, 165, 233, ${alpha * 0.28})`);
@@ -8244,7 +8522,6 @@ export class GameRenderer {
       ctx.fillStyle = sg;
       ctx.fillRect(0, 0, w, h);
 
-      // 2. Crisp 4-sided luminous blue edge shine strips framing the entire viewport
       const drawEdgeShine = (x0, y0, x1, y1, rx, ry, rw, rh) => {
         const g = ctx.createLinearGradient(x0, y0, x1, y1);
         g.addColorStop(0, `rgba(186, 240, 255, ${brightRim})`);
@@ -8259,13 +8536,9 @@ export class GameRenderer {
       drawEdgeShine(0, 0, edgeDepth, 0, 0, 0, edgeDepth, h);
       drawEdgeShine(w, 0, w - edgeDepth, 0, w - edgeDepth, 0, edgeDepth, h);
 
-      // 3. Sharp glowing crystalline blue perimeter hairline + corner fracture glints on tier crack / final break
       ctx.strokeStyle = `rgba(186, 242, 255, ${Math.min(1, brightRim)})`;
-      ctx.lineWidth = shBreak > 0.05 ? 4.5 : 2.5;
-      ctx.shadowColor = 'rgba(56, 189, 248, 0.95)';
-      ctx.shadowBlur = shBreak > 0.05 ? 24 : 14;
+      ctx.lineWidth = shBreak > 0.05 ? 4.2 : 2.4;
       ctx.strokeRect(2, 2, w - 4, h - 4);
-      ctx.shadowBlur = 0;
 
       if (shBreak > 0.05 || shCrack > 0.05) {
         const crackA = Math.min(0.95, Math.max(shBreak, shCrack * 0.72));
@@ -8292,25 +8565,25 @@ export class GameRenderer {
       ctx.restore();
     }
 
-    // Blinding white-gold nuclear shockwave flash on NUKE BOMB! pickup
+    // Blinding flash on NUKE BOMB or Dark-Purple DISMEMBER detonation
     if (state.nukeFlash > 0) {
       const a = Math.min(0.92, state.nukeFlash);
       ctx.fillStyle = state.dismemberTimer > 0
-        ? `rgba(255, 45, 60, ${a * 0.62})`
+        ? `rgba(147, 51, 234, ${a * 0.56})`
         : `rgba(255, 248, 210, ${a * 0.85})`;
       ctx.fillRect(0, 0, w, h);
     }
 
-    // DISMEMBER Detonation Animation: violent moving blood splatter across the screen that drips & dissolves away after 6 seconds!
+    // DISMEMBER Detonation Animation: smooth glossy liquid blood across the screen that dissolves cleanly in 2.5 seconds!
     if (state.dismemberTimer > 0) {
-      const totalDur = 6.0;
+      const totalDur = SCREEN_BLOOD_DISSOLVE_DURATION;
       const rem = Math.max(0, Math.min(totalDur, state.dismemberTimer));
       const elapsed = totalDur - rem;
-      // Dissolve curve: holds full splatter for ~4.0s while dripping, then dissolves organically over the last 2.0s to 0 at 6.0s
-      const dissolveProgress = elapsed > 4.0 ? Math.min(1, (elapsed - 4.0) / 2.0) : 0;
+      // Dissolve curve: holds full wet splatter for ~0.95s while dripping, then smoothly dissolves away to 0 at 2.5s
+      const dissolveStart = totalDur * 0.38;
+      const dissolveProgress = elapsed > dissolveStart ? Math.min(1, (elapsed - dissolveStart) / (totalDur - dissolveStart)) : 0;
       const globalAlpha = 1 - dissolveProgress * dissolveProgress;
 
-      // Deterministic pseudo-random helper keyed by dismemberSeed so splatters stay anchored while animating
       const seedBase = (state.dismemberSeed || 1337) >>> 0;
       const rand = (idx) => {
         let x = (seedBase + idx * 374761393) >>> 0;
@@ -8320,30 +8593,29 @@ export class GameRenderer {
 
       ctx.save();
 
-      // 1. Expanding crimson detonation shockwave + arterial spray rays flying outward (0.0s -> 0.75s)
-      if (elapsed < 0.75) {
-        const blastT = elapsed / 0.75;
+      // 1. Expanding violet-crimson shockwave + smooth arterial spray rays flying outward (0.0s -> 0.52s)
+      if (elapsed < 0.52) {
+        const blastT = elapsed / 0.52;
         const maxR = Math.hypot(w, h) * 0.72;
         const ringR = maxR * (0.08 + 0.92 * Math.pow(blastT, 0.55));
         const ringAlpha = (1 - blastT) * 0.85;
 
-        ctx.strokeStyle = `rgba(220, 10, 32, ${ringAlpha})`;
-        ctx.lineWidth = Math.max(4, (1 - blastT) * 34);
+        ctx.strokeStyle = `rgba(168, 85, 247, ${ringAlpha * 0.78})`;
+        ctx.lineWidth = Math.max(4, (1 - blastT) * 30);
         ctx.beginPath();
         ctx.arc(w * 0.5, h * 0.5, ringR, 0, Math.PI * 2);
         ctx.stroke();
 
-        // Moving arterial blood spray streaks shooting outward from detonation center
-        for (let i = 0; i < 28; i++) {
-          const ang = (i / 28) * Math.PI * 2 + (rand(i + 10) - 0.5) * 0.22;
+        for (let i = 0; i < 24; i++) {
+          const ang = (i / 24) * Math.PI * 2 + (rand(i + 10) - 0.5) * 0.20;
           const speed = 0.7 + rand(i + 50) * 0.65;
           const rStart = maxR * Math.max(0, blastT * speed - 0.28);
           const rEnd = maxR * Math.min(1.15, blastT * speed);
           if (rEnd <= rStart) continue;
           ctx.strokeStyle = i % 3 === 0
-            ? `rgba(140, 0, 18, ${ringAlpha * 0.9})`
-            : `rgba(225, 16, 38, ${ringAlpha * 0.85})`;
-          ctx.lineWidth = (2.5 + rand(i + 90) * 6.5) * (1 - blastT * 0.45);
+            ? `rgba(135, 0, 20, ${ringAlpha * 0.92})`
+            : `rgba(215, 16, 36, ${ringAlpha * 0.88})`;
+          ctx.lineWidth = (2.5 + rand(i + 90) * 6.0) * (1 - blastT * 0.45);
           ctx.lineCap = 'round';
           ctx.beginPath();
           ctx.moveTo(w * 0.5 + Math.cos(ang) * rStart, h * 0.5 + Math.sin(ang) * rStart);
@@ -8352,79 +8624,82 @@ export class GameRenderer {
         }
       }
 
-      // 2. Crimson blood-soaked radial vignette that pulses then dissolves away
+      // 2. Glossy crimson blood-soaked radial vignette
       const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.14, w * 0.5, h * 0.5, Math.max(w, h) * 0.78);
       vig.addColorStop(0, 'rgba(130, 0, 14, 0)');
-      vig.addColorStop(0.55, `rgba(145, 0, 18, ${0.26 * globalAlpha})`);
-      vig.addColorStop(1, `rgba(110, 0, 12, ${0.68 * globalAlpha})`);
+      vig.addColorStop(0.55, `rgba(145, 4, 18, ${0.24 * globalAlpha})`);
+      vig.addColorStop(1, `rgba(105, 0, 14, ${0.64 * globalAlpha})`);
       ctx.fillStyle = vig;
       ctx.fillRect(0, 0, w, h);
 
-      // 3. Blood splatters everywhere on screen: rapid staggered splat impacts, slow wet gravity drips, then organic dissolve!
-      const splatCount = 34;
+      // 3. Smooth glossy curved liquid blood blotches with shiny wet highlights, dissolving cleanly in 2.5s
+      const splatCount = 28;
       const minDim = Math.min(w, h);
       for (let i = 0; i < splatCount; i++) {
-        const appearAt = 0.03 + rand(i * 11 + 1) * 0.42;
+        const appearAt = 0.02 + rand(i * 11 + 1) * 0.24;
         if (elapsed < appearAt) continue;
 
         const localAge = elapsed - appearAt;
-        // Splat impact overshoot animation (0 -> 1.18 -> 1.0 in first 0.18s)
-        const impactT = Math.min(1, localAge / 0.18);
+        const impactT = Math.min(1, localAge / 0.14);
         const impactScale = impactT < 0.7
-          ? (impactT / 0.7) * 1.18
-          : 1.18 - ((impactT - 0.7) / 0.3) * 0.18;
+          ? (impactT / 0.7) * 1.15
+          : 1.15 - ((impactT - 0.7) / 0.3) * 0.15;
 
-        // Per-splat staggered dissolve threshold so blood breaks apart & fades unevenly like dissolving liquid
-        const splatDissolveStart = 3.75 + rand(i * 11 + 2) * 0.85;
+        const splatDissolveStart = 0.85 + rand(i * 11 + 2) * 0.45;
         const splatDissolveT = elapsed > splatDissolveStart
-          ? Math.min(1, (elapsed - splatDissolveStart) / Math.max(0.45, totalDur - splatDissolveStart))
+          ? Math.min(1, (elapsed - splatDissolveStart) / Math.max(0.35, totalDur - splatDissolveStart))
           : 0;
-        const splatAlpha = (1 - splatDissolveT * splatDissolveT) * (0.78 + rand(i * 11 + 3) * 0.22);
+        const splatAlpha = (1 - splatDissolveT * splatDissolveT) * (0.80 + rand(i * 11 + 3) * 0.20);
         if (splatAlpha <= 0.01) continue;
 
-        // Spread splatters across the entire viewport (edges + mid-screen)
         const baseX = (0.04 + rand(i * 11 + 4) * 0.92) * w;
         const baseY = (0.04 + rand(i * 11 + 5) * 0.86) * h;
-        const baseR = minDim * (0.022 + rand(i * 11 + 6) * 0.056) * impactScale * (1 - splatDissolveT * 0.42);
-        // Continuous downward ooze / drip motion
-        const dripSpeed = (14 + rand(i * 11 + 7) * 34) * (h / 720);
-        const dripLen = Math.min(h * 0.34, Math.max(0, localAge - 0.12) * dripSpeed) * (1 - splatDissolveT * 0.55);
+        const baseR = minDim * (0.022 + rand(i * 11 + 6) * 0.052) * impactScale * (1 - splatDissolveT * 0.38);
+        const dripSpeed = (22 + rand(i * 11 + 7) * 42) * (h / 720);
+        const dripLen = Math.min(h * 0.28, Math.max(0, localAge - 0.08) * dripSpeed) * (1 - splatDissolveT * 0.50);
         const isDark = i % 3 === 0;
         const fillMain = isDark
-          ? `rgba(118, 0, 16, ${splatAlpha})`
-          : `rgba(190, 8, 28, ${splatAlpha})`;
+          ? `rgba(128, 3, 18, ${splatAlpha})`
+          : `rgba(196, 10, 28, ${splatAlpha})`;
         const fillCore = isDark
-          ? `rgba(74, 0, 10, ${splatAlpha * 0.95})`
-          : `rgba(135, 0, 18, ${splatAlpha * 0.92})`;
+          ? `rgba(82, 0, 12, ${splatAlpha * 0.95})`
+          : `rgba(148, 3, 18, ${splatAlpha * 0.92})`;
 
-        // Organic jagged multi-lobe blood blotch
+        // Smooth organic Bezier-curved liquid blotch (zero harsh jagged corners)
         ctx.fillStyle = fillMain;
         ctx.beginPath();
-        const lobes = 9;
-        for (let k = 0; k <= lobes; k++) {
+        const lobes = 8;
+        const pts = [];
+        for (let k = 0; k < lobes; k++) {
           const a = (k / lobes) * Math.PI * 2;
-          const wobble = 0.66 + rand(i * 23 + (k % lobes) + 100) * 0.62;
-          const px = baseX + Math.cos(a) * baseR * wobble;
-          const py = baseY + Math.sin(a) * baseR * wobble;
-          if (k === 0) ctx.moveTo(px, py);
-          else ctx.lineTo(px, py);
+          const wobble = 0.78 + rand(i * 23 + k + 100) * 0.42;
+          pts.push([baseX + Math.cos(a) * baseR * wobble, baseY + Math.sin(a) * baseR * wobble]);
+        }
+        const firstMidX = (pts[lobes - 1][0] + pts[0][0]) * 0.5;
+        const firstMidY = (pts[lobes - 1][1] + pts[0][1]) * 0.5;
+        ctx.moveTo(firstMidX, firstMidY);
+        for (let k = 0; k < lobes; k++) {
+          const next = pts[(k + 1) % lobes];
+          const mx = (pts[k][0] + next[0]) * 0.5;
+          const my = (pts[k][1] + next[1]) * 0.5;
+          ctx.quadraticCurveTo(pts[k][0], pts[k][1], mx, my);
         }
         ctx.closePath();
         ctx.fill();
 
-        // Deeper wet crimson core
+        // Rich glossy inner pool
         ctx.fillStyle = fillCore;
         ctx.beginPath();
-        ctx.arc(baseX, baseY, baseR * 0.56, 0, Math.PI * 2);
+        ctx.arc(baseX, baseY, baseR * 0.58, 0, Math.PI * 2);
         ctx.fill();
 
-        // Moving wet gravity drip streak running down from the blotch
+        // Smooth wet gravity drip streak
         if (dripLen > 3) {
           const dripW = Math.max(2.2, baseR * 0.24);
           ctx.fillStyle = fillMain;
           ctx.beginPath();
-          ctx.moveTo(baseX - dripW * 0.55, baseY + baseR * 0.2);
-          ctx.lineTo(baseX + dripW * 0.55, baseY + baseR * 0.2);
+          ctx.moveTo(baseX - dripW * 0.52, baseY + baseR * 0.2);
+          ctx.lineTo(baseX + dripW * 0.52, baseY + baseR * 0.2);
           ctx.lineTo(baseX + dripW * 0.34, baseY + baseR * 0.3 + dripLen);
           ctx.arc(baseX, baseY + baseR * 0.3 + dripLen, dripW * 0.42, 0, Math.PI, false);
           ctx.lineTo(baseX - dripW * 0.34, baseY + baseR * 0.3 + dripLen);
@@ -8432,24 +8707,29 @@ export class GameRenderer {
           ctx.fill();
         }
 
-        // Satellite blood droplets sprayed outward around each main blotch
-        for (let d = 0; d < 4; d++) {
+        // Smooth round satellite droplets
+        for (let d = 0; d < 3; d++) {
           const da = rand(i * 17 + d * 3 + 200) * Math.PI * 2;
-          const dDist = baseR * (1.25 + rand(i * 17 + d * 3 + 201) * 1.45) * Math.min(1, localAge / 0.16);
-          const dRad = Math.max(1.5, baseR * (0.12 + rand(i * 17 + d * 3 + 202) * 0.18));
+          const dDist = baseR * (1.25 + rand(i * 17 + d * 3 + 201) * 1.35) * Math.min(1, localAge / 0.14);
+          const dRad = Math.max(1.5, baseR * (0.12 + rand(i * 17 + d * 3 + 202) * 0.16));
           const dx = baseX + Math.cos(da) * dDist;
-          const dy = baseY + Math.sin(da) * dDist + Math.max(0, localAge - 0.2) * dripSpeed * 0.22;
+          const dy = baseY + Math.sin(da) * dDist + Math.max(0, localAge - 0.16) * dripSpeed * 0.22;
           ctx.fillStyle = fillMain;
           ctx.beginPath();
           ctx.arc(dx, dy, dRad, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        // Subtle wet specular gleam before dissolve
-        if (splatDissolveT < 0.6) {
-          ctx.fillStyle = `rgba(255, 175, 185, ${(1 - splatDissolveT / 0.6) * 0.24 * splatAlpha})`;
+        // Bright shiny glossy specular highlight crescent + wet pinpoint glint!
+        if (splatDissolveT < 0.78) {
+          const shineA = (1 - splatDissolveT / 0.78) * splatAlpha;
+          ctx.fillStyle = `rgba(255, 228, 232, ${shineA * 0.62})`;
           ctx.beginPath();
-          ctx.arc(baseX - baseR * 0.22, baseY - baseR * 0.22, Math.max(1.5, baseR * 0.18), 0, Math.PI * 2);
+          ctx.ellipse(baseX - baseR * 0.22, baseY - baseR * 0.24, Math.max(2, baseR * 0.24), Math.max(1.5, baseR * 0.14), -0.45, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = `rgba(255, 255, 255, ${shineA * 0.56})`;
+          ctx.beginPath();
+          ctx.arc(baseX - baseR * 0.28, baseY - baseR * 0.30, Math.max(1.4, baseR * 0.09), 0, Math.PI * 2);
           ctx.fill();
         }
       }
@@ -8457,17 +8737,15 @@ export class GameRenderer {
       ctx.restore();
     }
 
-    // Flashing radiant GOLD screen effect every 75 kills (Challenge Milestone)!
+    // Flashing radiant GOLD screen effect every 75 kills (13% smaller text)
     if (state.goldMilestoneFlash > 0) {
       const fade = Math.min(1, state.goldMilestoneFlash / 0.85);
       const strobe = 0.35 + 0.65 * Math.abs(Math.sin(this.time * 16.0));
       const goldAlpha = fade * strobe;
 
-      // Full-screen flashing golden pulse wash
       ctx.fillStyle = `rgba(255, 215, 40, ${goldAlpha * 0.28})`;
       ctx.fillRect(0, 0, w, h);
 
-      // Radiant flashing gold radial border vignette
       const gg = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.16, w * 0.5, h * 0.5, Math.max(w, h) * 0.72);
       gg.addColorStop(0, 'rgba(255, 230, 80, 0)');
       gg.addColorStop(0.62, `rgba(255, 200, 20, ${goldAlpha * 0.32})`);
@@ -8475,29 +8753,26 @@ export class GameRenderer {
       ctx.fillStyle = gg;
       ctx.fillRect(0, 0, w, h);
 
-      // Bold flashing golden milestone title across upper-center screen
       ctx.save();
       ctx.globalAlpha = Math.min(1, fade * (0.68 + 0.32 * strobe));
       ctx.textAlign = 'center';
-      ctx.shadowColor = '#ffd700';
-      ctx.shadowBlur = 24;
-      ctx.font = `300 ${Math.round(Math.min(48, Math.max(26, w * 0.036)))}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif`;
+      ctx.font = `300 ${Math.round(Math.min(48, Math.max(26, w * 0.036)) * 0.87)}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif`;
       const mKills = state.goldMilestoneKills || 75;
       ctx.strokeStyle = 'rgba(40, 24, 0, 0.92)';
-      ctx.lineWidth = 6;
+      ctx.lineWidth = 5;
       const headline = `★ ${mKills} KILLS — GOLD RUSH! ★`;
       ctx.strokeText(headline, w * 0.5, h * 0.22);
       ctx.fillStyle = strobe > 0.65 ? '#fff7b0' : '#ffd700';
       ctx.fillText(headline, w * 0.5, h * 0.22);
-      ctx.font = '300 15px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
-      ctx.lineWidth = 3;
-      ctx.strokeText('+1,000 PTS', w * 0.5, h * 0.22 + 28);
+      ctx.font = '300 13px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+      ctx.lineWidth = 2.6;
+      ctx.strokeText('+1,000 PTS', w * 0.5, h * 0.22 + 24);
       ctx.fillStyle = '#fde047';
-      ctx.fillText('+1,000 PTS', w * 0.5, h * 0.22 + 28);
+      ctx.fillText('+1,000 PTS', w * 0.5, h * 0.22 + 24);
       ctx.restore();
     }
 
-    // Dark-green 5-second Aegis Immunity protective aura overlay
+    // Dark-green 5-second Aegis Immunity protective aura overlay (13% smaller text)
     if (state.immunityTimer > 0) {
       const pulse = 0.65 + 0.35 * Math.sin(this.time * 9.5);
       const fade = Math.min(1, state.immunityTimer / 0.6);
@@ -8510,10 +8785,8 @@ export class GameRenderer {
 
       ctx.save();
       ctx.textAlign = 'center';
-      ctx.font = '300 13px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
+      ctx.font = '300 11.3px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif';
       ctx.fillStyle = `rgba(134, 239, 172, ${0.92 * fade})`;
-      ctx.shadowColor = '#15803d';
-      ctx.shadowBlur = 12;
       ctx.fillText(`${state.immunityTimer.toFixed(1)}s`, w * 0.5, h * 0.14);
       ctx.restore();
     }
@@ -8672,48 +8945,57 @@ export class GameRenderer {
       ctx.restore();
     }
 
-    // C. Extra-Realistic Glossy Wet Arterial Visor Blood Splatters & Oozing Drip Trails!
+    // C. Extra-Smooth Glossy Wet Arterial Visor Blood Splatters (dissolves cleanly in 2.5 seconds!)
     for (const b of this.visorBlood) {
-      const alpha = Math.min(0.94, (b.life / b.maxLife) * 1.4);
+      const lifeRatio = Math.max(0, Math.min(1, b.life / Math.max(0.01, b.maxLife || SCREEN_BLOOD_DISSOLVE_DURATION)));
+      // Smooth liquid dissolve curve: holds glossy wet sheen briefly, then dissolves smoothly away by 2.5s
+      const dissolveCurve = lifeRatio > 0.62 ? 1.0 : Math.pow(lifeRatio / 0.62, 1.35);
+      const alpha = Math.min(0.95, dissolveCurve * 0.96);
+      if (alpha <= 0.01) continue;
+      const rad = b.r * (0.72 + 0.28 * dissolveCurve);
       const px = b.x * w;
       const py = b.y * h + b.drip;
       if (b.drip > 3) {
         const trail = ctx.createLinearGradient(px, b.y * h, px, py);
-        trail.addColorStop(0, 'rgba(65, 0, 6, 0)');
-        trail.addColorStop(0.45, `rgba(118, 2, 11, ${alpha * 0.72})`);
-        trail.addColorStop(1, `rgba(160, 4, 15, ${alpha * 0.92})`);
+        trail.addColorStop(0, 'rgba(72, 0, 8, 0)');
+        trail.addColorStop(0.42, `rgba(138, 4, 14, ${alpha * 0.72})`);
+        trail.addColorStop(1, `rgba(182, 8, 20, ${alpha * 0.94})`);
         ctx.strokeStyle = trail;
-        ctx.lineWidth = Math.max(2.6, b.r * 0.25);
+        ctx.lineWidth = Math.max(2.4, rad * 0.24);
         ctx.lineCap = 'round';
         ctx.beginPath();
         ctx.moveTo(px, b.y * h);
         ctx.lineTo(px, py);
         ctx.stroke();
 
-        // Subtle wet highlight thread running down the drip streak
-        ctx.strokeStyle = `rgba(255, 220, 224, ${alpha * 0.30})`;
-        ctx.lineWidth = Math.max(1, b.r * 0.06);
+        // Smooth glossy wet highlight thread running down the drip streak
+        ctx.strokeStyle = `rgba(255, 232, 236, ${alpha * 0.46})`;
+        ctx.lineWidth = Math.max(1.1, rad * 0.07);
         ctx.beginPath();
-        ctx.moveTo(px - b.r * 0.06, b.y * h + b.drip * 0.25);
-        ctx.lineTo(px - b.r * 0.05, py - b.r * 0.35);
+        ctx.moveTo(px - rad * 0.06, b.y * h + b.drip * 0.22);
+        ctx.lineTo(px - rad * 0.05, py - rad * 0.30);
         ctx.stroke();
       }
-      // Deep translucent venous-to-arterial liquid droplet with dark meniscus rim
-      const grad = ctx.createRadialGradient(px - b.r * 0.16, py - b.r * 0.18, 1.5, px, py, b.r * 1.05);
-      grad.addColorStop(0, `rgba(54, 0, 5, ${alpha * 0.96})`);
-      grad.addColorStop(0.48, `rgba(148, 3, 14, ${alpha * 0.94})`);
-      grad.addColorStop(0.84, `rgba(88, 1, 8, ${alpha * 0.86})`);
-      grad.addColorStop(1, 'rgba(40, 0, 5, 0)');
+      // Silky translucent liquid droplet with deep crimson meniscus rim
+      const grad = ctx.createRadialGradient(px - rad * 0.18, py - rad * 0.22, 1.2, px, py, rad * 1.04);
+      grad.addColorStop(0, `rgba(185, 8, 22, ${alpha * 0.96})`);
+      grad.addColorStop(0.45, `rgba(138, 3, 14, ${alpha * 0.95})`);
+      grad.addColorStop(0.82, `rgba(74, 0, 8, ${alpha * 0.88})`);
+      grad.addColorStop(1, 'rgba(38, 0, 5, 0)');
       ctx.fillStyle = grad;
       ctx.beginPath();
-      ctx.ellipse(px, py, b.r * 0.78, b.r * 1.18, 0, 0, Math.PI * 2);
+      ctx.ellipse(px, py, rad * 0.80, rad * 1.14, 0, 0, Math.PI * 2);
       ctx.fill();
 
-      // Crisp wet glass-surface specular glint on the upper-left bulge of the droplet
-      if (b.r >= 5) {
-        ctx.fillStyle = `rgba(255, 232, 235, ${alpha * 0.54})`;
+      // Bright shiny wet-glass specular crescent + pinpoint gleam on upper-left bulge
+      if (rad >= 4.5) {
+        ctx.fillStyle = `rgba(255, 240, 244, ${alpha * 0.74})`;
         ctx.beginPath();
-        ctx.ellipse(px - b.r * 0.24, py - b.r * 0.30, b.r * 0.18, b.r * 0.30, -0.35, 0, Math.PI * 2);
+        ctx.ellipse(px - rad * 0.24, py - rad * 0.32, rad * 0.20, rad * 0.32, -0.38, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = `rgba(255, 255, 255, ${alpha * 0.62})`;
+        ctx.beginPath();
+        ctx.arc(px - rad * 0.30, py - rad * 0.42, Math.max(1.2, rad * 0.09), 0, Math.PI * 2);
         ctx.fill();
       }
     }
@@ -8797,10 +9079,10 @@ export class GameRenderer {
       ctx.translate(w * 0.5, h * 0.5);
       ctx.rotate(-rel);
       ctx.strokeStyle = `rgba(255, 25, 65, ${Math.min(1, state.damageDirTimer * 1.4)})`;
-      ctx.lineWidth = 11;
+      ctx.lineWidth = 10;
       ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.arc(0, 0, Math.min(w, h) * 0.2, -Math.PI * 0.65, -Math.PI * 0.35);
+      ctx.arc(0, 0, Math.min(w, h) * 0.19, -Math.PI * 0.65, -Math.PI * 0.35);
       ctx.stroke();
       ctx.restore();
     }
@@ -8808,14 +9090,14 @@ export class GameRenderer {
     // E. Tactical Crosshair + Hitmarker
     this._drawCrosshairAndHitmarker(ctx, w, h, state);
 
-    // F. Floating Score Popups (powerup popups float cleanly on the right edge of screen)
+    // F. Floating Score Popups (13% smaller — scaled by 0.87)
     for (const pop of state.scorePopups) {
       const t = 1 - pop.life / pop.maxLife;
-      const scale = t < 0.14 ? 0.6 + (t / 0.14) * 0.6 : 1.0;
+      const scale = (t < 0.14 ? 0.6 + (t / 0.14) * 0.6 : 1.0) * 0.87;
       const alpha = pop.life < 0.35 ? pop.life / 0.35 : 1.0;
       const isRight = Boolean(pop.rightSide);
-      const px = isRight ? (w - 22 + pop.offsetX) : (w * 0.5 + 78 + pop.offsetX);
-      const py = isRight ? (Math.min(h * 0.36, 168) - t * 34 + pop.offsetY) : (h * 0.5 - 12 - t * 56 + pop.offsetY);
+      const px = isRight ? (w - 20 + pop.offsetX) : (w * 0.5 + 70 + pop.offsetX);
+      const py = isRight ? (Math.min(h * 0.36, 152) - t * 30 + pop.offsetY) : (h * 0.5 - 10 - t * 50 + pop.offsetY);
       ctx.save();
       ctx.translate(px, py);
       ctx.scale(scale, scale);
@@ -8823,20 +9105,20 @@ export class GameRenderer {
       ctx.font = '300 22px Georgia, serif';
       ctx.textAlign = isRight ? 'right' : 'left';
       ctx.strokeStyle = '#0c0518';
-      ctx.lineWidth = 5;
+      ctx.lineWidth = 4.5;
       ctx.strokeText(pop.pointsText, 0, 0);
       ctx.fillStyle = pop.color || '#39ff14';
       ctx.fillText(pop.pointsText, 0, 0);
 
       ctx.font = '300 12.5px Georgia, serif';
-      ctx.lineWidth = 3.5;
+      ctx.lineWidth = 3.2;
       ctx.strokeText(pop.label, isRight ? -2 : 2, 18);
       ctx.fillStyle = '#ffffff';
       ctx.fillText(pop.label, isRight ? -2 : 2, 18);
       ctx.restore();
     }
 
-    // G. Tactical Dark Horror Minimap
+    // G. Tactical Dark Horror Minimap (13% smaller)
     this._drawMinimap(ctx, w, h, state);
 
     ctx.restore();
@@ -8882,12 +9164,12 @@ export class GameRenderer {
   _drawCrosshairAndHitmarker(ctx, w, h, state) {
     const cx = w * 0.5;
     const cy = h * 0.5;
-    const spreadPx = Math.max(4, (state.currentSpread * 520) * (1 - state.adsBlend * 0.72));
-    const len = 9.5 * (1 - state.adsBlend * 0.55);
+    const spreadPx = Math.max(3.5, (state.currentSpread * 460) * (1 - state.adsBlend * 0.72));
+    const len = 8.4 * (1 - state.adsBlend * 0.55);
 
     ctx.strokeStyle = 'rgba(230, 240, 250, 0.88)';
-    ctx.lineWidth = 2.0;
-    if (len > 3) {
+    ctx.lineWidth = 1.8;
+    if (len > 2.6) {
       ctx.beginPath();
       ctx.moveTo(cx - spreadPx - len, cy); ctx.lineTo(cx - spreadPx, cy);
       ctx.moveTo(cx + spreadPx, cy); ctx.lineTo(cx + spreadPx + len, cy);
@@ -8897,25 +9179,25 @@ export class GameRenderer {
     }
     ctx.fillStyle = state.adsBlend > 0.4 ? '#ff2e4c' : '#ffffff';
     ctx.beginPath();
-    ctx.arc(cx, cy, state.adsBlend > 0.4 ? 2.6 : 1.8, 0, Math.PI * 2);
+    ctx.arc(cx, cy, state.adsBlend > 0.4 ? 2.3 : 1.6, 0, Math.PI * 2);
     ctx.fill();
 
     if (state.reloading) {
       ctx.strokeStyle = '#ffd54f';
-      ctx.lineWidth = 3.2;
+      ctx.lineWidth = 2.8;
       ctx.beginPath();
-      ctx.arc(cx, cy, 24, -Math.PI * 0.5, -Math.PI * 0.5 + state.reloadProgress * Math.PI * 2);
+      ctx.arc(cx, cy, 21, -Math.PI * 0.5, -Math.PI * 0.5 + state.reloadProgress * Math.PI * 2);
       ctx.stroke();
     }
 
     if (state.hitmarkerTimer > 0) {
       const a = Math.min(1, state.hitmarkerTimer * 5);
-      const sz = state.hitmarkerKill ? 17 : 12;
-      const gap = 5;
+      const sz = state.hitmarkerKill ? 15 : 10.5;
+      const gap = 4.5;
       ctx.save();
       ctx.globalAlpha = a;
       ctx.strokeStyle = state.hitmarkerHeadshot ? '#ffd54f' : state.hitmarkerKill ? '#ff1744' : '#ffffff';
-      ctx.lineWidth = state.hitmarkerKill ? 3.5 : 2.5;
+      ctx.lineWidth = state.hitmarkerKill ? 3.1 : 2.2;
       ctx.beginPath();
       ctx.moveTo(cx - sz, cy - sz); ctx.lineTo(cx - gap, cy - gap);
       ctx.moveTo(cx + sz, cy - sz); ctx.lineTo(cx + gap, cy - gap);
@@ -8925,16 +9207,17 @@ export class GameRenderer {
 
       if (state.hitmarkerHeadshot) {
         ctx.strokeStyle = '#ff1744';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath(); ctx.arc(cx, cy, sz + 5, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = 2.0;
+        ctx.beginPath(); ctx.arc(cx, cy, sz + 4.5, 0, Math.PI * 2); ctx.stroke();
       }
       ctx.restore();
     }
   }
 
   _drawMinimap(ctx, w, h, state) {
-    const size = Math.min(138, Math.max(106, w * 0.13));
-    const pad = 12;
+    // 13% smaller gameplay HUD minimap & enemy counter
+    const size = Math.round(Math.min(138, Math.max(106, w * 0.13)) * 0.87);
+    const pad = 10;
     const x0 = pad;
     const y0 = pad;
     const mapRadius = MAP_CONFIG.radius || MAP_CONFIG.halfSize;
@@ -8945,30 +9228,26 @@ export class GameRenderer {
 
     ctx.save();
 
-    // Minimalist matte dark translucent circular backdrop with soft fading red outer glow
-    const redGlowPulse = 0.52 + 0.24 * Math.sin(this.time * 2.1);
-    ctx.save();
-    ctx.shadowColor = `rgba(220, 38, 38, ${redGlowPulse.toFixed(2)})`;
-    ctx.shadowBlur = 22;
-    ctx.fillStyle = 'rgba(10, 12, 16, 0.78)';
-    ctx.strokeStyle = `rgba(239, 68, 68, ${(0.34 + 0.16 * Math.sin(this.time * 2.1)).toFixed(2)})`;
-    ctx.lineWidth = 1.45;
+    // Minimalist matte dark translucent circular backdrop (soft crimson rim without expensive blur lag)
+    const redGlowPulse = 0.42 + 0.18 * Math.sin(this.time * 2.1);
+    ctx.fillStyle = 'rgba(10, 12, 16, 0.80)';
+    ctx.strokeStyle = `rgba(239, 68, 68, ${redGlowPulse.toFixed(2)})`;
+    ctx.lineWidth = 1.6;
     if (MAP_CONFIG.circular) {
       ctx.beginPath();
       ctx.arc(cx, cy, rPx, 0, Math.PI * 2);
     } else {
-      this._roundRect(ctx, x0, y0, size, size, 10);
+      this._roundRect(ctx, x0, y0, size, size, 9);
     }
     ctx.fill();
     ctx.stroke();
-    ctx.restore();
 
     ctx.save();
     if (MAP_CONFIG.circular) {
       ctx.beginPath();
       ctx.arc(cx, cy, rPx - 0.5, 0, Math.PI * 2);
     } else {
-      this._roundRect(ctx, x0, y0, size, size, 10);
+      this._roundRect(ctx, x0, y0, size, size, 9);
     }
     ctx.clip();
 
@@ -8984,7 +9263,20 @@ export class GameRenderer {
       ctx.stroke();
     }
 
-    // Subtle flat minimal silhouettes for map cover (fill only, zero strokes/lines)
+    // Vance's Underground Trophy Vault & Descending Stairwell indicator in warm bronze-gold
+    if (MAP_CONFIG.trophyRoom) {
+      const ch = MAP_CONFIG.trophyRoom.chamber;
+      const st = MAP_CONFIG.trophyRoom.stairs;
+      ctx.fillStyle = 'rgba(217, 158, 46, 0.24)';
+      ctx.fillRect(toMapX(ch.x0), toMapY(ch.z0), (ch.x1 - ch.x0) * scale, (ch.z1 - ch.z0) * scale);
+      ctx.strokeStyle = 'rgba(250, 204, 21, 0.58)';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(toMapX(ch.x0), toMapY(ch.z0), (ch.x1 - ch.x0) * scale, (ch.z1 - ch.z0) * scale);
+      ctx.fillStyle = 'rgba(245, 188, 66, 0.42)';
+      ctx.fillRect(toMapX(st.x0), toMapY(st.z0), (st.x1 - st.x0) * scale, (st.z1 - st.z0) * scale);
+    }
+
+    // Subtle flat minimal silhouettes for map cover
     ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
     for (const b of MAP_CONFIG.boxes) {
       if (b.y0 > 2.8) continue;
@@ -8995,29 +9287,48 @@ export class GameRenderer {
       ctx.fillRect(bx, by, bw, bd);
     }
 
-    // Wall Weapon Buys — crisp BOX icons on the minimap (gold/amber to buy, bright green if owned)
+    // Wall Weapon Buys — crisp BOX icons on the minimap
     for (const ww of MAP_CONFIG.wallWeapons || []) {
       const wx = toMapX(ww.x);
       const wy = toMapY(ww.z);
       const owned = Boolean(state.unlockedWeapons && state.unlockedWeapons[ww.id]);
-      const bs = 6.2;
+      const bs = 5.4;
       ctx.fillStyle = owned ? '#39ff14' : '#ffd54f';
       ctx.fillRect(wx - bs * 0.5, wy - bs * 0.5, bs, bs);
       ctx.strokeStyle = '#090b10';
-      ctx.lineWidth = 1.1;
+      ctx.lineWidth = 1.0;
       ctx.strokeRect(wx - bs * 0.5, wy - bs * 0.5, bs, bs);
-      // Inner crate bar detail so it unmistakably reads as a box icon
       ctx.fillStyle = '#090b10';
-      ctx.fillRect(wx - bs * 0.25, wy - 0.6, bs * 0.5, 1.2);
+      ctx.fillRect(wx - bs * 0.25, wy - 0.5, bs * 0.5, 1.0);
     }
 
-    // Minimalist Enemies — solid bright RED dots (Hollow Celestial renders as a sharp sandy-gold diamond)
+    // Enemies — solid bright RED dots (Maul the Unending draws his entire long winding serpentine chain!)
     for (const a of state.aliens) {
       if (a.hp <= 0) continue;
       const mx = toMapX(a.x);
       const my = toMapY(a.z);
-      if (a.type === 'hollow_celestial') {
-        const dr = 6.2;
+      if (a.type === 'maul_unending' && a.segments && a.segments.length > 1) {
+        // Draw Maul's long articulated body winding around pillars
+        ctx.strokeStyle = 'rgba(220, 38, 38, 0.85)';
+        ctx.lineWidth = 3.2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        for (let si = 0; si < a.segments.length; si++) {
+          const seg = a.segments[si];
+          const sx = toMapX(seg.x);
+          const sy = toMapY(seg.z);
+          if (si === 0) ctx.moveTo(sx, sy);
+          else ctx.lineTo(sx, sy);
+        }
+        ctx.stroke();
+        // Glowing head marker
+        ctx.fillStyle = '#ff1744';
+        ctx.beginPath();
+        ctx.arc(mx, my, 4.2, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (a.type === 'hollow_celestial') {
+        const dr = 5.4;
         ctx.fillStyle = '#f3c65f';
         ctx.beginPath();
         ctx.moveTo(mx, my - dr);
@@ -9027,42 +9338,42 @@ export class GameRenderer {
         ctx.closePath();
         ctx.fill();
         ctx.strokeStyle = '#5c360c';
-        ctx.lineWidth = 1.2;
+        ctx.lineWidth = 1.0;
         ctx.stroke();
       } else {
         ctx.fillStyle = '#ff2233';
-        const r = a.type === 'maul_unending' ? 5.6 : a.boss ? 4.8 : 3.2;
+        const r = a.boss ? 4.4 : 2.8;
         ctx.beginPath();
         ctx.arc(mx, my, r, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    // Remote Multiplayer Players (red for alien rivals, soft white for teammates)
+    // Remote Multiplayer Players
     for (const rp of state.remotePlayers) {
       if (!rp.alive) continue;
       ctx.fillStyle = rp.team === 'alien' ? '#ff2233' : 'rgba(255, 255, 255, 0.85)';
       ctx.beginPath();
-      ctx.arc(toMapX(rp.x), toMapY(rp.z), 3.4, 0, Math.PI * 2);
+      ctx.arc(toMapX(rp.x), toMapY(rp.z), 3.0, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Dropped Boss Gold Coins (tiny bright gold pips)
+    // Dropped Boss Gold Coins
     if (state.coins && state.coins.length > 0) {
       ctx.fillStyle = '#facc15';
       for (const c of state.coins) {
         ctx.beginPath();
-        ctx.arc(toMapX(c.x), toMapY(c.z), 1.7, 0, Math.PI * 2);
+        ctx.arc(toMapX(c.x), toMapY(c.z), 1.5, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    // Dropped Boss Trophies (glowing diamond relic icon)
+    // Dropped Boss Trophies
     if (state.trophies && state.trophies.length > 0) {
       for (const tr of state.trophies) {
         const tx = toMapX(tr.x);
         const ty = toMapY(tr.z);
-        const dr = 4.6;
+        const dr = 4.0;
         ctx.fillStyle = tr.color || '#ffd54f';
         ctx.beginPath();
         ctx.moveTo(tx, ty - dr);
@@ -9072,12 +9383,12 @@ export class GameRenderer {
         ctx.closePath();
         ctx.fill();
         ctx.strokeStyle = '#090b10';
-        ctx.lineWidth = 1.2;
+        ctx.lineWidth = 1.0;
         ctx.stroke();
       }
     }
 
-    // Soldier Vance — solid bright YELLOW directional marker (zero lines/strokes)
+    // Soldier Vance — solid bright YELLOW directional marker
     const px = toMapX(state.player.x);
     const py = toMapY(state.player.z);
     ctx.save();
@@ -9085,55 +9396,46 @@ export class GameRenderer {
     ctx.rotate(-state.camera.yaw);
     ctx.fillStyle = '#ffe600';
     ctx.beginPath();
-    ctx.moveTo(0, -6.5);
-    ctx.lineTo(4.8, 4.8);
-    ctx.lineTo(0, 2.2);
-    ctx.lineTo(-4.8, 4.8);
+    ctx.moveTo(0, -5.8);
+    ctx.lineTo(4.2, 4.2);
+    ctx.lineTo(0, 1.9);
+    ctx.lineTo(-4.2, 4.2);
     ctx.closePath();
     ctx.fill();
     ctx.restore();
 
     ctx.restore(); // end interior clip
 
-    // Enemies Remaining Counter — top-left right beside the minimap
+    // Enemies Remaining Counter — top-left right beside the minimap (13% smaller)
     let aliveCount = 0;
     for (const a of state.aliens || []) {
       if (a.hp > 0) aliveCount++;
     }
     const enemiesRemaining = Math.max(0, (state.waveRemaining || 0) + aliveCount);
     const cleared = enemiesRemaining === 0;
-    const bx = x0 + size + 10;
+    const bx = x0 + size + 8;
     const by = y0;
-    const bw = Math.max(58, Math.round(size * 0.46));
-    const bh = Math.max(42, Math.round(size * 0.34));
+    const bw = Math.max(50, Math.round(size * 0.46));
+    const bh = Math.max(36, Math.round(size * 0.34));
 
-    ctx.save();
-    ctx.shadowColor = `rgba(220, 38, 38, ${(0.48 + 0.24 * Math.sin(this.time * 2.1)).toFixed(2)})`;
-    ctx.shadowBlur = 20;
-    ctx.fillStyle = 'rgba(10, 12, 16, 0.78)';
+    ctx.fillStyle = 'rgba(10, 12, 16, 0.80)';
     ctx.strokeStyle = cleared ? 'rgba(57, 255, 20, 0.55)' : 'rgba(239, 68, 68, 0.58)';
-    ctx.lineWidth = 1.4;
-    this._roundRect(ctx, bx, by, bw, bh, 8);
+    ctx.lineWidth = 1.3;
+    this._roundRect(ctx, bx, by, bw, bh, 7);
     ctx.fill();
     ctx.stroke();
-    ctx.restore();
 
-    // Small status dot + remaining count (minimal wording)
     const dotY = by + bh * 0.5;
     ctx.fillStyle = cleared ? '#39ff14' : '#ff2233';
     ctx.beginPath();
-    ctx.arc(bx + 12, dotY, 3.2, 0, Math.PI * 2);
+    ctx.arc(bx + 10, dotY, 2.8, 0, Math.PI * 2);
     ctx.fill();
 
-    // Thin tabular remaining count
-    ctx.font = `300 ${Math.max(20, Math.round(bh * 0.50))}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif`;
+    ctx.font = `300 ${Math.max(17, Math.round(bh * 0.50))}px -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.shadowColor = cleared ? 'rgba(57, 255, 20, 0.6)' : 'rgba(255, 34, 51, 0.65)';
-    ctx.shadowBlur = 10;
     ctx.fillStyle = cleared ? '#39ff14' : '#ff3b4e';
     ctx.fillText(String(enemiesRemaining), bx + bw * 0.60, dotY + 1);
-    ctx.shadowBlur = 0;
 
     ctx.restore();
   }

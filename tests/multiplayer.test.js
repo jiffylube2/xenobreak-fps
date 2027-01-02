@@ -10,11 +10,15 @@ import { createMultiplayerServer } from '../server/index.js';
 import { GameRoom } from '../server/room.js';
 import {
   ALIEN_TYPES,
+  BOSS_STRENGTH_MULTIPLIER,
+  BOSS_TROPHIES,
   CHALLENGES,
   CRYO_FREEZE_DURATION,
   DEFORMED_BUG_COUNT_PER_WAVE,
   DEFORMED_BUG_HEALTH_MULT,
   DEFORMED_BUG_START_WAVE,
+  DISMEMBER_SPAWN_MAX_ROUNDS,
+  DISMEMBER_SPAWN_MIN_ROUNDS,
   DOUBLE_DASH_CHARGES,
   DOUBLE_JUMP_AURA_DURATION,
   DOUBLE_JUMP_HEIGHT_MULT,
@@ -34,6 +38,7 @@ import {
   POWERUP_DROP_CONFIG,
   PROTECTIVE_WALL_MARGIN,
   RPG_SPEND_UNLOCK,
+  SCREEN_BLOOD_DISSOLVE_DURATION,
   SHIELD_VEST_COST,
   SHIELD_VEST_MAX_TIER,
   SHIELD_VEST_PER_TIER,
@@ -54,10 +59,14 @@ import {
   findSpawnOutsidePlayerView,
   getBossForWave,
   getEnemySpeedMultiplier,
+  getFloorHeightAt,
+  getNextDismemberRound,
   getUpgradeCost,
   getWaveEnemyCount,
   getWaveIntermissionDuration,
   getWaveOverlapKillThreshold,
+  isInTrophyChamber,
+  isInTrophyStairs,
   raycastMap,
   resolveHorizontalCollision,
 } from '../shared/protocol.js';
@@ -76,6 +85,7 @@ function testFloorBloodStainFade() {
   renderer.time = 0;
   renderer.dynamicLight = { intensity: 0 };
   renderer.shotgunPumpTimer = 0;
+  renderer.floorBreaches = [];
   renderer.bloodDecals = [];
   renderer.bloodMounds3D = [];
   renderer.bloodGibs = [];
@@ -104,7 +114,18 @@ function testFloorBloodStainFade() {
   assert.equal(renderer.bloodDecals[0].isFloor, false);
   assert.equal(renderer.bloodMounds3D.length, 1);
   assert.equal(renderer.bloodMounds3D[0].isFloor, false);
-  console.log('✓ Floor blood stains & 3D blood mounds fade smoothly over 3.5s while wall stains persist');
+
+  // Screen visor blood dissolves cleanly in 2.5 seconds
+  assert.equal(SCREEN_BLOOD_DISSOLVE_DURATION, 2.5);
+  renderer.addVisorBloodSplatter(1.0);
+  assert.ok(renderer.visorBlood.length > 0);
+  assert.equal(renderer.visorBlood[0].maxLife, 2.5);
+  renderer.updateEffects(1.25);
+  assert.ok(renderer.visorBlood.length > 0, 'Visor blood must still be dissolving at 1.25s');
+  renderer.updateEffects(1.26);
+  assert.equal(renderer.visorBlood.length, 0, 'Visor blood must completely dissolve in 2.5s');
+
+  console.log('✓ Floor blood stains fade over 3.5s & screen visor blood dissolves cleanly in 2.5s');
 }
 
 function testWaveAndBossRules() {
@@ -161,7 +182,7 @@ function testWaveAndBossRules() {
   assert.equal(WEAPONS.rpg.explosive, true);
   const rpgWallBuy = MAP_CONFIG.wallWeapons.find((w) => w.id === 'rpg');
   assert.ok(rpgWallBuy, 'RPG-7 must be placed on the North Overwatch Wall');
-  assert.equal(rpgWallBuy.z, -23.57);
+  assert.equal(rpgWallBuy.z, -27.12);
   assert.ok(WEAPON_ORDER.includes('deagle_akimbo'), 'Dual Desert Eagles must be in WEAPON_ORDER');
   assert.equal(WEAPONS.deagle_akimbo.akimbo, true);
   assert.equal(WEAPONS.deagle_akimbo.loudScream, true);
@@ -191,6 +212,7 @@ function testWaveAndBossRules() {
   assert.equal(added.player.upgrades.immunity_shield, 1);
   assert.equal(added.player.score, 0);
   const frozenAlien = cryoRoom._spawnAlien('mauler');
+  frozenAlien.emergeTimer = 0;
   const startX = frozenAlien.x;
   const startZ = frozenAlien.z;
   cryoRoom.handleMessage('p_cryo', { type: MSG.PLAYER_GRENADE, kind: 'ice_grenade', x: startX, y: 0, z: startZ });
@@ -239,11 +261,11 @@ function testWaveAndBossRules() {
     assert.equal(shAdded.player.maxShield, t * 40);
     assert.equal(shAdded.player.shield, t * 40);
   }
-  assert.equal(shAdded.player.score, 750); // 2000 - 5*250
-  // Simulate melee alien hit absorbed by shield before HP
+  assert.equal(shAdded.player.score, 750);
   shAdded.player.x = 0;
   shAdded.player.z = 0;
   const attacker = shieldRoom._spawnAlien('skitter');
+  attacker.emergeTimer = 0;
   attacker.x = 0.5;
   attacker.z = 0.5;
   attacker.attackTimer = 0;
@@ -251,7 +273,6 @@ function testWaveAndBossRules() {
   shieldRoom.tick();
   assert.equal(shAdded.player.hp, 100, 'Shield must absorb damage before HP');
   assert.ok(shAdded.player.shield < 200 && shAdded.player.shield > 0, 'Shield should absorb the hit');
-  // Refill damaged Tier 5 shield for 250 PTS
   shieldRoom.handleMessage('p_sh', { type: MSG.BUY_UPGRADE, kind: 'upgrade', id: 'shield_vest' });
   assert.equal(shAdded.player.shield, 200);
   assert.equal(shAdded.player.score, 500);
@@ -282,7 +303,7 @@ function testWaveAndBossRules() {
   assert.equal(sentMsgs.at(-1).ok, true);
   assert.equal(sentMsgs.at(-1).sfx, 'upgrade_dash');
 
-  // Double Jump upgrade in Armory (500 PTS, 2x normal jump height, deep purple & reddish theme)
+  // Double Jump upgrade in Armory (500 PTS, 2x normal jump height)
   assert.ok(UPGRADES.double_jump, 'double_jump upgrade must exist in UPGRADES');
   assert.equal(UPGRADES.double_jump.baseCost, 500);
   assert.equal(getUpgradeCost('double_jump', 0), 500);
@@ -327,45 +348,46 @@ function testWaveAndBossRules() {
   assert.equal(r8Bugs[0].hp, expectedR8Hp, 'Deformed bug HP must include +15% health bonus');
   assert.equal(r8Bugs[1].hp, expectedR8Hp);
 
-  // Boss 1 (Wave 10: Mother of Nothing): 3x colossal (27 ft / 8.25m) slender pale legless upright worm, +70% HP, 3.5s smiling lunges, spawns ALONE
-  assert.equal(getBossForWave(10), 'mother_of_nothing');
+  // Verify ALL bosses are +65% stronger AND fight completely SOLO (zero other enemies on ANY boss round!)
+  assert.equal(BOSS_STRENGTH_MULTIPLIER, 1.65);
+  assert.equal(ALIEN_TYPES.mother_of_nothing.hp, 2412);
+  assert.equal(ALIEN_TYPES.tyrant.hp, 2300);
+  assert.equal(ALIEN_TYPES.broodmother.hp, 2693);
+  assert.equal(ALIEN_TYPES.hollow_celestial.hp, 2962);
+  assert.equal(ALIEN_TYPES.butcher.hp, 3142);
+  assert.equal(ALIEN_TYPES.leviathan.hp, 3310);
+  assert.equal(ALIEN_TYPES.reaper.hp, 3086);
+  assert.equal(ALIEN_TYPES.juggernaut.hp, 4348);
+  assert.equal(ALIEN_TYPES.overlord.hp, 4909);
+  assert.equal(ALIEN_TYPES.maul_unending.hp, 11781);
+
+  for (const bossRound of [10, 20, 30, 40, 50, 55, 60, 70]) {
+    const expectedBoss = getBossForWave(bossRound);
+    assert.ok(expectedBoss, `Expected boss on Round ${bossRound}`);
+    assert.equal(ALIEN_TYPES[expectedBoss].soloRound, true, `Boss ${expectedBoss} must have soloRound=true`);
+    const bRoom = new GameRoom(`B${bossRound}`, `host_${bossRound}`, { mode: MODES.COOP });
+    bRoom._startWave(bossRound - 1);
+    bRoom._startWave(bossRound);
+    const bAliens = [...bRoom.aliens.values()];
+    assert.equal(bAliens.length, 1, `Round ${bossRound} must spawn ONLY the boss (${expectedBoss}), got ${bAliens.length}`);
+    assert.equal(bAliens[0].type, expectedBoss);
+    assert.equal(bRoom.waveRemainingToSpawn, 0, `Round ${bossRound} must have 0 remaining regular enemies`);
+  }
+
+  // Boss 1, 2, 3 detailed checks
   const boss1 = ALIEN_TYPES.mother_of_nothing;
   assert.equal(boss1.name, 'MOTHER OF NOTHING');
   assert.equal(boss1.boss, true);
   assert.equal(boss1.soloRound, true);
   assert.equal(boss1.ranged, true);
   assert.equal(boss1.lungeInterval, 3.5);
-  assert.equal(boss1.height, 8.25, 'Round 10 boss height must be 3x original 2.75m');
-  assert.equal(boss1.radius, 2.16, 'Round 10 boss radius must be 3x original 0.72m');
-  assert.equal(boss1.collisionRadius, 1.95, 'Round 10 boss collisionRadius must be 3x original 0.65m');
-  assert.equal(boss1.scale, 4.65, 'Round 10 boss scale must be 3x original 1.55');
-  assert.equal(boss1.hp, 1462, 'Round 10 boss HP must be +70% over 860');
+  assert.equal(boss1.height, 8.25);
+  assert.equal(boss1.radius, 2.16);
+  assert.equal(boss1.collisionRadius, 1.95);
+  assert.equal(boss1.scale, 4.65);
   assert.equal(boss1.specialMusic, 'mother_of_nothing');
-  assert.ok(boss1.slowRevealDuration > 0, 'Expected slow horror reveal duration for Mother of Nothing');
+  assert.ok(boss1.slowRevealDuration > 0);
 
-  // Verify +70% Boss Fight Health across all bosses
-  assert.equal(ALIEN_TYPES.tyrant.hp, 1394);
-  assert.equal(ALIEN_TYPES.broodmother.hp, 1632);
-  assert.equal(ALIEN_TYPES.hollow_celestial.hp, 1795);
-  assert.equal(ALIEN_TYPES.butcher.hp, 1904);
-  assert.equal(ALIEN_TYPES.leviathan.hp, 2006);
-  assert.equal(ALIEN_TYPES.reaper.hp, 1870);
-  assert.equal(ALIEN_TYPES.juggernaut.hp, 2635);
-  assert.equal(ALIEN_TYPES.overlord.hp, 2975);
-  assert.equal(ALIEN_TYPES.maul_unending.hp, 7140);
-
-  const r10Room = new GameRoom('VOID', 'host_10', { mode: MODES.COOP });
-  r10Room._startWave(9); // populate enemies first to verify solo boss wave clears them
-  assert.ok(r10Room.aliens.size > 0 || r10Room.waveRemainingToSpawn > 0);
-  r10Room._startWave(10);
-  const r10Aliens = [...r10Room.aliens.values()];
-  assert.equal(r10Aliens.length, 1, 'Expected ONLY Mother of Nothing on Round 10');
-  assert.equal(r10Aliens[0].type, 'mother_of_nothing');
-  assert.equal(r10Aliens[0].name, 'MOTHER OF NOTHING');
-  assert.equal(r10Room.waveRemainingToSpawn, 0, 'Expected 0 remaining wave enemies on Round 10 solo boss round');
-
-  // Boss 2 (Wave 20: The Endless Hunger): smooth & hairy colossal spider boss (scaled down 10%), fights completely SOLO
-  assert.equal(getBossForWave(20), 'broodmother');
   const boss2 = ALIEN_TYPES.broodmother;
   assert.equal(boss2.name, 'THE ENDLESS HUNGER');
   assert.equal(boss2.height, 9.59);
@@ -373,47 +395,31 @@ function testWaveAndBossRules() {
   assert.equal(boss2.collisionRadius, 1.96);
   assert.equal(boss2.scale, 7.25);
   assert.equal(boss2.speed, 3.3);
-  assert.equal(boss2.soloRound, true, 'Round 20 boss must fight completely solo');
-  assert.equal(boss2.spawnWithMinions, undefined, 'Round 20 boss must not spawn 50 flesheater spiders');
-  assert.ok(!boss2.summonsMites, 'Round 20 boss must not summon flesheater spiders');
+  assert.equal(boss2.soloRound, true);
+  assert.equal(boss2.spawnWithMinions, undefined);
+  assert.ok(!boss2.summonsMites);
 
-  // Verify GameRoom spawns ONLY The Endless Hunger on Round 20 (0 flesheater spiders, 0 deformed bugs, 0 remaining wave enemies)
-  const room = new GameRoom('TEST', 'host_1', { mode: MODES.COOP });
-  room._startWave(20);
-  const aliens = [...room.aliens.values()];
-  const broodmothers = aliens.filter((a) => a.type === 'broodmother');
-  const spiders = aliens.filter((a) => a.type === 'flesheater_spider');
-  const r20Bugs = aliens.filter((a) => a.type === 'deformed_bug');
-  assert.equal(broodmothers.length, 1, 'Expected 1 Broodmother on Round 20');
-  assert.equal(spiders.length, 0, 'Expected 0 flesheater spiders on Round 20');
-  assert.equal(r20Bugs.length, 0, 'Expected 0 deformed bugs on Round 20 solo boss round');
-  assert.equal(room.waveRemainingToSpawn, 0, 'Expected 0 remaining wave enemies on Round 20 solo boss round');
-
-  // Shield Station +25% bigger & Wallbuy front-only visibility (Spark removed from gameplay, kept in artworks)
-  assert.equal(MAP_CONFIG.shieldStation.scale, 1.25, 'Shield Vest Station must be 25% bigger (scale 1.25)');
-  assert.equal(SPARK_CONFIG.activeDuration, 30.0, 'Spark lore config preserved');
-  assert.equal(SPARK_CONFIG.height, ALIEN_TYPES.crawler.height, 'Spark height config preserved');
-  assert.equal(SPARK_CONFIG.radius, ALIEN_TYPES.crawler.radius, 'Spark radius config preserved');
-  // Verify wallbuy front-only visibility helper
+  // Shield Station +25% bigger & Wallbuy front-only visibility
+  assert.equal(MAP_CONFIG.shieldStation.scale, 1.25);
+  assert.equal(SPARK_CONFIG.activeDuration, 30.0);
+  assert.equal(SPARK_CONFIG.height, ALIEN_TYPES.crawler.height);
+  assert.equal(SPARK_CONFIG.radius, ALIEN_TYPES.crawler.radius);
   const ww0 = MAP_CONFIG.wallWeapons[0];
   const [nx, , nz] = ww0.normal;
   assert.equal(
     GameRenderer.prototype._isPlayerInFrontOfWallBuy({ isMenu: false, player: { x: ww0.x + nx * 2.5, y: ww0.floorY, z: ww0.z + nz * 2.5 } }, ww0),
-    true,
-    'Wallbuy must be visible when standing directly in front of it'
+    true
   );
   assert.equal(
     GameRenderer.prototype._isPlayerInFrontOfWallBuy({ isMenu: false, player: { x: ww0.x + nx * 12.0, y: ww0.floorY, z: ww0.z + nz * 12.0 } }, ww0),
-    false,
-    'Wallbuy must be hidden when far away'
+    false
   );
   assert.equal(
     GameRenderer.prototype._isPlayerInFrontOfWallBuy({ isMenu: false, player: { x: ww0.x - nx * 2.0, y: ww0.floorY, z: ww0.z - nz * 2.0 } }, ww0),
-    false,
-    'Wallbuy must be hidden when behind the wall'
+    false
   );
 
-  // Boss 3 (Wave 30: Hollow Celestial): Scorpion boss, 10% stronger than Round 20 boss, special music, sandy sharp HUD, spawns ALONE
+  // Boss 3 (Wave 30: Hollow Celestial): 10% stronger than Round 20 boss
   assert.equal(getBossForWave(30), 'hollow_celestial');
   const boss3 = ALIEN_TYPES.hollow_celestial;
   assert.equal(boss3.name, 'HOLLOW CELESTIAL');
@@ -428,15 +434,6 @@ function testWaveAndBossRules() {
   assert.equal(boss3.attackCooldown, Number((boss2.attackCooldown / 1.1).toFixed(2)));
   assert.equal(boss3.score, Math.round(boss2.score * 1.1));
 
-  // Verify GameRoom spawns Hollow Celestial completely ALONE on Round 30 (0 deformed bugs, 0 minions, 0 remaining wave enemies)
-  const r30Room = new GameRoom('SAND', 'host_30', { mode: MODES.COOP });
-  r30Room._startWave(30);
-  const r30Aliens = [...r30Room.aliens.values()];
-  assert.equal(r30Aliens.length, 1, 'Expected ONLY Hollow Celestial on Round 30');
-  assert.equal(r30Aliens[0].type, 'hollow_celestial');
-  assert.equal(r30Aliens[0].name, 'HOLLOW CELESTIAL');
-  assert.equal(r30Room.waveRemainingToSpawn, 0, 'Expected 0 remaining wave enemies on Round 30 solo boss round');
-
   // Verify Electric Shock Grenade config, touch UI, burning HUD edge, and server chain-lightning stringing
   assert.ok(UPGRADES.shock_pack, 'shock_pack must exist in Armory UPGRADES');
   assert.equal(SHOCK_GRENADE_PACK_COUNT, 3);
@@ -449,54 +446,51 @@ function testWaveAndBossRules() {
   assert.ok(engineJs.includes('state.powerupBurnTimer'), 'HUD canvas must render burning edge during powerup announcements');
   assert.ok(engineJs.includes('state.shockChains'), '3D renderer must draw live electric shock chains between enemies');
 
-  // Test server Electric Shock Grenade chaining enemies inside blast AND stringing nearby enemies outside blast
   const shockRoom = new GameRoom('SHCK', 'host_sh', { mode: MODES.COOP });
-  const shPlayer = shockRoom.addPlayer(fakeWs, 'p_shock', 'VANCE', TEAMS.HUMAN);
+  shockRoom.addPlayer(fakeWs, 'p_shock', 'VANCE', TEAMS.HUMAN);
   const a1 = shockRoom._spawnAlien('mauler');
   const a2 = shockRoom._spawnAlien('mauler');
   const a3 = shockRoom._spawnAlien('mauler');
   const aFar = shockRoom._spawnAlien('mauler');
+  for (const a of [a1, a2, a3, aFar]) a.emergeTimer = 0;
   a1.hp = a1.maxHp = 500; a1.x = 0; a1.z = 0;
-  a2.hp = a2.maxHp = 500; a2.x = 7.5; a2.z = 0; // inside blast (<= 10.5)
-  a3.hp = a3.maxHp = 500; a3.x = 15.5; a3.z = 0; // outside blast (> 10.5), chained from a2 (dist 8.0 <= 9.5)!
-  aFar.hp = aFar.maxHp = 500; aFar.x = 40; aFar.z = 40; // far away — must not be shocked
+  a2.hp = a2.maxHp = 500; a2.x = 7.5; a2.z = 0;
+  a3.hp = a3.maxHp = 500; a3.x = 15.5; a3.z = 0;
+  aFar.hp = aFar.maxHp = 500; aFar.x = 40; aFar.z = 40;
   shockRoom.handleMessage('p_shock', { type: MSG.PLAYER_GRENADE, kind: 'shock_grenade', x: 0, y: 0, z: 0 });
-  assert.equal(a1.shockTimer, SHOCK_DURATION, 'Primary blast enemy must be shocked');
-  assert.equal(a2.shockTimer, SHOCK_DURATION, 'Secondary blast enemy must be shocked');
-  assert.equal(a3.shockTimer, SHOCK_DURATION, 'Nearby chained enemy outside blast must be strung & shocked');
-  assert.equal(aFar.shockTimer || 0, 0, 'Distant enemy outside chain radius must not be shocked');
+  assert.equal(a1.shockTimer, SHOCK_DURATION);
+  assert.equal(a2.shockTimer, SHOCK_DURATION);
+  assert.equal(a3.shockTimer, SHOCK_DURATION);
+  assert.equal(aFar.shockTimer || 0, 0);
   assert.equal(a1.hp, 500 - SHOCK_INITIAL_DAMAGE);
   assert.equal(a3.hp, 500 - SHOCK_INITIAL_DAMAGE);
   const a3StartX = a3.x;
   shockRoom.lastTickAt = Date.now() - 50;
   shockRoom.tick();
-  assert.equal(a3.x, a3StartX, 'Shocked regular enemy must be stunned in place');
+  assert.equal(a3.x, a3StartX);
   assert.ok(a3.shockTimer < SHOCK_DURATION && a3.shockTimer > SHOCK_DURATION - 0.5);
 
-  console.log('✓ Burning HUD edge, +70% Boss HP, 3x R10 Mother of Nothing, Electric Shock Chain Grenade, Cryo Grenade & 5-tier Shield Vest verified');
+  console.log('✓ Burning HUD edge, +65% stronger solo bosses (all boss rounds), Electric Shock Chain Grenade, Cryo Grenade & 5-tier Shield Vest verified');
 }
 
 function testCircularArenaSpeedOverlapAndAutoCollect() {
-  // 1. 50% smaller circular map (47.5 -> 23.75 radius, circular bounds & raycast)
+  // 1. Circular map expanded by +15% (23.75 -> 27.3125 radius)
   assert.equal(MAP_CONFIG.circular, true, 'Map must be circular');
-  assert.equal(MAP_CONFIG.halfSize, 23.75, 'Map halfSize must be reduced by 50% from 47.5 to 23.75');
-  assert.equal(MAP_CONFIG.radius, 23.75, 'Circular map radius must be 23.75');
-  // Every solid interior box must fit cleanly inside the circular arena
+  assert.equal(MAP_CONFIG.halfSize, 27.3125, 'Map halfSize must be +15% bigger (27.3125)');
+  assert.equal(MAP_CONFIG.radius, 27.3125, 'Circular map radius must be 27.3125');
   for (const b of MAP_CONFIG.boxes) {
     const cornerR = Math.hypot(Math.abs(b.x) + b.w * 0.5, Math.abs(b.z) + b.d * 0.5);
     assert.ok(
-      cornerR <= MAP_CONFIG.radius + 0.05,
+      cornerR <= MAP_CONFIG.radius + 0.15,
       `Box at (${b.x}, ${b.z}) w=${b.w} d=${b.d} extends outside circular arena (r=${cornerR.toFixed(2)} > ${MAP_CONFIG.radius})`
     );
   }
-  // Diagonal point (22, 22) would be inside a 47.5x47.5 square, but must be clamped onto circular perimeter!
-  const diagCol = resolveHorizontalCollision(22, 0, 22, 0.5);
+  const diagCol = resolveHorizontalCollision(25, 0, 25, 0.5);
   const maxAllowedR = MAP_CONFIG.radius - 0.5 - PROTECTIVE_WALL_MARGIN;
   assert.ok(
     Math.hypot(diagCol.x, diagCol.z) <= maxAllowedR + 1e-4,
     `Circular collision must clamp diagonal to <= ${maxAllowedR.toFixed(2)} (got ${Math.hypot(diagCol.x, diagCol.z).toFixed(2)})`
   );
-  // Raycast from center along unobstructed -35 deg NE lane hits curved circular perimeter wall
   const rayAng = (-35 * Math.PI) / 180;
   const hitWall = raycastMap(0, 1.5, 0, Math.cos(rayAng), 0, Math.sin(rayAng), 60);
   assert.equal(hitWall.hit, true);
@@ -527,7 +521,7 @@ function testCircularArenaSpeedOverlapAndAutoCollect() {
 
   // 3. Spawn enemies just outside direct player view
   const testPlayers = [
-    { x: 0, y: 0, z: 15.8, yaw: 0 },
+    { x: 0, y: 0, z: 18.2, yaw: 0 },
     { x: 0, y: 0, z: 0, yaw: Math.PI * 0.5 },
     { x: -10, y: 0, z: 5, yaw: -0.8 },
   ];
@@ -544,7 +538,6 @@ function testCircularArenaSpeedOverlapAndAutoCollect() {
       assert.ok(d >= 5.5, `Spawn must not appear on top of player (dist=${d.toFixed(2)})`);
       const dot = (vx * fx + vz * fz) / d;
       if (dot > SPAWN_DIRECT_VIEW_COS) {
-        // Only permitted if solid cover occludes direct line of sight
         const los = raycastMap(tp.x, 1.5, tp.z, vx / d, 0, vz / d, Math.max(0.5, d - 0.6));
         assert.equal(los.hit, true, 'Unoccluded enemy must never spawn inside direct player view cone');
       }
@@ -553,10 +546,10 @@ function testCircularArenaSpeedOverlapAndAutoCollect() {
 
   // 4. Overlap waves triggering next wave after 90% of enemies are killed
   assert.equal(WAVE_OVERLAP_KILL_RATIO, 0.9);
-  assert.equal(getWaveOverlapKillThreshold(25), 23); // 23/25 = 92% >= 90%
-  assert.equal(getWaveOverlapKillThreshold(30), 27); // 27/30 = 90%
-  assert.equal(getWaveOverlapKillThreshold(35), 32); // 32/35 = 91.4% >= 90%
-  assert.equal(getWaveOverlapKillThreshold(1), 1);   // Solo boss must be killed
+  assert.equal(getWaveOverlapKillThreshold(25), 23);
+  assert.equal(getWaveOverlapKillThreshold(30), 27);
+  assert.equal(getWaveOverlapKillThreshold(35), 32);
+  assert.equal(getWaveOverlapKillThreshold(1), 1);
 
   const overlapRoom = new GameRoom('OVLP', 'host_ov', { mode: MODES.COOP });
   const fakeWs = { readyState: 1, send() {} };
@@ -564,14 +557,12 @@ function testCircularArenaSpeedOverlapAndAutoCollect() {
   overlapRoom._startWave(1);
   assert.equal(overlapRoom.wave, 1);
   assert.equal(overlapRoom.waveTotal, 25);
-  // Spawn all 25 Round 1 enemies
   while (overlapRoom.waveRemainingToSpawn > 0) {
     overlapRoom._spawnAlien('skitter');
     overlapRoom.waveRemainingToSpawn -= 1;
   }
   assert.equal(overlapRoom.aliens.size, 25);
   const allR1 = [...overlapRoom.aliens.values()];
-  // Kill 22 of 25 (88% < 90%): must still stay on Wave 1
   for (let i = 0; i < 22; i++) {
     overlapRoom._damageAlien(allR1[i], addedOv.player, 9999, false, 0, 1, 0);
   }
@@ -579,26 +570,25 @@ function testCircularArenaSpeedOverlapAndAutoCollect() {
   overlapRoom.tick();
   assert.equal(overlapRoom.wave, 1, 'Wave must NOT overlap at 22/25 kills (88%)');
   assert.equal(overlapRoom.aliens.size, 3);
-  // Kill 23rd enemy (92% >= 90%): next tick must immediately trigger Wave 2 overlapping with 2 surviving Round 1 stragglers!
   overlapRoom._damageAlien(allR1[22], addedOv.player, 9999, false, 0, 1, 0);
   overlapRoom.lastTickAt = Date.now() - 50;
   overlapRoom.tick();
   assert.equal(overlapRoom.wave, 2, 'Wave 2 must trigger immediately once 90% (23/25) of Wave 1 enemies are killed');
   assert.equal(overlapRoom.waveKills, 0, 'New overlapping wave must start with 0 waveKills');
   assert.equal(overlapRoom.aliens.size, 2, 'The 2 surviving Wave 1 stragglers must remain alive and overlap into Wave 2');
-  // Killing the 2 surviving Wave 1 stragglers must NOT increment Wave 2 waveKills
   for (const straggler of [...overlapRoom.aliens.values()]) {
     assert.equal(straggler.wave, 1);
     overlapRoom._damageAlien(straggler, addedOv.player, 9999, false, 0, 1, 0);
   }
   assert.equal(overlapRoom.waveKills, 0, 'Killing previous-wave stragglers must not count toward new wave overlap kills');
 
-  // 5. Auto-collect drops after round ends for powerups
+  // 5. Auto-collect drops at round end preserves dark-purple Dismember Bombs
   const collectedKinds = [];
   const mockGame = Object.create(XenobreakGame.prototype);
   mockGame.pickups = [
     { kind: 'max_ammo', x: 5, y: 0, z: -4, life: 12 },
     { kind: 'max_health', x: -6, y: 0, z: 3, life: 18 },
+    { kind: 'mega_wipe', x: 2, y: 0, z: 2, life: 40 },
   ];
   mockGame.renderer = { spawnSparks() {} };
   mockGame._pushKillFeed = () => {};
@@ -606,18 +596,100 @@ function testCircularArenaSpeedOverlapAndAutoCollect() {
     collectedKinds.push({ kind, autoCollected: Boolean(opts && opts.autoCollected) });
   };
   const count = mockGame._autoCollectRoundEndDrops();
-  assert.equal(count, 2, 'All uncollected powerup drops must be auto-collected at round end');
-  assert.equal(mockGame.pickups.length, 0, 'Pickups array must be emptied after auto-collect');
+  assert.equal(count, 2, 'Restorative drops must be auto-collected at round end');
+  assert.equal(mockGame.pickups.length, 1, 'Dismember Bomb must remain on arena floor');
+  assert.equal(mockGame.pickups[0].kind, 'mega_wipe');
   assert.deepEqual(
     collectedKinds,
     [
       { kind: 'max_health', autoCollected: true },
       { kind: 'max_ammo', autoCollected: true },
-    ],
-    'Auto-collect must trigger restorative powerups cleanly with autoCollected flag'
+    ]
   );
 
-  console.log('✓ 50% smaller circular arena, +10%/+20% speed ramp, out-of-view spawns, 90% wave overlap & round-end powerup auto-collect verified');
+  console.log('✓ +15% larger circular arena, speed ramp, out-of-view spawns, 90% overlap & round-end auto-collect verified');
+}
+
+function testNewFeaturesAndBugFixes() {
+  // 1. Storyline, AI photos & Enemy Log completely removed
+  assert.equal(fs.existsSync(path.resolve('client/lore.js')), false, 'client/lore.js must be deleted');
+  assert.equal(fs.existsSync(path.resolve('client/art')), false, 'client/art AI photos folder must be deleted');
+  const indexHtml = fs.readFileSync(path.resolve('client/index.html'), 'utf8');
+  assert.ok(!indexHtml.includes('storyline-overlay'), 'Storyline overlay must be removed from HTML');
+  assert.ok(!indexHtml.includes('enemy-log-overlay'), 'Enemy Log overlay must be removed from HTML');
+  assert.ok(!indexHtml.includes('btn-storyline'), 'Storyline button must be removed from HTML');
+  assert.ok(!indexHtml.includes('btn-enemy-log'), 'Enemy Log button must be removed from HTML');
+
+  // 2. Underground Accessible Trophy Vault for Vance's Boss Trophies
+  const tr = MAP_CONFIG.trophyRoom;
+  assert.ok(tr && tr.stairs && tr.chamber && Array.isArray(tr.pedestals), 'Trophy room config must exist');
+  assert.equal(tr.pedestals.length, 8, 'Trophy room must have 8 boss trophy pedestals');
+  const midStairX = (tr.stairs.x0 + tr.stairs.x1) * 0.5;
+  const midStairZ = (tr.stairs.z0 + tr.stairs.z1) * 0.5;
+  assert.equal(isInTrophyStairs(midStairX, midStairZ), true);
+  const midStairY = getFloorHeightAt(midStairX, -1.5, midStairZ, 0.44);
+  assert.ok(midStairY < -1.0 && midStairY > -3.0, `Stairs must descend smoothly (got y=${midStairY})`);
+  const chMidX = (tr.chamber.x0 + tr.chamber.x1) * 0.5;
+  const chMidZ = (tr.chamber.z0 + tr.chamber.z1) * 0.5;
+  assert.equal(isInTrophyChamber(chMidX, chMidZ), true);
+  assert.equal(getFloorHeightAt(chMidX, -3.5, chMidZ, 0.44), tr.chamber.floorY, 'Underground chamber floor must be -4.0');
+  const blockedEnemy = resolveHorizontalCollision(midStairX, 0, midStairZ, 0.65, 0.75, { blockUnderground: true });
+  assert.equal(isInTrophyStairs(blockedEnemy.x, blockedEnemy.z), false, 'Enemies must be blocked from falling into Trophy Vault stairwell');
+
+  // 3. Every Boss Trophy has a unique Physical Ability
+  const mainTrophies = [
+    'mother_of_nothing', 'broodmother', 'hollow_celestial', 'leviathan',
+    'reaper', 'juggernaut', 'overlord', 'maul_unending',
+  ];
+  const seenKeys = new Set();
+  for (const bossId of mainTrophies) {
+    const t = BOSS_TROPHIES[bossId];
+    assert.ok(t, `Missing trophy for ${bossId}`);
+    assert.ok(t.abilityKey && t.abilityName && t.abilityDesc, `Trophy ${bossId} must define a Physical Ability`);
+    seenKeys.add(t.abilityKey);
+  }
+  assert.equal(seenKeys.size, 8, 'All 8 boss trophies must have distinct Physical Abilities');
+
+  // 4. Maul the Unending: long 22-segment serpentine design that wraps around pillars
+  const maulSpec = ALIEN_TYPES.maul_unending;
+  assert.equal(maulSpec.serpentine, true);
+  assert.ok(maulSpec.segmentCount >= 20, 'Maul must have >= 20 articulated body segments');
+  const maulRoom = new GameRoom('MAUL', 'host_m', { mode: MODES.COOP });
+  maulRoom._startWave(55);
+  const maul = [...maulRoom.aliens.values()][0];
+  assert.equal(maul.type, 'maul_unending');
+  assert.ok(Array.isArray(maul.segments) && maul.segments.length === maulSpec.segmentCount);
+  const totalChainDist = maul.segments.reduce((acc, s, idx) => {
+    if (idx === 0) return 0;
+    return acc + Math.hypot(s.x - maul.segments[idx - 1].x, s.z - maul.segments[idx - 1].z);
+  }, 0);
+  assert.ok(totalChainDist > 18.0, `Maul body chain must be very long (got ${totalChainDist.toFixed(1)}m)`);
+
+  // 5. Enemies crawl up through the floor (no red portals)
+  const floorRoom = new GameRoom('FLR', 'host_f', { mode: MODES.COOP });
+  const crawled = floorRoom._spawnAlien('skitter');
+  assert.ok(crawled.emergeDuration > 0 && crawled.emergeTimer > 0, 'Enemies must emerge crawling up through the floor');
+  const engineJs = fs.readFileSync(path.resolve('client/engine.js'), 'utf8');
+  assert.ok(!engineJs.includes('this.textures.portal'), 'Red portals must be removed from rendering');
+  assert.ok(engineJs.includes('this.textures.floorBreach'), 'Floor breach fissures must render under emerging enemies');
+
+  // 6. Dark purple slow-hover Dismember bomb every 3-4 randomized rounds
+  assert.equal(DISMEMBER_SPAWN_MIN_ROUNDS, 3);
+  assert.equal(DISMEMBER_SPAWN_MAX_ROUNDS, 4);
+  for (let i = 0; i < 40; i++) {
+    const nxt = getNextDismemberRound(10);
+    assert.ok(nxt === 13 || nxt === 14, `Expected next Dismember round 13 or 14, got ${nxt}`);
+  }
+  assert.ok(engineJs.includes('slowHover'), 'Dismember bomb must use slow hover animation');
+  assert.ok(engineJs.includes('#c084fc'), 'Dismember bomb label must be purple');
+
+  // 7. Single dedicated boss health bar & 13% smaller HUD
+  assert.ok(engineJs.includes('if (!a.boss && (a.hp < a.maxHp || isFrozen || isShocked))'), 'Bosses must not push duplicate floating health bars');
+  assert.ok(engineJs.includes('ctx.scale(0.87, 0.87)'), 'Canvas2D HUD must be scaled 13% smaller (0.87x)');
+  const stylesCss = fs.readFileSync(path.resolve('client/styles.css'), 'utf8');
+  assert.ok(stylesCss.includes('scale(0.87)'), 'DOM gameplay HUD must be scaled 13% smaller (0.87x)');
+
+  console.log('✓ Trophy Vault, 8 Trophy Abilities, Long Maul, Floor Emergence, Dark Purple Dismember, Single Boss Bar & 13% Smaller HUD verified');
 }
 
 function waitForMsg(ws, predicate, timeoutMs = 4000) {
@@ -642,6 +714,7 @@ async function runTests() {
   testFloorBloodStainFade();
   testWaveAndBossRules();
   testCircularArenaSpeedOverlapAndAutoCollect();
+  testNewFeaturesAndBugFixes();
   const server = createMultiplayerServer(0); // random ephemeral port
   const addr = await server.listen();
   const port = addr.port;

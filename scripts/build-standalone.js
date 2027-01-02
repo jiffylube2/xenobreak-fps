@@ -13,7 +13,8 @@ const ROOT = path.resolve(__dirname, '..');
 function stripModuleSyntax(code) {
   return code
     .replace(/^\s*import\s+[\s\S]*?from\s+['"][^'"]+['"];?\s*$/gm, '')
-    .replace(/^\s*export\s+(?=(const|let|var|function|class)\b)/gm, '');
+    .replace(/^\s*export\s+(?=(const|let|var|function|class)\b)/gm, '')
+    .replace(/^\s*export\s*\{[\s\S]*?\}\s*;?\s*$/gm, '');
 }
 
 export function buildStandaloneHtml() {
@@ -25,7 +26,6 @@ export function buildStandaloneHtml() {
     'client/audio.js',
     'client/textures.js',
     'client/engine.js',
-    'client/lore.js',
     'client/network.js',
     'client/main.js',
   ];
@@ -79,20 +79,9 @@ export function buildStandaloneHtml() {
     }
   }
 
-  // Copy 6-part storyline artworks and enemy/boss log portraits to docs/art/ and dist/art/
-  const srcArtDir = path.join(ROOT, 'client/art');
-  if (fs.existsSync(srcArtDir)) {
-    const docsArtDir = path.join(docsDir, 'art');
-    const distArtDir = path.join(distDir, 'art');
-    fs.mkdirSync(docsArtDir, { recursive: true });
-    fs.mkdirSync(distArtDir, { recursive: true });
-    for (const file of fs.readdirSync(srcArtDir)) {
-      if (/\.(jpg|jpeg|png|webp)$/i.test(file)) {
-        fs.copyFileSync(path.join(srcArtDir, file), path.join(docsArtDir, file));
-        fs.copyFileSync(path.join(srcArtDir, file), path.join(distArtDir, file));
-      }
-    }
-  }
+  // Ensure any legacy AI art folders are removed from docs/ and dist/
+  fs.rmSync(path.join(docsDir, 'art'), { recursive: true, force: true });
+  fs.rmSync(path.join(distDir, 'art'), { recursive: true, force: true });
 
   return { outPath, docsDir, html: out, buildHash };
 }

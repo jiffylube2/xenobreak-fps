@@ -288,6 +288,7 @@ export function createArenaTextures() {
     armory,
     normalMaps,
     portal: createFleshBreachRiftHD(),
+    floorBreach: createFloorBreachFissureHD(),
     bloodDecal: createArterialBloodDecalHD(0),
     bloodDecal2: createArterialBloodDecalHD(1),
     ichorDecal: createIchorSplatterDecalHD(),
@@ -854,113 +855,129 @@ function createArterialBloodDecalHD(variant = 0) {
   let seed = variant === 0 ? 1337 : 7919;
   const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
 
-  // Soft translucent wet stain halo soaking into concrete/metal floor
-  const halo = ctx.createRadialGradient(cx, cy, 42, cx, cy, 242);
-  halo.addColorStop(0, 'rgba(72, 2, 7, 0.56)');
-  halo.addColorStop(0.55, 'rgba(108, 4, 11, 0.34)');
-  halo.addColorStop(0.85, 'rgba(62, 2, 6, 0.14)');
+  // Smooth translucent wet sheen halo soaking into floor/wall
+  const halo = ctx.createRadialGradient(cx, cy, 40, cx, cy, 240);
+  halo.addColorStop(0, 'rgba(84, 2, 10, 0.62)');
+  halo.addColorStop(0.55, 'rgba(128, 5, 16, 0.34)');
+  halo.addColorStop(0.84, 'rgba(72, 2, 8, 0.14)');
   halo.addColorStop(1, 'rgba(35, 0, 4, 0)');
   ctx.fillStyle = halo;
   ctx.beginPath();
-  ctx.arc(cx, cy, 242, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 240, 0, Math.PI * 2);
   ctx.fill();
 
-  // Main organic pooled arterial blood body (deep venous core -> rich oxygenated crimson edge)
-  const g = ctx.createRadialGradient(cx - 10, cy - 10, 8, cx, cy, 212);
-  g.addColorStop(0, 'rgba(26, 0, 3, 0.99)');
-  g.addColorStop(0.26, 'rgba(78, 1, 8, 0.99)');
-  g.addColorStop(0.58, 'rgba(148, 4, 14, 0.96)');
-  g.addColorStop(0.84, 'rgba(112, 2, 10, 0.82)');
-  g.addColorStop(1, 'rgba(48, 0, 6, 0)');
+  // Silky-smooth organic pooled liquid blood body (quadratic Bezier contour — zero jagged polygon corners)
+  const g = ctx.createRadialGradient(cx - 18, cy - 22, 10, cx, cy, 206);
+  g.addColorStop(0, 'rgba(42, 0, 6, 0.99)');
+  g.addColorStop(0.28, 'rgba(116, 3, 14, 0.99)');
+  g.addColorStop(0.60, 'rgba(168, 6, 18, 0.97)');
+  g.addColorStop(0.86, 'rgba(124, 3, 12, 0.88)');
+  g.addColorStop(1, 'rgba(60, 0, 8, 0)');
   ctx.fillStyle = g;
+  const lobeCount = 24;
+  const pts = [];
+  for (let i = 0; i < lobeCount; i++) {
+    const a = (i / lobeCount) * Math.PI * 2;
+    const r = 132 + Math.sin(a * 3 + variant * 1.6) * 28 + Math.cos(a * 5 + variant * 0.9) * 16 + Math.sin(a * 7) * 8;
+    pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+  }
   ctx.beginPath();
-  for (let i = 0; i < 72; i++) {
-    const a = (i / 72) * Math.PI * 2;
-    const r = 104 + Math.sin(i * 3.7 + variant * 1.8) * 44 + Math.cos(i * 7.1) * 28 + rand() * 24;
-    const x = cx + Math.cos(a) * r;
-    const y = cy + Math.sin(a) * r;
-    if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+  for (let i = 0; i < lobeCount; i++) {
+    const cur = pts[i];
+    const next = pts[(i + 1) % lobeCount];
+    const midX = (cur[0] + next[0]) * 0.5;
+    const midY = (cur[1] + next[1]) * 0.5;
+    if (i === 0) {
+      const prev = pts[lobeCount - 1];
+      ctx.moveTo((prev[0] + cur[0]) * 0.5, (prev[1] + cur[1]) * 0.5);
+    }
+    ctx.quadraticCurveTo(cur[0], cur[1], midX, midY);
   }
   ctx.closePath();
   ctx.fill();
 
-  // Forensic high-velocity arterial cast-off streaks with tapered wet comet tips
-  for (let i = 0; i < 56; i++) {
+  // Smooth liquid surface-tension rim sheen
+  ctx.strokeStyle = 'rgba(210, 24, 38, 0.42)';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  // Smooth tapered glossy cast-off liquid ribbons
+  for (let i = 0; i < 34; i++) {
     const a = rand() * Math.PI * 2;
-    const startR = 36 + rand() * 34;
-    const len = 110 + rand() * 140;
-    const w = 2.0 + rand() * 9.5;
+    const startR = 54 + rand() * 34;
+    const len = 120 + rand() * 118;
+    const w = 2.8 + rand() * 8.0;
     const sx = cx + Math.cos(a) * startR;
     const sy = cy + Math.sin(a) * startR;
     const ex = cx + Math.cos(a) * len;
     const ey = cy + Math.sin(a) * len;
     const streakGrad = ctx.createLinearGradient(sx, sy, ex, ey);
-    streakGrad.addColorStop(0, rand() > 0.4 ? 'rgba(64, 0, 6, 0.96)' : 'rgba(138, 3, 12, 0.95)');
-    streakGrad.addColorStop(0.65, 'rgba(156, 4, 15, 0.90)');
-    streakGrad.addColorStop(1, 'rgba(95, 2, 9, 0.25)');
+    streakGrad.addColorStop(0, 'rgba(96, 2, 10, 0.95)');
+    streakGrad.addColorStop(0.65, 'rgba(176, 8, 22, 0.92)');
+    streakGrad.addColorStop(1, 'rgba(110, 3, 12, 0.22)');
     ctx.strokeStyle = streakGrad;
     ctx.lineWidth = w;
     ctx.lineCap = 'round';
     ctx.beginPath();
     ctx.moveTo(sx, sy);
-    const midA = a + (rand() - 0.5) * 0.22;
-    ctx.quadraticCurveTo(
-      cx + Math.cos(midA) * (len * 0.56),
-      cy + Math.sin(midA) * (len * 0.56),
-      ex,
-      ey
-    );
+    const midA = a + (rand() - 0.5) * 0.14;
+    ctx.quadraticCurveTo(cx + Math.cos(midA) * (len * 0.56), cy + Math.sin(midA) * (len * 0.56), ex, ey);
     ctx.stroke();
 
-    // Terminal tear-drop bead at the end of cast-off streak
-    ctx.fillStyle = 'rgba(128, 3, 12, 0.92)';
+    // Smooth glistening terminal bead with pinpoint highlight
+    ctx.fillStyle = 'rgba(158, 5, 18, 0.95)';
     ctx.beginPath();
-    ctx.ellipse(ex, ey, w * 0.85, w * 0.46, a, 0, Math.PI * 2);
+    ctx.ellipse(ex, ey, w * 0.92, w * 0.58, a, 0, Math.PI * 2);
     ctx.fill();
-  }
-
-  // Thick dark coagulated blood clots & glossy pooling pockets inside core
-  for (let i = 0; i < 36; i++) {
-    const a = rand() * Math.PI * 2;
-    const d = rand() * 98;
-    const r = 5 + rand() * 17;
-    const px = cx + Math.cos(a) * d;
-    const py = cy + Math.sin(a) * d;
-    ctx.fillStyle = rand() > 0.35 ? 'rgba(24, 0, 3, 0.95)' : 'rgba(72, 1, 8, 0.92)';
-    ctx.beginPath();
-    ctx.ellipse(px, py, r * 1.35, r * 0.78, rand() * Math.PI, 0, Math.PI * 2);
-    ctx.fill();
-  }
-
-  // Realistic directional satellite droplets & fine perimeter aerosol spatter
-  for (let i = 0; i < 190; i++) {
-    const a = rand() * Math.PI * 2;
-    const d = 88 + rand() * 164;
-    const r = 1.4 + rand() * 10.5;
-    const px = cx + Math.cos(a) * d;
-    const py = cy + Math.sin(a) * d;
-    ctx.fillStyle = rand() > 0.42 ? 'rgba(154, 4, 15, 0.94)' : 'rgba(56, 0, 6, 0.92)';
-    ctx.beginPath();
-    ctx.ellipse(px, py, r * (1.25 + rand() * 0.95), r * 0.58, a, 0, Math.PI * 2);
-    ctx.fill();
-    // Wet specular pinpoint glint on larger droplets
-    if (r > 5.8) {
-      ctx.fillStyle = 'rgba(255, 224, 226, 0.42)';
+    if (w > 5.0) {
+      ctx.fillStyle = 'rgba(255, 238, 240, 0.65)';
       ctx.beginPath();
-      ctx.ellipse(px - r * 0.25, py - r * 0.2, r * 0.42, r * 0.18, a - 0.3, 0, Math.PI * 2);
+      ctx.ellipse(ex - 1.5, ey - 1.5, w * 0.34, w * 0.18, a - 0.3, 0, Math.PI * 2);
       ctx.fill();
     }
   }
 
-  // Crisp wet liquid meniscus specular highlights across pooled surface
-  ctx.fillStyle = 'rgba(255, 222, 225, 0.52)';
-  ctx.beginPath(); ctx.ellipse(cx - 34, cy - 36, 46, 11, -0.45, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(255, 238, 240, 0.62)';
-  ctx.beginPath(); ctx.ellipse(cx - 42, cy - 40, 18, 4.5, -0.45, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(255, 190, 196, 0.38)';
-  ctx.beginPath(); ctx.ellipse(cx + 40, cy + 26, 28, 7.5, 0.52, 0, Math.PI * 2); ctx.fill();
-  ctx.fillStyle = 'rgba(255, 210, 214, 0.34)';
-  ctx.beginPath(); ctx.ellipse(cx + 16, cy - 58, 20, 5.5, 0.18, 0, Math.PI * 2); ctx.fill();
+  // Smooth glossy satellite droplets with mirror-wet reflections
+  for (let i = 0; i < 110; i++) {
+    const a = rand() * Math.PI * 2;
+    const d = 104 + rand() * 142;
+    const r = 2.0 + rand() * 10.5;
+    const px = cx + Math.cos(a) * d;
+    const py = cy + Math.sin(a) * d;
+    const dg = ctx.createRadialGradient(px - r * 0.25, py - r * 0.25, r * 0.1, px, py, r * 1.15);
+    dg.addColorStop(0, 'rgba(195, 14, 28, 0.96)');
+    dg.addColorStop(0.65, 'rgba(135, 3, 14, 0.95)');
+    dg.addColorStop(1, 'rgba(65, 0, 8, 0.85)');
+    ctx.fillStyle = dg;
+    ctx.beginPath();
+    ctx.ellipse(px, py, r * 1.22, r * 0.78, a, 0, Math.PI * 2);
+    ctx.fill();
+    if (r > 4.2) {
+      ctx.fillStyle = 'rgba(255, 240, 244, 0.72)';
+      ctx.beginPath();
+      ctx.ellipse(px - r * 0.26, py - r * 0.22, r * 0.42, r * 0.20, a - 0.35, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+
+  // Ultra-glossy wet meniscus mirror highlights across the smooth pooled blood surface
+  const sheen = ctx.createLinearGradient(cx - 110, cy - 110, cx + 95, cy + 95);
+  sheen.addColorStop(0.0, 'rgba(255, 232, 236, 0.0)');
+  sheen.addColorStop(0.28, 'rgba(255, 224, 230, 0.26)');
+  sheen.addColorStop(0.45, 'rgba(255, 248, 250, 0.62)');
+  sheen.addColorStop(0.56, 'rgba(255, 212, 218, 0.18)');
+  sheen.addColorStop(1.0, 'rgba(255, 210, 214, 0.0)');
+  ctx.fillStyle = sheen;
+  ctx.beginPath();
+  ctx.ellipse(cx - 26, cy - 30, 84, 34, -0.52, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = 'rgba(255, 246, 248, 0.84)';
+  ctx.beginPath(); ctx.ellipse(cx - 46, cy - 44, 30, 8.5, -0.48, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255, 236, 240, 0.72)';
+  ctx.beginPath(); ctx.ellipse(cx + 42, cy + 28, 34, 9.5, 0.48, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(255, 242, 245, 0.65)';
+  ctx.beginPath(); ctx.ellipse(cx + 18, cy - 64, 24, 6.5, 0.22, 0, Math.PI * 2); ctx.fill();
   return canvas;
 }
 
@@ -1519,45 +1536,45 @@ function createMegaPowerupDropHD() {
   ctx.clearRect(0, 0, 512, 512);
   const cx = 256, cy = 248;
 
-  // Intense radiant glowing orange aura surrounding the Dismember emblem
-  const glow = ctx.createRadialGradient(cx, cy, 32, cx, cy, 252);
-  glow.addColorStop(0.0, 'rgba(255, 245, 205, 1.0)');
-  glow.addColorStop(0.26, 'rgba(255, 152, 20, 0.96)');
-  glow.addColorStop(0.52, 'rgba(255, 92, 0, 0.86)');
-  glow.addColorStop(0.76, 'rgba(255, 68, 0, 0.48)');
-  glow.addColorStop(1.0, 'rgba(255, 60, 0, 0)');
+  // Deep dark-purple hovering aura surrounding the Dismember bomb
+  const glow = ctx.createRadialGradient(cx, cy, 30, cx, cy, 248);
+  glow.addColorStop(0.0, 'rgba(216, 180, 254, 0.92)');
+  glow.addColorStop(0.26, 'rgba(126, 34, 206, 0.92)');
+  glow.addColorStop(0.54, 'rgba(76, 16, 134, 0.80)');
+  glow.addColorStop(0.78, 'rgba(46, 8, 84, 0.44)');
+  glow.addColorStop(1.0, 'rgba(28, 4, 52, 0)');
   ctx.fillStyle = glow;
-  ctx.beginPath(); ctx.arc(cx, cy, 252, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(cx, cy, 248, 0, Math.PI * 2); ctx.fill();
 
-  // Glowing molten-orange outer ring & crimson core disc
+  // Dark purple obsidian bomb body with glowing violet outer rim
   ctx.save();
   ctx.translate(cx, cy);
-  ctx.shadowColor = 'rgba(255, 128, 0, 0.95)';
-  ctx.shadowBlur = 28;
-  ctx.strokeStyle = '#ff9800';
+  ctx.shadowColor = 'rgba(147, 51, 234, 0.92)';
+  ctx.shadowBlur = 24;
+  ctx.strokeStyle = '#7e22ce';
   ctx.lineWidth = 14;
   ctx.beginPath();
   ctx.arc(0, 0, 134, 0, Math.PI * 2);
-  const coreGrad = ctx.createRadialGradient(0, 0, 10, 0, 0, 134);
-  coreGrad.addColorStop(0, '#ffedd5');
-  coreGrad.addColorStop(0.32, '#ff6d00');
-  coreGrad.addColorStop(0.68, '#b91c1c');
-  coreGrad.addColorStop(1, '#450a0a');
+  const coreGrad = ctx.createRadialGradient(-22, -26, 10, 0, 0, 134);
+  coreGrad.addColorStop(0, '#c084fc');
+  coreGrad.addColorStop(0.28, '#581c87');
+  coreGrad.addColorStop(0.68, '#2e1065');
+  coreGrad.addColorStop(1, '#120424');
   ctx.fillStyle = coreGrad;
   ctx.fill();
   ctx.stroke();
 
-  // Inner bright orange-gold ring accent
+  // Inner dark-amethyst ring accent
   ctx.shadowBlur = 0;
-  ctx.strokeStyle = '#ffbe3d';
+  ctx.strokeStyle = '#a855f7';
   ctx.lineWidth = 5;
   ctx.beginPath();
   ctx.arc(0, 0, 114, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Fierce triple-claw dismemberment slash marks in center (NO lightning!)
-  ctx.fillStyle = '#fff3d6';
-  ctx.strokeStyle = '#4a0608';
+  // Fierce triple-claw dismemberment slash marks in pale lavender-white
+  ctx.fillStyle = '#f3e8ff';
+  ctx.strokeStyle = '#1e0536';
   ctx.lineWidth = 7;
   const slashes = [
     { ox: -44, oy: -4, len: 146, w: 18, rot: -0.62 },
@@ -1579,10 +1596,10 @@ function createMegaPowerupDropHD() {
   }
   ctx.restore();
 
-  ctx.shadowColor = 'rgba(255, 115, 0, 0.95)';
+  ctx.shadowColor = 'rgba(126, 34, 206, 0.95)';
   ctx.shadowBlur = 16;
-  ctx.fillStyle = '#ffbe3d';
-  ctx.strokeStyle = '#3b020d';
+  ctx.fillStyle = '#d8b4fe';
+  ctx.strokeStyle = '#1a0430';
   ctx.lineWidth = 10;
   ctx.font = '900 44px Georgia, serif';
   ctx.textAlign = 'center';
@@ -1617,7 +1634,7 @@ function createWallBloodGashTexture() {
   const { canvas, ctx } = makeCanvas(256, 512);
   ctx.clearRect(0, 0, 256, 512);
 
-  // Outer dark-red blood-soaked jagged concrete fracture aura
+  // Outer dark-red blood-soaked concrete fracture aura
   const aura = ctx.createLinearGradient(0, 0, 256, 0);
   aura.addColorStop(0.0, 'rgba(30, 2, 4, 0)');
   aura.addColorStop(0.24, 'rgba(62, 4, 9, 0.72)');
@@ -1691,32 +1708,37 @@ function createBloodFlowStreamTexture() {
   const { canvas, ctx } = makeCanvas(256, 512);
   ctx.clearRect(0, 0, 256, 512);
 
-  // Seamless vertical dark-red blood waterfall body
+  // Smooth glossy vertical liquid blood waterfall body
   const body = ctx.createLinearGradient(44, 0, 212, 0);
-  body.addColorStop(0.0, 'rgba(48, 2, 6, 0.0)');
-  body.addColorStop(0.18, 'rgba(82, 4, 10, 0.86)');
-  body.addColorStop(0.5, 'rgba(116, 6, 15, 0.96)');
-  body.addColorStop(0.82, 'rgba(82, 4, 10, 0.86)');
-  body.addColorStop(1.0, 'rgba(48, 2, 6, 0.0)');
+  body.addColorStop(0.0, 'rgba(54, 2, 8, 0.0)');
+  body.addColorStop(0.18, 'rgba(96, 4, 12, 0.88)');
+  body.addColorStop(0.5, 'rgba(148, 8, 20, 0.97)');
+  body.addColorStop(0.82, 'rgba(96, 4, 12, 0.88)');
+  body.addColorStop(1.0, 'rgba(54, 2, 8, 0.0)');
   ctx.fillStyle = body;
   ctx.fillRect(44, 0, 168, 512);
 
-  // Tileable vertical dark-crimson fluid streams & wet specular highlights
-  for (let s = 0; s < 18; s++) {
-    const sx = 68 + (s / 17) * 120 + Math.sin(s * 3.1) * 5;
-    const w = 4 + (s % 4) * 3.2;
-    const isHighlight = s % 4 === 1;
-    ctx.fillStyle = isHighlight ? 'rgba(162, 16, 28, 0.58)' : 'rgba(45, 2, 6, 0.74)';
+  // Smooth shiny liquid ribbons & crisp wet glass highlights
+  for (let s = 0; s < 16; s++) {
+    const sx = 68 + (s / 15) * 120 + Math.sin(s * 2.6) * 4;
+    const w = 4.5 + (s % 4) * 3.0;
+    const isBrightSheen = s % 5 === 2;
+    const isHighlight = s % 3 === 1;
+    ctx.fillStyle = isBrightSheen
+      ? 'rgba(255, 224, 230, 0.42)'
+      : isHighlight
+      ? 'rgba(196, 22, 36, 0.64)'
+      : 'rgba(52, 2, 7, 0.72)';
     ctx.fillRect(sx - w * 0.5, 0, w, 512);
   }
 
-  // Flowing dark-red droplets & thick viscous streaks (wrapped seamlessly top/bottom)
-  for (let i = 0; i < 42; i++) {
-    const x = 66 + ((i * 37) % 124);
+  // Flowing smooth glossy liquid beads (wrapped seamlessly top/bottom)
+  for (let i = 0; i < 36; i++) {
+    const x = 68 + ((i * 37) % 120);
     const y = (i * 53) % 512;
-    const h = 24 + (i % 5) * 16;
-    const w = 3 + (i % 3) * 2.5;
-    const col = i % 3 === 0 ? 'rgba(155, 14, 24, 0.72)' : 'rgba(36, 1, 5, 0.80)';
+    const h = 26 + (i % 5) * 16;
+    const w = 3.2 + (i % 3) * 2.4;
+    const col = i % 4 === 0 ? 'rgba(255, 210, 218, 0.46)' : i % 2 === 0 ? 'rgba(178, 16, 28, 0.76)' : 'rgba(42, 1, 6, 0.78)';
     ctx.fillStyle = col;
     for (const dy of [0, -512, 512]) {
       ctx.beginPath();
@@ -1732,13 +1754,13 @@ function createBottomlessBloodPoolTexture() {
   ctx.clearRect(0, 0, 512, 512);
   const cx = 256, cy = 256;
 
-  // Irregular organic dark-red blood pool outer contour
+  // Silky-smooth glossy dark-red liquid pool contour
   ctx.save();
   ctx.beginPath();
   const pts = 64;
   for (let i = 0; i <= pts; i++) {
     const a = (i / pts) * Math.PI * 2;
-    const r = 224 + Math.sin(a * 5) * 11 + Math.cos(a * 9 + 1.1) * 7 + Math.sin(a * 13) * 4;
+    const r = 226 + Math.sin(a * 4) * 9 + Math.cos(a * 6 + 1.1) * 5;
     const px = cx + Math.cos(a) * r;
     const py = cy + Math.sin(a) * r;
     if (i === 0) ctx.moveTo(px, py);
@@ -1746,23 +1768,23 @@ function createBottomlessBloodPoolTexture() {
   }
   ctx.closePath();
 
-  // Deep bottomless dark-red gradient: pitch-black crimson abyss in center -> dark blood outer rim
-  const grad = ctx.createRadialGradient(cx, cy, 12, cx, cy, 242);
-  grad.addColorStop(0.0, 'rgba(3, 0, 1, 1.0)');
-  grad.addColorStop(0.28, 'rgba(14, 1, 3, 0.99)');
-  grad.addColorStop(0.52, 'rgba(48, 3, 7, 0.97)');
-  grad.addColorStop(0.76, 'rgba(84, 5, 12, 0.94)');
-  grad.addColorStop(0.91, 'rgba(104, 8, 16, 0.84)');
-  grad.addColorStop(1.0, 'rgba(54, 3, 8, 0.0)');
+  // Deep smooth bottomless liquid gradient
+  const grad = ctx.createRadialGradient(cx, cy, 10, cx, cy, 242);
+  grad.addColorStop(0.0, 'rgba(6, 0, 2, 1.0)');
+  grad.addColorStop(0.28, 'rgba(22, 1, 5, 0.99)');
+  grad.addColorStop(0.54, 'rgba(68, 4, 11, 0.97)');
+  grad.addColorStop(0.78, 'rgba(116, 7, 17, 0.95)');
+  grad.addColorStop(0.92, 'rgba(148, 12, 24, 0.86)');
+  grad.addColorStop(1.0, 'rgba(68, 3, 10, 0.0)');
   ctx.fillStyle = grad;
   ctx.fill();
 
-  // Subtle concentric dark-crimson liquid ripple rings around the bottomless void
+  // Smooth concentric glossy liquid ripple sheen rings
   for (const ring of [
-    { r: 78, w: 3.5, c: 'rgba(128, 10, 20, 0.34)' },
-    { r: 124, w: 3.0, c: 'rgba(145, 14, 24, 0.38)' },
-    { r: 168, w: 4.0, c: 'rgba(118, 9, 18, 0.32)' },
-    { r: 204, w: 3.0, c: 'rgba(156, 18, 28, 0.28)' },
+    { r: 82, w: 3.0, c: 'rgba(182, 22, 36, 0.36)' },
+    { r: 132, w: 2.8, c: 'rgba(224, 62, 78, 0.34)' },
+    { r: 176, w: 3.5, c: 'rgba(174, 18, 32, 0.32)' },
+    { r: 210, w: 2.6, c: 'rgba(255, 192, 202, 0.34)' },
   ]) {
     ctx.strokeStyle = ring.c;
     ctx.lineWidth = ring.w;
@@ -1770,7 +1792,95 @@ function createBottomlessBloodPoolTexture() {
     ctx.arc(cx, cy, ring.r, 0, Math.PI * 2);
     ctx.stroke();
   }
+
+  // Glossy liquid surface specular highlight crescents
+  ctx.fillStyle = 'rgba(255, 232, 236, 0.42)';
+  ctx.beginPath();
+  ctx.ellipse(cx - 72, cy - 68, 56, 14, -0.55, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = 'rgba(255, 242, 245, 0.55)';
+  ctx.beginPath();
+  ctx.ellipse(cx - 82, cy - 74, 24, 5.5, -0.55, 0, Math.PI * 2);
+  ctx.fill();
   ctx.restore();
+  return canvas;
+}
+
+// Dark ruptured concrete floor fissure / burrow hole for enemies crawling up through the floor (replaces red portals!)
+function createFloorBreachFissureHD() {
+  const { canvas, ctx } = makeCanvas(512, 512);
+  ctx.clearRect(0, 0, 512, 512);
+  const cx = 256, cy = 256;
+
+  // Scattered upturned concrete dust & shadow ring
+  const dust = ctx.createRadialGradient(cx, cy, 42, cx, cy, 244);
+  dust.addColorStop(0.0, 'rgba(6, 7, 10, 0.98)');
+  dust.addColorStop(0.45, 'rgba(18, 20, 24, 0.92)');
+  dust.addColorStop(0.72, 'rgba(38, 40, 44, 0.55)');
+  dust.addColorStop(1.0, 'rgba(24, 26, 30, 0)');
+  ctx.fillStyle = dust;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 244, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Deep pitch-black broken concrete pit center where monsters crawl upward from underground
+  ctx.beginPath();
+  const segs = 28;
+  for (let i = 0; i <= segs; i++) {
+    const a = (i / segs) * Math.PI * 2;
+    const r = 112 + Math.sin(i * 3.1) * 26 + Math.cos(i * 5.7) * 18;
+    const px = cx + Math.cos(a) * r;
+    const py = cy + Math.sin(a) * r;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  }
+  ctx.closePath();
+  const holeGrad = ctx.createRadialGradient(cx, cy, 10, cx, cy, 148);
+  holeGrad.addColorStop(0, 'rgba(2, 2, 4, 1.0)');
+  holeGrad.addColorStop(0.68, 'rgba(9, 10, 13, 0.98)');
+  holeGrad.addColorStop(1, 'rgba(36, 38, 42, 0.92)');
+  ctx.fillStyle = holeGrad;
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(72, 76, 84, 0.85)';
+  ctx.lineWidth = 6;
+  ctx.stroke();
+
+  // Jagged radial concrete cracks fracturing outward from the breach pit
+  ctx.lineCap = 'round';
+  for (let c = 0; c < 14; c++) {
+    const ang = (c / 14) * Math.PI * 2 + Math.sin(c * 2.3) * 0.18;
+    let x = cx + Math.cos(ang) * 95;
+    let y = cy + Math.sin(ang) * 95;
+    ctx.strokeStyle = c % 2 === 0 ? 'rgba(6, 7, 10, 0.92)' : 'rgba(28, 30, 34, 0.82)';
+    ctx.lineWidth = 4.5 - (c % 3) * 1.0;
+    ctx.beginPath();
+    ctx.moveTo(x, y);
+    for (let s = 1; s <= 4; s++) {
+      const stepA = ang + Math.sin(c * 4.1 + s * 2.7) * 0.24;
+      x += Math.cos(stepA) * 34;
+      y += Math.sin(stepA) * 34;
+      ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+  }
+
+  // Upturned broken concrete rubble chunks around the rim
+  for (let k = 0; k < 18; k++) {
+    const a = (k / 18) * Math.PI * 2 + 0.14;
+    const d = 126 + (k % 3) * 20;
+    const rx = cx + Math.cos(a) * d;
+    const ry = cy + Math.sin(a) * d;
+    const rw = 10 + (k % 4) * 5;
+    const rh = 7 + (k % 3) * 4;
+    ctx.save();
+    ctx.translate(rx, ry);
+    ctx.rotate(a + k * 0.7);
+    ctx.fillStyle = k % 2 === 0 ? 'rgba(66, 70, 78, 0.92)' : 'rgba(44, 47, 52, 0.92)';
+    ctx.fillRect(-rw * 0.5, -rh * 0.5, rw, rh);
+    ctx.fillStyle = 'rgba(115, 120, 130, 0.45)';
+    ctx.fillRect(-rw * 0.5, -rh * 0.5, rw, 2.5);
+    ctx.restore();
+  }
   return canvas;
 }
 
