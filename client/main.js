@@ -49,12 +49,16 @@ import {
   UPGRADES,
   WEAPONS,
   WEAPON_ORDER,
+  clampToArenaBounds,
+  findSpawnOutsidePlayerView,
   getBossForWave,
   getBossTrophy,
+  getEnemySpeedMultiplier,
   getFloorHeightAt,
   getUpgradeCost,
   getWaveEnemyCount,
   getWaveIntermissionDuration,
+  getWaveOverlapKillThreshold,
   raycastMap,
   resolveHorizontalCollision,
   resolveSmoothMovement,
@@ -366,7 +370,11 @@ export class XenobreakGame {
     this.nearShieldStation = false;
 
     this.wave = 1;
+    this.waveTotal = 0;
     this.waveRemaining = 0;
+    this.isSoloBossRound = false;
+    this.overlapRemaining = 0;
+    this.overlapWave = 0;
     this.waveSpawnTimer = 0;
     this.betweenWaveTimer = 0;
     this.betweenWaveDuration = 7.0;
@@ -1387,6 +1395,9 @@ export class XenobreakGame {
     });
 
     this.net.on(MSG.WAVE_EVENT, (ev) => {
+      if (ev.wave > (this.wave || 1)) {
+        this._autoCollectRoundEndDrops();
+      }
       this.wave = ev.wave;
       const bType = ev.isBoss ? (ev.bossType || getBossForWave(ev.wave)) : null;
       const bSpec = bType ? ALIEN_TYPES[bType] : null;
@@ -1397,7 +1408,11 @@ export class XenobreakGame {
       this._playNextRoundAnimation(ev.wave, ev.isBoss, bSpec);
       this._showMedal(
         ev.isBoss ? `BOSS FIGHT — ROUND ${ev.wave}: ${ev.bossName || 'APEX BOSS'}` : `ROUND ${ev.wave}`,
-        ev.isBoss ? (ev.bossTitle || 'CLASS-V NIGHTMARE DETECTED — SURVIVE!') : 'HOSTILE BREACH DETECTED!',
+        ev.isBoss
+          ? (ev.bossTitle || 'CLASS-V NIGHTMARE DETECTED — SURVIVE!')
+          : ev.overlapped
+          ? '90% CLEARED — OVERLAPPING WAVE BREACHED!'
+          : 'HOSTILE BREACH DETECTED!',
         ev.isBoss ? (bSpec?.sandySharpHud ? '#e8b954' : '#ff1744') : '#39ff14'
       );
     });
@@ -1942,7 +1957,7 @@ export class XenobreakGame {
     this._roundAnimTimer = isVoidMother ? 4.6 : 2.55;
   }
 
-  _startSoloWave(waveNum) {
+  _startSoloWave(waveNum, opts = {}) {
     this.wave = waveNum;
     const pillEl = document.getElementById('intermission-pill');
     if (pillEl) {
@@ -1965,13 +1980,17 @@ export class XenobreakGame {
     const spawnDeformedBugs = (!isSoloBossRound && waveNum >= DEFORMED_BUG_START_WAVE) ? DEFORMED_BUG_COUNT_PER_WAVE : 0;
     const totalEnemies = isSoloBossRound ? 1 : getWaveEnemyCount(waveNum);
     const preSpawnedCount = (isBoss ? 1 : 0) + spawnDeformedBugs;
+    this.waveTotal = totalEnemies;
+    this.isSoloBossRound = isSoloBossRound;
     this.waveRemaining = isSoloBossRound ? 0 : Math.max(0, totalEnemies - preSpawnedCount);
-    this.waveSpawnTimer = 0.9;
+    this.waveSpawnTimer = opts.overlapped ? 0.45 : 0.9;
     this.waveDropsSpawned = 0;
     this.waveKills = 0;
     if (isSoloBossRound) {
       // Clear all other enemies so ONLY the solo boss remains
       this.aliens = [];
+      this.overlapRemaining = 0;
+      this.overlapWave = 0;
     }
     if (isBoss) {
       const boss = this._spawnSoloAlien(bossType);
@@ -1996,6 +2015,8 @@ export class XenobreakGame {
       isBoss ? `BOSS FIGHT — ROUND ${waveNum}: ${bossSpec.name}` : `ROUND ${waveNum}`,
       isBoss
         ? bossSpec.bossTitle
+        : opts.overlapped
+        ? '90% CLEARED — OVERLAPPING WAVE BREACHED THE ARENA!'
         : spawnDeformedBugs > 0
         ? 'WARNING: 2 PINCHERS (+15% HP) BREACHED THE ARENA!'
         : 'HOSTILE BREACH DETECTED — BUY WEAPONS ON WALLS OR ARMORY',
@@ -2003,32 +2024,38 @@ export class XenobreakGame {
     );
   }
 
-  _spawnSoloAlien(forcedType = null, origin = null) {
-    const portals = MAP_CONFIG.spawnPortals;
-    const portal = portals[Math.floor(Math.random() * portals.length)];
+  _spawnSoloAlien(forcedType = null, origin = null, waveOverride = null) {
+    const spawnWave = waveOverride != null ? waveOverride : this.wave;
     let type = forcedType;
     if (!type) {
       const r = Math.random();
-      if (this.wave >= 2 && r < 0.16) type = 'spitter';
-      else if (this.wave >= 2 && r < 0.30) type = 'mauler';
+      if (spawnWave >= 2 && r < 0.16) type = 'spitter';
+      else if (spawnWave >= 2 && r < 0.30) type = 'mauler';
       else if (r < 0.54) type = 'crawler';
       else if (r < 0.76) type = 'wasp';
       else type = 'skitter';
     }
     const spec = ALIEN_TYPES[type];
-    const scale = spec.boss ? (1 + Math.max(0, Math.floor(this.wave / 10) - 1) * 0.18) : (1 + (this.wave - 1) * 0.14);
+    const scale = spec.boss ? (1 + Math.max(0, Math.floor(spawnWave / 10) - 1) * 0.18) : (1 + (spawnWave - 1) * 0.14);
+    const speedBoost = getEnemySpeedMultiplier(spawnWave);
     const healthMult = spec.healthMult || 1.0;
     const hoverHeight = spec.hoverHeight || 0;
     const colRadius = spec.collisionRadius || spec.radius;
-    let spawnX = portal.x + (Math.random() - 0.5) * 1.8;
-    let spawnZ = portal.z + (Math.random() - 0.5) * 1.8;
-    let spawnBaseY = portal.y;
+    let spawnX;
+    let spawnZ;
+    let spawnBaseY = 0;
     if (origin) {
       const ang = Math.random() * Math.PI * 2;
-      const dist = 2.0 + Math.random() * 8.5;
+      const dist = 2.0 + Math.random() * 7.5;
       spawnX = origin.x + Math.cos(ang) * dist;
       spawnZ = origin.z + Math.sin(ang) * dist;
       spawnBaseY = origin.y || 0;
+    } else {
+      // Spawn just outside the player's direct view cone inside the circular arena
+      const spot = findSpawnOutsidePlayerView([this.player], colRadius, { isBoss: Boolean(spec.boss) });
+      spawnX = spot.x;
+      spawnZ = spot.z;
+      spawnBaseY = spot.y || 0;
     }
     const resolved = resolveHorizontalCollision(spawnX, spawnBaseY, spawnZ, colRadius, 0.75);
     const spawnY = spec.flying
@@ -2037,6 +2064,7 @@ export class XenobreakGame {
     const revealDuration = spec.slowRevealDuration || 0;
     const alien = {
       id: 'solo_' + this.nextAlienId++,
+      wave: spawnWave,
       type,
       name: spec.name,
       bossTitle: spec.bossTitle || '',
@@ -2051,7 +2079,7 @@ export class XenobreakGame {
       z: resolved.z,
       hp: Math.round(spec.hp * scale * healthMult),
       maxHp: Math.round(spec.hp * scale * healthMult),
-      speed: spec.speed * (1 + Math.min(0.4, (this.wave - 1) * 0.025)),
+      speed: spec.speed * (1 + Math.min(0.4, (spawnWave - 1) * 0.025)) * speedBoost,
       damage: spec.damage,
       poisonDamage: spec.poisonDamage || spec.damage,
       attackRange: spec.attackRange,
@@ -2270,9 +2298,9 @@ export class XenobreakGame {
         const fwdZ = -Math.cos(this.player.yaw);
         const res = resolveHorizontalCollision(
           this.player.x + fwdX * 4.5,
+          this.player.y,
           this.player.z + fwdZ * 4.5,
-          0.6,
-          this.player.y
+          0.6
         );
         sx = res.x;
         sz = res.z;
@@ -2501,16 +2529,48 @@ export class XenobreakGame {
     }
   }
 
-  triggerPowerupPickup(kind) {
+  _autoCollectRoundEndDrops() {
+    if (!this.pickups || this.pickups.length === 0) return 0;
+    const toCollect = [...this.pickups];
+    this.pickups = [];
+    // Claim restorative drops first, then offensive powerups (nuke / mega_wipe) before next wave spawns
+    const priority = { max_health: 0, max_ammo: 1, nuke: 2, mega_wipe: 3 };
+    toCollect.sort((a, b) => (priority[a.kind] ?? 9) - (priority[b.kind] ?? 9));
+    let collected = 0;
+    for (const pk of toCollect) {
+      if (this.renderer) {
+        const sparkCol = pk.kind === 'max_health'
+          ? [0.18, 0.95, 0.42]
+          : pk.kind === 'nuke'
+          ? [1.0, 0.58, 0.12]
+          : pk.kind === 'mega_wipe'
+          ? [1.0, 0.32, 0.08]
+          : [1.0, 0.86, 0.25];
+        this.renderer.spawnSparks(pk.x, (pk.y || 0) + 0.65, pk.z, sparkCol, 16);
+      }
+      this.triggerPowerupPickup(pk.kind, { autoCollected: true });
+      collected += 1;
+    }
+    if (collected > 0) {
+      this._pushKillFeed(
+        `ROUND END AUTO-COLLECT: ${collected} POWERUP${collected > 1 ? 'S' : ''} CLAIMED!`,
+        '#38bdf8'
+      );
+    }
+    return collected;
+  }
+
+  triggerPowerupPickup(kind, opts = {}) {
+    const kickerPrefix = opts.autoCollected ? 'ROUND END AUTO-COLLECT' : 'SUPPLY DROP ACQUIRED';
     if (kind === 'max_health') {
       this.player.hp = this.player.maxHp;
       this.audio.playMaxHealthPickup();
       this.audio.playBattleVoice('pickup_health');
       this.healthFlash = 1.0;
-      this._showPowerupBanner('SUPPLY DROP ACQUIRED', 'MAX HEALTH!', '100% HEALTH FULLY RESTORED', '#22c55e');
+      this._showPowerupBanner(kickerPrefix, 'MAX HEALTH!', '100% HEALTH FULLY RESTORED', '#22c55e');
       this.scorePopups.push({
         pointsText: 'MAX HEALTH!',
-        label: 'HEALTH RESTORED',
+        label: opts.autoCollected ? 'AUTO-COLLECTED' : 'HEALTH RESTORED',
         color: '#22c55e',
         life: 1.8,
         maxLife: 1.8,
@@ -2531,7 +2591,7 @@ export class XenobreakGame {
       this.dismemberSeed = Math.floor(Math.random() * 100000) + 1;
       this.screenShake = 1.25;
       this.renderer.setDynamicLight(this.player.x, 6.5, this.player.z, [1.0, 0.08, 0.14], 28.0);
-      this._showPowerupBanner('DISMEMBER ACTIVATED', 'DISMEMBER!', 'ALL ENEMIES TORN APART IN BLOOD!', '#ff8c00');
+      this._showPowerupBanner(opts.autoCollected ? 'ROUND END AUTO-COLLECT' : 'DISMEMBER ACTIVATED', 'DISMEMBER!', 'ALL ENEMIES TORN APART IN BLOOD!', '#ff8c00');
       this.scorePopups.push({
         pointsText: 'DISMEMBER!',
         label: 'ENTIRE ROUND DISMEMBERED',
@@ -2561,6 +2621,9 @@ export class XenobreakGame {
             this.audio.stopBossMusic();
           }
         }
+        if (a.wave === undefined || a.wave === this.wave) {
+          this.waveKills = (this.waveKills || 0) + 1;
+        }
         this.player.kills += 1;
         this._advanceChallenge('kills', 1);
         if (a.type === 'wasp') this._advanceChallenge('wasp_kills', 1);
@@ -2575,11 +2638,13 @@ export class XenobreakGame {
       }
       if (unspawnedLeft > 0) {
         this.player.kills += unspawnedLeft;
+        this.waveKills = (this.waveKills || 0) + unspawnedLeft;
         this._advanceChallenge('kills', unspawnedLeft);
       }
       this._checkGoldMilestone();
       this.aliens = [];
       this.waveRemaining = 0;
+      this.overlapRemaining = 0;
       this._pushKillFeed('DISMEMBER! ALL ENEMIES IN THE ROUND TORN TO SHREDS!', '#ff8c00');
       this._refreshHUD();
       return;
@@ -2591,7 +2656,7 @@ export class XenobreakGame {
       this.nukeFlash = 1.0;
       this.screenShake = 0.95;
       this.renderer.setDynamicLight(this.player.x, 6.0, this.player.z, [1.0, 0.85, 0.3], 22.0);
-      this._showPowerupBanner('TACTICAL NUKE DETONATED', 'NUKE!', 'ALL HOSTILES VAPORIZED • +400 BONUS', '#f97316');
+      this._showPowerupBanner(opts.autoCollected ? 'ROUND END AUTO-COLLECT' : 'TACTICAL NUKE DETONATED', 'NUKE!', 'ALL HOSTILES VAPORIZED • +400 BONUS', '#f97316');
       this._awardPoints(400);
       this.scorePopups.push({
         pointsText: '+400 NUKE!',
@@ -2621,6 +2686,9 @@ export class XenobreakGame {
             this.audio.stopBossMusic();
           }
         }
+        if (a.wave === undefined || a.wave === this.wave) {
+          this.waveKills = (this.waveKills || 0) + 1;
+        }
         this.player.kills += 1;
         this._advanceChallenge('kills', 1);
         if (a.type === 'wasp') this._advanceChallenge('wasp_kills', 1);
@@ -2632,7 +2700,7 @@ export class XenobreakGame {
       return;
     }
 
-    this.triggerMaxAmmoPopup('SUPPLY DROP ACQUIRED');
+    this.triggerMaxAmmoPopup(kickerPrefix);
   }
 
   triggerMaxAmmoPopup(kicker = 'SUPPLY DROP ACQUIRED') {
@@ -2932,14 +3000,19 @@ export class XenobreakGame {
       this._registerKillFeedback(alien.name, pts, headshot, alien.boss, alien.x, alien.z, dist < 4.8, isMelee);
 
       // +50% more Max Health & Max Ammo supply drops (up to 2 drops/round + guaranteed boss drops)
-      this.waveKills += 1;
+      const isCurrentWaveEnemy = alien.wave === undefined || alien.wave === this.wave;
+      if (isCurrentWaveEnemy) {
+        this.waveKills += 1;
+      }
       const remainingAfterKill = this.waveRemaining + (this.aliens.length - 1);
+      const overlapTarget = getWaveOverlapKillThreshold(this.waveTotal || 1);
+      const roundEndingNow = remainingAfterKill <= 0 || (!this.isSoloBossRound && this.waveKills >= overlapTarget);
       const drops = this.waveDropsSpawned || 0;
       const firstDropTrigger =
-        drops === 0 && (remainingAfterKill <= 0 || (this.waveKills >= 2 && Math.random() < POWERUP_DROP_CONFIG.baseDropChance));
+        drops === 0 && (roundEndingNow || (this.waveKills >= 2 && Math.random() < POWERUP_DROP_CONFIG.baseDropChance));
       const secondDropTrigger =
         drops > 0 && drops < POWERUP_DROP_CONFIG.maxPerRound &&
-        (remainingAfterKill <= 0 || (this.waveKills >= 10 && Math.random() < POWERUP_DROP_CONFIG.secondDropChance));
+        (roundEndingNow || (this.waveKills >= 10 && Math.random() < POWERUP_DROP_CONFIG.secondDropChance));
       if (alien.boss || firstDropTrigger || secondDropTrigger) {
         this.spawnPowerupDrop(alien.x, alien.y, alien.z);
       }
@@ -4220,34 +4293,65 @@ export class XenobreakGame {
         }
         this._startSoloWave(this.wave + 1);
       }
-    } else if (this.waveRemaining > 0 && this.aliens.length < activeCap) {
-      this.waveSpawnTimer -= dt;
-      if (this.waveSpawnTimer <= 0) {
-        this._spawnSoloAlien();
-        this.waveRemaining -= 1;
-        this.waveSpawnTimer = Math.max(0.22, 1.15 - this.wave * 0.04);
+    } else {
+      const overlapThreshold = getWaveOverlapKillThreshold(this.waveTotal || 1);
+      const reachedOverlap = !this.isSoloBossRound && this.waveTotal > 0 && this.waveKills >= overlapThreshold;
+      const clearedAll = this.waveRemaining === 0 && (this.overlapRemaining || 0) === 0 && this.aliens.length === 0;
+
+      if (reachedOverlap) {
+        this.audio.stopBossMusic();
+        this._autoCollectRoundEndDrops();
+        this._advanceChallenge('rounds_cleared', 1);
+        const nextWave = this.wave + 1;
+        const nextBoss = getBossForWave(nextWave);
+        const nextBossSpec = nextBoss ? ALIEN_TYPES[nextBoss] : null;
+        const nextIsSoloBoss = Boolean(nextBossSpec && nextBossSpec.soloRound);
+        if (!nextIsSoloBoss && this.waveRemaining > 0) {
+          this.overlapRemaining = (this.overlapRemaining || 0) + this.waveRemaining;
+          this.overlapWave = this.wave;
+        }
+        const hadStragglers = this.aliens.length > 0;
+        this._pushKillFeed(
+          `ROUND ${this.wave} 90% CLEARED — OVERLAPPING INTO ROUND ${nextWave}!`,
+          '#38bdf8'
+        );
+        this.audio.playBattleVoice(nextBoss ? 'boss_incoming' : 'wave_clear');
+        this._startSoloWave(nextWave, { overlapped: hadStragglers && !nextIsSoloBoss });
+      } else if (clearedAll) {
+        this.audio.stopBossMusic();
+        this._autoCollectRoundEndDrops();
+        const intermissionSec = getWaveIntermissionDuration(this.wave);
+        this.betweenWaveTimer = intermissionSec;
+        this.betweenWaveDuration = intermissionSec;
+        this._lastCountdownSec = Math.ceil(intermissionSec);
+        this._advanceChallenge('rounds_cleared', 1);
+        const nextWave = this.wave + 1;
+        const nextBoss = getBossForWave(nextWave);
+        if (nextLblEl) nextLblEl.textContent = `ROUND ${nextWave}`;
+        if (numEl) {
+          numEl.textContent = String(Math.ceil(intermissionSec));
+          numEl.classList.remove('tick-pop');
+          void numEl.offsetWidth;
+          numEl.classList.add('tick-pop');
+        }
+        if (fillEl) fillEl.style.width = '100%';
+        if (pillEl) {
+          pillEl.classList.remove('hidden', 'urgent');
+        }
+        this.audio.playBattleVoice(nextBoss ? 'boss_incoming' : 'wave_clear');
+      } else if (((this.overlapRemaining || 0) > 0 || this.waveRemaining > 0) && this.aliens.length < activeCap) {
+        this.waveSpawnTimer -= dt;
+        if (this.waveSpawnTimer <= 0) {
+          if ((this.overlapRemaining || 0) > 0) {
+            this._spawnSoloAlien(null, null, this.overlapWave || Math.max(1, this.wave - 1));
+            this.overlapRemaining -= 1;
+          } else {
+            this._spawnSoloAlien();
+            this.waveRemaining -= 1;
+          }
+          this.waveSpawnTimer = Math.max(0.22, 1.15 - this.wave * 0.04);
+        }
       }
-    } else if (this.waveRemaining === 0 && this.aliens.length === 0) {
-      this.audio.stopBossMusic();
-      const intermissionSec = getWaveIntermissionDuration(this.wave);
-      this.betweenWaveTimer = intermissionSec;
-      this.betweenWaveDuration = intermissionSec;
-      this._lastCountdownSec = Math.ceil(intermissionSec);
-      this._advanceChallenge('rounds_cleared', 1);
-      const nextWave = this.wave + 1;
-      const nextBoss = getBossForWave(nextWave);
-      if (nextLblEl) nextLblEl.textContent = `ROUND ${nextWave}`;
-      if (numEl) {
-        numEl.textContent = String(Math.ceil(intermissionSec));
-        numEl.classList.remove('tick-pop');
-        void numEl.offsetWidth;
-        numEl.classList.add('tick-pop');
-      }
-      if (fillEl) fillEl.style.width = '100%';
-      if (pillEl) {
-        pillEl.classList.remove('hidden', 'urgent');
-      }
-      this.audio.playBattleVoice(nextBoss ? 'boss_incoming' : 'wave_clear');
     }
 
     // Alien AI steering, predatory lunges, boss abilities & ranged barrages
@@ -4907,10 +5011,10 @@ export class XenobreakGame {
           this.renderer.spawnSparks(pr.x, pr.y, pr.z, [0.35, 0.25, 0.48], 2);
         }
         const fy = getFloorHeightAt(pr.x, pr.y, pr.z, 0.25);
-        const lim = MAP_CONFIG.halfSize - 0.8;
-        const clampedX = Math.max(-lim, Math.min(lim, pr.x));
-        const clampedZ = Math.max(-lim, Math.min(lim, pr.z));
-        if (pr.y <= fy + 0.22 || Math.abs(pr.x) >= lim || Math.abs(pr.z) >= lim) {
+        const clampedGas = clampToArenaBounds(pr.x, pr.z, 0.8);
+        const clampedX = clampedGas.x;
+        const clampedZ = clampedGas.z;
+        if (pr.y <= fy + 0.22 || clampedGas.clamped) {
           const gz = {
             x: clampedX,
             y: fy,
@@ -5481,7 +5585,7 @@ export class XenobreakGame {
       const swayY = Math.sin(t * 0.85) * 0.045 - this.menuParallaxY * 0.08;
       this.camera.x = (wide ? -0.62 : 0.35) + swayX;
       this.camera.y = 1.24 + swayY;
-      this.camera.z = wide ? 23.85 : 24.45;
+      this.camera.z = wide ? 14.2 : 14.9;
       this.camera.yaw = (wide ? -0.14 : -0.04) - this.menuParallaxX * 0.04;
       this.camera.pitch = 0.03 - this.menuParallaxY * 0.025;
       this.camera.roll = Math.sin(t * 0.4) * 0.012;
@@ -5495,7 +5599,7 @@ export class XenobreakGame {
       camera: this.camera,
       player: this.player,
       aliens: this.aliens,
-      waveRemaining: this.waveRemaining,
+      waveRemaining: this.waveRemaining + (this.overlapRemaining || 0),
       remotePlayers: this.remotePlayers,
       projectiles: this.projectiles,
       gasZones: this.gasZones,
@@ -5559,14 +5663,16 @@ export class XenobreakGame {
   }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
-  const game = new XenobreakGame();
-  window.xenobreak = game;
-  const resumeAudio = () => {
-    if (document.visibilityState === 'visible' && game.audio) {
-      game.audio.unlock();
-    }
-  };
-  document.addEventListener('visibilitychange', resumeAudio);
-  window.addEventListener('pageshow', () => game.audio?.unlock());
-});
+if (typeof window !== 'undefined') {
+  window.addEventListener('DOMContentLoaded', () => {
+    const game = new XenobreakGame();
+    window.xenobreak = game;
+    const resumeAudio = () => {
+      if (document.visibilityState === 'visible' && game.audio) {
+        game.audio.unlock();
+      }
+    };
+    document.addEventListener('visibilitychange', resumeAudio);
+    window.addEventListener('pageshow', () => game.audio?.unlock());
+  });
+}

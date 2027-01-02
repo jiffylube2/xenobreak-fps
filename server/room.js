@@ -27,11 +27,14 @@ import {
   TEAMS,
   UPGRADES,
   WEAPONS,
+  findSpawnOutsidePlayerView,
   getBossForWave,
+  getEnemySpeedMultiplier,
   getFloorHeightAt,
   getUpgradeCost,
   getWaveEnemyCount,
   getWaveIntermissionDuration,
+  getWaveOverlapKillThreshold,
   resolveHorizontalCollision,
 } from '../shared/protocol.js';
 
@@ -49,7 +52,12 @@ export class GameRoom {
     this.players = new Map(); // playerId -> PlayerSession
     this.aliens = new Map();  // alienId -> AlienEntity
     this.wave = 1;
+    this.waveTotal = 0;
+    this.waveKills = 0;
+    this.isSoloBossRound = false;
     this.waveRemainingToSpawn = 0;
+    this.overlapRemainingToSpawn = 0;
+    this.overlapWave = 0;
     this.waveSpawnTimer = 0;
     this.betweenWaveTimer = 0;
     this.tickTimer = null;
@@ -319,6 +327,9 @@ export class GameRoom {
 
     if (killed) {
       this.aliens.delete(alien.id);
+      if (alien.wave === undefined || alien.wave === this.wave) {
+        this.waveKills = (this.waveKills || 0) + 1;
+      }
       const pts = alien.score + (isHead ? 50 : 0);
       this._awardKill(killer, alien.name, isHead, pts, alien.x, alien.y, alien.z, alien.boss, alien.type);
     }
@@ -479,7 +490,7 @@ export class GameRoom {
     // UAV and killstreaks removed in favor of 7-Boss Gauntlet every 10 rounds.
   }
 
-  _startWave(waveNum) {
+  _startWave(waveNum, opts = {}) {
     this.wave = waveNum;
     const bossType = getBossForWave(waveNum);
     const isBoss = Boolean(bossType);
@@ -488,10 +499,15 @@ export class GameRoom {
     const spawnDeformedBugs = (!isSoloBossRound && waveNum >= DEFORMED_BUG_START_WAVE) ? DEFORMED_BUG_COUNT_PER_WAVE : 0;
     const totalEnemies = isSoloBossRound ? 1 : getWaveEnemyCount(waveNum);
     const preSpawnedCount = (isBoss ? 1 : 0) + spawnDeformedBugs;
+    this.waveTotal = totalEnemies;
+    this.waveKills = 0;
+    this.isSoloBossRound = isSoloBossRound;
     this.waveRemainingToSpawn = isSoloBossRound ? 0 : Math.max(0, totalEnemies - preSpawnedCount);
-    this.waveSpawnTimer = 1.0;
+    this.waveSpawnTimer = opts.overlapped ? 0.45 : 1.0;
     if (isSoloBossRound) {
       this.aliens.clear();
+      this.overlapRemainingToSpawn = 0;
+      this.overlapWave = 0;
     }
     if (isBoss) {
       const boss = this._spawnAlien(bossType);
@@ -514,36 +530,43 @@ export class GameRoom {
       bossName: bossSpec ? bossSpec.name : null,
       bossTitle: bossSpec ? bossSpec.bossTitle : null,
       soloRound: isSoloBossRound,
+      overlapped: Boolean(opts.overlapped),
       deformedBugsSpawned: spawnDeformedBugs,
     });
   }
 
-  _spawnAlien(forcedType = null, origin = null) {
-    const portals = MAP_CONFIG.spawnPortals;
-    const portal = portals[Math.floor(Math.random() * portals.length)];
+  _spawnAlien(forcedType = null, origin = null, waveOverride = null) {
+    const spawnWave = waveOverride != null ? waveOverride : this.wave;
     let type = forcedType;
     if (!type) {
       const r = Math.random();
-      if (this.wave >= 2 && r < 0.16) type = 'spitter';
-      else if (this.wave >= 2 && r < 0.30) type = 'mauler';
+      if (spawnWave >= 2 && r < 0.16) type = 'spitter';
+      else if (spawnWave >= 2 && r < 0.30) type = 'mauler';
       else if (r < 0.54) type = 'crawler';
       else if (r < 0.76) type = 'wasp';
       else type = 'skitter';
     }
     const spec = ALIEN_TYPES[type];
-    const waveScale = 1 + (this.wave - 1) * 0.14;
+    const waveScale = 1 + (spawnWave - 1) * 0.14;
+    const speedBoost = getEnemySpeedMultiplier(spawnWave);
     const healthMult = spec.healthMult || 1.0;
     const id = 'a_' + nextAlienId++;
     const colRadius = spec.collisionRadius || spec.radius;
-    let spawnX = portal.x + (Math.random() - 0.5) * 1.5;
-    let spawnZ = portal.z + (Math.random() - 0.5) * 1.5;
-    let spawnBaseY = portal.y;
+    let spawnX;
+    let spawnZ;
+    let spawnBaseY = 0;
     if (origin) {
       const ang = Math.random() * Math.PI * 2;
-      const dist = 2.0 + Math.random() * 8.5;
+      const dist = 2.0 + Math.random() * 7.5;
       spawnX = origin.x + Math.cos(ang) * dist;
       spawnZ = origin.z + Math.sin(ang) * dist;
       spawnBaseY = origin.y || 0;
+    } else {
+      const aliveHumans = [...this.players.values()].filter((p) => p.alive && p.team === TEAMS.HUMAN);
+      const spot = findSpawnOutsidePlayerView(aliveHumans, colRadius, { isBoss: Boolean(spec.boss) });
+      spawnX = spot.x;
+      spawnZ = spot.z;
+      spawnBaseY = spot.y || 0;
     }
     const resolved = resolveHorizontalCollision(spawnX, spawnBaseY, spawnZ, colRadius, 0.75);
     const startY = spec.flying
@@ -552,6 +575,7 @@ export class GameRoom {
     const revealDuration = spec.slowRevealDuration || 0;
     const alien = {
       id,
+      wave: spawnWave,
       type,
       name: spec.name,
       x: resolved.x,
@@ -559,7 +583,7 @@ export class GameRoom {
       z: resolved.z,
       hp: Math.round(spec.hp * waveScale * healthMult),
       maxHp: Math.round(spec.hp * waveScale * healthMult),
-      speed: spec.speed * (1 + Math.min(0.35, (this.wave - 1) * 0.03)),
+      speed: spec.speed * (1 + Math.min(0.35, (spawnWave - 1) * 0.03)) * speedBoost,
       damage: spec.damage,
       poisonDamage: spec.poisonDamage || spec.damage,
       attackRange: spec.attackRange,
@@ -622,20 +646,44 @@ export class GameRoom {
         }
       } else {
         const activeCap = Math.min(36, 18 + Math.floor(this.wave / 4));
-        if (this.waveRemainingToSpawn > 0 && this.aliens.size < activeCap) {
-          this.waveSpawnTimer -= dt;
-          if (this.waveSpawnTimer <= 0) {
-            this._spawnAlien();
-            this.waveRemainingToSpawn -= 1;
-            this.waveSpawnTimer = Math.max(0.22, 1.15 - this.wave * 0.04);
+        const overlapThreshold = getWaveOverlapKillThreshold(this.waveTotal || 1);
+        const reachedOverlap = !this.isSoloBossRound && this.waveTotal > 0 && this.waveKills >= overlapThreshold;
+        const clearedAll = this.waveRemainingToSpawn === 0 && (this.overlapRemainingToSpawn || 0) === 0 && this.aliens.size === 0;
+
+        if (reachedOverlap) {
+          const nextWave = this.wave + 1;
+          const nextBoss = getBossForWave(nextWave);
+          const nextBossSpec = nextBoss ? ALIEN_TYPES[nextBoss] : null;
+          const nextIsSoloBoss = Boolean(nextBossSpec && nextBossSpec.soloRound);
+          if (!nextIsSoloBoss && this.waveRemainingToSpawn > 0) {
+            this.overlapRemainingToSpawn = (this.overlapRemainingToSpawn || 0) + this.waveRemainingToSpawn;
+            this.overlapWave = this.wave;
           }
-        } else if (this.waveRemainingToSpawn === 0 && this.aliens.size === 0) {
+          const hadStragglers = this.aliens.size > 0;
+          this.broadcast(MSG.CHAT_EVENT, {
+            text: `WAVE ${this.wave} 90% CLEARED! Overlapping into WAVE ${nextWave}!`,
+            color: '#38bdf8',
+          });
+          this._startWave(nextWave, { overlapped: hadStragglers && !nextIsSoloBoss });
+        } else if (clearedAll) {
           const intermissionSec = getWaveIntermissionDuration(this.wave);
           this.betweenWaveTimer = intermissionSec;
           this.broadcast(MSG.CHAT_EVENT, {
             text: `WAVE ${this.wave} CLEARED! Next breach in ${intermissionSec}s — visit Armory [B]!`,
             color: '#ffe600',
           });
+        } else if (((this.overlapRemainingToSpawn || 0) > 0 || this.waveRemainingToSpawn > 0) && this.aliens.size < activeCap) {
+          this.waveSpawnTimer -= dt;
+          if (this.waveSpawnTimer <= 0) {
+            if ((this.overlapRemainingToSpawn || 0) > 0) {
+              this._spawnAlien(null, null, this.overlapWave || Math.max(1, this.wave - 1));
+              this.overlapRemainingToSpawn -= 1;
+            } else {
+              this._spawnAlien();
+              this.waveRemainingToSpawn -= 1;
+            }
+            this.waveSpawnTimer = Math.max(0.22, 1.15 - this.wave * 0.04);
+          }
         }
       }
 
@@ -826,7 +874,7 @@ export class GameRoom {
     this.broadcast(MSG.WORLD_SNAPSHOT, {
       t: now,
       wave: this.wave,
-      waveRemaining: this.waveRemainingToSpawn,
+      waveRemaining: this.waveRemainingToSpawn + (this.overlapRemainingToSpawn || 0),
       mode: this.mode,
       players: playersPayload,
       aliens: aliensPayload,

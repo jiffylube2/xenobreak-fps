@@ -452,6 +452,11 @@ export const SPARK_CONFIG = {
 export const GAME_UPDATES = [
   {
     tag: 'NEW',
+    title: 'CIRCULAR ARENA, +10%/+20% SPEED & 90% WAVE OVERLAP',
+    detail: '50% tighter circular Sector 09 rotunda, +10% enemy speed (+20% after R10), out-of-view flank spawns, 90% overlapping waves & round-end powerup auto-collect.',
+  },
+  {
+    tag: 'NEW',
     title: 'ELECTRIC SHOCK CHAIN GRENADE [Z]',
     detail: 'Throwable high-voltage shock grenade that electrocutes & strings up to 8 nearby enemies together with live 3D crackling lightning chains.',
   },
@@ -697,6 +702,23 @@ export function getWaveEnemyCount(waveNum) {
 export function getWaveIntermissionDuration(completedRound) {
   const round = Math.max(1, Math.floor(completedRound || 1));
   return round < 15 ? 7.0 : 4.0;
+}
+
+// Enemy speed boost: +10% on Rounds 1-10, increasing to +20% after Round 10 (Round 11+)
+export const ENEMY_SPEED_BASE_MULT = 1.10;
+export const ENEMY_SPEED_POST_R10_MULT = 1.20;
+
+export function getEnemySpeedMultiplier(waveNum) {
+  const round = Math.max(1, Math.floor(waveNum || 1));
+  return round > 10 ? ENEMY_SPEED_POST_R10_MULT : ENEMY_SPEED_BASE_MULT;
+}
+
+// Wave overlap trigger: start next wave once 90% of the current wave's enemies are killed
+export const WAVE_OVERLAP_KILL_RATIO = 0.9;
+
+export function getWaveOverlapKillThreshold(totalEnemies) {
+  const total = Math.max(1, Math.floor(totalEnemies || 1));
+  return Math.ceil(total * WAVE_OVERLAP_KILL_RATIO);
 }
 
 export const ALIEN_TYPES = {
@@ -1051,31 +1073,34 @@ export const ALIEN_TYPES = {
   },
 };
 
-// Walkable 3D Dark Horror Complex: BLACKSITE SECTOR 09 (25% Expanded 95x95 Containment Facility with Doubled Columns)
-// Coordinates: x in [-47.5, 47.5], z in [-47.5, 47.5], y >= 0
+// Walkable 3D Dark Horror Complex: BLACKSITE SECTOR 09 (50% Smaller Circular Containment Rotunda, Radius 23.75m / Diameter 47.5m)
+// Coordinates: x^2 + z^2 <= 23.75^2, y >= 0
 export const MAP_CONFIG = {
   name: 'SECTOR 09 // ABYSS',
-  halfSize: 47.5,
+  circular: true,
+  halfSize: 23.75,
+  radius: 23.75,
+  perimeterSegments: 48,
   wallHeight: 8.4,
-  playerSpawn: { x: 0, y: 0, z: 36.25, yaw: 0 },
+  playerSpawn: { x: 0, y: 0, z: 15.8, yaw: 0 },
   armoryKiosk: {
     x: -1.4,
     y: 0,
-    z: 43.7,
+    z: 19.3,
     tableX: -1.4,
-    tableZ: 45.5,
+    tableZ: 21.1,
     tableW: 6.6,
     tableD: 1.5,
     tableH: 1.04,
     radius: 3.6,
   },
-  shieldStation: { x: 3.85, y: 0, z: 43.4, displayX: 3.85, displayY: 1.44, displayZ: 45.45, radius: 3.5, scale: 1.25 },
+  shieldStation: { x: 3.85, y: 0, z: 19.1, displayX: 3.85, displayY: 1.44, displayZ: 21.05, radius: 3.5, scale: 1.25 },
   wallWeapons: [
     {
       id: 'pulse_rifle',
-      x: -15.6,
+      x: -8.2,
       y: 1.68,
-      z: 35.24,
+      z: 15.05,
       normal: [0, 0, 1],
       floorY: 0,
       ammoCost: 250,
@@ -1083,9 +1108,9 @@ export const MAP_CONFIG = {
     },
     {
       id: 'shotgun',
-      x: -24.64,
+      x: -12.92,
       y: 1.68,
-      z: 15.6,
+      z: 4.6,
       normal: [1, 0, 0],
       floorY: 0,
       ammoCost: 300,
@@ -1093,9 +1118,9 @@ export const MAP_CONFIG = {
     },
     {
       id: 'smg',
-      x: 24.64,
+      x: 12.92,
       y: 1.68,
-      z: 15.6,
+      z: 4.6,
       normal: [-1, 0, 0],
       floorY: 0,
       ammoCost: 300,
@@ -1105,7 +1130,7 @@ export const MAP_CONFIG = {
       id: 'rpg',
       x: 0,
       y: 4.10,
-      z: -47.32,
+      z: -23.57,
       normal: [0, 0, 1],
       floorY: 2.4,
       ammoCost: 350,
@@ -1113,91 +1138,61 @@ export const MAP_CONFIG = {
     },
   ],
   spawnPortals: [
-    { x: -41.25, y: 0, z: -41.25, label: 'BREACH NORTH-WEST' },
-    { x: 41.25, y: 0, z: -41.25, label: 'BREACH NORTH-EAST' },
-    { x: -41.9, y: 0, z: -15.0, label: 'BREACH WEST CORRIDOR' },
-    { x: 41.9, y: 0, z: -15.0, label: 'BREACH EAST CORRIDOR' },
-    { x: -41.9, y: 0, z: 25.0, label: 'BREACH SOUTH-WEST' },
-    { x: 41.9, y: 0, z: 25.0, label: 'BREACH SOUTH-EAST' },
-    { x: -13.1, y: 2.4, z: -43.1, label: 'BREACH OVERWATCH WEST' },
-    { x: 13.1, y: 2.4, z: -43.1, label: 'BREACH OVERWATCH EAST' },
+    { x: -14.2, y: 0, z: -14.2, label: 'BREACH NORTH-WEST' },
+    { x: 14.2, y: 0, z: -14.2, label: 'BREACH NORTH-EAST' },
+    { x: -19.6, y: 0, z: -4.5, label: 'BREACH WEST CORRIDOR' },
+    { x: 19.6, y: 0, z: -4.5, label: 'BREACH EAST CORRIDOR' },
+    { x: -18.5, y: 0, z: 7.8, label: 'BREACH SOUTH-WEST' },
+    { x: 18.5, y: 0, z: 7.8, label: 'BREACH SOUTH-EAST' },
+    { x: -13.2, y: 0, z: 15.2, label: 'BREACH SOUTH-WEST FLANK' },
+    { x: 13.2, y: 0, z: 15.2, label: 'BREACH SOUTH-EAST FLANK' },
   ],
   boxes: [
-    // Perimeter Dark Concrete & Weathered Steel Bunker Walls (95x95 arena — 25% larger)
-    { x: 0, z: -48.0, w: 97, d: 1, y0: 0, y1: 8.4, tex: 'wall', tint: [0.68, 0.70, 0.74] },
-    { x: 0, z: 48.0, w: 97, d: 1, y0: 0, y1: 8.4, tex: 'wall', tint: [0.66, 0.68, 0.72] },
-    { x: -48.0, z: 0, w: 1, d: 97, y0: 0, y1: 8.4, tex: 'wall', tint: [0.68, 0.67, 0.68] },
-    { x: 48.0, z: 0, w: 1, d: 97, y0: 0, y1: 8.4, tex: 'wall', tint: [0.66, 0.69, 0.70] },
+    // Elevated North Steel Overwatch Deck (flush to circular North perimeter wall for RPG-7 wall-buy)
+    { x: 0, z: -17.6, w: 13.0, d: 8.4, y0: 0, y1: 2.4, tex: 'platform', tint: [0.70, 0.72, 0.76] },
+    { x: 0, z: -22.5, w: 6.2, d: 2.0, y0: 0, y1: 2.4, tex: 'platform', tint: [0.70, 0.72, 0.76] },
+    { x: -4.2, z: -13.8, w: 3.4, d: 0.65, y0: 2.4, y1: 3.45, tex: 'crate', tint: [0.74, 0.72, 0.66] },
+    { x: 4.2, z: -13.8, w: 3.4, d: 0.65, y0: 2.4, y1: 3.45, tex: 'crate', tint: [0.74, 0.72, 0.66] },
 
-    // Elevated North Steel Overwatch Deck (flush to North wall for RPG-7 wall-buy)
-    { x: 0, z: -39.05, w: 35.0, d: 16.9, y0: 0, y1: 2.4, tex: 'platform', tint: [0.70, 0.72, 0.76] },
-    { x: -9.5, z: -31.0, w: 7.2, d: 0.7, y0: 2.4, y1: 3.5, tex: 'crate', tint: [0.74, 0.72, 0.66] },
-    { x: 9.5, z: -31.0, w: 7.2, d: 0.7, y0: 2.4, y1: 3.5, tex: 'crate', tint: [0.74, 0.72, 0.66] },
-
-    // Central Blood-Stained Containment Chamber Pillars (8 inner/mid-ring columns — doubled!)
-    { x: -9.75, z: -7.5, w: 2.6, d: 2.6, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
-    { x: 9.75, z: -7.5, w: 2.6, d: 2.6, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
-    { x: -9.75, z: 14.4, w: 2.6, d: 2.6, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
-    { x: 9.75, z: 14.4, w: 2.6, d: 2.6, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
-    { x: -16.5, z: -18.5, w: 2.5, d: 2.5, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
-    { x: 16.5, z: -18.5, w: 2.5, d: 2.5, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
-    { x: -16.5, z: 24.0, w: 2.5, d: 2.5, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
-    { x: 16.5, z: 24.0, w: 2.5, d: 2.5, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
+    // Central Circular Containment Chamber Pillars (inner & outer radial columns)
+    { x: -6.8, z: -6.8, w: 2.0, d: 2.0, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
+    { x: 6.8, z: -6.8, w: 2.0, d: 2.0, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
+    { x: -6.8, z: 6.8, w: 2.0, d: 2.0, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
+    { x: 6.8, z: 6.8, w: 2.0, d: 2.0, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
+    { x: -15.6, z: -4.5, w: 2.1, d: 2.1, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
+    { x: 15.6, z: -4.5, w: 2.1, d: 2.1, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
 
     // Central Containment Reactor Core Pedestal
-    { x: 0, z: 3.1, w: 4.4, d: 4.4, y0: 0, y1: 1.1, tex: 'platform', tint: [0.68, 0.70, 0.74] },
+    { x: 0, z: 0, w: 3.6, d: 3.6, y0: 0, y1: 1.05, tex: 'platform', tint: [0.68, 0.70, 0.74] },
 
     // Tactical Military Supply Crates & Low Cover around Central Chamber
-    { x: 0, z: -13.5, w: 7.2, d: 1.1, y0: 0, y1: 1.2, tex: 'crate', tint: [0.74, 0.72, 0.68] },
-    { x: 0, z: 20.0, w: 7.2, d: 1.1, y0: 0, y1: 1.2, tex: 'crate', tint: [0.72, 0.74, 0.70] },
-    { x: -16.9, z: 3.1, w: 1.2, d: 6.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.74, 0.72, 0.68] },
-    { x: 16.9, z: 3.1, w: 1.2, d: 6.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.72, 0.74, 0.68] },
+    { x: 0, z: -7.6, w: 4.8, d: 1.0, y0: 0, y1: 1.18, tex: 'crate', tint: [0.74, 0.72, 0.68] },
+    { x: 0, z: 8.6, w: 4.8, d: 1.0, y0: 0, y1: 1.18, tex: 'crate', tint: [0.72, 0.74, 0.70] },
+    { x: -8.6, z: 0, w: 1.0, d: 4.6, y0: 0, y1: 1.22, tex: 'crate', tint: [0.74, 0.72, 0.68] },
+    { x: 8.6, z: 0, w: 1.0, d: 4.6, y0: 0, y1: 1.22, tex: 'crate', tint: [0.72, 0.74, 0.68] },
 
     // South Quarantine Staging Walls (Mount for M4A1 & flanking cover near spawn)
-    { x: -15.6, z: 34.4, w: 10.5, d: 1.4, y0: 0, y1: 4.8, tex: 'wall', tint: [0.68, 0.70, 0.72] },
-    { x: 15.6, z: 34.4, w: 10.5, d: 1.4, y0: 0, y1: 4.8, tex: 'wall', tint: [0.68, 0.70, 0.72] },
+    { x: -8.2, z: 14.4, w: 5.4, d: 1.1, y0: 0, y1: 4.6, tex: 'wall', tint: [0.68, 0.70, 0.72] },
+    { x: 8.2, z: 14.4, w: 5.4, d: 1.1, y0: 0, y1: 4.6, tex: 'wall', tint: [0.68, 0.70, 0.72] },
 
-    // West Slaughterhouse Corridor Walls, Elevated Security Deck, Doubled Wing Columns & Crates
-    { x: -25.6, z: -15.0, w: 1.6, d: 14.0, y0: 0, y1: 5.4, tex: 'wall', tint: [0.68, 0.70, 0.72] },
-    { x: -25.6, z: 15.6, w: 1.6, d: 14.0, y0: 0, y1: 5.4, tex: 'wall', tint: [0.68, 0.70, 0.72] },
-    { x: -42.5, z: 1.25, w: 6.5, d: 17.5, y0: 0, y1: 1.6, tex: 'platform', tint: [0.68, 0.70, 0.74] },
-    { x: -34.4, z: -24.4, w: 2.8, d: 2.8, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
-    { x: -34.4, z: -9.5, w: 2.6, d: 2.6, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
-    { x: -34.4, z: 14.0, w: 2.6, d: 2.6, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
-    { x: -34.4, z: 27.5, w: 2.8, d: 2.8, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
-    { x: -32.5, z: 1.25, w: 3.0, d: 3.0, y0: 0, y1: 1.15, tex: 'crate', tint: [0.74, 0.70, 0.64] },
-    { x: -38.1, z: 34.4, w: 3.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.74, 0.70, 0.64] },
-
-    // East Morgue / Bio-Lab Corridor Walls, Elevated Catwalk, Doubled Wing Columns & Crates
-    { x: 25.6, z: -15.0, w: 1.6, d: 14.0, y0: 0, y1: 5.4, tex: 'wall', tint: [0.68, 0.70, 0.72] },
-    { x: 25.6, z: 15.6, w: 1.6, d: 14.0, y0: 0, y1: 5.4, tex: 'wall', tint: [0.68, 0.70, 0.72] },
-    { x: 42.5, z: 1.25, w: 6.5, d: 17.5, y0: 0, y1: 1.6, tex: 'platform', tint: [0.68, 0.70, 0.74] },
-    { x: 34.4, z: -24.4, w: 2.8, d: 2.8, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
-    { x: 34.4, z: -9.5, w: 2.6, d: 2.6, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
-    { x: 34.4, z: 14.0, w: 2.6, d: 2.6, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
-    { x: 34.4, z: 27.5, w: 2.8, d: 2.8, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
-    { x: 32.5, z: 1.25, w: 3.0, d: 3.0, y0: 0, y1: 1.15, tex: 'crate', tint: [0.74, 0.70, 0.64] },
-    { x: 38.1, z: 34.4, w: 3.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.74, 0.70, 0.64] },
+    // West & East Interior Corridor Walls (Mounts for Shotgun & SMG)
+    { x: -13.6, z: 4.6, w: 1.2, d: 7.4, y0: 0, y1: 5.2, tex: 'wall', tint: [0.68, 0.70, 0.72] },
+    { x: 13.6, z: 4.6, w: 1.2, d: 7.4, y0: 0, y1: 5.2, tex: 'wall', tint: [0.68, 0.70, 0.72] },
 
     // South Longish Armory Weapons Table (custom 3D table + displayed weapons) + Adjacent 25% Larger 5-Tier Shield Vest Display Station
-    { x: -1.4, z: 45.5, w: 6.6, d: 1.5, y0: 0, y1: 1.04, tex: 'platform', collisionOnly: true, tint: [0.55, 0.58, 0.64] },
-    { x: 3.85, z: 45.5, w: 2.5, d: 1.88, y0: 0, y1: 1.44, tex: 'platform', tint: [0.50, 0.72, 0.94] },
+    { x: -1.4, z: 21.1, w: 6.6, d: 1.5, y0: 0, y1: 1.04, tex: 'platform', collisionOnly: true, tint: [0.55, 0.58, 0.64] },
+    { x: 3.85, z: 21.1, w: 2.5, d: 1.88, y0: 0, y1: 1.44, tex: 'platform', tint: [0.50, 0.72, 0.94] },
 
-    // Overhead Subterranean Steel Catwalk Girders & Horror Ceiling Rafters
-    { x: 0, z: -22.5, w: 52.5, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
-    { x: 0, z: -7.5, w: 52.5, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
-    { x: 0, z: 14.4, w: 52.5, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
-    { x: 0, z: 30.6, w: 52.5, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
-    { x: -25.6, z: 0, w: 1.5, d: 93.0, y0: 7.3, y1: 8.4, tex: 'pillar', tint: [0.55, 0.57, 0.61] },
-    { x: 25.6, z: 0, w: 1.5, d: 93.0, y0: 7.3, y1: 8.4, tex: 'pillar', tint: [0.55, 0.57, 0.61] },
+    // Overhead Subterranean Steel Catwalk Girders & Horror Ceiling Rafters (fitted inside circular dome)
+    { x: 0, z: -7.5, w: 36.0, d: 1.4, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
+    { x: 0, z: 7.5, w: 36.0, d: 1.4, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
+    { x: -7.5, z: 0, w: 1.4, d: 36.0, y0: 7.3, y1: 8.4, tex: 'pillar', tint: [0.55, 0.57, 0.61] },
+    { x: 7.5, z: 0, w: 1.4, d: 36.0, y0: 7.3, y1: 8.4, tex: 'pillar', tint: [0.55, 0.57, 0.61] },
   ],
   ramps: [
     // North Overwatch Deck Ramps
-    { x0: -26.9, x1: -17.5, z0: -40.25, z1: -33.5, axis: 'x', dir: 1, yLow: 0, yHigh: 2.4, tint: [0.68, 0.70, 0.74] },
-    { x0: 17.5, x1: 26.9, z0: -40.25, z1: -33.5, axis: 'x', dir: -1, yLow: 0, yHigh: 2.4, tint: [0.68, 0.70, 0.74] },
-    // West & East Elevated Wing Ramps
-    { x0: -45.5, x1: -39.5, z0: 10.0, z1: 16.9, axis: 'z', dir: -1, yLow: 0, yHigh: 1.6, tint: [0.68, 0.70, 0.74] },
-    { x0: 39.5, x1: 45.5, z0: 10.0, z1: 16.9, axis: 'z', dir: -1, yLow: 0, yHigh: 1.6, tint: [0.68, 0.70, 0.74] },
+    { x0: -11.4, x1: -6.5, z0: -17.6, z1: -13.8, axis: 'x', dir: 1, yLow: 0, yHigh: 2.4, tint: [0.68, 0.70, 0.74] },
+    { x0: 6.5, x1: 11.4, z0: -17.6, z1: -13.8, axis: 'x', dir: -1, yLow: 0, yHigh: 2.4, tint: [0.68, 0.70, 0.74] },
   ],
 };
 
@@ -1223,12 +1218,30 @@ export function getRampHeightAt(x, z) {
 export const PROTECTIVE_WALL_MARGIN = 0.65;
 export const ARENA_CEILING_Y = 6.35;
 
-export function resolveHorizontalCollision(x, y, z, radius, stepHeight = 0.55) {
+export function clampToArenaBounds(x, z, margin = PROTECTIVE_WALL_MARGIN) {
   let rx = Number.isFinite(x) ? x : 0;
   let rz = Number.isFinite(z) ? z : 0;
-  const limit = MAP_CONFIG.halfSize - radius - PROTECTIVE_WALL_MARGIN;
-  rx = Math.max(-limit, Math.min(limit, rx));
-  rz = Math.max(-limit, Math.min(limit, rz));
+  const maxR = Math.max(1.0, (MAP_CONFIG.radius || MAP_CONFIG.halfSize) - margin);
+  if (MAP_CONFIG.circular) {
+    const dist = Math.hypot(rx, rz);
+    if (dist > maxR && dist > 1e-6) {
+      const scale = maxR / dist;
+      rx *= scale;
+      rz *= scale;
+      return { x: rx, z: rz, clamped: true };
+    }
+    return { x: rx, z: rz, clamped: false };
+  }
+  const cx = Math.max(-maxR, Math.min(maxR, rx));
+  const cz = Math.max(-maxR, Math.min(maxR, rz));
+  return { x: cx, z: cz, clamped: cx !== rx || cz !== rz };
+}
+
+export function resolveHorizontalCollision(x, y, z, radius, stepHeight = 0.55) {
+  const safeMargin = radius + PROTECTIVE_WALL_MARGIN;
+  let clamped = clampToArenaBounds(x, z, safeMargin);
+  let rx = clamped.x;
+  let rz = clamped.z;
 
   for (let pass = 0; pass < 3; pass++) {
     for (const b of MAP_CONFIG.boxes) {
@@ -1267,8 +1280,9 @@ export function resolveHorizontalCollision(x, y, z, radius, stepHeight = 0.55) {
         }
       }
     }
-    rx = Math.max(-limit, Math.min(limit, rx));
-    rz = Math.max(-limit, Math.min(limit, rz));
+    clamped = clampToArenaBounds(rx, rz, safeMargin);
+    rx = clamped.x;
+    rz = clamped.z;
   }
   return { x: rx, z: rz };
 }
@@ -1323,11 +1337,13 @@ export function getFloorHeightAt(x, y, z, radius = 0.42) {
   return floorY;
 }
 
-// Fast Ray vs Map AABB intersection for hitscan weapons, blood wall decals, and line-of-sight
+// Fast Ray vs Circular Arena Perimeter + Map AABB intersection for hitscan weapons, blood wall decals, and line-of-sight
 export function raycastMap(ox, oy, oz, dx, dy, dz, maxDist = 100) {
   let bestT = maxDist;
   let hitNormal = null;
   let hitBox = null;
+  const arenaR = MAP_CONFIG.radius || MAP_CONFIG.halfSize;
+  const ceilY = MAP_CONFIG.wallHeight || 8.4;
 
   // Floor plane y = 0
   if (dy < -1e-5) {
@@ -1335,10 +1351,42 @@ export function raycastMap(ox, oy, oz, dx, dy, dz, maxDist = 100) {
     if (t > 0.01 && t < bestT) {
       const hx = ox + dx * t;
       const hz = oz + dz * t;
-      if (Math.abs(hx) <= MAP_CONFIG.halfSize + 1 && Math.abs(hz) <= MAP_CONFIG.halfSize + 1) {
+      const inFloor = MAP_CONFIG.circular
+        ? (hx * hx + hz * hz <= (arenaR + 0.6) * (arenaR + 0.6))
+        : (Math.abs(hx) <= arenaR + 1 && Math.abs(hz) <= arenaR + 1);
+      if (inFloor) {
         bestT = t;
         hitNormal = [0, 1, 0];
         hitBox = 'floor';
+      }
+    }
+  }
+
+  // Circular perimeter wall cylinder x^2 + z^2 = R^2, y in [0, wallHeight]
+  if (MAP_CONFIG.circular) {
+    const a = dx * dx + dz * dz;
+    if (a > 1e-8) {
+      const b = ox * dx + oz * dz;
+      const c = ox * ox + oz * oz - arenaR * arenaR;
+      const disc = b * b - a * c;
+      if (disc >= 0) {
+        const sqrtD = Math.sqrt(disc);
+        let t = (-b + sqrtD) / a;
+        if (c > 0) {
+          const tNear = (-b - sqrtD) / a;
+          if (tNear > 0.01) t = tNear;
+        }
+        if (t > 0.01 && t < bestT) {
+          const hy = oy + dy * t;
+          if (hy >= -0.05 && hy <= ceilY + 0.05) {
+            const hx = ox + dx * t;
+            const hz = oz + dz * t;
+            const len = Math.max(0.001, Math.hypot(hx, hz));
+            bestT = t;
+            hitNormal = [-hx / len, 0, -hz / len];
+            hitBox = 'perimeter_wall';
+          }
+        }
       }
     }
   }
@@ -1411,6 +1459,131 @@ export function raycastMap(ox, oy, oz, dx, dy, dz, maxDist = 100) {
     normal: hitNormal || [0, 1, 0],
     box: hitBox,
   };
+}
+
+// Spawn enemies just outside the player's direct view cone (flanking/peripheral arcs around the player inside the circular arena)
+export const SPAWN_DIRECT_VIEW_COS = Math.cos((62 * Math.PI) / 180); // ~0.4695 (exclude +-62 deg central view cone)
+
+export function findSpawnOutsidePlayerView(playersInput, colRadius = 0.8, options = {}) {
+  const players = Array.isArray(playersInput)
+    ? playersInput.filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.z))
+    : (playersInput && Number.isFinite(playersInput.x) && Number.isFinite(playersInput.z) ? [playersInput] : []);
+
+  const portals = MAP_CONFIG.spawnPortals || [];
+  if (players.length === 0) {
+    const portal = portals.length > 0
+      ? portals[Math.floor(Math.random() * portals.length)]
+      : { x: 0, y: 0, z: -12 };
+    const resolved = resolveHorizontalCollision(
+      portal.x + (Math.random() - 0.5) * 1.5,
+      portal.y || 0,
+      portal.z + (Math.random() - 0.5) * 1.5,
+      colRadius,
+      0.75
+    );
+    return { x: resolved.x, y: portal.y || 0, z: resolved.z, outsideView: true };
+  }
+
+  const isBoss = Boolean(options.isBoss);
+  const minDist = options.minDist ?? (isBoss ? 10.0 : 7.5);
+  const maxDist = options.maxDist ?? (isBoss ? 18.0 : 15.5);
+  const halfViewCos = options.halfViewCos ?? SPAWN_DIRECT_VIEW_COS;
+  const preferredDist = (minDist + maxDist) * 0.46;
+  const ref = players[Math.floor(Math.random() * players.length)];
+  const refYaw = Number.isFinite(ref.yaw) ? ref.yaw : 0;
+  // Forward horizontal vector: yaw = 0 looks along -Z
+  const fwdAng = Math.atan2(-Math.cos(refYaw), -Math.sin(refYaw));
+
+  const evaluateCandidate = (rawX, rawZ, baseY = 0) => {
+    const res = resolveHorizontalCollision(rawX, baseY, rawZ, colRadius, 0.75);
+    const shift = Math.hypot(res.x - rawX, res.z - rawZ);
+    if (shift > 3.2) return null;
+
+    let minPlayerDist = Infinity;
+    let maxDirectDot = -1;
+    let inDirectView = false;
+
+    for (const p of players) {
+      const vx = res.x - p.x;
+      const vz = res.z - p.z;
+      const d = Math.hypot(vx, vz);
+      if (d < minPlayerDist) minPlayerDist = d;
+      if (d < 0.01) {
+        inDirectView = true;
+        maxDirectDot = 1;
+        continue;
+      }
+      const pyaw = Number.isFinite(p.yaw) ? p.yaw : 0;
+      const pfx = -Math.sin(pyaw);
+      const pfz = -Math.cos(pyaw);
+      const dot = (vx * pfx + vz * pfz) / d;
+      if (dot > maxDirectDot) maxDirectDot = dot;
+      if (dot > halfViewCos) {
+        // Inside direct view cone — only acceptable if solid cover blocks line of sight
+        const hit = raycastMap(p.x, (p.y || 0) + 1.5, p.z, vx / d, 0, vz / d, Math.max(0.5, d - 0.6));
+        if (!hit.hit) {
+          inDirectView = true;
+        }
+      }
+    }
+
+    if (minPlayerDist < minDist * 0.78) return null;
+
+    // Prefer spots right outside the direct view cone edge (dot near 0.0..0.38, i.e. ~68-90 deg flanks) at snappy mid-range
+    const edgeBonus = Math.max(0, 1.0 - Math.abs(maxDirectDot - 0.18) * 1.35);
+    const distPenalty = Math.abs(minPlayerDist - preferredDist) * 0.14;
+    const score = (inDirectView ? -100 : 10) + edgeBonus * 4.5 - distPenalty - shift * 0.25;
+    return { x: res.x, y: baseY, z: res.z, outsideView: !inDirectView, score };
+  };
+
+  const validOutOfView = [];
+  let bestFallback = null;
+
+  // Sample 24 flank/peripheral spots just outside the +-62 deg direct view cone + 10 rear-flank spots
+  for (let i = 0; i < 34; i++) {
+    const side = Math.random() < 0.5 ? 1 : -1;
+    const angleOffset = i < 24
+      ? (1.14 + Math.random() * 1.02) // ~65 deg to ~124 deg (just outside direct view!)
+      : (2.16 + Math.random() * 0.96); // ~124 deg to ~179 deg (rear flanks / behind)
+    const ang = fwdAng + side * angleOffset;
+    const dist = minDist + Math.random() * (maxDist - minDist);
+    const cx = ref.x + Math.cos(ang) * dist;
+    const cz = ref.z + Math.sin(ang) * dist;
+    const cand = evaluateCandidate(cx, cz, 0);
+    if (!cand) continue;
+    if (cand.outsideView) {
+      validOutOfView.push(cand);
+    } else if (!bestFallback || cand.score > bestFallback.score) {
+      bestFallback = cand;
+    }
+  }
+
+  if (validOutOfView.length > 0) {
+    validOutOfView.sort((a, b) => b.score - a.score);
+    const pickPool = Math.min(4, validOutOfView.length);
+    return validOutOfView[Math.floor(Math.random() * pickPool)];
+  }
+
+  // Evaluate portals & circular perimeter points as guaranteed safe fallback
+  for (const portal of portals) {
+    const cand = evaluateCandidate(portal.x, portal.z, portal.y || 0);
+    if (cand && (!bestFallback || cand.score > bestFallback.score)) {
+      bestFallback = cand;
+    }
+  }
+  const ringR = Math.max(4, (MAP_CONFIG.radius || MAP_CONFIG.halfSize) - colRadius - 2.0);
+  for (let i = 0; i < 16; i++) {
+    const ang = (i / 16) * Math.PI * 2;
+    const cand = evaluateCandidate(Math.cos(ang) * ringR, Math.sin(ang) * ringR, 0);
+    if (cand && (!bestFallback || cand.score > bestFallback.score)) {
+      bestFallback = cand;
+    }
+  }
+
+  if (bestFallback) return bestFallback;
+  const fallbackPortal = portals[Math.floor(Math.random() * Math.max(1, portals.length))] || { x: 0, y: 0, z: -12 };
+  const resolved = resolveHorizontalCollision(fallbackPortal.x, fallbackPortal.y || 0, fallbackPortal.z, colRadius, 0.75);
+  return { x: resolved.x, y: fallbackPortal.y || 0, z: resolved.z, outsideView: false };
 }
 
 export function getUpgradeCost(upgradeId, currentLevel = 0) {

@@ -1,7 +1,7 @@
 // Pure WebGL 3D FPS Renderer + 2D Weapon Viewmodel & CoD HUD Canvas Overlay
 // Zero external CDN dependencies — runs seamlessly in both standalone artifacts and live multiplayer builds.
 
-import { MAP_CONFIG, WEAPONS } from '../shared/protocol.js';
+import { MAP_CONFIG, WEAPONS, clampToArenaBounds } from '../shared/protocol.js';
 import { createArenaTextures } from './textures.js';
 
 export const FLOOR_BLOOD_FADE_DURATION = 3.5;
@@ -269,12 +269,11 @@ const WORLD_FS = GLSL_PREC + GLSL_PBR_COMMON + `
     float metallic = clamp(uMaterialMetal * (1.0 - roughness * 0.45), 0.0, 0.92);
     vec3 F0 = mix(vec3(0.045), albedo, metallic);
 
-    // Architectural contact ambient occlusion (floor-wall joints, ceiling joints & outer corners)
+    // Architectural contact ambient occlusion (floor-wall joints, ceiling joints & circular perimeter wall)
     float floorAO = mix(0.46, 1.0, smoothstep(0.0, 1.05, vWorldPos.y));
     float ceilAO = mix(0.55, 1.0, smoothstep(0.0, 0.95, 8.4 - vWorldPos.y));
-    float wallCornerX = mix(0.58, 1.0, smoothstep(0.0, 2.2, 47.5 - abs(vWorldPos.x)));
-    float wallCornerZ = mix(0.58, 1.0, smoothstep(0.0, 2.2, 47.5 - abs(vWorldPos.z)));
-    float ao = (abs(gN.y) > 0.72 ? (wallCornerX * wallCornerZ) : (floorAO * ceilAO));
+    float wallRadial = mix(0.58, 1.0, smoothstep(0.0, 2.2, 23.75 - length(vWorldPos.xz)));
+    float ao = (abs(gN.y) > 0.72 ? wallRadial : (floorAO * ceilAO));
     ao = mix(0.68, 1.0, ao);
 
     // Procedural dark-facility IBL ambient + wet-surface environment reflection
@@ -292,29 +291,29 @@ const WORLD_FS = GLSL_PREC + GLSL_PBR_COMMON + `
 
     // 1. Flickering Crimson Emergency Beacon (Central Reactor Hall)
     float flick1 = 0.65 + 0.35 * smoothstep(-0.2, 0.7, sin(uTime * 3.1) * sin(uTime * 11.7 + 0.8));
-    vec3 toC = vec3(0.0, 6.4, 2.5) - vWorldPos;
+    vec3 toC = vec3(0.0, 6.4, 0.0) - vWorldPos;
     float dC = length(toC);
-    vec3 radC = vec3(2.85, 0.32, 0.22) * (flick1 / (1.0 + dC * dC * 0.014));
+    vec3 radC = vec3(2.85, 0.32, 0.22) * (flick1 / (1.0 + dC * dC * 0.016));
     col += evalPBRLight(N, V, toC / max(dC, 0.001), radC, albedo, roughness, metallic, F0);
 
     // 2. North Containment Emergency Beacon
     float flick2 = 0.58 + 0.42 * sin(uTime * 2.3 + 1.4);
-    vec3 toN = vec3(0.0, 6.4, -31.0) - vWorldPos;
+    vec3 toN = vec3(0.0, 6.4, -15.5) - vWorldPos;
     float dN = length(toN);
-    vec3 radN = vec3(2.25, 0.38, 0.26) * (flick2 / (1.0 + dN * dN * 0.015));
+    vec3 radN = vec3(2.25, 0.38, 0.26) * (flick2 / (1.0 + dN * dN * 0.018));
     col += evalPBRLight(N, V, toN / max(dN, 0.001), radN, albedo, roughness, metallic, F0);
 
     // 3. Warm Amber Armory Staging Lamp (South)
-    vec3 toS = vec3(0.0, 4.6, 31.5) - vWorldPos;
+    vec3 toS = vec3(0.0, 4.6, 17.2) - vWorldPos;
     float dS = length(toS);
-    vec3 radS = vec3(2.35, 1.48, 0.74) * (1.0 / (1.0 + dS * dS * 0.017));
+    vec3 radS = vec3(2.35, 1.48, 0.74) * (1.0 / (1.0 + dS * dS * 0.020));
     col += evalPBRLight(N, V, toS / max(dS, 0.001), radS, albedo, roughness, metallic, F0);
 
     // 4. Cold Subterranean Fluorescent Overhead Lamp (Mid-South Hallway / Menu Corridor)
     float flickH = 0.90 + 0.10 * sin(uTime * 19.0 + sin(uTime * 3.7) * 2.0);
-    vec3 toH = vec3(0.0, 7.6, 17.5) - vWorldPos;
+    vec3 toH = vec3(0.0, 7.6, 9.2) - vWorldPos;
     float dH = length(toH);
-    vec3 radH = vec3(1.15, 1.38, 1.65) * (flickH / (1.0 + dH * dH * 0.016));
+    vec3 radH = vec3(1.15, 1.38, 1.65) * (flickH / (1.0 + dH * dH * 0.018));
     col += evalPBRLight(N, V, toH / max(dH, 0.001), radH, albedo, roughness, metallic, F0);
 
     // 5. High-Contrast Tactical Weapon Flashlight (Dual-ring optical beam + GGX wet reflections)
@@ -1416,25 +1415,92 @@ export class GameRenderer {
       pushV(p0, uv0); pushV(p2, uv2); pushV(p3, uv3);
     };
 
-    // Main Expanded Horror Facility Floor (95x95 — 25% larger)
-    const hs = MAP_CONFIG.halfSize;
-    pushQuad(
-      'floor',
-      [-hs, 0, -hs], [hs, 0, -hs], [hs, 0, hs], [-hs, 0, hs],
-      [0, 1, 0],
-      [0, 0], [32, 0], [32, 32], [0, 32],
-      [0.78, 0.82, 0.86]
-    );
+    const pushTri = (texKey, p0, p1, p2, n0, n1, n2, uv0, uv1, uv2, col) => {
+      if (!groups[texKey]) groups[texKey] = [];
+      const g = groups[texKey];
+      const pushV = (p, n, uv) => {
+        g.push(p[0], p[1], p[2], n[0], n[1], n[2], uv[0], uv[1], col[0], col[1], col[2]);
+      };
+      pushV(p0, n0, uv0); pushV(p1, n1, uv1); pushV(p2, n2, uv2);
+    };
 
-    // Enclosed Subterranean Ribbed Concrete & Steel Conduit Ceiling (y = 8.4)
+    const hs = MAP_CONFIG.radius || MAP_CONFIG.halfSize;
     const ceilY = MAP_CONFIG.wallHeight || 8.4;
-    pushQuad(
-      'ceiling',
-      [-hs, ceilY, hs], [hs, ceilY, hs], [hs, ceilY, -hs], [-hs, ceilY, -hs],
-      [0, -1, 0],
-      [0, 0], [25, 0], [25, 25], [0, 25],
-      [0.64, 0.68, 0.74]
-    );
+
+    if (MAP_CONFIG.circular) {
+      // 50% Smaller Circular Horror Facility Rotunda Floor, Ceiling & Smooth Curved Perimeter Bunker Wall
+      const segs = MAP_CONFIG.perimeterSegments || 48;
+      const floorTile = 3.0;
+      const ceilTile = 3.8;
+      const wallURepeat = Math.max(12, Math.round((2 * Math.PI * hs) * 0.28));
+      const wallVRepeat = Math.max(1, Math.round(ceilY * 0.28));
+      const floorCol = [0.78, 0.82, 0.86];
+      const ceilCol = [0.64, 0.68, 0.74];
+      const wallCol = [0.67, 0.69, 0.72];
+
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2;
+        const a1 = ((i + 1) / segs) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0);
+        const c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const x0 = c0 * hs, z0 = s0 * hs;
+        const x1 = c1 * hs, z1 = s1 * hs;
+
+        // Circular floor wedge (+Y normal, seamless world-space UV tiling)
+        pushTri(
+          'floor',
+          [0, 0, 0], [x1, 0, z1], [x0, 0, z0],
+          [0, 1, 0], [0, 1, 0], [0, 1, 0],
+          [0, 0], [x1 / floorTile, z1 / floorTile], [x0 / floorTile, z0 / floorTile],
+          floorCol
+        );
+
+        // Circular ceiling wedge (-Y normal)
+        pushTri(
+          'ceiling',
+          [0, ceilY, 0], [x0, ceilY, z0], [x1, ceilY, z1],
+          [0, -1, 0], [0, -1, 0], [0, -1, 0],
+          [0, 0], [x0 / ceilTile, z0 / ceilTile], [x1 / ceilTile, z1 / ceilTile],
+          ceilCol
+        );
+
+        // Curved inward-facing circular perimeter bunker wall with smooth radial normals
+        const n0 = [-c0, 0, -s0];
+        const n1 = [-c1, 0, -s1];
+        const u0 = (i / segs) * wallURepeat;
+        const u1 = ((i + 1) / segs) * wallURepeat;
+        pushTri(
+          'wall',
+          [x0, 0, z0], [x1, 0, z1], [x1, ceilY, z1],
+          n0, n1, n1,
+          [u0, wallVRepeat], [u1, wallVRepeat], [u1, 0],
+          wallCol
+        );
+        pushTri(
+          'wall',
+          [x0, 0, z0], [x1, ceilY, z1], [x0, ceilY, z0],
+          n0, n1, n0,
+          [u0, wallVRepeat], [u1, 0], [u0, 0],
+          wallCol
+        );
+      }
+    } else {
+      // Fallback rectangular floor & ceiling
+      pushQuad(
+        'floor',
+        [-hs, 0, -hs], [hs, 0, -hs], [hs, 0, hs], [-hs, 0, hs],
+        [0, 1, 0],
+        [0, 0], [16, 0], [16, 16], [0, 16],
+        [0.78, 0.82, 0.86]
+      );
+      pushQuad(
+        'ceiling',
+        [-hs, ceilY, hs], [hs, ceilY, hs], [hs, ceilY, -hs], [-hs, ceilY, -hs],
+        [0, -1, 0],
+        [0, 0], [14, 0], [14, 14], [0, 14],
+        [0.64, 0.68, 0.74]
+      );
+    }
 
     // Arena Solid Boxes
     for (const b of MAP_CONFIG.boxes) {
@@ -5858,7 +5924,6 @@ export class GameRenderer {
     }
 
     // Update 3D physics-driven blood droplets, clots, torn meat, bones & organs!
-    const mapLim = MAP_CONFIG.halfSize - 0.4;
     for (let i = this.bloodGibs.length - 1; i >= 0; i--) {
       const g = this.bloodGibs[i];
       g.life -= dt;
@@ -5875,9 +5940,14 @@ export class GameRenderer {
         g.ry += g.vry * dt;
         g.rz += g.vrz * dt;
 
-        // Clamp inside perimeter walls
-        if (Math.abs(g.x) > mapLim) { g.x = Math.sign(g.x) * mapLim; g.vx *= -0.35; }
-        if (Math.abs(g.z) > mapLim) { g.z = Math.sign(g.z) * mapLim; g.vz *= -0.35; }
+        // Clamp inside circular perimeter walls
+        const clampedGib = clampToArenaBounds(g.x, g.z, 0.4);
+        if (clampedGib.clamped) {
+          g.x = clampedGib.x;
+          g.z = clampedGib.z;
+          g.vx *= -0.35;
+          g.vz *= -0.35;
+        }
 
         const floorRest = g.scale * 0.38;
         if (g.y <= floorRest) {
@@ -5970,48 +6040,37 @@ export class GameRenderer {
     return lateralDist <= 4.2;
   }
 
-  // Randomize 8 cut wall gashes across arena perimeter walls with ceiling-to-floor flowing dark red blood & bottomless 6 ft wide pools
+  // Randomize 8 cut wall gashes across circular arena perimeter wall with ceiling-to-floor flowing dark red blood & bottomless 6 ft wide pools
   randomizeWallBloodGashes() {
-    const candidates = [
-      // North perimeter wall (z = -47.5, normal [0, 0, 1], clear of Overwatch deck & NW/NE portals)
-      { x: -34.0, z: -47.5, nx: 0, nz: 1, jitterAxis: 'x', jitterRange: 3.2 },
-      { x: -24.5, z: -47.5, nx: 0, nz: 1, jitterAxis: 'x', jitterRange: 2.8 },
-      { x: 24.5, z: -47.5, nx: 0, nz: 1, jitterAxis: 'x', jitterRange: 2.8 },
-      { x: 34.0, z: -47.5, nx: 0, nz: 1, jitterAxis: 'x', jitterRange: 3.2 },
-      // South perimeter wall (z = 47.5, normal [0, 0, -1], clear of Armory / Shield / Spark station)
-      { x: -35.0, z: 47.5, nx: 0, nz: -1, jitterAxis: 'x', jitterRange: 3.8 },
-      { x: -21.5, z: 47.5, nx: 0, nz: -1, jitterAxis: 'x', jitterRange: 3.2 },
-      { x: 21.5, z: 47.5, nx: 0, nz: -1, jitterAxis: 'x', jitterRange: 3.2 },
-      { x: 35.0, z: 47.5, nx: 0, nz: -1, jitterAxis: 'x', jitterRange: 3.8 },
-      // West perimeter wall (x = -47.5, normal [1, 0, 0], clear of platforms & portals)
-      { x: -47.5, z: -32.0, nx: 1, nz: 0, jitterAxis: 'z', jitterRange: 3.2 },
-      { x: -47.5, z: -22.5, nx: 1, nz: 0, jitterAxis: 'z', jitterRange: 2.6 },
-      { x: -47.5, z: 18.5, nx: 1, nz: 0, jitterAxis: 'z', jitterRange: 2.6 },
-      { x: -47.5, z: 36.0, nx: 1, nz: 0, jitterAxis: 'z', jitterRange: 3.6 },
-      // East perimeter wall (x = 47.5, normal [-1, 0, 0], clear of platforms & portals)
-      { x: 47.5, z: -32.0, nx: -1, nz: 0, jitterAxis: 'z', jitterRange: 3.2 },
-      { x: 47.5, z: -22.5, nx: -1, nz: 0, jitterAxis: 'z', jitterRange: 2.6 },
-      { x: 47.5, z: 18.5, nx: -1, nz: 0, jitterAxis: 'z', jitterRange: 2.6 },
-      { x: 47.5, z: 36.0, nx: -1, nz: 0, jitterAxis: 'z', jitterRange: 3.6 },
+    const wallR = (MAP_CONFIG.radius || MAP_CONFIG.halfSize) - 0.04;
+    // Candidate angles (degrees around circular rotunda: 0=+X East, 90=+Z South, 180=-X West, -90=-Z North)
+    // Leaves North Overwatch RPG wall (-115..-65 deg) and South Armory/Shield arc (62..118 deg) unobstructed
+    const candidateAnglesDeg = [
+      -152, -134, -46, -28,
+      -8, 12, 30, 48,
+      132, 150, 168, 188,
+      -170, 20, 142, -38,
     ];
 
     // Fisher-Yates shuffle to pick 8 unique randomized spots every match
-    for (let i = candidates.length - 1; i > 0; i--) {
+    for (let i = candidateAnglesDeg.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      const tmp = candidates[i];
-      candidates[i] = candidates[j];
-      candidates[j] = tmp;
+      const tmp = candidateAnglesDeg[i];
+      candidateAnglesDeg[i] = candidateAnglesDeg[j];
+      candidateAnglesDeg[j] = tmp;
     }
 
-    this.wallBloodGashes = candidates.slice(0, 8).map((c, idx) => {
-      const jitter = (Math.random() - 0.5) * 2 * c.jitterRange;
+    this.wallBloodGashes = candidateAnglesDeg.slice(0, 8).map((deg, idx) => {
+      const ang = ((deg + (Math.random() - 0.5) * 6.0) * Math.PI) / 180;
+      const ca = Math.cos(ang);
+      const sa = Math.sin(ang);
       return {
-        x: c.x + (c.jitterAxis === 'x' ? jitter : 0),
-        z: c.z + (c.jitterAxis === 'z' ? jitter : 0),
-        nx: c.nx,
-        nz: c.nz,
+        x: ca * wallR,
+        z: sa * wallR,
+        nx: -ca,
+        nz: -sa,
         width: 1.02 + Math.random() * 0.34,
-        ceilingY: 8.4,
+        ceilingY: MAP_CONFIG.wallHeight || 8.4,
         poolDiameter: 1.90, // 6 ft wide (~1.83m - 1.90 world units) bottomless dark red blood pool
         flowSpeed: 0.72 + Math.random() * 0.32,
         phase: idx * 1.13 + Math.random() * 3.0,
@@ -6192,7 +6251,7 @@ export class GameRenderer {
       if (MAP_CONFIG.armoryKiosk) {
         const ak = MAP_CONFIG.armoryKiosk;
         const tx = ak.tableX ?? ak.x;
-        const tz = ak.tableZ ?? 45.5;
+        const tz = ak.tableZ ?? 21.1;
         if (this.armoryTableMesh) {
           bindAndDraw(this.armoryTableMesh, mat4Model(tx, 0, tz, 0, 1.0, 1.0, 0));
         }
@@ -6318,7 +6377,7 @@ export class GameRenderer {
     const p = state && state.player;
     const px = p ? p.x : camPos[0];
     const pz = p ? p.z : camPos[2];
-    const half = MAP_CONFIG.halfSize - 0.62;
+    const half = (MAP_CONFIG.radius || MAP_CONFIG.halfSize) - 0.62;
     const h = 6.6;
     const verts = [];
     const pulse = 0.85 + 0.15 * Math.sin(this.time * 2.8);
@@ -6340,11 +6399,23 @@ export class GameRenderer {
       push(x0, h, z0, 0, 0, topA);
     };
 
-    // 4 inner perimeter protective containment walls (smooth play boundary)
-    pushWall(-half, -half, half, -half, Math.abs(pz - (-half)));
-    pushWall(half, half, -half, half, Math.abs(pz - half));
-    pushWall(-half, half, -half, -half, Math.abs(px - (-half)));
-    pushWall(half, -half, half, half, Math.abs(px - half));
+    if (MAP_CONFIG.circular) {
+      const segs = MAP_CONFIG.perimeterSegments || 48;
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2;
+        const a1 = ((i + 1) / segs) * Math.PI * 2;
+        const x0 = Math.cos(a0) * half, z0 = Math.sin(a0) * half;
+        const x1 = Math.cos(a1) * half, z1 = Math.sin(a1) * half;
+        const mx = (x0 + x1) * 0.5;
+        const mz = (z0 + z1) * 0.5;
+        pushWall(x0, z0, x1, z1, Math.hypot(px - mx, pz - mz));
+      }
+    } else {
+      pushWall(-half, -half, half, -half, Math.abs(pz - (-half)));
+      pushWall(half, half, -half, half, Math.abs(pz - half));
+      pushWall(-half, half, -half, -half, Math.abs(px - (-half)));
+      pushWall(half, -half, half, half, Math.abs(px - half));
+    }
 
     if (verts.length) {
       const gl = this.gl;
@@ -6431,10 +6502,10 @@ export class GameRenderer {
 
     // Overhead volumetric emergency beacon glow halos beneath the ceiling girders
     const beacons = [
-      { x: 0, y: 7.0, z: 2.5, s: 3.6, col: [1.0, 0.16, 0.10, 0.26 * flick1] },
-      { x: 0, y: 7.0, z: -31.0, s: 3.2, col: [0.95, 0.20, 0.14, 0.20] },
-      { x: 0, y: 7.5, z: 17.5, s: 3.0, col: [0.68, 0.84, 1.0, 0.18] },
-      { x: 0, y: 5.2, z: 31.5, s: 2.6, col: [1.0, 0.72, 0.34, 0.22] },
+      { x: 0, y: 7.0, z: 0.0, s: 3.6, col: [1.0, 0.16, 0.10, 0.26 * flick1] },
+      { x: 0, y: 7.0, z: -15.5, s: 3.2, col: [0.95, 0.20, 0.14, 0.20] },
+      { x: 0, y: 7.5, z: 9.2, s: 3.0, col: [0.68, 0.84, 1.0, 0.18] },
+      { x: 0, y: 5.2, z: 17.2, s: 2.6, col: [1.0, 0.72, 0.34, 0.22] },
     ];
     for (const b of beacons) {
       this._pushBillboard(dustVerts, b.x, b.y - b.s * 0.5, b.z, b.s, b.s, viewData.right, viewData.up, b.col);
@@ -6654,7 +6725,7 @@ export class GameRenderer {
 
     const coreVerts = [];
     const coreWave = 0.5 + 0.5 * Math.sin(this.time * 3.4);
-    this._pushBillboard(coreVerts, 0, 1.1, 2.5, 1.2 + coreWave * 0.22, 6.2, flatRight, worldUp, [0.95, 0.12, 0.12, 0.20]);
+    this._pushBillboard(coreVerts, 0, 1.1, 0.0, 1.2 + coreWave * 0.22, 6.2, flatRight, worldUp, [0.95, 0.12, 0.12, 0.20]);
     // Wall-buy glow halos ONLY appear when standing in front of that wall-buy; Shield Station gets +25% larger electric-blue glow!
     if (!state.isMenu && MAP_CONFIG.wallWeapons) {
       const wallGlowVerts = [];
@@ -6683,7 +6754,7 @@ export class GameRenderer {
       if (MAP_CONFIG.armoryKiosk) {
         const ak = MAP_CONFIG.armoryKiosk;
         const tx = ak.tableX ?? ak.x;
-        const tz = ak.tableZ ?? 45.5;
+        const tz = ak.tableZ ?? 21.1;
         const apulse = 0.90 + 0.12 * Math.sin(this.time * 3.4);
         for (const ox of [-2.1, 0.0, 2.1]) {
           this._pushBillboard(wallGlowVerts, tx + ox, 0.85, tz - 0.55, 2.6 * apulse, 1.8 * apulse, viewData.right, viewData.up, [1.0, 0.68, 0.18, 0.24 * apulse]);
@@ -8866,29 +8937,52 @@ export class GameRenderer {
     const pad = 12;
     const x0 = pad;
     const y0 = pad;
-    const scale = size / (MAP_CONFIG.halfSize * 2);
+    const mapRadius = MAP_CONFIG.radius || MAP_CONFIG.halfSize;
+    const scale = size / (mapRadius * 2);
+    const cx = x0 + size * 0.5;
+    const cy = y0 + size * 0.5;
+    const rPx = size * 0.5;
 
     ctx.save();
 
-    // Minimalist matte dark translucent backdrop with soft fading red outer glow
+    // Minimalist matte dark translucent circular backdrop with soft fading red outer glow
     const redGlowPulse = 0.52 + 0.24 * Math.sin(this.time * 2.1);
     ctx.save();
     ctx.shadowColor = `rgba(220, 38, 38, ${redGlowPulse.toFixed(2)})`;
     ctx.shadowBlur = 22;
     ctx.fillStyle = 'rgba(10, 12, 16, 0.78)';
     ctx.strokeStyle = `rgba(239, 68, 68, ${(0.34 + 0.16 * Math.sin(this.time * 2.1)).toFixed(2)})`;
-    ctx.lineWidth = 1.25;
-    this._roundRect(ctx, x0, y0, size, size, 10);
+    ctx.lineWidth = 1.45;
+    if (MAP_CONFIG.circular) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, rPx, 0, Math.PI * 2);
+    } else {
+      this._roundRect(ctx, x0, y0, size, size, 10);
+    }
     ctx.fill();
     ctx.stroke();
     ctx.restore();
 
     ctx.save();
-    this._roundRect(ctx, x0, y0, size, size, 10);
+    if (MAP_CONFIG.circular) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, rPx - 0.5, 0, Math.PI * 2);
+    } else {
+      this._roundRect(ctx, x0, y0, size, size, 10);
+    }
     ctx.clip();
 
-    const toMapX = (wx) => x0 + (wx + MAP_CONFIG.halfSize) * scale;
-    const toMapY = (wz) => y0 + (wz + MAP_CONFIG.halfSize) * scale;
+    const toMapX = (wx) => x0 + (wx + mapRadius) * scale;
+    const toMapY = (wz) => y0 + (wz + mapRadius) * scale;
+
+    // Subtle concentric ring guide for circular rotunda orientation
+    if (MAP_CONFIG.circular) {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rPx * 0.52, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     // Subtle flat minimal silhouettes for map cover (fill only, zero strokes/lines)
     ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';

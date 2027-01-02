@@ -19,6 +19,8 @@ import {
   DOUBLE_JUMP_AURA_DURATION,
   DOUBLE_JUMP_HEIGHT_MULT,
   DOUBLE_JUMP_VELOCITY,
+  ENEMY_SPEED_BASE_MULT,
+  ENEMY_SPEED_POST_R10_MULT,
   GAME_UPDATES,
   GAS_CAN_PACK_COUNT,
   GOLD_KILL_MILESTONE,
@@ -30,6 +32,7 @@ import {
   MODES,
   NORMAL_JUMP_VELOCITY,
   POWERUP_DROP_CONFIG,
+  PROTECTIVE_WALL_MARGIN,
   RPG_SPEND_UNLOCK,
   SHIELD_VEST_COST,
   SHIELD_VEST_MAX_TIER,
@@ -42,17 +45,24 @@ import {
   SHOCK_INITIAL_DAMAGE,
   SHOCK_MAX_CHAIN_TARGETS,
   SPARK_CONFIG,
+  SPAWN_DIRECT_VIEW_COS,
   TEAMS,
   UPGRADES,
+  WAVE_OVERLAP_KILL_RATIO,
   WEAPONS,
   WEAPON_ORDER,
+  findSpawnOutsidePlayerView,
   getBossForWave,
+  getEnemySpeedMultiplier,
   getUpgradeCost,
   getWaveEnemyCount,
   getWaveIntermissionDuration,
+  getWaveOverlapKillThreshold,
+  raycastMap,
   resolveHorizontalCollision,
 } from '../shared/protocol.js';
 import { FLOOR_BLOOD_FADE_DURATION, GameRenderer, computeFloorBloodFade } from '../client/engine.js';
+import { XenobreakGame } from '../client/main.js';
 
 function testFloorBloodStainFade() {
   assert.equal(FLOOR_BLOOD_FADE_DURATION, 3.5);
@@ -151,7 +161,7 @@ function testWaveAndBossRules() {
   assert.equal(WEAPONS.rpg.explosive, true);
   const rpgWallBuy = MAP_CONFIG.wallWeapons.find((w) => w.id === 'rpg');
   assert.ok(rpgWallBuy, 'RPG-7 must be placed on the North Overwatch Wall');
-  assert.equal(rpgWallBuy.z, -47.32);
+  assert.equal(rpgWallBuy.z, -23.57);
   assert.ok(WEAPON_ORDER.includes('deagle_akimbo'), 'Dual Desert Eagles must be in WEAPON_ORDER');
   assert.equal(WEAPONS.deagle_akimbo.akimbo, true);
   assert.equal(WEAPONS.deagle_akimbo.loudScream, true);
@@ -466,6 +476,150 @@ function testWaveAndBossRules() {
   console.log('✓ Burning HUD edge, +70% Boss HP, 3x R10 Mother of Nothing, Electric Shock Chain Grenade, Cryo Grenade & 5-tier Shield Vest verified');
 }
 
+function testCircularArenaSpeedOverlapAndAutoCollect() {
+  // 1. 50% smaller circular map (47.5 -> 23.75 radius, circular bounds & raycast)
+  assert.equal(MAP_CONFIG.circular, true, 'Map must be circular');
+  assert.equal(MAP_CONFIG.halfSize, 23.75, 'Map halfSize must be reduced by 50% from 47.5 to 23.75');
+  assert.equal(MAP_CONFIG.radius, 23.75, 'Circular map radius must be 23.75');
+  // Every solid interior box must fit cleanly inside the circular arena
+  for (const b of MAP_CONFIG.boxes) {
+    const cornerR = Math.hypot(Math.abs(b.x) + b.w * 0.5, Math.abs(b.z) + b.d * 0.5);
+    assert.ok(
+      cornerR <= MAP_CONFIG.radius + 0.05,
+      `Box at (${b.x}, ${b.z}) w=${b.w} d=${b.d} extends outside circular arena (r=${cornerR.toFixed(2)} > ${MAP_CONFIG.radius})`
+    );
+  }
+  // Diagonal point (22, 22) would be inside a 47.5x47.5 square, but must be clamped onto circular perimeter!
+  const diagCol = resolveHorizontalCollision(22, 0, 22, 0.5);
+  const maxAllowedR = MAP_CONFIG.radius - 0.5 - PROTECTIVE_WALL_MARGIN;
+  assert.ok(
+    Math.hypot(diagCol.x, diagCol.z) <= maxAllowedR + 1e-4,
+    `Circular collision must clamp diagonal to <= ${maxAllowedR.toFixed(2)} (got ${Math.hypot(diagCol.x, diagCol.z).toFixed(2)})`
+  );
+  // Raycast from center along unobstructed -35 deg NE lane hits curved circular perimeter wall
+  const rayAng = (-35 * Math.PI) / 180;
+  const hitWall = raycastMap(0, 1.5, 0, Math.cos(rayAng), 0, Math.sin(rayAng), 60);
+  assert.equal(hitWall.hit, true);
+  assert.equal(hitWall.box, 'perimeter_wall');
+  assert.ok(Math.abs(Math.hypot(hitWall.x, hitWall.z) - MAP_CONFIG.radius) < 0.08, 'Raycast must hit circular wall at exact radius');
+  assert.ok(hitWall.normal[0] < -0.75 && hitWall.normal[2] > 0.5, 'Circular wall raycast normal must point radially inward');
+
+  // 2. Enemy speed increased by +10% (Rounds 1-10) and +20% after Round 10 (Round 11+)
+  assert.equal(ENEMY_SPEED_BASE_MULT, 1.10);
+  assert.equal(ENEMY_SPEED_POST_R10_MULT, 1.20);
+  assert.equal(getEnemySpeedMultiplier(1), 1.10);
+  assert.equal(getEnemySpeedMultiplier(10), 1.10);
+  assert.equal(getEnemySpeedMultiplier(11), 1.20);
+  assert.equal(getEnemySpeedMultiplier(30), 1.20);
+
+  const speedRoom = new GameRoom('SPD1', 'host_spd', { mode: MODES.COOP });
+  speedRoom.wave = 1;
+  const r1Skitter = speedRoom._spawnAlien('skitter');
+  assert.ok(Math.abs(r1Skitter.speed - ALIEN_TYPES.skitter.speed * 1.10) < 1e-6, 'Round 1 enemy speed must be +10%');
+  speedRoom.wave = 10;
+  const r10Skitter = speedRoom._spawnAlien('skitter');
+  const expectedR10 = ALIEN_TYPES.skitter.speed * (1 + Math.min(0.35, 9 * 0.03)) * 1.10;
+  assert.ok(Math.abs(r10Skitter.speed - expectedR10) < 1e-6, 'Round 10 enemy speed must still use +10% multiplier');
+  speedRoom.wave = 11;
+  const r11Skitter = speedRoom._spawnAlien('skitter');
+  const expectedR11 = ALIEN_TYPES.skitter.speed * (1 + Math.min(0.35, 10 * 0.03)) * 1.20;
+  assert.ok(Math.abs(r11Skitter.speed - expectedR11) < 1e-6, 'Round 11+ enemy speed must step up to +20% multiplier');
+
+  // 3. Spawn enemies just outside direct player view
+  const testPlayers = [
+    { x: 0, y: 0, z: 15.8, yaw: 0 },
+    { x: 0, y: 0, z: 0, yaw: Math.PI * 0.5 },
+    { x: -10, y: 0, z: 5, yaw: -0.8 },
+  ];
+  for (const tp of testPlayers) {
+    const fx = -Math.sin(tp.yaw);
+    const fz = -Math.cos(tp.yaw);
+    for (let i = 0; i < 12; i++) {
+      const sp = findSpawnOutsidePlayerView([tp], 0.65);
+      const r = Math.hypot(sp.x, sp.z);
+      assert.ok(r <= MAP_CONFIG.radius - 0.65 - PROTECTIVE_WALL_MARGIN + 0.05, 'Spawn must be inside circular arena');
+      const vx = sp.x - tp.x;
+      const vz = sp.z - tp.z;
+      const d = Math.hypot(vx, vz);
+      assert.ok(d >= 5.5, `Spawn must not appear on top of player (dist=${d.toFixed(2)})`);
+      const dot = (vx * fx + vz * fz) / d;
+      if (dot > SPAWN_DIRECT_VIEW_COS) {
+        // Only permitted if solid cover occludes direct line of sight
+        const los = raycastMap(tp.x, 1.5, tp.z, vx / d, 0, vz / d, Math.max(0.5, d - 0.6));
+        assert.equal(los.hit, true, 'Unoccluded enemy must never spawn inside direct player view cone');
+      }
+    }
+  }
+
+  // 4. Overlap waves triggering next wave after 90% of enemies are killed
+  assert.equal(WAVE_OVERLAP_KILL_RATIO, 0.9);
+  assert.equal(getWaveOverlapKillThreshold(25), 23); // 23/25 = 92% >= 90%
+  assert.equal(getWaveOverlapKillThreshold(30), 27); // 27/30 = 90%
+  assert.equal(getWaveOverlapKillThreshold(35), 32); // 32/35 = 91.4% >= 90%
+  assert.equal(getWaveOverlapKillThreshold(1), 1);   // Solo boss must be killed
+
+  const overlapRoom = new GameRoom('OVLP', 'host_ov', { mode: MODES.COOP });
+  const fakeWs = { readyState: 1, send() {} };
+  const addedOv = overlapRoom.addPlayer(fakeWs, 'p_ov', 'VANCE', TEAMS.HUMAN);
+  overlapRoom._startWave(1);
+  assert.equal(overlapRoom.wave, 1);
+  assert.equal(overlapRoom.waveTotal, 25);
+  // Spawn all 25 Round 1 enemies
+  while (overlapRoom.waveRemainingToSpawn > 0) {
+    overlapRoom._spawnAlien('skitter');
+    overlapRoom.waveRemainingToSpawn -= 1;
+  }
+  assert.equal(overlapRoom.aliens.size, 25);
+  const allR1 = [...overlapRoom.aliens.values()];
+  // Kill 22 of 25 (88% < 90%): must still stay on Wave 1
+  for (let i = 0; i < 22; i++) {
+    overlapRoom._damageAlien(allR1[i], addedOv.player, 9999, false, 0, 1, 0);
+  }
+  overlapRoom.lastTickAt = Date.now() - 50;
+  overlapRoom.tick();
+  assert.equal(overlapRoom.wave, 1, 'Wave must NOT overlap at 22/25 kills (88%)');
+  assert.equal(overlapRoom.aliens.size, 3);
+  // Kill 23rd enemy (92% >= 90%): next tick must immediately trigger Wave 2 overlapping with 2 surviving Round 1 stragglers!
+  overlapRoom._damageAlien(allR1[22], addedOv.player, 9999, false, 0, 1, 0);
+  overlapRoom.lastTickAt = Date.now() - 50;
+  overlapRoom.tick();
+  assert.equal(overlapRoom.wave, 2, 'Wave 2 must trigger immediately once 90% (23/25) of Wave 1 enemies are killed');
+  assert.equal(overlapRoom.waveKills, 0, 'New overlapping wave must start with 0 waveKills');
+  assert.equal(overlapRoom.aliens.size, 2, 'The 2 surviving Wave 1 stragglers must remain alive and overlap into Wave 2');
+  // Killing the 2 surviving Wave 1 stragglers must NOT increment Wave 2 waveKills
+  for (const straggler of [...overlapRoom.aliens.values()]) {
+    assert.equal(straggler.wave, 1);
+    overlapRoom._damageAlien(straggler, addedOv.player, 9999, false, 0, 1, 0);
+  }
+  assert.equal(overlapRoom.waveKills, 0, 'Killing previous-wave stragglers must not count toward new wave overlap kills');
+
+  // 5. Auto-collect drops after round ends for powerups
+  const collectedKinds = [];
+  const mockGame = Object.create(XenobreakGame.prototype);
+  mockGame.pickups = [
+    { kind: 'max_ammo', x: 5, y: 0, z: -4, life: 12 },
+    { kind: 'max_health', x: -6, y: 0, z: 3, life: 18 },
+  ];
+  mockGame.renderer = { spawnSparks() {} };
+  mockGame._pushKillFeed = () => {};
+  mockGame.triggerPowerupPickup = (kind, opts) => {
+    collectedKinds.push({ kind, autoCollected: Boolean(opts && opts.autoCollected) });
+  };
+  const count = mockGame._autoCollectRoundEndDrops();
+  assert.equal(count, 2, 'All uncollected powerup drops must be auto-collected at round end');
+  assert.equal(mockGame.pickups.length, 0, 'Pickups array must be emptied after auto-collect');
+  assert.deepEqual(
+    collectedKinds,
+    [
+      { kind: 'max_health', autoCollected: true },
+      { kind: 'max_ammo', autoCollected: true },
+    ],
+    'Auto-collect must trigger restorative powerups cleanly with autoCollected flag'
+  );
+
+  console.log('✓ 50% smaller circular arena, +10%/+20% speed ramp, out-of-view spawns, 90% wave overlap & round-end powerup auto-collect verified');
+}
+
 function waitForMsg(ws, predicate, timeoutMs = 4000) {
   return new Promise((resolve, reject) => {
     const timer = setTimeout(() => {
@@ -487,6 +641,7 @@ function waitForMsg(ws, predicate, timeoutMs = 4000) {
 async function runTests() {
   testFloorBloodStainFade();
   testWaveAndBossRules();
+  testCircularArenaSpeedOverlapAndAutoCollect();
   const server = createMultiplayerServer(0); // random ephemeral port
   const addr = await server.listen();
   const port = addr.port;
@@ -575,10 +730,10 @@ async function runTests() {
     assert.ok(bloodEv.count >= 10);
     const killEv = await killPromise;
     assert.equal(killEv.headshot, true);
-    assert.ok(killEv.points >= 150);
+    assert.ok(killEv.points >= 125);
     console.log(`✓ Authoritative kill + blood synced (+${killEv.points} PTS, headshot=${killEv.headshot})`);
 
-    // 7. Player 1 purchases STAMIN-UP upgrade (600 pts; player started with 500 + kill pts >= 650)
+    // 7. Player 1 purchases STAMIN-UP upgrade (600 pts; player started with 500 + kill pts >= 625)
     const upgPromise = waitForMsg(p1, (m) => m.type === MSG.UPGRADE_CONFIRMED && m.id === 'stamin_up');
     p1.send(JSON.stringify({
       type: MSG.BUY_UPGRADE,

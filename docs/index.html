@@ -4295,6 +4295,11 @@ const SPARK_CONFIG = {
 const GAME_UPDATES = [
   {
     tag: 'NEW',
+    title: 'CIRCULAR ARENA, +10%/+20% SPEED & 90% WAVE OVERLAP',
+    detail: '50% tighter circular Sector 09 rotunda, +10% enemy speed (+20% after R10), out-of-view flank spawns, 90% overlapping waves & round-end powerup auto-collect.',
+  },
+  {
+    tag: 'NEW',
     title: 'ELECTRIC SHOCK CHAIN GRENADE [Z]',
     detail: 'Throwable high-voltage shock grenade that electrocutes & strings up to 8 nearby enemies together with live 3D crackling lightning chains.',
   },
@@ -4536,6 +4541,21 @@ function getWaveEnemyCount(waveNum) {
 function getWaveIntermissionDuration(completedRound) {
   const round = Math.max(1, Math.floor(completedRound || 1));
   return round < 15 ? 7.0 : 4.0;
+}
+
+// Enemy speed boost: +10% on Rounds 1-10, increasing to +20% after Round 10 (Round 11+)
+const ENEMY_SPEED_BASE_MULT = 1.10;
+const ENEMY_SPEED_POST_R10_MULT = 1.20;
+function getEnemySpeedMultiplier(waveNum) {
+  const round = Math.max(1, Math.floor(waveNum || 1));
+  return round > 10 ? ENEMY_SPEED_POST_R10_MULT : ENEMY_SPEED_BASE_MULT;
+}
+
+// Wave overlap trigger: start next wave once 90% of the current wave's enemies are killed
+const WAVE_OVERLAP_KILL_RATIO = 0.9;
+function getWaveOverlapKillThreshold(totalEnemies) {
+  const total = Math.max(1, Math.floor(totalEnemies || 1));
+  return Math.ceil(total * WAVE_OVERLAP_KILL_RATIO);
 }
 const ALIEN_TYPES = {
   skitter: {
@@ -4889,31 +4909,34 @@ const ALIEN_TYPES = {
   },
 };
 
-// Walkable 3D Dark Horror Complex: BLACKSITE SECTOR 09 (25% Expanded 95x95 Containment Facility with Doubled Columns)
-// Coordinates: x in [-47.5, 47.5], z in [-47.5, 47.5], y >= 0
+// Walkable 3D Dark Horror Complex: BLACKSITE SECTOR 09 (50% Smaller Circular Containment Rotunda, Radius 23.75m / Diameter 47.5m)
+// Coordinates: x^2 + z^2 <= 23.75^2, y >= 0
 const MAP_CONFIG = {
   name: 'SECTOR 09 // ABYSS',
-  halfSize: 47.5,
+  circular: true,
+  halfSize: 23.75,
+  radius: 23.75,
+  perimeterSegments: 48,
   wallHeight: 8.4,
-  playerSpawn: { x: 0, y: 0, z: 36.25, yaw: 0 },
+  playerSpawn: { x: 0, y: 0, z: 15.8, yaw: 0 },
   armoryKiosk: {
     x: -1.4,
     y: 0,
-    z: 43.7,
+    z: 19.3,
     tableX: -1.4,
-    tableZ: 45.5,
+    tableZ: 21.1,
     tableW: 6.6,
     tableD: 1.5,
     tableH: 1.04,
     radius: 3.6,
   },
-  shieldStation: { x: 3.85, y: 0, z: 43.4, displayX: 3.85, displayY: 1.44, displayZ: 45.45, radius: 3.5, scale: 1.25 },
+  shieldStation: { x: 3.85, y: 0, z: 19.1, displayX: 3.85, displayY: 1.44, displayZ: 21.05, radius: 3.5, scale: 1.25 },
   wallWeapons: [
     {
       id: 'pulse_rifle',
-      x: -15.6,
+      x: -8.2,
       y: 1.68,
-      z: 35.24,
+      z: 15.05,
       normal: [0, 0, 1],
       floorY: 0,
       ammoCost: 250,
@@ -4921,9 +4944,9 @@ const MAP_CONFIG = {
     },
     {
       id: 'shotgun',
-      x: -24.64,
+      x: -12.92,
       y: 1.68,
-      z: 15.6,
+      z: 4.6,
       normal: [1, 0, 0],
       floorY: 0,
       ammoCost: 300,
@@ -4931,9 +4954,9 @@ const MAP_CONFIG = {
     },
     {
       id: 'smg',
-      x: 24.64,
+      x: 12.92,
       y: 1.68,
-      z: 15.6,
+      z: 4.6,
       normal: [-1, 0, 0],
       floorY: 0,
       ammoCost: 300,
@@ -4943,7 +4966,7 @@ const MAP_CONFIG = {
       id: 'rpg',
       x: 0,
       y: 4.10,
-      z: -47.32,
+      z: -23.57,
       normal: [0, 0, 1],
       floorY: 2.4,
       ammoCost: 350,
@@ -4951,91 +4974,61 @@ const MAP_CONFIG = {
     },
   ],
   spawnPortals: [
-    { x: -41.25, y: 0, z: -41.25, label: 'BREACH NORTH-WEST' },
-    { x: 41.25, y: 0, z: -41.25, label: 'BREACH NORTH-EAST' },
-    { x: -41.9, y: 0, z: -15.0, label: 'BREACH WEST CORRIDOR' },
-    { x: 41.9, y: 0, z: -15.0, label: 'BREACH EAST CORRIDOR' },
-    { x: -41.9, y: 0, z: 25.0, label: 'BREACH SOUTH-WEST' },
-    { x: 41.9, y: 0, z: 25.0, label: 'BREACH SOUTH-EAST' },
-    { x: -13.1, y: 2.4, z: -43.1, label: 'BREACH OVERWATCH WEST' },
-    { x: 13.1, y: 2.4, z: -43.1, label: 'BREACH OVERWATCH EAST' },
+    { x: -14.2, y: 0, z: -14.2, label: 'BREACH NORTH-WEST' },
+    { x: 14.2, y: 0, z: -14.2, label: 'BREACH NORTH-EAST' },
+    { x: -19.6, y: 0, z: -4.5, label: 'BREACH WEST CORRIDOR' },
+    { x: 19.6, y: 0, z: -4.5, label: 'BREACH EAST CORRIDOR' },
+    { x: -18.5, y: 0, z: 7.8, label: 'BREACH SOUTH-WEST' },
+    { x: 18.5, y: 0, z: 7.8, label: 'BREACH SOUTH-EAST' },
+    { x: -13.2, y: 0, z: 15.2, label: 'BREACH SOUTH-WEST FLANK' },
+    { x: 13.2, y: 0, z: 15.2, label: 'BREACH SOUTH-EAST FLANK' },
   ],
   boxes: [
-    // Perimeter Dark Concrete & Weathered Steel Bunker Walls (95x95 arena — 25% larger)
-    { x: 0, z: -48.0, w: 97, d: 1, y0: 0, y1: 8.4, tex: 'wall', tint: [0.68, 0.70, 0.74] },
-    { x: 0, z: 48.0, w: 97, d: 1, y0: 0, y1: 8.4, tex: 'wall', tint: [0.66, 0.68, 0.72] },
-    { x: -48.0, z: 0, w: 1, d: 97, y0: 0, y1: 8.4, tex: 'wall', tint: [0.68, 0.67, 0.68] },
-    { x: 48.0, z: 0, w: 1, d: 97, y0: 0, y1: 8.4, tex: 'wall', tint: [0.66, 0.69, 0.70] },
+    // Elevated North Steel Overwatch Deck (flush to circular North perimeter wall for RPG-7 wall-buy)
+    { x: 0, z: -17.6, w: 13.0, d: 8.4, y0: 0, y1: 2.4, tex: 'platform', tint: [0.70, 0.72, 0.76] },
+    { x: 0, z: -22.5, w: 6.2, d: 2.0, y0: 0, y1: 2.4, tex: 'platform', tint: [0.70, 0.72, 0.76] },
+    { x: -4.2, z: -13.8, w: 3.4, d: 0.65, y0: 2.4, y1: 3.45, tex: 'crate', tint: [0.74, 0.72, 0.66] },
+    { x: 4.2, z: -13.8, w: 3.4, d: 0.65, y0: 2.4, y1: 3.45, tex: 'crate', tint: [0.74, 0.72, 0.66] },
 
-    // Elevated North Steel Overwatch Deck (flush to North wall for RPG-7 wall-buy)
-    { x: 0, z: -39.05, w: 35.0, d: 16.9, y0: 0, y1: 2.4, tex: 'platform', tint: [0.70, 0.72, 0.76] },
-    { x: -9.5, z: -31.0, w: 7.2, d: 0.7, y0: 2.4, y1: 3.5, tex: 'crate', tint: [0.74, 0.72, 0.66] },
-    { x: 9.5, z: -31.0, w: 7.2, d: 0.7, y0: 2.4, y1: 3.5, tex: 'crate', tint: [0.74, 0.72, 0.66] },
-
-    // Central Blood-Stained Containment Chamber Pillars (8 inner/mid-ring columns — doubled!)
-    { x: -9.75, z: -7.5, w: 2.6, d: 2.6, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
-    { x: 9.75, z: -7.5, w: 2.6, d: 2.6, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
-    { x: -9.75, z: 14.4, w: 2.6, d: 2.6, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
-    { x: 9.75, z: 14.4, w: 2.6, d: 2.6, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
-    { x: -16.5, z: -18.5, w: 2.5, d: 2.5, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
-    { x: 16.5, z: -18.5, w: 2.5, d: 2.5, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
-    { x: -16.5, z: 24.0, w: 2.5, d: 2.5, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
-    { x: 16.5, z: 24.0, w: 2.5, d: 2.5, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
+    // Central Circular Containment Chamber Pillars (inner & outer radial columns)
+    { x: -6.8, z: -6.8, w: 2.0, d: 2.0, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
+    { x: 6.8, z: -6.8, w: 2.0, d: 2.0, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
+    { x: -6.8, z: 6.8, w: 2.0, d: 2.0, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
+    { x: 6.8, z: 6.8, w: 2.0, d: 2.0, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.70, 0.72, 0.76] },
+    { x: -15.6, z: -4.5, w: 2.1, d: 2.1, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
+    { x: 15.6, z: -4.5, w: 2.1, d: 2.1, y0: 0, y1: 7.6, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
 
     // Central Containment Reactor Core Pedestal
-    { x: 0, z: 3.1, w: 4.4, d: 4.4, y0: 0, y1: 1.1, tex: 'platform', tint: [0.68, 0.70, 0.74] },
+    { x: 0, z: 0, w: 3.6, d: 3.6, y0: 0, y1: 1.05, tex: 'platform', tint: [0.68, 0.70, 0.74] },
 
     // Tactical Military Supply Crates & Low Cover around Central Chamber
-    { x: 0, z: -13.5, w: 7.2, d: 1.1, y0: 0, y1: 1.2, tex: 'crate', tint: [0.74, 0.72, 0.68] },
-    { x: 0, z: 20.0, w: 7.2, d: 1.1, y0: 0, y1: 1.2, tex: 'crate', tint: [0.72, 0.74, 0.70] },
-    { x: -16.9, z: 3.1, w: 1.2, d: 6.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.74, 0.72, 0.68] },
-    { x: 16.9, z: 3.1, w: 1.2, d: 6.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.72, 0.74, 0.68] },
+    { x: 0, z: -7.6, w: 4.8, d: 1.0, y0: 0, y1: 1.18, tex: 'crate', tint: [0.74, 0.72, 0.68] },
+    { x: 0, z: 8.6, w: 4.8, d: 1.0, y0: 0, y1: 1.18, tex: 'crate', tint: [0.72, 0.74, 0.70] },
+    { x: -8.6, z: 0, w: 1.0, d: 4.6, y0: 0, y1: 1.22, tex: 'crate', tint: [0.74, 0.72, 0.68] },
+    { x: 8.6, z: 0, w: 1.0, d: 4.6, y0: 0, y1: 1.22, tex: 'crate', tint: [0.72, 0.74, 0.68] },
 
     // South Quarantine Staging Walls (Mount for M4A1 & flanking cover near spawn)
-    { x: -15.6, z: 34.4, w: 10.5, d: 1.4, y0: 0, y1: 4.8, tex: 'wall', tint: [0.68, 0.70, 0.72] },
-    { x: 15.6, z: 34.4, w: 10.5, d: 1.4, y0: 0, y1: 4.8, tex: 'wall', tint: [0.68, 0.70, 0.72] },
+    { x: -8.2, z: 14.4, w: 5.4, d: 1.1, y0: 0, y1: 4.6, tex: 'wall', tint: [0.68, 0.70, 0.72] },
+    { x: 8.2, z: 14.4, w: 5.4, d: 1.1, y0: 0, y1: 4.6, tex: 'wall', tint: [0.68, 0.70, 0.72] },
 
-    // West Slaughterhouse Corridor Walls, Elevated Security Deck, Doubled Wing Columns & Crates
-    { x: -25.6, z: -15.0, w: 1.6, d: 14.0, y0: 0, y1: 5.4, tex: 'wall', tint: [0.68, 0.70, 0.72] },
-    { x: -25.6, z: 15.6, w: 1.6, d: 14.0, y0: 0, y1: 5.4, tex: 'wall', tint: [0.68, 0.70, 0.72] },
-    { x: -42.5, z: 1.25, w: 6.5, d: 17.5, y0: 0, y1: 1.6, tex: 'platform', tint: [0.68, 0.70, 0.74] },
-    { x: -34.4, z: -24.4, w: 2.8, d: 2.8, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
-    { x: -34.4, z: -9.5, w: 2.6, d: 2.6, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
-    { x: -34.4, z: 14.0, w: 2.6, d: 2.6, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
-    { x: -34.4, z: 27.5, w: 2.8, d: 2.8, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
-    { x: -32.5, z: 1.25, w: 3.0, d: 3.0, y0: 0, y1: 1.15, tex: 'crate', tint: [0.74, 0.70, 0.64] },
-    { x: -38.1, z: 34.4, w: 3.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.74, 0.70, 0.64] },
-
-    // East Morgue / Bio-Lab Corridor Walls, Elevated Catwalk, Doubled Wing Columns & Crates
-    { x: 25.6, z: -15.0, w: 1.6, d: 14.0, y0: 0, y1: 5.4, tex: 'wall', tint: [0.68, 0.70, 0.72] },
-    { x: 25.6, z: 15.6, w: 1.6, d: 14.0, y0: 0, y1: 5.4, tex: 'wall', tint: [0.68, 0.70, 0.72] },
-    { x: 42.5, z: 1.25, w: 6.5, d: 17.5, y0: 0, y1: 1.6, tex: 'platform', tint: [0.68, 0.70, 0.74] },
-    { x: 34.4, z: -24.4, w: 2.8, d: 2.8, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
-    { x: 34.4, z: -9.5, w: 2.6, d: 2.6, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
-    { x: 34.4, z: 14.0, w: 2.6, d: 2.6, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
-    { x: 34.4, z: 27.5, w: 2.8, d: 2.8, y0: 0, y1: 7.4, tex: 'pillar', tint: [0.68, 0.70, 0.72] },
-    { x: 32.5, z: 1.25, w: 3.0, d: 3.0, y0: 0, y1: 1.15, tex: 'crate', tint: [0.74, 0.70, 0.64] },
-    { x: 38.1, z: 34.4, w: 3.4, d: 2.4, y0: 0, y1: 1.25, tex: 'crate', tint: [0.74, 0.70, 0.64] },
+    // West & East Interior Corridor Walls (Mounts for Shotgun & SMG)
+    { x: -13.6, z: 4.6, w: 1.2, d: 7.4, y0: 0, y1: 5.2, tex: 'wall', tint: [0.68, 0.70, 0.72] },
+    { x: 13.6, z: 4.6, w: 1.2, d: 7.4, y0: 0, y1: 5.2, tex: 'wall', tint: [0.68, 0.70, 0.72] },
 
     // South Longish Armory Weapons Table (custom 3D table + displayed weapons) + Adjacent 25% Larger 5-Tier Shield Vest Display Station
-    { x: -1.4, z: 45.5, w: 6.6, d: 1.5, y0: 0, y1: 1.04, tex: 'platform', collisionOnly: true, tint: [0.55, 0.58, 0.64] },
-    { x: 3.85, z: 45.5, w: 2.5, d: 1.88, y0: 0, y1: 1.44, tex: 'platform', tint: [0.50, 0.72, 0.94] },
+    { x: -1.4, z: 21.1, w: 6.6, d: 1.5, y0: 0, y1: 1.04, tex: 'platform', collisionOnly: true, tint: [0.55, 0.58, 0.64] },
+    { x: 3.85, z: 21.1, w: 2.5, d: 1.88, y0: 0, y1: 1.44, tex: 'platform', tint: [0.50, 0.72, 0.94] },
 
-    // Overhead Subterranean Steel Catwalk Girders & Horror Ceiling Rafters
-    { x: 0, z: -22.5, w: 52.5, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
-    { x: 0, z: -7.5, w: 52.5, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
-    { x: 0, z: 14.4, w: 52.5, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
-    { x: 0, z: 30.6, w: 52.5, d: 1.6, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
-    { x: -25.6, z: 0, w: 1.5, d: 93.0, y0: 7.3, y1: 8.4, tex: 'pillar', tint: [0.55, 0.57, 0.61] },
-    { x: 25.6, z: 0, w: 1.5, d: 93.0, y0: 7.3, y1: 8.4, tex: 'pillar', tint: [0.55, 0.57, 0.61] },
+    // Overhead Subterranean Steel Catwalk Girders & Horror Ceiling Rafters (fitted inside circular dome)
+    { x: 0, z: -7.5, w: 36.0, d: 1.4, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
+    { x: 0, z: 7.5, w: 36.0, d: 1.4, y0: 7.2, y1: 8.4, tex: 'pillar', tint: [0.58, 0.60, 0.64] },
+    { x: -7.5, z: 0, w: 1.4, d: 36.0, y0: 7.3, y1: 8.4, tex: 'pillar', tint: [0.55, 0.57, 0.61] },
+    { x: 7.5, z: 0, w: 1.4, d: 36.0, y0: 7.3, y1: 8.4, tex: 'pillar', tint: [0.55, 0.57, 0.61] },
   ],
   ramps: [
     // North Overwatch Deck Ramps
-    { x0: -26.9, x1: -17.5, z0: -40.25, z1: -33.5, axis: 'x', dir: 1, yLow: 0, yHigh: 2.4, tint: [0.68, 0.70, 0.74] },
-    { x0: 17.5, x1: 26.9, z0: -40.25, z1: -33.5, axis: 'x', dir: -1, yLow: 0, yHigh: 2.4, tint: [0.68, 0.70, 0.74] },
-    // West & East Elevated Wing Ramps
-    { x0: -45.5, x1: -39.5, z0: 10.0, z1: 16.9, axis: 'z', dir: -1, yLow: 0, yHigh: 1.6, tint: [0.68, 0.70, 0.74] },
-    { x0: 39.5, x1: 45.5, z0: 10.0, z1: 16.9, axis: 'z', dir: -1, yLow: 0, yHigh: 1.6, tint: [0.68, 0.70, 0.74] },
+    { x0: -11.4, x1: -6.5, z0: -17.6, z1: -13.8, axis: 'x', dir: 1, yLow: 0, yHigh: 2.4, tint: [0.68, 0.70, 0.74] },
+    { x0: 6.5, x1: 11.4, z0: -17.6, z1: -13.8, axis: 'x', dir: -1, yLow: 0, yHigh: 2.4, tint: [0.68, 0.70, 0.74] },
   ],
 };
 
@@ -5059,12 +5052,29 @@ function getRampHeightAt(x, z) {
 }
 const PROTECTIVE_WALL_MARGIN = 0.65;
 const ARENA_CEILING_Y = 6.35;
-function resolveHorizontalCollision(x, y, z, radius, stepHeight = 0.55) {
+function clampToArenaBounds(x, z, margin = PROTECTIVE_WALL_MARGIN) {
   let rx = Number.isFinite(x) ? x : 0;
   let rz = Number.isFinite(z) ? z : 0;
-  const limit = MAP_CONFIG.halfSize - radius - PROTECTIVE_WALL_MARGIN;
-  rx = Math.max(-limit, Math.min(limit, rx));
-  rz = Math.max(-limit, Math.min(limit, rz));
+  const maxR = Math.max(1.0, (MAP_CONFIG.radius || MAP_CONFIG.halfSize) - margin);
+  if (MAP_CONFIG.circular) {
+    const dist = Math.hypot(rx, rz);
+    if (dist > maxR && dist > 1e-6) {
+      const scale = maxR / dist;
+      rx *= scale;
+      rz *= scale;
+      return { x: rx, z: rz, clamped: true };
+    }
+    return { x: rx, z: rz, clamped: false };
+  }
+  const cx = Math.max(-maxR, Math.min(maxR, rx));
+  const cz = Math.max(-maxR, Math.min(maxR, rz));
+  return { x: cx, z: cz, clamped: cx !== rx || cz !== rz };
+}
+function resolveHorizontalCollision(x, y, z, radius, stepHeight = 0.55) {
+  const safeMargin = radius + PROTECTIVE_WALL_MARGIN;
+  let clamped = clampToArenaBounds(x, z, safeMargin);
+  let rx = clamped.x;
+  let rz = clamped.z;
 
   for (let pass = 0; pass < 3; pass++) {
     for (const b of MAP_CONFIG.boxes) {
@@ -5103,8 +5113,9 @@ function resolveHorizontalCollision(x, y, z, radius, stepHeight = 0.55) {
         }
       }
     }
-    rx = Math.max(-limit, Math.min(limit, rx));
-    rz = Math.max(-limit, Math.min(limit, rz));
+    clamped = clampToArenaBounds(rx, rz, safeMargin);
+    rx = clamped.x;
+    rz = clamped.z;
   }
   return { x: rx, z: rz };
 }
@@ -5158,11 +5169,13 @@ function getFloorHeightAt(x, y, z, radius = 0.42) {
   return floorY;
 }
 
-// Fast Ray vs Map AABB intersection for hitscan weapons, blood wall decals, and line-of-sight
+// Fast Ray vs Circular Arena Perimeter + Map AABB intersection for hitscan weapons, blood wall decals, and line-of-sight
 function raycastMap(ox, oy, oz, dx, dy, dz, maxDist = 100) {
   let bestT = maxDist;
   let hitNormal = null;
   let hitBox = null;
+  const arenaR = MAP_CONFIG.radius || MAP_CONFIG.halfSize;
+  const ceilY = MAP_CONFIG.wallHeight || 8.4;
 
   // Floor plane y = 0
   if (dy < -1e-5) {
@@ -5170,10 +5183,42 @@ function raycastMap(ox, oy, oz, dx, dy, dz, maxDist = 100) {
     if (t > 0.01 && t < bestT) {
       const hx = ox + dx * t;
       const hz = oz + dz * t;
-      if (Math.abs(hx) <= MAP_CONFIG.halfSize + 1 && Math.abs(hz) <= MAP_CONFIG.halfSize + 1) {
+      const inFloor = MAP_CONFIG.circular
+        ? (hx * hx + hz * hz <= (arenaR + 0.6) * (arenaR + 0.6))
+        : (Math.abs(hx) <= arenaR + 1 && Math.abs(hz) <= arenaR + 1);
+      if (inFloor) {
         bestT = t;
         hitNormal = [0, 1, 0];
         hitBox = 'floor';
+      }
+    }
+  }
+
+  // Circular perimeter wall cylinder x^2 + z^2 = R^2, y in [0, wallHeight]
+  if (MAP_CONFIG.circular) {
+    const a = dx * dx + dz * dz;
+    if (a > 1e-8) {
+      const b = ox * dx + oz * dz;
+      const c = ox * ox + oz * oz - arenaR * arenaR;
+      const disc = b * b - a * c;
+      if (disc >= 0) {
+        const sqrtD = Math.sqrt(disc);
+        let t = (-b + sqrtD) / a;
+        if (c > 0) {
+          const tNear = (-b - sqrtD) / a;
+          if (tNear > 0.01) t = tNear;
+        }
+        if (t > 0.01 && t < bestT) {
+          const hy = oy + dy * t;
+          if (hy >= -0.05 && hy <= ceilY + 0.05) {
+            const hx = ox + dx * t;
+            const hz = oz + dz * t;
+            const len = Math.max(0.001, Math.hypot(hx, hz));
+            bestT = t;
+            hitNormal = [-hx / len, 0, -hz / len];
+            hitBox = 'perimeter_wall';
+          }
+        }
       }
     }
   }
@@ -5246,6 +5291,130 @@ function raycastMap(ox, oy, oz, dx, dy, dz, maxDist = 100) {
     normal: hitNormal || [0, 1, 0],
     box: hitBox,
   };
+}
+
+// Spawn enemies just outside the player's direct view cone (flanking/peripheral arcs around the player inside the circular arena)
+const SPAWN_DIRECT_VIEW_COS = Math.cos((62 * Math.PI) / 180); // ~0.4695 (exclude +-62 deg central view cone)
+function findSpawnOutsidePlayerView(playersInput, colRadius = 0.8, options = {}) {
+  const players = Array.isArray(playersInput)
+    ? playersInput.filter((p) => p && Number.isFinite(p.x) && Number.isFinite(p.z))
+    : (playersInput && Number.isFinite(playersInput.x) && Number.isFinite(playersInput.z) ? [playersInput] : []);
+
+  const portals = MAP_CONFIG.spawnPortals || [];
+  if (players.length === 0) {
+    const portal = portals.length > 0
+      ? portals[Math.floor(Math.random() * portals.length)]
+      : { x: 0, y: 0, z: -12 };
+    const resolved = resolveHorizontalCollision(
+      portal.x + (Math.random() - 0.5) * 1.5,
+      portal.y || 0,
+      portal.z + (Math.random() - 0.5) * 1.5,
+      colRadius,
+      0.75
+    );
+    return { x: resolved.x, y: portal.y || 0, z: resolved.z, outsideView: true };
+  }
+
+  const isBoss = Boolean(options.isBoss);
+  const minDist = options.minDist ?? (isBoss ? 10.0 : 7.5);
+  const maxDist = options.maxDist ?? (isBoss ? 18.0 : 15.5);
+  const halfViewCos = options.halfViewCos ?? SPAWN_DIRECT_VIEW_COS;
+  const preferredDist = (minDist + maxDist) * 0.46;
+  const ref = players[Math.floor(Math.random() * players.length)];
+  const refYaw = Number.isFinite(ref.yaw) ? ref.yaw : 0;
+  // Forward horizontal vector: yaw = 0 looks along -Z
+  const fwdAng = Math.atan2(-Math.cos(refYaw), -Math.sin(refYaw));
+
+  const evaluateCandidate = (rawX, rawZ, baseY = 0) => {
+    const res = resolveHorizontalCollision(rawX, baseY, rawZ, colRadius, 0.75);
+    const shift = Math.hypot(res.x - rawX, res.z - rawZ);
+    if (shift > 3.2) return null;
+
+    let minPlayerDist = Infinity;
+    let maxDirectDot = -1;
+    let inDirectView = false;
+
+    for (const p of players) {
+      const vx = res.x - p.x;
+      const vz = res.z - p.z;
+      const d = Math.hypot(vx, vz);
+      if (d < minPlayerDist) minPlayerDist = d;
+      if (d < 0.01) {
+        inDirectView = true;
+        maxDirectDot = 1;
+        continue;
+      }
+      const pyaw = Number.isFinite(p.yaw) ? p.yaw : 0;
+      const pfx = -Math.sin(pyaw);
+      const pfz = -Math.cos(pyaw);
+      const dot = (vx * pfx + vz * pfz) / d;
+      if (dot > maxDirectDot) maxDirectDot = dot;
+      if (dot > halfViewCos) {
+        // Inside direct view cone — only acceptable if solid cover blocks line of sight
+        const hit = raycastMap(p.x, (p.y || 0) + 1.5, p.z, vx / d, 0, vz / d, Math.max(0.5, d - 0.6));
+        if (!hit.hit) {
+          inDirectView = true;
+        }
+      }
+    }
+
+    if (minPlayerDist < minDist * 0.78) return null;
+
+    // Prefer spots right outside the direct view cone edge (dot near 0.0..0.38, i.e. ~68-90 deg flanks) at snappy mid-range
+    const edgeBonus = Math.max(0, 1.0 - Math.abs(maxDirectDot - 0.18) * 1.35);
+    const distPenalty = Math.abs(minPlayerDist - preferredDist) * 0.14;
+    const score = (inDirectView ? -100 : 10) + edgeBonus * 4.5 - distPenalty - shift * 0.25;
+    return { x: res.x, y: baseY, z: res.z, outsideView: !inDirectView, score };
+  };
+
+  const validOutOfView = [];
+  let bestFallback = null;
+
+  // Sample 24 flank/peripheral spots just outside the +-62 deg direct view cone + 10 rear-flank spots
+  for (let i = 0; i < 34; i++) {
+    const side = Math.random() < 0.5 ? 1 : -1;
+    const angleOffset = i < 24
+      ? (1.14 + Math.random() * 1.02) // ~65 deg to ~124 deg (just outside direct view!)
+      : (2.16 + Math.random() * 0.96); // ~124 deg to ~179 deg (rear flanks / behind)
+    const ang = fwdAng + side * angleOffset;
+    const dist = minDist + Math.random() * (maxDist - minDist);
+    const cx = ref.x + Math.cos(ang) * dist;
+    const cz = ref.z + Math.sin(ang) * dist;
+    const cand = evaluateCandidate(cx, cz, 0);
+    if (!cand) continue;
+    if (cand.outsideView) {
+      validOutOfView.push(cand);
+    } else if (!bestFallback || cand.score > bestFallback.score) {
+      bestFallback = cand;
+    }
+  }
+
+  if (validOutOfView.length > 0) {
+    validOutOfView.sort((a, b) => b.score - a.score);
+    const pickPool = Math.min(4, validOutOfView.length);
+    return validOutOfView[Math.floor(Math.random() * pickPool)];
+  }
+
+  // Evaluate portals & circular perimeter points as guaranteed safe fallback
+  for (const portal of portals) {
+    const cand = evaluateCandidate(portal.x, portal.z, portal.y || 0);
+    if (cand && (!bestFallback || cand.score > bestFallback.score)) {
+      bestFallback = cand;
+    }
+  }
+  const ringR = Math.max(4, (MAP_CONFIG.radius || MAP_CONFIG.halfSize) - colRadius - 2.0);
+  for (let i = 0; i < 16; i++) {
+    const ang = (i / 16) * Math.PI * 2;
+    const cand = evaluateCandidate(Math.cos(ang) * ringR, Math.sin(ang) * ringR, 0);
+    if (cand && (!bestFallback || cand.score > bestFallback.score)) {
+      bestFallback = cand;
+    }
+  }
+
+  if (bestFallback) return bestFallback;
+  const fallbackPortal = portals[Math.floor(Math.random() * Math.max(1, portals.length))] || { x: 0, y: 0, z: -12 };
+  const resolved = resolveHorizontalCollision(fallbackPortal.x, fallbackPortal.y || 0, fallbackPortal.z, colRadius, 0.75);
+  return { x: resolved.x, y: fallbackPortal.y || 0, z: resolved.z, outsideView: false };
 }
 function getUpgradeCost(upgradeId, currentLevel = 0) {
   const u = UPGRADES[upgradeId];
@@ -10951,12 +11120,11 @@ const WORLD_FS = GLSL_PREC + GLSL_PBR_COMMON + `
     float metallic = clamp(uMaterialMetal * (1.0 - roughness * 0.45), 0.0, 0.92);
     vec3 F0 = mix(vec3(0.045), albedo, metallic);
 
-    // Architectural contact ambient occlusion (floor-wall joints, ceiling joints & outer corners)
+    // Architectural contact ambient occlusion (floor-wall joints, ceiling joints & circular perimeter wall)
     float floorAO = mix(0.46, 1.0, smoothstep(0.0, 1.05, vWorldPos.y));
     float ceilAO = mix(0.55, 1.0, smoothstep(0.0, 0.95, 8.4 - vWorldPos.y));
-    float wallCornerX = mix(0.58, 1.0, smoothstep(0.0, 2.2, 47.5 - abs(vWorldPos.x)));
-    float wallCornerZ = mix(0.58, 1.0, smoothstep(0.0, 2.2, 47.5 - abs(vWorldPos.z)));
-    float ao = (abs(gN.y) > 0.72 ? (wallCornerX * wallCornerZ) : (floorAO * ceilAO));
+    float wallRadial = mix(0.58, 1.0, smoothstep(0.0, 2.2, 23.75 - length(vWorldPos.xz)));
+    float ao = (abs(gN.y) > 0.72 ? wallRadial : (floorAO * ceilAO));
     ao = mix(0.68, 1.0, ao);
 
     // Procedural dark-facility IBL ambient + wet-surface environment reflection
@@ -10974,29 +11142,29 @@ const WORLD_FS = GLSL_PREC + GLSL_PBR_COMMON + `
 
     // 1. Flickering Crimson Emergency Beacon (Central Reactor Hall)
     float flick1 = 0.65 + 0.35 * smoothstep(-0.2, 0.7, sin(uTime * 3.1) * sin(uTime * 11.7 + 0.8));
-    vec3 toC = vec3(0.0, 6.4, 2.5) - vWorldPos;
+    vec3 toC = vec3(0.0, 6.4, 0.0) - vWorldPos;
     float dC = length(toC);
-    vec3 radC = vec3(2.85, 0.32, 0.22) * (flick1 / (1.0 + dC * dC * 0.014));
+    vec3 radC = vec3(2.85, 0.32, 0.22) * (flick1 / (1.0 + dC * dC * 0.016));
     col += evalPBRLight(N, V, toC / max(dC, 0.001), radC, albedo, roughness, metallic, F0);
 
     // 2. North Containment Emergency Beacon
     float flick2 = 0.58 + 0.42 * sin(uTime * 2.3 + 1.4);
-    vec3 toN = vec3(0.0, 6.4, -31.0) - vWorldPos;
+    vec3 toN = vec3(0.0, 6.4, -15.5) - vWorldPos;
     float dN = length(toN);
-    vec3 radN = vec3(2.25, 0.38, 0.26) * (flick2 / (1.0 + dN * dN * 0.015));
+    vec3 radN = vec3(2.25, 0.38, 0.26) * (flick2 / (1.0 + dN * dN * 0.018));
     col += evalPBRLight(N, V, toN / max(dN, 0.001), radN, albedo, roughness, metallic, F0);
 
     // 3. Warm Amber Armory Staging Lamp (South)
-    vec3 toS = vec3(0.0, 4.6, 31.5) - vWorldPos;
+    vec3 toS = vec3(0.0, 4.6, 17.2) - vWorldPos;
     float dS = length(toS);
-    vec3 radS = vec3(2.35, 1.48, 0.74) * (1.0 / (1.0 + dS * dS * 0.017));
+    vec3 radS = vec3(2.35, 1.48, 0.74) * (1.0 / (1.0 + dS * dS * 0.020));
     col += evalPBRLight(N, V, toS / max(dS, 0.001), radS, albedo, roughness, metallic, F0);
 
     // 4. Cold Subterranean Fluorescent Overhead Lamp (Mid-South Hallway / Menu Corridor)
     float flickH = 0.90 + 0.10 * sin(uTime * 19.0 + sin(uTime * 3.7) * 2.0);
-    vec3 toH = vec3(0.0, 7.6, 17.5) - vWorldPos;
+    vec3 toH = vec3(0.0, 7.6, 9.2) - vWorldPos;
     float dH = length(toH);
-    vec3 radH = vec3(1.15, 1.38, 1.65) * (flickH / (1.0 + dH * dH * 0.016));
+    vec3 radH = vec3(1.15, 1.38, 1.65) * (flickH / (1.0 + dH * dH * 0.018));
     col += evalPBRLight(N, V, toH / max(dH, 0.001), radH, albedo, roughness, metallic, F0);
 
     // 5. High-Contrast Tactical Weapon Flashlight (Dual-ring optical beam + GGX wet reflections)
@@ -12097,25 +12265,92 @@ class GameRenderer {
       pushV(p0, uv0); pushV(p2, uv2); pushV(p3, uv3);
     };
 
-    // Main Expanded Horror Facility Floor (95x95 — 25% larger)
-    const hs = MAP_CONFIG.halfSize;
-    pushQuad(
-      'floor',
-      [-hs, 0, -hs], [hs, 0, -hs], [hs, 0, hs], [-hs, 0, hs],
-      [0, 1, 0],
-      [0, 0], [32, 0], [32, 32], [0, 32],
-      [0.78, 0.82, 0.86]
-    );
+    const pushTri = (texKey, p0, p1, p2, n0, n1, n2, uv0, uv1, uv2, col) => {
+      if (!groups[texKey]) groups[texKey] = [];
+      const g = groups[texKey];
+      const pushV = (p, n, uv) => {
+        g.push(p[0], p[1], p[2], n[0], n[1], n[2], uv[0], uv[1], col[0], col[1], col[2]);
+      };
+      pushV(p0, n0, uv0); pushV(p1, n1, uv1); pushV(p2, n2, uv2);
+    };
 
-    // Enclosed Subterranean Ribbed Concrete & Steel Conduit Ceiling (y = 8.4)
+    const hs = MAP_CONFIG.radius || MAP_CONFIG.halfSize;
     const ceilY = MAP_CONFIG.wallHeight || 8.4;
-    pushQuad(
-      'ceiling',
-      [-hs, ceilY, hs], [hs, ceilY, hs], [hs, ceilY, -hs], [-hs, ceilY, -hs],
-      [0, -1, 0],
-      [0, 0], [25, 0], [25, 25], [0, 25],
-      [0.64, 0.68, 0.74]
-    );
+
+    if (MAP_CONFIG.circular) {
+      // 50% Smaller Circular Horror Facility Rotunda Floor, Ceiling & Smooth Curved Perimeter Bunker Wall
+      const segs = MAP_CONFIG.perimeterSegments || 48;
+      const floorTile = 3.0;
+      const ceilTile = 3.8;
+      const wallURepeat = Math.max(12, Math.round((2 * Math.PI * hs) * 0.28));
+      const wallVRepeat = Math.max(1, Math.round(ceilY * 0.28));
+      const floorCol = [0.78, 0.82, 0.86];
+      const ceilCol = [0.64, 0.68, 0.74];
+      const wallCol = [0.67, 0.69, 0.72];
+
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2;
+        const a1 = ((i + 1) / segs) * Math.PI * 2;
+        const c0 = Math.cos(a0), s0 = Math.sin(a0);
+        const c1 = Math.cos(a1), s1 = Math.sin(a1);
+        const x0 = c0 * hs, z0 = s0 * hs;
+        const x1 = c1 * hs, z1 = s1 * hs;
+
+        // Circular floor wedge (+Y normal, seamless world-space UV tiling)
+        pushTri(
+          'floor',
+          [0, 0, 0], [x1, 0, z1], [x0, 0, z0],
+          [0, 1, 0], [0, 1, 0], [0, 1, 0],
+          [0, 0], [x1 / floorTile, z1 / floorTile], [x0 / floorTile, z0 / floorTile],
+          floorCol
+        );
+
+        // Circular ceiling wedge (-Y normal)
+        pushTri(
+          'ceiling',
+          [0, ceilY, 0], [x0, ceilY, z0], [x1, ceilY, z1],
+          [0, -1, 0], [0, -1, 0], [0, -1, 0],
+          [0, 0], [x0 / ceilTile, z0 / ceilTile], [x1 / ceilTile, z1 / ceilTile],
+          ceilCol
+        );
+
+        // Curved inward-facing circular perimeter bunker wall with smooth radial normals
+        const n0 = [-c0, 0, -s0];
+        const n1 = [-c1, 0, -s1];
+        const u0 = (i / segs) * wallURepeat;
+        const u1 = ((i + 1) / segs) * wallURepeat;
+        pushTri(
+          'wall',
+          [x0, 0, z0], [x1, 0, z1], [x1, ceilY, z1],
+          n0, n1, n1,
+          [u0, wallVRepeat], [u1, wallVRepeat], [u1, 0],
+          wallCol
+        );
+        pushTri(
+          'wall',
+          [x0, 0, z0], [x1, ceilY, z1], [x0, ceilY, z0],
+          n0, n1, n0,
+          [u0, wallVRepeat], [u1, 0], [u0, 0],
+          wallCol
+        );
+      }
+    } else {
+      // Fallback rectangular floor & ceiling
+      pushQuad(
+        'floor',
+        [-hs, 0, -hs], [hs, 0, -hs], [hs, 0, hs], [-hs, 0, hs],
+        [0, 1, 0],
+        [0, 0], [16, 0], [16, 16], [0, 16],
+        [0.78, 0.82, 0.86]
+      );
+      pushQuad(
+        'ceiling',
+        [-hs, ceilY, hs], [hs, ceilY, hs], [hs, ceilY, -hs], [-hs, ceilY, -hs],
+        [0, -1, 0],
+        [0, 0], [14, 0], [14, 14], [0, 14],
+        [0.64, 0.68, 0.74]
+      );
+    }
 
     // Arena Solid Boxes
     for (const b of MAP_CONFIG.boxes) {
@@ -16539,7 +16774,6 @@ class GameRenderer {
     }
 
     // Update 3D physics-driven blood droplets, clots, torn meat, bones & organs!
-    const mapLim = MAP_CONFIG.halfSize - 0.4;
     for (let i = this.bloodGibs.length - 1; i >= 0; i--) {
       const g = this.bloodGibs[i];
       g.life -= dt;
@@ -16556,9 +16790,14 @@ class GameRenderer {
         g.ry += g.vry * dt;
         g.rz += g.vrz * dt;
 
-        // Clamp inside perimeter walls
-        if (Math.abs(g.x) > mapLim) { g.x = Math.sign(g.x) * mapLim; g.vx *= -0.35; }
-        if (Math.abs(g.z) > mapLim) { g.z = Math.sign(g.z) * mapLim; g.vz *= -0.35; }
+        // Clamp inside circular perimeter walls
+        const clampedGib = clampToArenaBounds(g.x, g.z, 0.4);
+        if (clampedGib.clamped) {
+          g.x = clampedGib.x;
+          g.z = clampedGib.z;
+          g.vx *= -0.35;
+          g.vz *= -0.35;
+        }
 
         const floorRest = g.scale * 0.38;
         if (g.y <= floorRest) {
@@ -16651,48 +16890,37 @@ class GameRenderer {
     return lateralDist <= 4.2;
   }
 
-  // Randomize 8 cut wall gashes across arena perimeter walls with ceiling-to-floor flowing dark red blood & bottomless 6 ft wide pools
+  // Randomize 8 cut wall gashes across circular arena perimeter wall with ceiling-to-floor flowing dark red blood & bottomless 6 ft wide pools
   randomizeWallBloodGashes() {
-    const candidates = [
-      // North perimeter wall (z = -47.5, normal [0, 0, 1], clear of Overwatch deck & NW/NE portals)
-      { x: -34.0, z: -47.5, nx: 0, nz: 1, jitterAxis: 'x', jitterRange: 3.2 },
-      { x: -24.5, z: -47.5, nx: 0, nz: 1, jitterAxis: 'x', jitterRange: 2.8 },
-      { x: 24.5, z: -47.5, nx: 0, nz: 1, jitterAxis: 'x', jitterRange: 2.8 },
-      { x: 34.0, z: -47.5, nx: 0, nz: 1, jitterAxis: 'x', jitterRange: 3.2 },
-      // South perimeter wall (z = 47.5, normal [0, 0, -1], clear of Armory / Shield / Spark station)
-      { x: -35.0, z: 47.5, nx: 0, nz: -1, jitterAxis: 'x', jitterRange: 3.8 },
-      { x: -21.5, z: 47.5, nx: 0, nz: -1, jitterAxis: 'x', jitterRange: 3.2 },
-      { x: 21.5, z: 47.5, nx: 0, nz: -1, jitterAxis: 'x', jitterRange: 3.2 },
-      { x: 35.0, z: 47.5, nx: 0, nz: -1, jitterAxis: 'x', jitterRange: 3.8 },
-      // West perimeter wall (x = -47.5, normal [1, 0, 0], clear of platforms & portals)
-      { x: -47.5, z: -32.0, nx: 1, nz: 0, jitterAxis: 'z', jitterRange: 3.2 },
-      { x: -47.5, z: -22.5, nx: 1, nz: 0, jitterAxis: 'z', jitterRange: 2.6 },
-      { x: -47.5, z: 18.5, nx: 1, nz: 0, jitterAxis: 'z', jitterRange: 2.6 },
-      { x: -47.5, z: 36.0, nx: 1, nz: 0, jitterAxis: 'z', jitterRange: 3.6 },
-      // East perimeter wall (x = 47.5, normal [-1, 0, 0], clear of platforms & portals)
-      { x: 47.5, z: -32.0, nx: -1, nz: 0, jitterAxis: 'z', jitterRange: 3.2 },
-      { x: 47.5, z: -22.5, nx: -1, nz: 0, jitterAxis: 'z', jitterRange: 2.6 },
-      { x: 47.5, z: 18.5, nx: -1, nz: 0, jitterAxis: 'z', jitterRange: 2.6 },
-      { x: 47.5, z: 36.0, nx: -1, nz: 0, jitterAxis: 'z', jitterRange: 3.6 },
+    const wallR = (MAP_CONFIG.radius || MAP_CONFIG.halfSize) - 0.04;
+    // Candidate angles (degrees around circular rotunda: 0=+X East, 90=+Z South, 180=-X West, -90=-Z North)
+    // Leaves North Overwatch RPG wall (-115..-65 deg) and South Armory/Shield arc (62..118 deg) unobstructed
+    const candidateAnglesDeg = [
+      -152, -134, -46, -28,
+      -8, 12, 30, 48,
+      132, 150, 168, 188,
+      -170, 20, 142, -38,
     ];
 
     // Fisher-Yates shuffle to pick 8 unique randomized spots every match
-    for (let i = candidates.length - 1; i > 0; i--) {
+    for (let i = candidateAnglesDeg.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      const tmp = candidates[i];
-      candidates[i] = candidates[j];
-      candidates[j] = tmp;
+      const tmp = candidateAnglesDeg[i];
+      candidateAnglesDeg[i] = candidateAnglesDeg[j];
+      candidateAnglesDeg[j] = tmp;
     }
 
-    this.wallBloodGashes = candidates.slice(0, 8).map((c, idx) => {
-      const jitter = (Math.random() - 0.5) * 2 * c.jitterRange;
+    this.wallBloodGashes = candidateAnglesDeg.slice(0, 8).map((deg, idx) => {
+      const ang = ((deg + (Math.random() - 0.5) * 6.0) * Math.PI) / 180;
+      const ca = Math.cos(ang);
+      const sa = Math.sin(ang);
       return {
-        x: c.x + (c.jitterAxis === 'x' ? jitter : 0),
-        z: c.z + (c.jitterAxis === 'z' ? jitter : 0),
-        nx: c.nx,
-        nz: c.nz,
+        x: ca * wallR,
+        z: sa * wallR,
+        nx: -ca,
+        nz: -sa,
         width: 1.02 + Math.random() * 0.34,
-        ceilingY: 8.4,
+        ceilingY: MAP_CONFIG.wallHeight || 8.4,
         poolDiameter: 1.90, // 6 ft wide (~1.83m - 1.90 world units) bottomless dark red blood pool
         flowSpeed: 0.72 + Math.random() * 0.32,
         phase: idx * 1.13 + Math.random() * 3.0,
@@ -16873,7 +17101,7 @@ class GameRenderer {
       if (MAP_CONFIG.armoryKiosk) {
         const ak = MAP_CONFIG.armoryKiosk;
         const tx = ak.tableX ?? ak.x;
-        const tz = ak.tableZ ?? 45.5;
+        const tz = ak.tableZ ?? 21.1;
         if (this.armoryTableMesh) {
           bindAndDraw(this.armoryTableMesh, mat4Model(tx, 0, tz, 0, 1.0, 1.0, 0));
         }
@@ -16999,7 +17227,7 @@ class GameRenderer {
     const p = state && state.player;
     const px = p ? p.x : camPos[0];
     const pz = p ? p.z : camPos[2];
-    const half = MAP_CONFIG.halfSize - 0.62;
+    const half = (MAP_CONFIG.radius || MAP_CONFIG.halfSize) - 0.62;
     const h = 6.6;
     const verts = [];
     const pulse = 0.85 + 0.15 * Math.sin(this.time * 2.8);
@@ -17021,11 +17249,23 @@ class GameRenderer {
       push(x0, h, z0, 0, 0, topA);
     };
 
-    // 4 inner perimeter protective containment walls (smooth play boundary)
-    pushWall(-half, -half, half, -half, Math.abs(pz - (-half)));
-    pushWall(half, half, -half, half, Math.abs(pz - half));
-    pushWall(-half, half, -half, -half, Math.abs(px - (-half)));
-    pushWall(half, -half, half, half, Math.abs(px - half));
+    if (MAP_CONFIG.circular) {
+      const segs = MAP_CONFIG.perimeterSegments || 48;
+      for (let i = 0; i < segs; i++) {
+        const a0 = (i / segs) * Math.PI * 2;
+        const a1 = ((i + 1) / segs) * Math.PI * 2;
+        const x0 = Math.cos(a0) * half, z0 = Math.sin(a0) * half;
+        const x1 = Math.cos(a1) * half, z1 = Math.sin(a1) * half;
+        const mx = (x0 + x1) * 0.5;
+        const mz = (z0 + z1) * 0.5;
+        pushWall(x0, z0, x1, z1, Math.hypot(px - mx, pz - mz));
+      }
+    } else {
+      pushWall(-half, -half, half, -half, Math.abs(pz - (-half)));
+      pushWall(half, half, -half, half, Math.abs(pz - half));
+      pushWall(-half, half, -half, -half, Math.abs(px - (-half)));
+      pushWall(half, -half, half, half, Math.abs(px - half));
+    }
 
     if (verts.length) {
       const gl = this.gl;
@@ -17112,10 +17352,10 @@ class GameRenderer {
 
     // Overhead volumetric emergency beacon glow halos beneath the ceiling girders
     const beacons = [
-      { x: 0, y: 7.0, z: 2.5, s: 3.6, col: [1.0, 0.16, 0.10, 0.26 * flick1] },
-      { x: 0, y: 7.0, z: -31.0, s: 3.2, col: [0.95, 0.20, 0.14, 0.20] },
-      { x: 0, y: 7.5, z: 17.5, s: 3.0, col: [0.68, 0.84, 1.0, 0.18] },
-      { x: 0, y: 5.2, z: 31.5, s: 2.6, col: [1.0, 0.72, 0.34, 0.22] },
+      { x: 0, y: 7.0, z: 0.0, s: 3.6, col: [1.0, 0.16, 0.10, 0.26 * flick1] },
+      { x: 0, y: 7.0, z: -15.5, s: 3.2, col: [0.95, 0.20, 0.14, 0.20] },
+      { x: 0, y: 7.5, z: 9.2, s: 3.0, col: [0.68, 0.84, 1.0, 0.18] },
+      { x: 0, y: 5.2, z: 17.2, s: 2.6, col: [1.0, 0.72, 0.34, 0.22] },
     ];
     for (const b of beacons) {
       this._pushBillboard(dustVerts, b.x, b.y - b.s * 0.5, b.z, b.s, b.s, viewData.right, viewData.up, b.col);
@@ -17335,7 +17575,7 @@ class GameRenderer {
 
     const coreVerts = [];
     const coreWave = 0.5 + 0.5 * Math.sin(this.time * 3.4);
-    this._pushBillboard(coreVerts, 0, 1.1, 2.5, 1.2 + coreWave * 0.22, 6.2, flatRight, worldUp, [0.95, 0.12, 0.12, 0.20]);
+    this._pushBillboard(coreVerts, 0, 1.1, 0.0, 1.2 + coreWave * 0.22, 6.2, flatRight, worldUp, [0.95, 0.12, 0.12, 0.20]);
     // Wall-buy glow halos ONLY appear when standing in front of that wall-buy; Shield Station gets +25% larger electric-blue glow!
     if (!state.isMenu && MAP_CONFIG.wallWeapons) {
       const wallGlowVerts = [];
@@ -17364,7 +17604,7 @@ class GameRenderer {
       if (MAP_CONFIG.armoryKiosk) {
         const ak = MAP_CONFIG.armoryKiosk;
         const tx = ak.tableX ?? ak.x;
-        const tz = ak.tableZ ?? 45.5;
+        const tz = ak.tableZ ?? 21.1;
         const apulse = 0.90 + 0.12 * Math.sin(this.time * 3.4);
         for (const ox of [-2.1, 0.0, 2.1]) {
           this._pushBillboard(wallGlowVerts, tx + ox, 0.85, tz - 0.55, 2.6 * apulse, 1.8 * apulse, viewData.right, viewData.up, [1.0, 0.68, 0.18, 0.24 * apulse]);
@@ -19547,29 +19787,52 @@ class GameRenderer {
     const pad = 12;
     const x0 = pad;
     const y0 = pad;
-    const scale = size / (MAP_CONFIG.halfSize * 2);
+    const mapRadius = MAP_CONFIG.radius || MAP_CONFIG.halfSize;
+    const scale = size / (mapRadius * 2);
+    const cx = x0 + size * 0.5;
+    const cy = y0 + size * 0.5;
+    const rPx = size * 0.5;
 
     ctx.save();
 
-    // Minimalist matte dark translucent backdrop with soft fading red outer glow
+    // Minimalist matte dark translucent circular backdrop with soft fading red outer glow
     const redGlowPulse = 0.52 + 0.24 * Math.sin(this.time * 2.1);
     ctx.save();
     ctx.shadowColor = `rgba(220, 38, 38, ${redGlowPulse.toFixed(2)})`;
     ctx.shadowBlur = 22;
     ctx.fillStyle = 'rgba(10, 12, 16, 0.78)';
     ctx.strokeStyle = `rgba(239, 68, 68, ${(0.34 + 0.16 * Math.sin(this.time * 2.1)).toFixed(2)})`;
-    ctx.lineWidth = 1.25;
-    this._roundRect(ctx, x0, y0, size, size, 10);
+    ctx.lineWidth = 1.45;
+    if (MAP_CONFIG.circular) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, rPx, 0, Math.PI * 2);
+    } else {
+      this._roundRect(ctx, x0, y0, size, size, 10);
+    }
     ctx.fill();
     ctx.stroke();
     ctx.restore();
 
     ctx.save();
-    this._roundRect(ctx, x0, y0, size, size, 10);
+    if (MAP_CONFIG.circular) {
+      ctx.beginPath();
+      ctx.arc(cx, cy, rPx - 0.5, 0, Math.PI * 2);
+    } else {
+      this._roundRect(ctx, x0, y0, size, size, 10);
+    }
     ctx.clip();
 
-    const toMapX = (wx) => x0 + (wx + MAP_CONFIG.halfSize) * scale;
-    const toMapY = (wz) => y0 + (wz + MAP_CONFIG.halfSize) * scale;
+    const toMapX = (wx) => x0 + (wx + mapRadius) * scale;
+    const toMapY = (wz) => y0 + (wz + mapRadius) * scale;
+
+    // Subtle concentric ring guide for circular rotunda orientation
+    if (MAP_CONFIG.circular) {
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.05)';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, rPx * 0.52, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     // Subtle flat minimal silhouettes for map cover (fill only, zero strokes/lines)
     ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
@@ -20663,7 +20926,11 @@ class XenobreakGame {
     this.nearShieldStation = false;
 
     this.wave = 1;
+    this.waveTotal = 0;
     this.waveRemaining = 0;
+    this.isSoloBossRound = false;
+    this.overlapRemaining = 0;
+    this.overlapWave = 0;
     this.waveSpawnTimer = 0;
     this.betweenWaveTimer = 0;
     this.betweenWaveDuration = 7.0;
@@ -21684,6 +21951,9 @@ class XenobreakGame {
     });
 
     this.net.on(MSG.WAVE_EVENT, (ev) => {
+      if (ev.wave > (this.wave || 1)) {
+        this._autoCollectRoundEndDrops();
+      }
       this.wave = ev.wave;
       const bType = ev.isBoss ? (ev.bossType || getBossForWave(ev.wave)) : null;
       const bSpec = bType ? ALIEN_TYPES[bType] : null;
@@ -21694,7 +21964,11 @@ class XenobreakGame {
       this._playNextRoundAnimation(ev.wave, ev.isBoss, bSpec);
       this._showMedal(
         ev.isBoss ? `BOSS FIGHT — ROUND ${ev.wave}: ${ev.bossName || 'APEX BOSS'}` : `ROUND ${ev.wave}`,
-        ev.isBoss ? (ev.bossTitle || 'CLASS-V NIGHTMARE DETECTED — SURVIVE!') : 'HOSTILE BREACH DETECTED!',
+        ev.isBoss
+          ? (ev.bossTitle || 'CLASS-V NIGHTMARE DETECTED — SURVIVE!')
+          : ev.overlapped
+          ? '90% CLEARED — OVERLAPPING WAVE BREACHED!'
+          : 'HOSTILE BREACH DETECTED!',
         ev.isBoss ? (bSpec?.sandySharpHud ? '#e8b954' : '#ff1744') : '#39ff14'
       );
     });
@@ -22239,7 +22513,7 @@ class XenobreakGame {
     this._roundAnimTimer = isVoidMother ? 4.6 : 2.55;
   }
 
-  _startSoloWave(waveNum) {
+  _startSoloWave(waveNum, opts = {}) {
     this.wave = waveNum;
     const pillEl = document.getElementById('intermission-pill');
     if (pillEl) {
@@ -22262,13 +22536,17 @@ class XenobreakGame {
     const spawnDeformedBugs = (!isSoloBossRound && waveNum >= DEFORMED_BUG_START_WAVE) ? DEFORMED_BUG_COUNT_PER_WAVE : 0;
     const totalEnemies = isSoloBossRound ? 1 : getWaveEnemyCount(waveNum);
     const preSpawnedCount = (isBoss ? 1 : 0) + spawnDeformedBugs;
+    this.waveTotal = totalEnemies;
+    this.isSoloBossRound = isSoloBossRound;
     this.waveRemaining = isSoloBossRound ? 0 : Math.max(0, totalEnemies - preSpawnedCount);
-    this.waveSpawnTimer = 0.9;
+    this.waveSpawnTimer = opts.overlapped ? 0.45 : 0.9;
     this.waveDropsSpawned = 0;
     this.waveKills = 0;
     if (isSoloBossRound) {
       // Clear all other enemies so ONLY the solo boss remains
       this.aliens = [];
+      this.overlapRemaining = 0;
+      this.overlapWave = 0;
     }
     if (isBoss) {
       const boss = this._spawnSoloAlien(bossType);
@@ -22293,6 +22571,8 @@ class XenobreakGame {
       isBoss ? `BOSS FIGHT — ROUND ${waveNum}: ${bossSpec.name}` : `ROUND ${waveNum}`,
       isBoss
         ? bossSpec.bossTitle
+        : opts.overlapped
+        ? '90% CLEARED — OVERLAPPING WAVE BREACHED THE ARENA!'
         : spawnDeformedBugs > 0
         ? 'WARNING: 2 PINCHERS (+15% HP) BREACHED THE ARENA!'
         : 'HOSTILE BREACH DETECTED — BUY WEAPONS ON WALLS OR ARMORY',
@@ -22300,32 +22580,38 @@ class XenobreakGame {
     );
   }
 
-  _spawnSoloAlien(forcedType = null, origin = null) {
-    const portals = MAP_CONFIG.spawnPortals;
-    const portal = portals[Math.floor(Math.random() * portals.length)];
+  _spawnSoloAlien(forcedType = null, origin = null, waveOverride = null) {
+    const spawnWave = waveOverride != null ? waveOverride : this.wave;
     let type = forcedType;
     if (!type) {
       const r = Math.random();
-      if (this.wave >= 2 && r < 0.16) type = 'spitter';
-      else if (this.wave >= 2 && r < 0.30) type = 'mauler';
+      if (spawnWave >= 2 && r < 0.16) type = 'spitter';
+      else if (spawnWave >= 2 && r < 0.30) type = 'mauler';
       else if (r < 0.54) type = 'crawler';
       else if (r < 0.76) type = 'wasp';
       else type = 'skitter';
     }
     const spec = ALIEN_TYPES[type];
-    const scale = spec.boss ? (1 + Math.max(0, Math.floor(this.wave / 10) - 1) * 0.18) : (1 + (this.wave - 1) * 0.14);
+    const scale = spec.boss ? (1 + Math.max(0, Math.floor(spawnWave / 10) - 1) * 0.18) : (1 + (spawnWave - 1) * 0.14);
+    const speedBoost = getEnemySpeedMultiplier(spawnWave);
     const healthMult = spec.healthMult || 1.0;
     const hoverHeight = spec.hoverHeight || 0;
     const colRadius = spec.collisionRadius || spec.radius;
-    let spawnX = portal.x + (Math.random() - 0.5) * 1.8;
-    let spawnZ = portal.z + (Math.random() - 0.5) * 1.8;
-    let spawnBaseY = portal.y;
+    let spawnX;
+    let spawnZ;
+    let spawnBaseY = 0;
     if (origin) {
       const ang = Math.random() * Math.PI * 2;
-      const dist = 2.0 + Math.random() * 8.5;
+      const dist = 2.0 + Math.random() * 7.5;
       spawnX = origin.x + Math.cos(ang) * dist;
       spawnZ = origin.z + Math.sin(ang) * dist;
       spawnBaseY = origin.y || 0;
+    } else {
+      // Spawn just outside the player's direct view cone inside the circular arena
+      const spot = findSpawnOutsidePlayerView([this.player], colRadius, { isBoss: Boolean(spec.boss) });
+      spawnX = spot.x;
+      spawnZ = spot.z;
+      spawnBaseY = spot.y || 0;
     }
     const resolved = resolveHorizontalCollision(spawnX, spawnBaseY, spawnZ, colRadius, 0.75);
     const spawnY = spec.flying
@@ -22334,6 +22620,7 @@ class XenobreakGame {
     const revealDuration = spec.slowRevealDuration || 0;
     const alien = {
       id: 'solo_' + this.nextAlienId++,
+      wave: spawnWave,
       type,
       name: spec.name,
       bossTitle: spec.bossTitle || '',
@@ -22348,7 +22635,7 @@ class XenobreakGame {
       z: resolved.z,
       hp: Math.round(spec.hp * scale * healthMult),
       maxHp: Math.round(spec.hp * scale * healthMult),
-      speed: spec.speed * (1 + Math.min(0.4, (this.wave - 1) * 0.025)),
+      speed: spec.speed * (1 + Math.min(0.4, (spawnWave - 1) * 0.025)) * speedBoost,
       damage: spec.damage,
       poisonDamage: spec.poisonDamage || spec.damage,
       attackRange: spec.attackRange,
@@ -22567,9 +22854,9 @@ class XenobreakGame {
         const fwdZ = -Math.cos(this.player.yaw);
         const res = resolveHorizontalCollision(
           this.player.x + fwdX * 4.5,
+          this.player.y,
           this.player.z + fwdZ * 4.5,
-          0.6,
-          this.player.y
+          0.6
         );
         sx = res.x;
         sz = res.z;
@@ -22798,16 +23085,48 @@ class XenobreakGame {
     }
   }
 
-  triggerPowerupPickup(kind) {
+  _autoCollectRoundEndDrops() {
+    if (!this.pickups || this.pickups.length === 0) return 0;
+    const toCollect = [...this.pickups];
+    this.pickups = [];
+    // Claim restorative drops first, then offensive powerups (nuke / mega_wipe) before next wave spawns
+    const priority = { max_health: 0, max_ammo: 1, nuke: 2, mega_wipe: 3 };
+    toCollect.sort((a, b) => (priority[a.kind] ?? 9) - (priority[b.kind] ?? 9));
+    let collected = 0;
+    for (const pk of toCollect) {
+      if (this.renderer) {
+        const sparkCol = pk.kind === 'max_health'
+          ? [0.18, 0.95, 0.42]
+          : pk.kind === 'nuke'
+          ? [1.0, 0.58, 0.12]
+          : pk.kind === 'mega_wipe'
+          ? [1.0, 0.32, 0.08]
+          : [1.0, 0.86, 0.25];
+        this.renderer.spawnSparks(pk.x, (pk.y || 0) + 0.65, pk.z, sparkCol, 16);
+      }
+      this.triggerPowerupPickup(pk.kind, { autoCollected: true });
+      collected += 1;
+    }
+    if (collected > 0) {
+      this._pushKillFeed(
+        `ROUND END AUTO-COLLECT: ${collected} POWERUP${collected > 1 ? 'S' : ''} CLAIMED!`,
+        '#38bdf8'
+      );
+    }
+    return collected;
+  }
+
+  triggerPowerupPickup(kind, opts = {}) {
+    const kickerPrefix = opts.autoCollected ? 'ROUND END AUTO-COLLECT' : 'SUPPLY DROP ACQUIRED';
     if (kind === 'max_health') {
       this.player.hp = this.player.maxHp;
       this.audio.playMaxHealthPickup();
       this.audio.playBattleVoice('pickup_health');
       this.healthFlash = 1.0;
-      this._showPowerupBanner('SUPPLY DROP ACQUIRED', 'MAX HEALTH!', '100% HEALTH FULLY RESTORED', '#22c55e');
+      this._showPowerupBanner(kickerPrefix, 'MAX HEALTH!', '100% HEALTH FULLY RESTORED', '#22c55e');
       this.scorePopups.push({
         pointsText: 'MAX HEALTH!',
-        label: 'HEALTH RESTORED',
+        label: opts.autoCollected ? 'AUTO-COLLECTED' : 'HEALTH RESTORED',
         color: '#22c55e',
         life: 1.8,
         maxLife: 1.8,
@@ -22828,7 +23147,7 @@ class XenobreakGame {
       this.dismemberSeed = Math.floor(Math.random() * 100000) + 1;
       this.screenShake = 1.25;
       this.renderer.setDynamicLight(this.player.x, 6.5, this.player.z, [1.0, 0.08, 0.14], 28.0);
-      this._showPowerupBanner('DISMEMBER ACTIVATED', 'DISMEMBER!', 'ALL ENEMIES TORN APART IN BLOOD!', '#ff8c00');
+      this._showPowerupBanner(opts.autoCollected ? 'ROUND END AUTO-COLLECT' : 'DISMEMBER ACTIVATED', 'DISMEMBER!', 'ALL ENEMIES TORN APART IN BLOOD!', '#ff8c00');
       this.scorePopups.push({
         pointsText: 'DISMEMBER!',
         label: 'ENTIRE ROUND DISMEMBERED',
@@ -22858,6 +23177,9 @@ class XenobreakGame {
             this.audio.stopBossMusic();
           }
         }
+        if (a.wave === undefined || a.wave === this.wave) {
+          this.waveKills = (this.waveKills || 0) + 1;
+        }
         this.player.kills += 1;
         this._advanceChallenge('kills', 1);
         if (a.type === 'wasp') this._advanceChallenge('wasp_kills', 1);
@@ -22872,11 +23194,13 @@ class XenobreakGame {
       }
       if (unspawnedLeft > 0) {
         this.player.kills += unspawnedLeft;
+        this.waveKills = (this.waveKills || 0) + unspawnedLeft;
         this._advanceChallenge('kills', unspawnedLeft);
       }
       this._checkGoldMilestone();
       this.aliens = [];
       this.waveRemaining = 0;
+      this.overlapRemaining = 0;
       this._pushKillFeed('DISMEMBER! ALL ENEMIES IN THE ROUND TORN TO SHREDS!', '#ff8c00');
       this._refreshHUD();
       return;
@@ -22888,7 +23212,7 @@ class XenobreakGame {
       this.nukeFlash = 1.0;
       this.screenShake = 0.95;
       this.renderer.setDynamicLight(this.player.x, 6.0, this.player.z, [1.0, 0.85, 0.3], 22.0);
-      this._showPowerupBanner('TACTICAL NUKE DETONATED', 'NUKE!', 'ALL HOSTILES VAPORIZED • +400 BONUS', '#f97316');
+      this._showPowerupBanner(opts.autoCollected ? 'ROUND END AUTO-COLLECT' : 'TACTICAL NUKE DETONATED', 'NUKE!', 'ALL HOSTILES VAPORIZED • +400 BONUS', '#f97316');
       this._awardPoints(400);
       this.scorePopups.push({
         pointsText: '+400 NUKE!',
@@ -22918,6 +23242,9 @@ class XenobreakGame {
             this.audio.stopBossMusic();
           }
         }
+        if (a.wave === undefined || a.wave === this.wave) {
+          this.waveKills = (this.waveKills || 0) + 1;
+        }
         this.player.kills += 1;
         this._advanceChallenge('kills', 1);
         if (a.type === 'wasp') this._advanceChallenge('wasp_kills', 1);
@@ -22929,7 +23256,7 @@ class XenobreakGame {
       return;
     }
 
-    this.triggerMaxAmmoPopup('SUPPLY DROP ACQUIRED');
+    this.triggerMaxAmmoPopup(kickerPrefix);
   }
 
   triggerMaxAmmoPopup(kicker = 'SUPPLY DROP ACQUIRED') {
@@ -23229,14 +23556,19 @@ class XenobreakGame {
       this._registerKillFeedback(alien.name, pts, headshot, alien.boss, alien.x, alien.z, dist < 4.8, isMelee);
 
       // +50% more Max Health & Max Ammo supply drops (up to 2 drops/round + guaranteed boss drops)
-      this.waveKills += 1;
+      const isCurrentWaveEnemy = alien.wave === undefined || alien.wave === this.wave;
+      if (isCurrentWaveEnemy) {
+        this.waveKills += 1;
+      }
       const remainingAfterKill = this.waveRemaining + (this.aliens.length - 1);
+      const overlapTarget = getWaveOverlapKillThreshold(this.waveTotal || 1);
+      const roundEndingNow = remainingAfterKill <= 0 || (!this.isSoloBossRound && this.waveKills >= overlapTarget);
       const drops = this.waveDropsSpawned || 0;
       const firstDropTrigger =
-        drops === 0 && (remainingAfterKill <= 0 || (this.waveKills >= 2 && Math.random() < POWERUP_DROP_CONFIG.baseDropChance));
+        drops === 0 && (roundEndingNow || (this.waveKills >= 2 && Math.random() < POWERUP_DROP_CONFIG.baseDropChance));
       const secondDropTrigger =
         drops > 0 && drops < POWERUP_DROP_CONFIG.maxPerRound &&
-        (remainingAfterKill <= 0 || (this.waveKills >= 10 && Math.random() < POWERUP_DROP_CONFIG.secondDropChance));
+        (roundEndingNow || (this.waveKills >= 10 && Math.random() < POWERUP_DROP_CONFIG.secondDropChance));
       if (alien.boss || firstDropTrigger || secondDropTrigger) {
         this.spawnPowerupDrop(alien.x, alien.y, alien.z);
       }
@@ -24517,34 +24849,65 @@ class XenobreakGame {
         }
         this._startSoloWave(this.wave + 1);
       }
-    } else if (this.waveRemaining > 0 && this.aliens.length < activeCap) {
-      this.waveSpawnTimer -= dt;
-      if (this.waveSpawnTimer <= 0) {
-        this._spawnSoloAlien();
-        this.waveRemaining -= 1;
-        this.waveSpawnTimer = Math.max(0.22, 1.15 - this.wave * 0.04);
+    } else {
+      const overlapThreshold = getWaveOverlapKillThreshold(this.waveTotal || 1);
+      const reachedOverlap = !this.isSoloBossRound && this.waveTotal > 0 && this.waveKills >= overlapThreshold;
+      const clearedAll = this.waveRemaining === 0 && (this.overlapRemaining || 0) === 0 && this.aliens.length === 0;
+
+      if (reachedOverlap) {
+        this.audio.stopBossMusic();
+        this._autoCollectRoundEndDrops();
+        this._advanceChallenge('rounds_cleared', 1);
+        const nextWave = this.wave + 1;
+        const nextBoss = getBossForWave(nextWave);
+        const nextBossSpec = nextBoss ? ALIEN_TYPES[nextBoss] : null;
+        const nextIsSoloBoss = Boolean(nextBossSpec && nextBossSpec.soloRound);
+        if (!nextIsSoloBoss && this.waveRemaining > 0) {
+          this.overlapRemaining = (this.overlapRemaining || 0) + this.waveRemaining;
+          this.overlapWave = this.wave;
+        }
+        const hadStragglers = this.aliens.length > 0;
+        this._pushKillFeed(
+          `ROUND ${this.wave} 90% CLEARED — OVERLAPPING INTO ROUND ${nextWave}!`,
+          '#38bdf8'
+        );
+        this.audio.playBattleVoice(nextBoss ? 'boss_incoming' : 'wave_clear');
+        this._startSoloWave(nextWave, { overlapped: hadStragglers && !nextIsSoloBoss });
+      } else if (clearedAll) {
+        this.audio.stopBossMusic();
+        this._autoCollectRoundEndDrops();
+        const intermissionSec = getWaveIntermissionDuration(this.wave);
+        this.betweenWaveTimer = intermissionSec;
+        this.betweenWaveDuration = intermissionSec;
+        this._lastCountdownSec = Math.ceil(intermissionSec);
+        this._advanceChallenge('rounds_cleared', 1);
+        const nextWave = this.wave + 1;
+        const nextBoss = getBossForWave(nextWave);
+        if (nextLblEl) nextLblEl.textContent = `ROUND ${nextWave}`;
+        if (numEl) {
+          numEl.textContent = String(Math.ceil(intermissionSec));
+          numEl.classList.remove('tick-pop');
+          void numEl.offsetWidth;
+          numEl.classList.add('tick-pop');
+        }
+        if (fillEl) fillEl.style.width = '100%';
+        if (pillEl) {
+          pillEl.classList.remove('hidden', 'urgent');
+        }
+        this.audio.playBattleVoice(nextBoss ? 'boss_incoming' : 'wave_clear');
+      } else if (((this.overlapRemaining || 0) > 0 || this.waveRemaining > 0) && this.aliens.length < activeCap) {
+        this.waveSpawnTimer -= dt;
+        if (this.waveSpawnTimer <= 0) {
+          if ((this.overlapRemaining || 0) > 0) {
+            this._spawnSoloAlien(null, null, this.overlapWave || Math.max(1, this.wave - 1));
+            this.overlapRemaining -= 1;
+          } else {
+            this._spawnSoloAlien();
+            this.waveRemaining -= 1;
+          }
+          this.waveSpawnTimer = Math.max(0.22, 1.15 - this.wave * 0.04);
+        }
       }
-    } else if (this.waveRemaining === 0 && this.aliens.length === 0) {
-      this.audio.stopBossMusic();
-      const intermissionSec = getWaveIntermissionDuration(this.wave);
-      this.betweenWaveTimer = intermissionSec;
-      this.betweenWaveDuration = intermissionSec;
-      this._lastCountdownSec = Math.ceil(intermissionSec);
-      this._advanceChallenge('rounds_cleared', 1);
-      const nextWave = this.wave + 1;
-      const nextBoss = getBossForWave(nextWave);
-      if (nextLblEl) nextLblEl.textContent = `ROUND ${nextWave}`;
-      if (numEl) {
-        numEl.textContent = String(Math.ceil(intermissionSec));
-        numEl.classList.remove('tick-pop');
-        void numEl.offsetWidth;
-        numEl.classList.add('tick-pop');
-      }
-      if (fillEl) fillEl.style.width = '100%';
-      if (pillEl) {
-        pillEl.classList.remove('hidden', 'urgent');
-      }
-      this.audio.playBattleVoice(nextBoss ? 'boss_incoming' : 'wave_clear');
     }
 
     // Alien AI steering, predatory lunges, boss abilities & ranged barrages
@@ -25204,10 +25567,10 @@ class XenobreakGame {
           this.renderer.spawnSparks(pr.x, pr.y, pr.z, [0.35, 0.25, 0.48], 2);
         }
         const fy = getFloorHeightAt(pr.x, pr.y, pr.z, 0.25);
-        const lim = MAP_CONFIG.halfSize - 0.8;
-        const clampedX = Math.max(-lim, Math.min(lim, pr.x));
-        const clampedZ = Math.max(-lim, Math.min(lim, pr.z));
-        if (pr.y <= fy + 0.22 || Math.abs(pr.x) >= lim || Math.abs(pr.z) >= lim) {
+        const clampedGas = clampToArenaBounds(pr.x, pr.z, 0.8);
+        const clampedX = clampedGas.x;
+        const clampedZ = clampedGas.z;
+        if (pr.y <= fy + 0.22 || clampedGas.clamped) {
           const gz = {
             x: clampedX,
             y: fy,
@@ -25778,7 +26141,7 @@ class XenobreakGame {
       const swayY = Math.sin(t * 0.85) * 0.045 - this.menuParallaxY * 0.08;
       this.camera.x = (wide ? -0.62 : 0.35) + swayX;
       this.camera.y = 1.24 + swayY;
-      this.camera.z = wide ? 23.85 : 24.45;
+      this.camera.z = wide ? 14.2 : 14.9;
       this.camera.yaw = (wide ? -0.14 : -0.04) - this.menuParallaxX * 0.04;
       this.camera.pitch = 0.03 - this.menuParallaxY * 0.025;
       this.camera.roll = Math.sin(t * 0.4) * 0.012;
@@ -25792,7 +26155,7 @@ class XenobreakGame {
       camera: this.camera,
       player: this.player,
       aliens: this.aliens,
-      waveRemaining: this.waveRemaining,
+      waveRemaining: this.waveRemaining + (this.overlapRemaining || 0),
       remotePlayers: this.remotePlayers,
       projectiles: this.projectiles,
       gasZones: this.gasZones,
@@ -25856,17 +26219,19 @@ class XenobreakGame {
   }
 }
 
-window.addEventListener('DOMContentLoaded', () => {
-  const game = new XenobreakGame();
-  window.xenobreak = game;
-  const resumeAudio = () => {
-    if (document.visibilityState === 'visible' && game.audio) {
-      game.audio.unlock();
-    }
-  };
-  document.addEventListener('visibilitychange', resumeAudio);
-  window.addEventListener('pageshow', () => game.audio?.unlock());
-});
+if (typeof window !== 'undefined') {
+  window.addEventListener('DOMContentLoaded', () => {
+    const game = new XenobreakGame();
+    window.xenobreak = game;
+    const resumeAudio = () => {
+      if (document.visibilityState === 'visible' && game.audio) {
+        game.audio.unlock();
+      }
+    };
+    document.addEventListener('visibilitychange', resumeAudio);
+    window.addEventListener('pageshow', () => game.audio?.unlock());
+  });
+}
 
 })();
 </script>
